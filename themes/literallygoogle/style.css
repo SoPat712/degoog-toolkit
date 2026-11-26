@@ -226,15 +226,40 @@
 }
 
 /* LiterallyGoogle theme tokens */
+/* Non-Latin faces list only what the files contain, split by script, so a
+   page with Arabic (which Google Sans lacks) or Cyrillic text does not pull
+   the whole 430 KB fallback set. */
 @font-face {
     font-family: "LG Google Sans";
-    src: url("fonts/google-sans/static/GoogleSans-Regular-Other.woff2")
+    src: url("fonts/google-sans/static/GoogleSans-Regular-CyrillicGreek.woff2")
         format("woff2");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
-    unicode-range: U+0370-1CFF, U+1F00-1FFF, U+2300-259F, U+2600-FEFE,
-        U+FF00-10FFFF;
+    unicode-range: U+0374-03D7, U+0400-052F, U+1F00-1FFE;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Regular-Indic.woff2")
+        format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0900-0DF4;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Regular-Misc.woff2")
+        format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0531-05F4, U+0E01-0E5B, U+0E81-0EDF, U+10D0-10FF,
+        U+1200-1399, U+1780-17F9, U+19E0-19FF, U+1C90-1CBF, U+2393, U+24BC,
+        U+2713-2715, U+275B-275E, U+2780-2792, U+2D80-2DDE, U+AB01-AB2E,
+        U+FB13-FB4F;
 }
 
 @font-face {
@@ -250,13 +275,35 @@
 
 @font-face {
     font-family: "LG Google Sans";
-    src: url("fonts/google-sans/static/GoogleSans-Medium-Other.woff2")
+    src: url("fonts/google-sans/static/GoogleSans-Medium-CyrillicGreek.woff2")
         format("woff2");
     font-weight: 500 700;
     font-style: normal;
     font-display: swap;
-    unicode-range: U+0370-1CFF, U+1F00-1FFF, U+2300-259F, U+2600-FEFE,
-        U+FF00-10FFFF;
+    unicode-range: U+0374-03D7, U+0400-052F, U+1F00-1FFE;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Medium-Indic.woff2")
+        format("woff2");
+    font-weight: 500 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0900-0DF4;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Medium-Misc.woff2")
+        format("woff2");
+    font-weight: 500 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0531-05F4, U+0E01-0E5B, U+0E81-0EDF, U+10D0-10FF,
+        U+1200-1399, U+1780-17F9, U+19E0-19FF, U+1C90-1CBF, U+2393, U+24BC,
+        U+2713-2715, U+275B-275E, U+2780-2792, U+2D80-2DDE, U+AB01-AB2E,
+        U+FB13-FB4F;
 }
 
 @font-face {

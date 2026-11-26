@@ -21,18 +21,33 @@ test("LiterallyGoogle preloads compact Latin fonts and keeps other scripts on de
     assert.match(layout, new RegExp(`fonts/google-sans/static/${file}`));
   }
 
-  for (const file of [
-    "GoogleSans-Regular-Other.woff2",
-    "GoogleSans-Medium-Other.woff2",
-  ]) {
-    const bytes = await readFile(path.join(fontsDir, file));
-    assert.equal(bytes.subarray(0, 4).toString("ascii"), "wOF2");
-    assert.match(css, new RegExp(file));
-    assert.doesNotMatch(layout, new RegExp(file));
+  for (const weight of ["Regular", "Medium"]) {
+    for (const script of ["CyrillicGreek", "Indic", "Misc"]) {
+      const file = `GoogleSans-${weight}-${script}.woff2`;
+      const filePath = path.join(fontsDir, file);
+      const [info, bytes] = await Promise.all([stat(filePath), readFile(filePath)]);
+      assert.equal(bytes.subarray(0, 4).toString("ascii"), "wOF2");
+      assert.match(css, new RegExp(file));
+      assert.doesNotMatch(layout, new RegExp(file));
+      // Russian or Greek results should not cost the Indic glyph set.
+      if (script === "CyrillicGreek") assert.ok(info.size <= 40_000, `${file} is ${info.size} bytes`);
+    }
   }
 
+  // Google Sans has no Arabic letters, so an Arabic page must not download a
+  // face only to fall back to the system font anyway.
+  const ranges = [...css.matchAll(/unicode-range:\s*([^;]+);/g)].flatMap(([, list]) =>
+    list.split(",").map((part) => {
+      const [start, end = start] = part.trim().replace(/^U\+/i, "").split("-");
+      return [parseInt(start, 16), parseInt(end, 16)];
+    }),
+  );
+  assert.ok(ranges.length > 0);
+  for (const [start, end] of ranges) {
+    assert.ok(end < 0x0600 || start > 0x06ff, `range ${start.toString(16)}-${end.toString(16)} covers Arabic`);
+    assert.ok(end < 0xfb50 || start > 0xfeff || (start === 0xfeff && end === 0xfeff), "Arabic presentation forms");
+  }
   assert.match(css, /unicode-range:\s*U\+0000-024F/);
-  assert.match(css, /unicode-range:\s*U\+0370-1CFF/);
 });
 
 test("theme result lists defer offscreen layout with matching geometry", async () => {
