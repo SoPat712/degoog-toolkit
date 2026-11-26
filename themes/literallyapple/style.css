@@ -1399,19 +1399,6 @@ html[dir="rtl"] #image-filters-bar.open {
     border-bottom: none;
 }
 
-body {
-    animation: fade 0.4s forwards;
-}
-
-@keyframes fade {
-    0% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    STICKY HEADER
    Desktop only — on mobile the header scrolls normally.
