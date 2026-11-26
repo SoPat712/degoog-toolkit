@@ -20,6 +20,10 @@ test("LiterallyGoogle preloads compact Latin fonts and keeps other scripts on de
     assert.equal(bytes.subarray(0, 4).toString("ascii"), "wOF2");
     assert.match(layout, new RegExp(`fonts/google-sans/static/${file}`));
   }
+  // First paint waits on app.js, so preloaded fonts must not outrank it.
+  const preloads = layout.match(/<link\s+rel="preload"[^>]*as="font"[^>]*>/g) || [];
+  assert.equal(preloads.length, 2);
+  for (const tag of preloads) assert.match(tag, /fetchpriority="low"/);
 
   for (const weight of ["Regular", "Medium"]) {
     for (const script of ["CyrillicGreek", "Indic", "Misc"]) {

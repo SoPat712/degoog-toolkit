@@ -33,12 +33,16 @@
         }
       })();
     </script>
+    <!-- Nothing paints until app.js has run, and text already shows in the
+         fallback font (font-display: swap), so the fonts must not take
+         bandwidth from the page scripts on slow links. -->
     <link
       rel="preload"
       href="__THEME_PATH__/fonts/google-sans/static/GoogleSans-Regular.woff2"
       as="font"
       type="font/woff2"
       crossorigin
+      fetchpriority="low"
     />
     <link
       rel="preload"
@@ -46,6 +50,7 @@
       as="font"
       type="font/woff2"
       crossorigin
+      fetchpriority="low"
     />
     <link rel="modulepreload" href="/public/app.js?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/public/themes/degoog-theme/style.css?v=__APP_VERSION__" />
