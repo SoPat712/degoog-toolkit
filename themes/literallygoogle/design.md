@@ -1,6 +1,6 @@
 # LiterallyGoogle Design System
 
-Authoritative reference for colors, radii, layout, and component styling in this theme. Derived from `style.css`, `4play.css`, and the reference snapshots in `examples/Settings – degoog.html` and `examples/serversettings – degoog.html`.
+Authoritative reference for colors, radii, layout, and component styling in this theme. Derived from `style.css` (4play rules are inlined at its top) and the reference snapshots in `examples/Settings – degoog.html` and `examples/serversettings – degoog.html`.
 
 The theme requires degoog 0.24 or newer for its native full-width slot container.
 
@@ -10,7 +10,7 @@ This theme should feel like modern Google Search — a little denser and cleaner
 
 | Role | Value |
 | --- | --- |
-| UI font | `"Google Sans", sans-serif` |
+| UI font | `"LG Google Sans", sans-serif` (own family name so core's 534 KB "Google Sans" face never loads) |
 | Monospace | `ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace` |
 | Section headings | Normal weight, no forced uppercase |
 | Secondary labels | `var(--text-secondary)` — dark `#9aa0a6`, light `#70757a`; typically `0.8125rem` |
@@ -509,7 +509,7 @@ The theme owns the `result` template (`search-templates/result.html`, a copy of 
 
 ## 4play plugin chrome
 
-See `4play.css` — scoped under `.lg-fourplay-*`, uses semantic vars with transparent borders on cards.
+See the 4play block at the top of `style.css` — scoped under `.lg-fourplay-*`, uses semantic vars with transparent borders on cards.
 
 ## What to avoid
 

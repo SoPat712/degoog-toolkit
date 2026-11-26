@@ -679,12 +679,22 @@ test("theme select defaults are the option core applies when unsaved", async () 
   }
 });
 
-test("theme stylesheet imports use url() so core rewrites them to the theme path", async () => {
-  const googleStyle = await readFile(GOOGLE_STYLE, "utf8");
-  assert.match(googleStyle, /^@import url\("4play\.css"\);/);
-  for (const style of [googleStyle, await readFile(APPLE_STYLE, "utf8")]) {
-    assert.doesNotMatch(style, /@import\s+["']/);
+test("theme stylesheets do not chain @import requests", async () => {
+  // Every @import is another uncached round trip before first paint.
+  for (const style of [await readFile(GOOGLE_STYLE, "utf8"), await readFile(APPLE_STYLE, "utf8")]) {
+    assert.doesNotMatch(style, /@import\b/);
   }
+});
+
+test("LiterallyGoogle fonts never match core's Google Sans face", async () => {
+  // Core declares "Google Sans" (534 KB, font-display: block) and sets it on the
+  // wordmark letters; sharing that family name downloads it on every page.
+  for (const file of [GOOGLE_STYLE, new URL("literallygoogle/nojs/nojs.css", import.meta.url)]) {
+    const css = await readFile(file, "utf8");
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /(?<!LG )["']Google Sans["']/);
+  }
+  const googleStyle = await readFile(GOOGLE_STYLE, "utf8");
+  assert.match(googleStyle, /\.logo span,\s*\.results-logo span,\s*\.logo-letter\s*\{\s*font-family:\s*"LG Google Sans"/);
 });
 
 test("theme results pages carry every translated string the scripts read", async () => {

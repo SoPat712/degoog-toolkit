@@ -22,7 +22,7 @@ body.nojs .lg-nojs-logo {
 }
 
 body.nojs .logo-letter {
-    font-family: "Google Sans", sans-serif;
+    font-family: "LG Google Sans", sans-serif;
 }
 
 body.nojs #results-search-input {
@@ -171,7 +171,7 @@ body.nojs .lg-nojs-pager {
     justify-content: center;
     align-items: flex-start;
     margin: 2rem 0 3rem;
-    font-family: "Google Sans", sans-serif;
+    font-family: "LG Google Sans", sans-serif;
 }
 
 body.nojs .lg-nojs-pager-cell {
