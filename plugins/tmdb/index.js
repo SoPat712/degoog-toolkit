@@ -1011,13 +1011,26 @@ const _seerrLookup = async (mediaType, tmdbId, ctx, signal) => {
   }
 };
 
-/** Best YouTube clip for the hero card (TMDB `/videos` result item). */
-const _pickTrailerVideo = (videos) => {
+/** Languages to ask TMDB for trailers in, best first: the viewer's, English,
+ * then the film's own; "null" adds clips TMDB lists without a language. */
+const _trailerLanguages = (ctx, originalLanguage) => [
+  ...new Set(
+    [String(contentLanguage(ctx) || "").split("-")[0], "en", originalLanguage]
+      .map((code) => String(code || "").trim().toLowerCase())
+      .filter((code) => /^[a-z]{2,3}$/.test(code)),
+  ),
+  "null",
+];
+
+/** Best YouTube clip for the hero card (TMDB `/videos` result item). A real
+ * trailer or teaser always beats a clip; among those the viewer's language
+ * wins, then English, then any other. */
+const _pickTrailerVideo = (videos, languages = []) => {
   const list = Array.isArray(videos?.results) ? videos.results : [];
   if (!list.length) return null;
   const youtube = list.filter((v) => v && v.site === "YouTube" && v.key);
   if (!youtube.length) return null;
-  const rank = (v) => {
+  const kind = (v) => {
     const type = String(v.type || "").toLowerCase();
     const name = String(v.name || "").toLowerCase();
     if (type === "trailer" && v.official) return 0;
@@ -1026,8 +1039,16 @@ const _pickTrailerVideo = (videos) => {
     if (name.includes("trailer")) return 3;
     return 4;
   };
-  youtube.sort((a, b) => rank(a) - rank(b));
-  return youtube[0];
+  const language = (v) => {
+    const index = languages.indexOf(String(v.iso_639_1 || "").toLowerCase());
+    return index < 0 ? languages.length : index;
+  };
+  const rank = (v) => [kind(v) === 4 ? 1 : 0, language(v), kind(v)];
+  const compare = (a, b) => {
+    const [ra, rb] = [rank(a), rank(b)];
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+  };
+  return [...youtube].sort(compare)[0];
 };
 
 const _youtubeKey = (key) => {
@@ -2204,7 +2225,7 @@ const _buildMoviePanel = async (id, ctx) => {
       ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
       : Promise.resolve(null),
     _tmdb(`movie/${id}/external_ids`, ctx),
-    _tmdb(`movie/${id}/videos`, ctx),
+    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
     seerrUrl && seerrApiKey
       ? _withTimeout((signal) => _seerrLookup("movie", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for movie/${id} at ${seerrUrl}`)
       : Promise.resolve(null),
@@ -2245,7 +2266,7 @@ const _buildMoviePanel = async (id, ctx) => {
       images,
       jellyfinItem,
       omdbRatings,
-      _pickTrailerVideo(videos),
+      _pickTrailerVideo(videos, _trailerLanguages(ctx, details.original_language)),
       imdbId,
       ctx,
     ),
