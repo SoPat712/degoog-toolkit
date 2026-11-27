@@ -27,7 +27,7 @@ for (const [query, expected] of [
   ["Ganesh Chaturthi in Mauritius 2026", [2026, 9, 15]],
   ["Pongal in India 2026", [2026, 1, 14]], ["Makar Sankranti in India 2026", [2026, 1, 14]],
   ["Holi in India 2027", [2027, 3, 23]], ["Raksha Bandhan in India 2027", [2027, 8, 17]],
-  ["Onam", [2027, 9, 12]], ["Pongal", [2027, 1, 15]],
+  ["Onam", [2027, 9, 12]], ["when is Pongal", [2027, 1, 15]],
   ["Gudi Padwa", [2027, 4, 7]], ["days to Baisakhi", [2027, 4, 14]],
   ["Guru Nanak Jayanti", [2026, 11, 24]], ["Day of the Dead", [2026, 11, 1]],
 ]) test(query, () => assert.deepEqual(civil(parse(query).target), expected));
@@ -40,7 +40,7 @@ test("broad catalog is bundled and supports multiple world traditions", () => {
   assert.equal(Object.keys(calendars).filter(id => !id.includes(".")).length, 206);
   assert.ok(Object.keys(names).length > 3000);
   for (const query of ["Juneteenth", "Purim", "Passover", "Yom Kippur", "Rosh Hashanah", "Sukkot", "Sigd", "Vesak", "Lunar New Year", "Qingming Festival", "Bastille Day", "Canada Day", "Waitangi Day", "Day of the Dead", "Holi", "Onam", "Guru Nanak's Birthday", "Nowruz"]) {
-    assert.ok(parse(query)?.target, query);
+    assert.ok(parse(`days until ${query}`)?.target, query);
   }
 });
 
@@ -53,7 +53,7 @@ test("calendar setting disambiguates names and explicit country wins", () => {
 test("missing regional/year data does not invent a date or silently change region", async () => {
   for (const q of ["Diwali in India 2040", "Ganesh Chaturthi in India 2040", "Hanukkah 2200", "Arbor Day in Japan 2026"]) {
     assert.equal(parse(q)?.target?.unavailable, true, q);
-    assert.match((await until.execute(q, { tab: "all" })).html, /no date has been guessed/);
+    assert.match((await until.execute(q, { tab: "all" })).html, /t:plugin-until\.dateUnavailable/);
   }
 });
 
@@ -84,7 +84,7 @@ test("custom settings and all template placeholders remain intact", async () => 
   assert.match(rendered.html, /India/);
   assert.match(rendered.html, /data-until-top-units="4"/);
   assert.doesNotMatch(rendered.html, /\{\{holiday_note\}\}/);
-  assert.match((await until.execute("Hanukkah", { tab: "all" })).html, /local sunset/);
+  assert.match((await until.execute("Hanukkah", { tab: "all" })).html, /t:plugin-until\.noteSunset/);
   assert.deepEqual((await until.execute("Diwali", { tab: "images" })), { title: "", html: "" });
   until.configure({ topUnits: "2", holidayCalendar: "US" });
 });

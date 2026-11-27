@@ -423,7 +423,7 @@ function _makeFlag(code) {
   const display = sym.length > 3 ? sym.slice(0, 3) : sym;
   const len = display.length;
   const fs = len <= 1 ? 11 : len <= 2 ? 9 : 8;
-  return `<svg viewBox="0 0 20 20" width="20" height="20"><rect width="20" height="20" rx="5" fill="#525252"/><text x="10" y="14" font-size="${fs}" font-weight="600" fill="#e0e0e0" text-anchor="middle" font-family="sans-serif">${_esc(display)}</text></svg>`;
+  return `<svg viewBox="0 0 20 20" width="20" height="20"><rect width="20" height="20" rx="5" fill="currentColor" fill-opacity="0.16"/><text x="10" y="14" font-size="${fs}" font-weight="600" fill="currentColor" text-anchor="middle" font-family="inherit">${_esc(display)}</text></svg>`;
 }
 
 // ── Query parser ──────────────────────────────────────────────
@@ -443,6 +443,23 @@ function _hasCurrencyTriggerIntent(query, parsed) {
   if (/\b(?:to|into|a|en)\b/i.test(q) && !isEnglishPrepositionIn(q)) return true;
   if (/\b(convert|currency|exchange|rate|rates|price|convertir|convertir|taux|valeur|cambio)\b/i.test(q)) return true;
   return _isBareCurrencyPair(q, parsed);
+}
+
+// Lowercase codes that are also English words ("cup", "pen", "mop") need a
+// target currency; these common ones are safe on their own after an amount.
+const BARE_LOWERCASE_CODES = new Set([
+  "usd", "eur", "gbp", "jpy", "cny", "cad", "aud", "nzd", "chf", "inr", "mxn",
+  "brl", "krw", "sek", "nok", "dkk", "pln", "uah", "hkd", "sgd", "zar", "btc", "eth",
+]);
+
+function _isBareAmountQuery(parsed) {
+  const token = parsed?.bareToken;
+  if (!parsed?.from || !token) return false;
+  return (
+    token.length > 3 ||
+    token === token.toUpperCase() ||
+    BARE_LOWERCASE_CODES.has(token.toLowerCase())
+  );
 }
 
 function _isBareCurrencyPair(query, parsed) {
@@ -898,6 +915,7 @@ export const slot = {
     if (COMMAND_PREFIX_RE.test(q)) return true;
     if (isTranslationQuery(q)) return false;
     const parsed = parseQuery(q);
+    if (_isBareAmountQuery(parsed)) return true;
     return Boolean(parsed?.from && parsed?.to && _hasCurrencyTriggerIntent(q, parsed));
   },
 
@@ -911,7 +929,9 @@ export const slot = {
       );
       const parsed = parseQuery(clean);
       const from = parsed.from || "USD";
-      const to = parsed.to || _settings.defaultTo;
+      let to = parsed.to || _settings.defaultTo;
+      // "100 usd" with a USD default would be an identity conversion.
+      if (!parsed.to && to === from) to = from === "USD" ? "EUR" : "USD";
       const amount = parsed.amount || 1;
 
       const quotes = [...new Set([to, ...POPULAR_PAIRS.flat()])].filter(
@@ -957,23 +977,25 @@ export const slot = {
         </div>`;
       }).join("");
 
-      const resultStr = _fmtRate(result);
+      const resultStr = _fmtAmount(result, to);
       const rateStr = _fmtRate(rates[to]);
-      const amountStr = _fmt(amount, amount % 1 === 0 ? 0 : 2);
+      const amountStr = _fmtInputAmount(amount);
 
       const html = _fillTemplate(template, {
         from_flag: _makeFlag(from),
         from_code: from,
-        from_name: _esc(CURRENCIES[from] || from),
+        from_name: _esc(currencyName(from, context?.lang)),
         to_flag: _makeFlag(to),
         to_code: to,
-        to_name: _esc(CURRENCIES[to] || to),
+        to_name: _esc(currencyName(to, context?.lang)),
         amount_for_js: amount,
         rate_for_js: rates[to] || 0,
         from_for_js: from,
         to_for_js: to,
         amount: amountStr,
+        amount_len: amountStr.length,
         result: resultStr,
+        result_len: resultStr.length,
         rate: rateStr,
         pairs_html: pairsHtml,
       });
@@ -1017,9 +1039,35 @@ function _fmtRate(n, bigDecimals = 2) {
   if (n >= 1) return _fmt(n, 4);
   return _fmt(n, 6);
 }
+// Converted amounts read like money, as Google shows them: two decimals,
+// except that small results keep two significant digits (1 JPY = 0.0067 USD).
+// Metals and crypto trade in fractions, so they keep the rate precision.
+const FRACTIONAL_CODES = new Set(["BTC", "ETH", "XAU", "XAG", "XPD", "XPT"]);
+function _fmtAmount(n, code) {
+  const value = Number(n);
+  if (FRACTIONAL_CODES.has(code)) return _fmtRate(value);
+  if (value !== 0 && Math.abs(value) < 0.1) {
+    return value.toLocaleString("en-US", { maximumSignificantDigits: 2 });
+  }
+  return _fmt(value, 2);
+}
+// The amount field shows what was typed, grouped: 1000000 -> "1,000,000".
+function _fmtInputAmount(n) {
+  return Number(n).toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
 function _fillTemplate(tpl, vars) {
   return Object.entries(vars).reduce(
     (s, [k, v]) => s.split(`{{${k}}}`).join(String(v)),
     tpl,
   );
+}
+
+function currencyName(code, lang = "en") {
+  if (!CRYPTO_CODES.has(code)) {
+    try {
+      const name = new Intl.DisplayNames([lang], { type: "currency", fallback: "none" }).of(code);
+      if (name) return name;
+    } catch {}
+  }
+  return CURRENCIES[code] || code;
 }

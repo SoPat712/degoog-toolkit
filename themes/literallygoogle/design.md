@@ -1,6 +1,6 @@
 # LiterallyGoogle Design System
 
-Authoritative reference for colors, radii, layout, and component styling in this theme. Derived from `style.css`, `4play.css`, and the reference snapshots in `examples/Settings – degoog.html` and `examples/serversettings – degoog.html`.
+Authoritative reference for colors, radii, layout, and component styling in this theme. Derived from `style.css` (4play rules are inlined at its top) and the reference snapshots in `examples/Settings – degoog.html` and `examples/serversettings – degoog.html`.
 
 The theme requires degoog 0.24 or newer for its native full-width slot container.
 
@@ -10,10 +10,10 @@ This theme should feel like modern Google Search — a little denser and cleaner
 
 | Role | Value |
 | --- | --- |
-| UI font | `"Google Sans", sans-serif` |
+| UI font | `"LG Google Sans", sans-serif` (own family name so core's 534 KB "Google Sans" face never loads) |
 | Monospace | `ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace` |
 | Section headings | Normal weight, no forced uppercase |
-| Secondary labels | `var(--text-secondary)` — dark `#80868b`, light `#70757a`; typically `0.8125rem` |
+| Secondary labels | `var(--text-secondary)` — dark `#9aa0a6`, light `#70757a`; typically `0.8125rem` |
 | Body / toggle labels | `0.875rem`, `var(--text-primary)` |
 
 Primary actions and labels should be calm and direct. Do not overuse uppercase, letter spacing, or heavy font weights.
@@ -57,7 +57,7 @@ Semantic tokens are set on `:root` (dark default), `[data-theme="dark"]`, `[data
 | `--border` | `#5f6368` | Control outlines |
 | `--border-light` | `#444746` | Subtle dividers |
 | `--text-primary` | `#e8eaed` | Labels, titles |
-| `--text-secondary` | `#80868b` | Descriptions, metadata |
+| `--text-secondary` | `#9aa0a6` | Descriptions, metadata (Google's dark secondary; about 5:1 on `#303134` cards) |
 | `--text-link` | `#99c3ff` | Links (e.g. spell-check “Search instead”) |
 | `--primary` | `#4285f4` | Primary actions, focus rings |
 | `--btn-bg` | `#303134` | Filled secondary buttons, select fills |
@@ -108,22 +108,34 @@ Semantic tokens are set on `:root` (dark default), `[data-theme="dark"]`, `[data
 ## Layout
 
 - Web results stay left-aligned with a stable content gutter. Do not invent new horizontal offsets for individual widgets.
-- Tabs, Filter, status text, spell-check, and Web results share one **primary results rail**. The sidebar is a secondary content rail; it never owns page-level controls or status text.
+- The results logo, tabs and Web results share one left edge, `--literallygoogle-results-content-inline-base`, as on Google's results page; the search bar follows the logo. The edge is `clamp(1.25rem, 9vw, …)`, matching Google's 96px at a ~1070px window, and stops growing where the search bar used to start (about 182px), so results never sit further right than they did. `#results-header` pads its start by the same token on every tab, so the header does not move when switching to Images.
+- **Phones (<768px) use one `1rem` gutter, both themes:** the search bar, the first tab label (LiterallyApple: the first tab pill), `#results-meta`, `#results-layout` (glance, slot panels and the plugin cards in them, blocks that fill in later like Top Stories and media strips, results, pagination, sidebar panels), the full-width slot and command pages all start and end `1rem` from the screen edge (command output keeps core's `40.75rem` cap, so it ends short of that from 684px). LiterallyApple also drops core's `40.75rem` cap on `#results-main`, the glance box and skeletons on phones, so results end on the bar's right edge like LiterallyGoogle's. Images keep their own `0.75rem` media gutter for the grid (`--theme-media-inline-gutter`, at every width), but the tabs above it stay on the `1rem` edge so they do not move when switching tabs. The home page has its own layout and is not part of this gutter.
+- Tabs and Web results share the same starting gutter. On wide screens, tabs can use the space across both columns before Filter; Filter and result status align with the sidebar's right edge. Spell-check stays with the main results.
 - Media layouts use the tighter media gutter already defined in the theme. Image and video views should feel compact and edge-aligned.
 - Desktop side content should read as a rail of stacked cards, not floating boxes with mixed spacing.
 - Mobile panels should become drawers or stacked blocks. Do not keep desktop popovers on phone widths when the content is important.
 
 ### Results layout states
 
-The Web tab has **two layout states** keyed off a single 768px breakpoint.
+The Web tab switches between **single-column and two-column layouts** at 1024px, with mobile spacing below 768px.
 
 | State | Viewport | `#results-page` markers | Layout |
 | --- | --- | --- | --- |
 | **Two-column** | ≥1024px | Fluid vars set inline | CSS grid: main column + sidebar column (`grid-template-columns: var(--lg-results-grid-columns)`). Sidebar sticky. |
-| **Tablet single-column** | 768–1023px | No fluid vars | Flex column aligned to the desktop content rail; sidebar follows the primary results. |
-| **Mobile single-column** | <768px | No fluid vars | Core mobile single-column with compact gutters. No sticky sidebar. |
+| **Tablet single-column** | 768–1023px | No fluid vars | Flex column aligned to the desktop content rail and capped at the desktop main width (`48rem`) so lines stay readable. The tabs grid and the meta row use the same cap, so Filter and the results count end on the column's edge. Sidebar order below. |
+| **Mobile single-column** | <768px | No fluid vars | Core mobile single-column with compact gutters. No sticky sidebar. Sidebar order below. |
 
-Below the two-column minimum (1024px), the Web layout uses a single flex column. The 768–1023px tablet band preserves the desktop content-rail alignment without the legacy grid/class machinery; below 768px compact mobile gutters take over. Images/Videos and bang-command pages keep their specialized full-width layouts.
+**Sidebar order in single column (<1024px):** `#sidebar-col`, its `.sticky` wrapper and `#results-sidebar` get `display: contents`, so each sidebar panel is its own item in the `#results-layout` column. In LiterallyGoogle, the knowledge panel (`.lg-sidebar-knowledge`, `order: -2`) comes first, followed by Engine Performance and People also search for (`order: -1`), then the results and pagination. The above/below-sidebar slots remain after the results (`order: 1`). LiterallyApple keeps its existing order: knowledge panel, results and pagination, then the remaining sidebar panels and slots. Apply ordering to individual panels, not `#sidebar-col`, which has no layout box in single-column mode.
+
+**RTL:** the two-column grid mirrors by itself under `dir="rtl"`; never swap `grid-column` for RTL (that put the results in the narrow column). The fluid column JS measures toward the edge the layout grows into (`rect.right` in RTL). The logo and the pager's "degooog" letters are `direction: ltr; unicode-bidi: isolate` so the wordmark never reads backwards; the pager's Prev/Next still follow the page direction.
+
+**LiterallyApple tablets:** the start gutter is `clamp(1.25rem, 9vw, …)` like this theme's instead of its fixed desktop offset (148.5px), and `--literallyapple-results-rail-inline-size` is defined on `#results-page` like ours.
+
+Below the two-column minimum (1024px), the Web layout uses a single flex column. The 768–1023px tablet band preserves the desktop content-rail alignment without the legacy grid/class machinery; below 768px compact mobile gutters take over. Images and bang-command pages keep their specialized full-width layouts. Videos render as a web-style list in core, so they use the Web grid, fluid columns and the full sidebar (Engine Performance, retry links, related searches, sidebar slots); never hide `#sidebar-col` for the Videos tab.
+
+### Centered mode (`#results-page.centered-mode`)
+
+Core's Settings toggle adds `.centered-mode`. Instead of core's 64.5rem column, the theme centers the page block: `--literallygoogle-results-content-inline-start` becomes `max(base, (100vw − --literallygoogle-results-page-max) / 2)`, where `--literallygoogle-results-page-max` is the block from the logo edge to the sidebar's end (main column + gap + sidebar column) at the widest column sizes. It is resolved on `:root` so the fluid-column JS cannot feed back into it. Every rail reads the start token, so internal alignment never changes. The header starts at the same token and keeps its icons at the viewport's end (1.25rem), as in Google's centered results test, where the content block has equal margins and the header icons stay at the far right. Until the viewport is wider than the block plus its normal edge, the layout is identical to normal mode. Images and bang-command pages keep their full-width layout and normal header padding.
 
 ### Web two-column shrink order (≥1024px)
 
@@ -140,10 +152,14 @@ JS sets fixed fluid column values so CSS grid cannot shrink the main column befo
 ### Results tabs row (`#results-tabs`)
 
 - `#results-tabs` stays **full width** so its `border-bottom` spans edge to edge of the viewport (it is deliberately NOT included in the shrink-to-fit container block that constrains `#results-meta` / `#results-layout`).
-- **Desktop (≥768px):** `#results-tabs` uses a one-column grid sized by `--literallygoogle-results-rail-inline-size`, with `padding-inline-start: var(--literallygoogle-results-content-inline-start)` so it aligns with the result content below. The tabs rail and Filters control share column 1; Filters is right-aligned and the rail reserves `6.5rem` when it is visible, so they cannot overlap. Neither control floats over the sidebar. Edge-aware nav arrows are hidden at desktop (there is room). The Filters button does not become extra bold (`700`) when open, remaining at a stable `500`.
-- **Mobile (<768px):** the grid is removed. `syncTabsRail()` in `scripts/search.js` mounts the scroll rail (with edge-aware prev/next arrows) and appends the Filters control as the **last item in the scroll list**, so tabs (Web, Images, …) and Filters read as one joint horizontal list. The Filters button is positioned statically/non-sticky so it scrolls normally along with the tabs. Edge-aware navigation arrows appear only here, and are visible only on hover/focus (computers with mice), staying hidden on touch screens (where users swipe intuitively). The vertical divider `|` is hidden on the tabs rail itself and rendered on the Filter button inside the scroll container, showing up exactly between the last tab and the filter button.
+- **Labels on the edge:** as on Google, each tab's underline spans just its label (tabs have no inline padding; `1rem` margins keep the spacing and a `::after` keeps the hit area across the gap and carries the focus ring), and the first tab has no start margin, so the "Web" label sits on the shared logo/results edge. On phones `#results-tabs` starts at `1rem`, the search bar's and results' edge, on every tab (Images included). LiterallyApple's pill tabs start the scroll rail at `1rem` on phones; its media-tab rule pads the grid, meta and filter bar but not `#results-tabs`, which put the Images pills at 24px.
+- **Desktop (≥768px):** `#results-tabs` starts at the result-content gutter. Tablets use one column; at ≥1024px the tab rail spans both result columns so it can use the otherwise empty space before Filter. Filter remains right-aligned, and the rail reserves `6.5rem` when it is visible. The Filters button keeps a stable `500` weight when open.
+- **Mobile (<768px):** the grid is removed. `syncTabsRail()` in `scripts/search.js` mounts the scroll rail and appends Filter as the **last item in the scroll list**. Filter is non-sticky and scrolls with the tabs.
+- **All widths:** enabled edge arrows are visible whenever the list overflows. The previous arrow disappears at the beginning, the next arrow disappears at the end, and both disappear when everything fits. The scroll list fades out (`mask-image`) under an enabled arrow, and a tapped item (More, Filter) scrolls into view clear of the arrows (`scroll-padding-inline`). Inactive tabs show a gray underline on keyboard focus, and on hover only under `@media (hover: hover)` so a tap does not leave it behind; the active underline retains its selected color without changing geometry.
 - The rail is mounted at **all** widths (it owns the scroll container and the grid grouping); the difference is just what lives inside the scroll and whether the arrows are visible.
 - Images/Videos (`media-mode`) and bang-command pages are exempt from the grid — `#results-tabs` keeps its full-width flex layout there.
+- **Four tabs plus More.** The rail wraps core's tabs in `.lg-results-tabs__list` (the `role=tablist` owner), followed by the `#lg-tabs-more` menu button. The first four tabs stay in the row: the saved tab order when one exists (`/api/settings/tab-order`; core already applied it to the DOM), else Web, Images, Videos and News, topped up in DOM order. An active tab from the rest gets `.lg-tab-extra` (CSS `order: 1`, after the four). A lone extra tab is shown instead of a one-item menu. Folded tabs get `.lg-tab-overflow`: visually hidden but **not** `display: none`, so core's tab shortcuts (which skip `display: none`) still cycle through them; arrows skip them. The menu (`#lg-tabs-more-menu`, on `<body>`) mirrors labels and `aria-disabled`, and activating an item clicks the original tab so core's handler runs.
+- **Tab labels.** Core only capitalises engine types. `tab:engine:` tabs whose text is still that default get theme labels (it → IT, repos → Repos, file → Files, music → Music, science → Science); translated or plugin-named tabs are left alone.
 
 ### Removed: desktop stack band (`lg-results-layout-single`)
 
@@ -155,27 +171,27 @@ A previous version of this theme had a third layout state — a "desktop stack b
 - **Web (desktop, two-column ≥768px):** `#results-meta` is a flex row whose right edge is `content start + --literallygoogle-results-rail-inline-size`. Spell-check and engine chrome sit at the rail start; `.results-meta-stats` uses `margin-inline-start: auto` at the rail end. This keeps simultaneous items from overlapping and prevents status text from floating over the sidebar.
 - **Web (single-column <768px):** stats span the row with `text-align: end` via the baseline flex layout.
 - Default padding uses `--literallygoogle-results-content-inline-*` like the tabs row; spell-check and engine chrome stay in column 1 on two-column Web.
-- **Images/Videos (desktop):** `scheduleMediaMetaRightGap()` sets `--lg-media-meta-right-gap` from `#results-meta`’s **border-box right** to `getMediaContentRailRightEdge()` — never from `.results-meta-stats.getBoundingClientRect()` (that moved the text you were measuring). Updates run on layout/resize/tab change only, **not** on scroll or sticky pill frames.
-- Engine pills live in `#lg-media-engine-pills` inside the meta row; stats stay pinned to the rail right edge via flex + the gap variable above.
-- If you need media-specific chrome (engine pills, filters, spell-check), prefer **separate elements inside `#results-meta`** instead of redefining paddings or widths on `#results-meta` itself.
+- **Results count in the tabs row (Web, ≥1024px):** pure CSS, no script. `#results-meta` is `position: relative` and `.results-meta-stats` is lifted out of it with `position: absolute; bottom: calc(100% + 1px)` (LiterallyApple: `100%`, no tabs border) and the tabs row height (`2.75rem`; LiterallyApple `2.3125rem`) as a centered flex line, so it sits in the tabs row, vertically centered with the tab labels and right-aligned `5.75rem` (LiterallyApple `5.5rem`) from the sidebar edge, just clear of Filter. When core hides Filter while the filters panel is pinned (`#tools-bar[style*="none"]`) it ends the row instead. Core keeps writing the count into the same node, so streaming updates, new searches and clears need nothing extra. With no spell-check notice or engine chrome the meta row keeps only its top padding; a notice stays in the meta row as before. Below 1024px, on Images (the Sources pill shows the status and the meta row stays hidden) and on command pages the meta row is unchanged.
+- **Images:** while the Sources pill owns the status (`.lg-media-engine-pills-ready`), `#results-meta` is hidden and core's status text ("About N results (X seconds)") is shown in the Sources panel header instead. The pill holds that role for the whole search: between search start and the first engine it reads "Searching…", so the meta row never shows and then collapses above a filled grid (that collapse moved the grid up ~41px on every image search). Without engine rows (the visitor turned Engine Performance off, read from core's IndexedDB prefs with the instance default as the first guess) the meta row stays, and a settled search with no rows drops the pill.
+- **No results:** "About 0 results" is hidden (`#results-page:has(#results-list > .no-results)`); the no-results message says it already.
+- If you need media-specific chrome (filters, spell-check), prefer **separate elements inside `#results-meta`** instead of redefining paddings or widths on `#results-meta` itself.
 - When adjusting Images/Videos behavior, verify that the **right edge of the stats text** stays aligned with the layout rail at common widths (preview open and closed).
 
-### Desktop engine pills rail (`#lg-media-engine-pills`)
+### Images Sources pill (`#lg-image-sources-pill`)
 
-On Images (desktop, sticky sidebar enabled), engine stat rows are mirrored as scrollable pills in `#results-meta`.
+Images show one pill instead of an engine row: "7 sources · 1 failed" (the failure part only when something failed). Desktop: the end of the tabs row. Phones: the last item of the scrolling tab list, where Filter sits on other tabs. The related-search chips are the only row above the grid.
 
-| Behaviour | Detail |
+| Part | Detail |
 | --- | --- |
-| Sticky detach | Pills use `position: fixed` once the meta row scrolls past the header/tabs stack. An in-flow **placeholder** (`lg-media-engine-rail-placeholder`) preserves meta row height so the grid does not jump (no `padding-bottom` on `#results-meta`). |
-| Width animation | On stick, pills keep their in-flow width/position at progress `0`. Over the next **50px** of scroll (`STICKY_RAIL_REVEAL_DISTANCE`), width and `left` interpolate toward `getMediaResultsRightEdge()` — **expand** toward the full grid rail when the preview is closed, **shrink** toward the preview’s left edge when it is open. Same easing curve both ways; only the target width changes. |
-| Placeholders | Only one in-flow `lg-media-engine-rail-placeholder` may follow `#lg-media-engine-pills`. `ensureMediaEnginePillsHost()` must not re-`insertBefore` an already-mounted host — duplicate placeholders steal flex space and leave the meta row shrunk after scroll/preview. |
-| Stats | Images/Videos: `--lg-media-meta-right-gap` from meta border right to layout rail; Web: primary-rail flex end — no JS inset. |
-
-Do not snap pills to full viewport width on stick, and do not add meta `padding-bottom` to reserve sticky height.
+| Data | Core's own Engine Performance rows in `#image-engine-panel` (name, "N results · Xms", failure tooltip, retry link). The panel re-renders from the same observer while engines stream in. |
+| Panel | `#lg-image-sources-panel` on `<body>` (`role=dialog`): status text, engines that returned images with count and time, failed engines with Retry, engines with no images folded into one expandable row, and an Engine settings link. Desktop: anchored under the pill. Phones: bottom sheet with `#lg-sheet-scrim`. |
+| Filter | Checkboxes drive the existing `data-lg-engine-filter`. Unticking from "all" keeps the others; the last checked source cannot be unticked; ticking every source clears the filter. Sources that answer after a filter was chosen join it. |
+| Retry | Clicks core's `.engine-retry-link`, so core runs the request and re-renders its rows. |
+| Keyboard | The pill is a button with `aria-expanded`. Opening focuses the panel; Escape closes and returns to the pill; tabbing out of either end closes and returns to the pill. |
 
 ### Engine filter + pagination
 
-Selecting an engine (pills or sidebar stat row) sets `data-lg-engine-filter` on `#results-page` and hides non-matching cards via `.lg-engine-filtered-out`.
+Selecting an engine (Sources checkboxes or sidebar stat row) sets `data-lg-engine-filter` on `#results-page` and hides non-matching cards via `.lg-engine-filtered-out`.
 
 When the filter **changes** and at least one engine remains selected, the theme dispatches `lg-engine-filter-change`:
 
@@ -183,6 +199,8 @@ When the filter **changes** and at least one engine remains selected, the theme 
 - **Server pagination (Images, etc.):** navigate to page 1 if URL or pager shows page &gt; 1; filter re-applies on `degoog-results-ready`.
 
 Clearing all engine filters does **not** reset the page (user keeps their place).
+
+**Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a `1.5rem` (24px) tap width. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
 
 ## List styles
 
@@ -262,6 +280,9 @@ Preset dropdowns and theme selectors share the same fill tokens as list rows in 
 ## Highlight / focus / active
 
 - Focus rings: `outline: 2px solid var(--primary)` with offset where core defines it.
+- Result keyboard focus (Tab or core's result-up/down shortcuts): the whole `.result-item` gets a rounded `--theme-radius-lg` ring via `:has(a.result-title:focus-visible)`; only the focused row trades negative margin for padding so nothing shifts. Browsers without `:has()` keep a ring on the title itself.
+- Results tabs are a roving-tabindex tab list (`role=tab`, `aria-selected` mirrors core's `.active`, arrows/Home/End move, Enter/Space dispatch core's click). Plugin tabs added later are picked up by the same observer.
+- More is a menu button after the tab list: Arrow Down/Up open it on the first/last item, arrows/Home/End move inside, Enter/Space click the original tab (focus then follows to that tab, which core blurs on search), Escape returns to More, Tab closes.
 - Toggle switches: inset `box-shadow` ring on track, not border (avoids knob gap).
 - Filter / sidebar selection: `--lg-selection-accent` blue tint + `--lg-selection-active-ring`.
 - Links: `var(--text-link)`; visited `var(--text-link-visited)`.
@@ -277,16 +298,18 @@ Theme JS (`scripts/search.js`) hoists the notice into `#results-meta` **only on 
 
 ## Sticky behavior
 
-- `#results-header`: `position: relative`, `z-index: 120`, `background: var(--bg)`.
+- `#results-header`: `position: sticky; top: 0` from 768px (it scrolls with the page on phones), `z-index: 120`, `background: var(--bg)`; `.scrolled` adds the bottom border.
 - Image filter control: one fixed surface expands from a 56px circle to its content height in 320ms. See **FAB (image filters)** below.
-- Engine performance pills rail: fixed sticky morph with 50px scroll expansion (see **Desktop engine pills rail**).
-- Media preview panel (desktop docked): `position: sticky`; outer shell `overflow: hidden` with full `border-radius`; scroll on `.mp2-body` so the scrollbar stays inside the rounded card. Panel width stays at CSS `--mp2-panel-width: min(30rem, calc(100vw - 2rem))` — do not shrink it dynamically to the grid gap.
+- Media preview panel: docked beside the grid only from 1000px. Below that it is a bottom sheet (`position: fixed`, full width, `--mp2-panel-width: 100vw`), as on phones; core docks from 768px, so the 768–999px band puts its sheet geometry back. A docked panel there left the grid three ~80px columns. The image Filter button hides while the sheet is open.
+- Media preview panel (desktop docked, ≥1000px): `position: sticky`; outer shell `overflow: hidden` with full `border-radius`; scroll on `.mp2-body` so the scrollbar stays inside the rounded card. Panel width stays at CSS `--mp2-panel-width: min(30rem, calc(100vw - 2rem))` — do not shrink it dynamically to the grid gap.
+- LiterallyApple media preview: the header stays a bordered pill, but its inline padding is `calc(1rem - 1px)` so the favicon and the close button sit on `.mp2-body`'s `1rem` content edge (the image card, title, actions). The related grid drops core's inline padding (`clamp(1rem, 4vw, 1.25rem)`) and uses the same edge, so docked and sheet panels have one left and one right edge.
 
 ## Scrolling
 
 ### Streaming interaction
 
 - Each native SSE `engine-result` handler runs inside a synchronous results-list layout batch. Core 0.26 reads column heights for every image insertion; temporarily suppressing intermediate list layout avoids repeated page reflow. The original display value/priority is restored in `finally` before returning to the event loop, including error paths. This never waits for the remaining engines or changes engine results/timeouts.
+- That batch hooks `EventSource`, which core used up to 1.1.0. From 1.1.1 core streams over `fetch` (`FetchEventStream`), so the hook (and the engine-source learner beside it) never runs there. On those cores the Images tab rebuilt every card on each engine (about 4,000 card removals and 4,500 forced layouts for one search); the fix belongs in core's `streamImageGrid`, which keeps cards a visitor has seen in place and appends the rest. Do not try to recover the old hook by patching `EventTarget.prototype.dispatchEvent`: hiding the list during a batch would also blind core's on-screen check.
 - `data-lg-stream-render-ms` on the results page records the most recent native batch plus its final layout for live diagnostics.
 - Engine Performance toggles are owned once, in capture, because core's streaming and sidebar-suggestion wiring can both attach click handlers. Manual open/closed choice is kept on the sidebar root through streamed and final panel replacement and reset for a new search.
 - Engine-row click delegation is document-level with engine-root checks because the image filter control lives outside `#results-page`.
@@ -343,27 +366,27 @@ When the desktop preview pane is open, degoog core adds `.selected` to the activ
 - Remove grid inline padding without replacing it (edge cards will lose half the ring).
 - Put the ring on `.image-thumb-wrap` alone — the `::before` halo on the card is what matches Google’s selection affordance.
 
-Grid fold behaviour when the preview opens lives in `scripts/search.js` (`lg-image-grid-fold`).
+The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data-lg-*-cols` attributes are gone). When the docked preview opens (≥1000px), `#results-main` simply shrinks in the flex row and core's column steps re-flow the grid; as a bottom sheet (below 1000px) the preview is out of the row and the grid keeps its full width.
 
-Desktop image-grid folding must only happen while the preview is truly **side-docked**. When the preview falls back to the bottom-sheet/modal presentation, the grid should immediately reclaim the full `#results-main` width even if `#media-preview-panel` still has `.open`. `scripts/search.js` therefore:
+**Phones (<480px):** core keeps at least three columns, so each image card shows one title line and no source row.
 
-- gates folding on `isDockedPreviewOpen()` (desktop width + `media-mode` + computed `position: sticky`), not just `.open`
-- recomputes `data-lg-grid-base-cols` from the current viewport breakpoint on resize
-- resets `data-lg-visible-cols` back to the base count whenever the preview is open but no longer side-docked
+**Videos:** YouTube thumbnails are 4:3 frames with letterbox bars; `.degoog-result--thumb--video` is a 16:9 box with `object-fit: cover`, which crops the bars.
 
-**Closed docked preview:** on desktop `media-mode`, `#media-preview-panel:not(.open):not(.lg-preview-closing)` must be `display: none` — not `display: flex` with `width: 0`. A zero-width flex item still consumes `--literallygoogle-media-row-gap` (~0.5rem) and shifts the grid inward after close. Exit animation uses `.lg-preview-closing` (`position: fixed`) so the panel is out of the flex row while animating.
-
-If you see a state like `data-lg-grid-base-cols="6"` / `data-lg-visible-cols="4"` after the preview has become a bottom modal, that is a regression.
+**Closed docked preview:** on docked `media-mode` (≥1000px), `#media-preview-panel:not(.open):not(.lg-preview-closing)` must be `display: none` — not `display: flex` with `width: 0`. A zero-width flex item still consumes `--literallygoogle-media-row-gap` (~0.5rem) and shifts the grid inward after close. Exit animation uses `.lg-preview-closing` (`position: fixed`) so the panel is out of the flex row while animating.
 
 ### Image card load sequencing (`scripts/search.js` + `style.css`)
 
-Thumbnails and metadata must appear together — not title/source before the image.
+Titles and sources render immediately, independently of thumbnail readiness.
+Slow or failed images must not hide result text or collapse its reserved space.
+
+**A box a visitor has seen never changes size.** Engines send no image sizes, so every `.image-thumb` reserves a 4:3 box (`object-fit: cover`, `object-position: 50% 30%`). An IntersectionObserver marks cards that have been on screen. When a thumbnail finishes (load or final error): a card that has been seen keeps its 4:3 box; a card that finished while still off screen gets `.lg-thumb-natural` and takes the image's own shape before anyone sees it. Until a card has been measured once, it keeps the box. The first screen is therefore a regular 4:3 grid and the masonry shapes start below it. Measured on replayed searches: the 4:3-to-natural switch was the only remaining source of visible jumps (CLS ~0.05–0.08); with the lock it is 0. The source row also reserves `min-height: 1rem` so the favicon appearing after the text does not push later cards down.
 
 | Layer | Mechanism |
 | --- | --- |
 | Thumb shimmer | `.image-thumb-wrap::before` animation until `.image-thumb-wrap.loaded` |
-| Metadata gate | `.image-card.lg-img-loaded` — only set when **`.image-thumb`** fires `load` / `error` (`markImageThumbLoaded()`). **Do not** watch favicon `img` inside `.image-source-row` (favicons load first and used to flash metadata early). |
-| Hidden until ready | `.image-info` is `opacity: 0`, `max-height: 0` until `.lg-img-loaded` |
+| Thumbnail readiness | `.image-card.lg-img-loaded` is set when **`.image-thumb`** fires `load` / `error` (`markImageThumbLoaded()`). It must not gate metadata visibility. |
+| Box shape | `settleImageThumbShape()` adds `.lg-thumb-natural` to the wrap only for loaded cards that were measured off screen and never seen. Failed thumbnails settle the same way (`lg-thumb-error` keeps the 4:3 box unless natural). |
+| Metadata | `.image-info` remains visible and reserves its normal text space while the thumbnail loads. |
 
 ## Motion
 
@@ -378,6 +401,12 @@ Thumbnails and metadata must appear together — not title/source before the ima
 Philosophy: quick feedback on controls; slower only for spatial hierarchy (drawers, FAB morph). Motion should support hierarchy, not call attention to itself.
 
 **Image-filter timing:** native CSS transitions reverse from their current dimensions. There are no transition-end listeners, completion timers, delayed readiness classes, or drag geometry. Reduced-motion preferences disable transitions entirely.
+
+**Settings gears:** both home and results headers use the same 20px SVG, with a
+centered view-box rotation. Hover and keyboard focus apply only the two-second
+rotation; never add a hover-specific top offset, translation, or size change.
+The home-header template is owned by the theme so font-icon baseline metrics
+cannot move the glyph during rotation. Reduced-motion preferences skip the spin.
 
 ## Spacing
 
@@ -397,8 +426,14 @@ Philosophy: quick feedback on controls; slower only for spatial hierarchy (drawe
 - **Page body (light):** `--lg-settings-page-bg-light` (`#f0f4f9`).
 - **Section wrapper (`.settings-section`):** transparent — chrome lives on inner rows/cards.
 - **Stacked cards:** 2px gap, xl outer radius — see list pattern above.
+- **Server tab accordions:** core renders each section as `.settings-section.settings-accordion` inside `.settings-accordion-group`. Each group is one stacked list (row fill, 2px seams, xl outer corners; LiterallyApple: grouped list with hairlines). Headings are `1rem`/500 and wrap their EXPERIMENTAL badge beside the title.
+- **Store → Repositories:** one full-width row per repository (row fill, xl radius); the open row's detail joins it as its lower half on the content edge and does not repeat the name. "Show all N" is a quiet pill.
+- **Empty tabs** (indexer off, no autocomplete providers): the note is one settings row.
+- **Secondary buttons** use `--btn-text`, not `--text-secondary`, so they do not read disabled. In light mode the sticky filter bar (`.filter-bar-wrap`) uses the page color, not white.
+- **Favicon shape picker:** unselected shapes at 70%; the selected one gets a primary ring and tint.
+- **Phones:** the tab select sits `0.5rem` under the search field; a row whose only action is the drag handle keeps it beside the text. On touch screens, small links and chips (home gear and footer, Back, bang chips, shortcut reset) get a 24px `::before` hit area.
 - **Server presets block:** preset `<select>` matches theme select styling (`#303134` dark); preview block uses core `var(--bg)` inset; Apply uses primary button.
-- **Modals (`.ext-modal`):** inherit core degoog modal structure; theme adds pill radius on actions where `.settings-page .btn` applies.
+- **Modals (`.ext-modal`):** inherit core degoog modal structure; theme adds pill radius on actions where `.settings-page .btn` applies. The × is a 2.5rem round target with a hover fill.
 
 ## FAB (image filters)
 
@@ -426,19 +461,55 @@ Scoped to `#results-page` only — do not leak to settings:
 
 Sidebar row surfaces use `--lg-sidebar-row-surface` (alias of `--bg-light`).
 
+**Light mode edges:** `#f7f8fa` cards nearly vanish on white, so in light mode slot panels get a `var(--border)` (`#dadce0`) border and sidebar rows an inset 1px ring, like Google's light cards. Dark mode stays borderless.
+
+**LiterallyApple dark cards:** plugins color text and controls with `--primary`, and `#0a84ff` reads at 3.6:1 on `#303134`. Inside the result slots, the glance and the sidebar, LiterallyApple uses `#409cff` (Apple's accessible dark blue) instead.
+
+**Order in `#results-main`:** when `#slot-above-results` holds a tool card (a plugin panel whose root is not `[data-slot-bare]`, such as Time, Translate, Define, Speedtest), `#results-main` becomes a flex column and the slot opens up (`display: contents`), so only those panels take `order: -1` and lead the At a glance box as on Google. Blocks that fill in after the results (`[data-slot-bare]`, Top Stories, media strips) keep degoog's order after the glance. Flex drops margin collapsing, so each panel then carries a `1rem` bottom margin and an empty glance is hidden. Otherwise cards in the slot keep the glance box's 16px rhythm (`margin-block` and `gap` of `1rem`; LiterallyApple's panels drop their own margin there).
+
+**At a glance placeholder:** core's skeleton box gets the usual height of a glance answer per band, so results barely move when it is replaced: LiterallyGoogle `8.5rem` (≥1024px), `9.5rem` (600–1023px), `11.5rem` (<600px); LiterallyApple `8.75rem`, `9.25rem`, `11.5rem`.
+
+**Knowledge panel in a narrow sidebar:** the panel body is a size container. Below an `18rem` content width (the 17–19rem sidebar at roughly 1024–1330px) the picture sits on top instead of floating beside about 140px of text, and the extract is clamped to eight lines.
+
 ### Native full-width slot
 
-Degoog 0.24 renders `full-width-above-results` plugins into `#slot-full-width-above-results`. Core owns panel identity, insertion, and the search lifecycle. It inserts plugin HTML directly inside `.results-slot-panel-full-width`, without the regular panel title/body chrome. LiterallyGoogle overrides only the native container's page-rail geometry: its logical start matches the results grid and its content width spans the main column, column gap, and sidebar. On mobile it uses the same `0.75rem` inline gutter as `#results-layout`.
+Degoog 0.24 renders `full-width-above-results` plugins into `#slot-full-width-above-results`. Core owns panel identity, insertion, and the search lifecycle. It inserts plugin HTML directly inside `.results-slot-panel-full-width`, without the regular panel title/body chrome. LiterallyGoogle overrides only the native container's page-rail geometry: its logical start matches the results grid and its content width spans the main column, column gap, and sidebar. On mobile it uses the same `1rem` inline gutter as `#results-layout`.
 
 The theme must keep this container before `#results-layout`. It may provide vertical rhythm between multiple plugins, but must not recreate column spanning, parent-panel flattening, deduplication, or pagination cleanup. Plugin roots own their visible card chrome and use container queries for wide versus compact layouts.
+
+### Blocks that fill in after the results (`data-slot-bare`)
+
+Some blocks only know whether to show once the web results are on screen: Top Stories and Image & Video Strips render a hidden placeholder and fill it from a second search. A plugin marks that root with `data-slot-bare` (the name predates the card) and renders into the regular `above-results` or `below-results` slot with an empty title. Core's markup for those slots is `.results-slot-panel > .results-slot-panel-body > {plugin root}`, so both toolkit themes match `.results-slot-panel:has(> .results-slot-panel-body > [data-slot-bare])` inside `#slot-above-results` and `#slot-below-results` only, and:
+
+- keep the theme's normal card around it; the plugin draws its own heading, so the panel title is hidden;
+- hide the panel while the bare root is still `hidden` (its runtime has not decided yet), and hide the slot container when that panel is its only child, so a waiting placeholder leaves no band and the results do not move;
+- remove the slot's top margin when such a block opens an empty column (no At a glance box), so its top lines up with the sidebar's;
+- keep it after the At a glance box when a tool card moves ahead of the glance (see Order in `#results-main`).
+
+Top Stories and Image & Video Strips use this by default; See results about stays the only full-width row. In the native full-width row, which has no panel, Top Stories and the strips draw the card themselves. This is separate from the native full-width contract above: never flatten a regular panel for a native full-width plugin. Other themes ignore the attribute and show the normal panel around the block, which is the intended fallback.
 
 ### Result URL wrapping
 
 Long unbroken URL paths in `.result-cite` and `.breadcrumb-trail` must wrap — they must never overflow the main grid cell into the sidebar column. The theme sets `overflow-wrap: anywhere; word-break: break-word` on these elements as defense-in-depth, regardless of layout state.
 
+### Command pages
+
+Bang-command pages (`.lg-command-mode` and pages whose results hold `.command-result` / `.command-help-table`) start on the results' edge and use the main column's width from 768px, like web results; the sidebar is hidden. The command's name in the meta row sits at that start instead of alone at the far end. Phones use the results' `1rem` gutter.
+
+### Result header and About this result
+
+The theme owns the `result` template (`search-templates/result.html`, a copy of core's with the same ids, flags and `{{#if}}` blocks). Line 1 is the site, line 2 the breadcrumb, and a ⋮ sits at the right.
+
+- `scripts/result-about.js` (loaded after `search.js`; degoog wraps each theme script separately, so it repeats the few helpers it needs) turns line 1 into the hostname without `www.` and line 2 into `https://host › seg › seg`. Segments are flex items on a one-line, overflow-hidden wrapping row, so the visible crumb always ends on a whole segment at any width. Query and hash stay in the panel's full URL. A wrapped flex row spans its whole container, so a ResizeObserver on `.lg-result-site-line` caps the crumb row at its visible first line; the ⋮ stays right after the last visible segment.
+- The engine chips move into the panel ("Found by"). The `.result-engines` element is kept (core's streaming compares its text with the result's sources, and the engine filter reads its tags); its `{{#each}}` is written on one line so that text matches.
+- **Core's menu is the panel.** With `show_actions`, `#result-actions-toggle-N` is the ⋮ and `#result-actions-menu-N` is the panel; core still toggles `hidden`, closes on outside click and Escape, and handles its buttons, which sit under "Your instance". The theme only observes `hidden` to fill the panel, place it and manage focus. Without `show_actions` the theme adds the same structure without core ids.
+- Desktop: popover under the ⋮ (opens upwards, or scrolls into view, when it does not fit). Phones: bottom sheet with `#lg-sheet-scrim`. The open result drops `content-visibility` and core's stream-in animation, which would otherwise clip the popover and contain the fixed sheet.
+- Links: `site:` search (through `window.degoog.search` on a plain click), Google Translate's URL translation into the page language, and the Wayback Machine. Core's replace action rewrites the title link, and the header follows it.
+- No-JS pages use the same template: line 1 shows the host as given, line 2 core's plain cite, and the engine chips stay under the snippet.
+
 ## 4play plugin chrome
 
-See `4play.css` — scoped under `.lg-fourplay-*`, uses semantic vars with transparent borders on cards.
+See the 4play block at the top of `style.css` — scoped under `.lg-fourplay-*`, uses semantic vars with transparent borders on cards.
 
 ## What to avoid
 
@@ -451,3 +522,21 @@ See `4play.css` — scoped under `.lg-fourplay-*`, uses semantic vars with trans
 - Re-adding `lg-results-layout-single` or any intermediate desktop stack band (see **Removed: desktop stack band**).
 - Overriding the native full-width slot geometry or recreating its lifecycle in theme code.
 - Big explanatory comments inside theme files.
+
+## Search bar clear button
+
+`#results-search-clear-btn` is core's hook. Core toggles an inline display only on typing, so the theme shows the × whenever the field is not `:placeholder-shown` (programmatic values too) and adds a divider before action icons only when `#search-bar-actions-results` has children. The home bar has the same × (`#home-search-clear-btn`) as a `type="reset"` button, so it clears the field with no script.
+
+## Images related searches
+
+Core never fetches related searches for image searches and clears the sidebar there. The theme shows them as chips above the grid: the Web sidebar's terms when the query matches, otherwise one `/api/suggest` request shaped like core's (GET, or POST in POST mode, with search auth headers) and skipped when the visitor turned suggestions off.
+
+The row is reserved when the image skeleton appears, before any image: an invisible placeholder chip (`.lg-image-related-chip--pending`, same 2.25rem height) holds its space until the terms arrive. Inserting the row after the first batch pushed the whole grid down 48px. Suggestion prefs are read once per page; the instance defaults decide the placeholder until then. Concurrent syncs share one request per query. The row only collapses if the request comes back empty.
+
+## No-JS pages (`nojs/`)
+
+`nojs/layout.html`, `logo.html`, `search-header.html`, `tabs.html` and `pagination.html` override core's monospace fallbacks; other names inherit the normal templates. `nojs/nojs.css` must not rely on script-set state (`data-lg-*`, `aria-selected`, `.loaded`); it adds `prefers-color-scheme` fallbacks for rules the main stylesheet keys off `[data-theme="light"]`. Filters open with `<details>`, and the pager is a static "degoooog" wordmark.
+
+## Error and easter-egg pages (`pages/`)
+
+`theme.json` `html` maps `404`, `teapot`, `gandalf` and `robots-takeover` to fragments placed into `layout.html`. They show degoog's own braille art from its default pages, scaled down with `.lg-error-ascii`, beside translated copy. `gandalf` is shown to blocked addresses for every request, stylesheets included, so it carries inline styles. `robots-takeover` must keep `__ROBOTS_RESULTS__` and must not use `#results-header`/`#results-tabs`, which core's client renders into.

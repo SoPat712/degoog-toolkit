@@ -36,6 +36,18 @@ const ALIASES = {
   sec: "s",
   secs: "s",
   mins: "min",
+  hr: "h",
+  hrs: "h",
+  lbs: "lb",
+  gals: "gal",
+  qts: "qt",
+  pt: "pnt",
+  pts: "pnt",
+  tbsp: "Tbs",
+  tbsps: "Tbs",
+  kms: "km",
+  cms: "cm",
+  mls: "ml",
   meter: "m",
   meters: "m",
   metre: "m",
@@ -55,12 +67,22 @@ const ALIASES = {
 };
 
 const SUPPORTED_MEASURES = convert().measures();
+const CASED_DIGITAL_ALIASES = new Map();
 
 const ALL_UNITS = [];
 for (const measure of SUPPORTED_MEASURES) {
   for (const abbr of convert().possibilities(measure)) {
     const desc = convert().describe(abbr);
     ALL_UNITS.push(desc);
+    if (measure === "digital" || measure === "dataRate") {
+      CASED_DIGITAL_ALIASES.set(abbr, abbr);
+      if (abbr.startsWith("K") && abbr.includes("B")) CASED_DIGITAL_ALIASES.set("k" + abbr.slice(1), abbr);
+      if (measure === "dataRate") {
+        const perSecond = abbr.replace("/s", "ps");
+        CASED_DIGITAL_ALIASES.set(perSecond, abbr);
+        ALIASES[perSecond.toLowerCase()] = abbr;
+      }
+    }
     ALIASES[abbr.toLowerCase()] = abbr;
     const sing = desc.singular.toLowerCase();
     const plur = desc.plural.toLowerCase();
@@ -69,6 +91,41 @@ for (const measure of SUPPORTED_MEASURES) {
     addNameVariants(sing, abbr);
     addNameVariants(plur, abbr);
   }
+}
+
+// Lowercase storage shorthand keeps its familiar byte meaning. Rate shorthand
+// such as mbps means bits; an explicit uppercase B always means bytes.
+for (const prefix of ["", "K", "M", "G", "T", "P", "E", "Ki", "Mi", "Gi", "Ti", "Pi", "Ei"]) {
+  const bit = prefix + "b";
+  const byte = prefix + "B";
+  const lower = prefix.toLowerCase();
+  for (const alias of [lower + "bps", lower + "bit/s", lower + "bits/s", lower + "b/s"]) ALIASES[alias] = bit + "/s";
+  for (const alias of [lower + "bit", lower + "bits"]) ALIASES[alias] = bit;
+  for (const alias of [lower + "byte", lower + "bytes"]) ALIASES[alias] = byte;
+  for (const alias of [lower + "byte/s", lower + "bytes/s"]) ALIASES[alias] = byte + "/s";
+}
+
+// "t" is the SI symbol for the metric tonne; the library's "t" is the US short
+// ton, which stays reachable through "ton" and "short ton".
+for (const alias of ["t", "tonne", "tonnes", "metric ton", "metric tons"]) ALIASES[alias] = "mt";
+for (const alias of ["short ton", "short tons"]) ALIASES[alias] = "t";
+// Micro prefixes are normalised from µ/μ to "u" before matching.
+for (const alias of ["ug", "ugs"]) ALIASES[alias] = "mcg";
+
+// Qualified units the bundled library cannot convert. Refusing beats silently
+// answering with the statute mile, US gallon, or short ton.
+const UNSUPPORTED_UNIT_RE =
+  /\b(?:nautical\s+miles?|n\.?\s?mi|(?:imperial|uk|british)\s+(?:gallons?|gal|pints?|pnt|pt|quarts?|qt|cups?|fluid\s+ounces?|fl\.?\s*oz|tons?)|metric\s+(?:cups?|teaspoons?|tablespoons?)|long\s+tons?)\b/i;
+
+function resolveAlias(raw) {
+  const exact = CASED_DIGITAL_ALIASES.get(raw);
+  if (exact) return exact;
+  const rate = raw.match(/^([kmgtpe](?:i)?)?([bB])(?:\/s|ps)$/i);
+  if (rate) {
+    const prefix = rate[1] ? rate[1][0].toUpperCase() + (rate[1].length > 1 ? "i" : "") : "";
+    return CASED_DIGITAL_ALIASES.get(prefix + rate[2] + "/s");
+  }
+  return ALIASES[raw.toLowerCase()];
 }
 
 const _aliasKeys = Object.keys(ALIASES).sort((a, b) => b.length - a.length);
@@ -83,6 +140,10 @@ const CONVERTER_LAUNCHER_RE =
 const GLUED_CONNECTORS = ["into", "to", "in"];
 
 const COMPACT_ALIASES = new Map();
+const CASED_COMPACT_ALIASES = new Map();
+for (const [alias, abbr] of CASED_DIGITAL_ALIASES) {
+  CASED_COMPACT_ALIASES.set(compactUnit(alias, true), abbr);
+}
 for (const [alias, abbr] of Object.entries(ALIASES)) {
   const compact = compactUnit(alias);
   if (compact && !COMPACT_ALIASES.has(compact)) {
@@ -90,13 +151,73 @@ for (const [alias, abbr] of Object.entries(ALIASES)) {
   }
 }
 
+function resolveCompactAlias(raw) {
+  return CASED_COMPACT_ALIASES.get(raw) || resolveAlias(raw) || COMPACT_ALIASES.get(raw.toLowerCase());
+}
+
+// Standalone amounts only: a digit glued to letters ("m2", "ft3") is part of a
+// unit. Alternatives run from most to least specific; the trailing lookahead
+// rejects partial matches such as "1" out of "1,5,3".
+const AMOUNT_RE =
+  /(?<![\p{L}\p{N}_.,'\/-])(-?)(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d{1,3}(?:([,' ])\d{3})(?:\8\d{3})*(?:\.\d+)?)|(\d+),(\d{1,2})|(\d*\.\d+|\d+))(?![\d.,'\/]*\d)/u;
+
+function findAmount(text) {
+  const match = AMOUNT_RE.exec(text);
+  if (!match) return null;
+  const sign = match[1] ? -1 : 1;
+  let value;
+  if (match[2] !== undefined) {
+    value = Number(match[2]) + Number(match[3]) / Number(match[4]);
+  } else if (match[5] !== undefined) {
+    value = Number(match[5]) / Number(match[6]);
+  } else if (match[7] !== undefined) {
+    value = Number(match[7].replace(/[,' ]/g, ""));
+  } else if (match[9] !== undefined) {
+    value = Number(`${match[9]}.${match[10]}`);
+  } else {
+    value = Number(match[11]);
+  }
+  return { value: sign * value, index: match.index, end: match.index + match[0].length };
+}
+
+const HOW_MANY_RE =
+  /^how\s+many\s+(?<target>.+?)\s+(?:are\s+(?:there\s+)?)?in\s+(?:(?:a|an|one|the)\s+)?(?<source>.+?)\s*\??$/i;
+
+// "how many feet in a mile" asks for 1 mile expressed in feet.
+function parseHowManyQuery(query) {
+  const match = query.match(HOW_MANY_RE);
+  if (!match) return null;
+  const amount = findAmount(match.groups.source);
+  if (findAmount(match.groups.target)) return null;
+  const sourceUnit = amount
+    ? match.groups.source.slice(0, amount.index) + match.groups.source.slice(amount.end)
+    : match.groups.source;
+  const to = resolveUnitPhrase(match.groups.target);
+  const from = resolveUnitPhrase(sourceUnit);
+  if (!to || !from) return null;
+  const parsed = normalizeUnitPair(from, to);
+  return parsed ? { amount: amount ? amount.value : 1, ...parsed } : null;
+}
+
+function resolveUnitPhrase(phrase) {
+  const normalized = String(phrase || "").trim().replace(/\s+/g, " ");
+  if (!normalized) return null;
+  return resolveAlias(normalized) || resolveCompactAlias(compactUnit(normalized, true)) || null;
+}
+
 function parseQuery(query) {
   if (query.trim().startsWith("#")) return null;
 
   let q = query
     .trim()
-    .toLowerCase()
+    .replace(/[µμ]s\b/g, "mu")
+    .replace(/[µμ]/g, "u")
     .replace(/(\d)([a-z]+)/gi, "$1 $2");
+
+  if (UNSUPPORTED_UNIT_RE.test(q)) return null;
+
+  const howMany = parseHowManyQuery(q);
+  if (howMany) return howMany;
 
   const explicitCommand = COMMAND_PREFIX_RE.test(q);
   if (
@@ -110,14 +231,16 @@ function parseQuery(query) {
 
   const clean = q
     .replace(/^!(unit|convert|conv)\s*/i, "")
-    .replace(/\b(to|into|=)\b/g, " TO ")
-    .replace(/\bin\b/g, replaceInConnector)
+    .replace(/\b(to|into|=)\b/gi, " TO ")
+    .replace(/\bin\b/gi, replaceInConnector)
     .trim();
 
-  const amountMatch = clean.match(/(-?\d[\d\s,']*(?:\.\d+)?)/);
-  const amount = amountMatch
-    ? parseFloat(amountMatch[1].replace(/[\s,]/g, "").replace(/'/g, ""))
-    : 1;
+  const amountMatch = findAmount(clean);
+  // A standalone number that is not a recognisable amount ("1.000,50", "1,5,3")
+  // is ambiguous; refuse rather than convert a default of 1.
+  if (!amountMatch && /(?<![\p{L}_])\d/u.test(clean)) return null;
+  const amount = amountMatch ? amountMatch.value : 1;
+  if (!Number.isFinite(amount)) return null;
 
   if (!amountMatch && !hasConversionIntent) return null;
 
@@ -131,9 +254,7 @@ function parseQuery(query) {
   }
 
   const afterAmount = amountMatch
-    ? matches.filter(
-        (match) => match.index >= amountMatch.index + amountMatch[0].length,
-      )
+    ? matches.filter((match) => match.index >= amountMatch.end)
     : matches;
   const beforeAmount = amountMatch
     ? matches.filter((match) => match.end <= amountMatch.index)
@@ -161,7 +282,7 @@ function hasNaturalConversionIntent(query) {
     return true;
   }
 
-  if (/\b(?:to|into)\b|=/.test(query)) return true;
+  if (/\b(?:to|into)\b|=/i.test(query)) return true;
   return false;
 }
 
@@ -235,7 +356,7 @@ function findUnitMatches(query) {
   for (const match of query.matchAll(UNIT_REGEX)) {
     addUnitMatch(matches, {
       text: match[0],
-      abbr: ALIASES[match[0].toLowerCase()],
+      abbr: resolveAlias(match[0]),
       index: match.index,
       end: match.index + match[0].length,
       score: 0,
@@ -263,8 +384,20 @@ function findUnitMatches(query) {
     deduped.push(match);
   }
 
+  // A sub-token that overlaps a longer unit ("F"+"l" inside "fl oz", "ounces"
+  // inside "fluid ounces") is a fragment, not a second unit.
+  const longest = deduped.filter(
+    (match) =>
+      !deduped.some(
+        (other) =>
+          other.end - other.index > match.end - match.index &&
+          other.index < match.end &&
+          match.index < other.end,
+      ),
+  );
+
   return filterConnectorUnits(
-    deduped.sort((a, b) => {
+    longest.sort((a, b) => {
       if (a.index !== b.index) return a.index - b.index;
       if (a.score !== b.score) return a.score - b.score;
       return b.text.length - a.text.length;
@@ -278,11 +411,12 @@ function addUnitMatch(matches, match) {
 }
 
 function splitCompactUnitToken(token) {
-  const compact = compactUnit(token);
+  const originalCase = compactUnit(token, true);
+  const compact = originalCase.toLowerCase();
   if (!compact) return [];
 
   const parts = [];
-  const whole = COMPACT_ALIASES.get(compact);
+  const whole = resolveAlias(token) || resolveCompactAlias(originalCase);
   if (whole) {
     parts.push({
       text: token,
@@ -295,7 +429,7 @@ function splitCompactUnitToken(token) {
 
   for (const connector of GLUED_CONNECTORS) {
     if (compact.startsWith(connector) && compact.length > connector.length) {
-      const abbr = COMPACT_ALIASES.get(compact.slice(connector.length));
+      const abbr = resolveCompactAlias(originalCase.slice(connector.length));
       if (abbr) {
         parts.push({
           text: compact.slice(connector.length),
@@ -308,7 +442,7 @@ function splitCompactUnitToken(token) {
     }
 
     if (compact.endsWith(connector) && compact.length > connector.length) {
-      const abbr = COMPACT_ALIASES.get(compact.slice(0, -connector.length));
+      const abbr = resolveCompactAlias(originalCase.slice(0, -connector.length));
       if (abbr) {
         parts.push({
           text: compact.slice(0, -connector.length),
@@ -322,8 +456,8 @@ function splitCompactUnitToken(token) {
 
     for (let i = 1; i < compact.length - connector.length; i += 1) {
       if (compact.slice(i, i + connector.length) !== connector) continue;
-      const left = COMPACT_ALIASES.get(compact.slice(0, i));
-      const right = COMPACT_ALIASES.get(compact.slice(i + connector.length));
+      const left = resolveCompactAlias(originalCase.slice(0, i));
+      const right = resolveCompactAlias(originalCase.slice(i + connector.length));
       if (left && right) {
         parts.push({
           text: compact.slice(0, i),
@@ -345,8 +479,8 @@ function splitCompactUnitToken(token) {
 
   if (!whole && compact.length <= 12) {
     for (let i = 1; i < compact.length; i += 1) {
-      const left = COMPACT_ALIASES.get(compact.slice(0, i));
-      const right = COMPACT_ALIASES.get(compact.slice(i));
+      const left = resolveCompactAlias(originalCase.slice(0, i));
+      const right = resolveCompactAlias(originalCase.slice(i));
       if (left && right) {
         parts.push({
           text: compact.slice(0, i),
@@ -424,6 +558,7 @@ function normalizeUnitPair(from, to) {
       to = "fl-oz";
       toDesc = convert().describe(to);
     }
+    if (from === to) return null;
 
     if (fromDesc.measure === toDesc.measure) {
       return { from, to, measure: fromDesc.measure };
@@ -433,14 +568,14 @@ function normalizeUnitPair(from, to) {
   return null;
 }
 
-function compactUnit(value) {
-  return String(value)
-    .toLowerCase()
+function compactUnit(value, preserveCase = false) {
+  const normalized = String(value)
     .replace(/\u00b5/g, "u")
     .replace(/\u03bc/g, "u")
     .replace(/\u00b2/g, "2")
     .replace(/\u00b3/g, "3")
-    .replace(/[^a-z0-9]+/g, "");
+    .replace(/[^a-z0-9]+/gi, "");
+  return preserveCase ? normalized : normalized.toLowerCase();
 }
 
 function isTranslation(q) {
@@ -487,29 +622,29 @@ export const slot = {
     try {
       result = convert(amount).from(from).to(to);
     } catch { return { html: "" }; }
+    if (!Number.isFinite(result)) return { html: "" };
 
-    const fromDesc = convert().describe(from);
-    const toDesc = convert().describe(to);
-
-    const amountStr = _fmt(amount, amount % 1 === 0 ? 0 : 2);
-    const resultStr =
-      result >= 1000
-        ? _fmt(result, 2)
-        : result >= 1
-          ? _fmt(result, 4)
-          : _fmt(result, 6);
+    // The field holds the typed value, grouped but not rounded.
+    const amountStr = amount.toLocaleString("en-US", { maximumFractionDigits: 10 });
+    const resultStr = _fmt(result);
 
     const html = template
       .split("{{t_unit_converter}}")
       .join(t("unitConverter", context))
       .split("{{from_code}}")
       .join(from)
-      .split("{{from_name}}")
-      .join(_esc(fromDesc.plural))
       .split("{{to_code}}")
       .join(to)
-      .split("{{to_name}}")
-      .join(_esc(toDesc.plural))
+      .split("{{from_label}}")
+      .join(_esc(unitSymbol(from)))
+      .split("{{to_label}}")
+      .join(_esc(unitSymbol(to)))
+      .split("{{amount_short}}")
+      .join(_fmt(amount))
+      .split("{{amount_len}}")
+      .join(String(amountStr.length))
+      .split("{{result_len}}")
+      .join(String(resultStr.length))
       .split("{{amount_for_js}}")
       .join(amount)
       .split("{{amount}}")
@@ -526,11 +661,31 @@ export const slot = {
 export const slotPlugin = slot;
 export default slot;
 
-function _fmt(n, decimals) {
-  return Number(n).toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+// One number style everywhere (answer, equation, tiles): six significant
+// digits, grouped, without padding zeros, so 1234567890 B reads 1.23457 GB in
+// each place. Whole digits are never rounded away (1,234,567,890), and only
+// extreme magnitudes switch to exponent form. Mirrors fmt() in card.js.
+function _fmt(n) {
+  const value = Number(n);
+  const magnitude = Math.abs(value);
+  if (value !== 0 && (magnitude < 0.000001 || magnitude >= 1e15)) {
+    return value.toExponential(5).replace(/\.?0+e/, "e").replace("e+", "e");
+  }
+  if (magnitude < 1) {
+    return value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+  }
+  const wholeDigits = Math.floor(Math.log10(magnitude)) + 1;
+  return value.toLocaleString("en-US", {
+    maximumFractionDigits: Math.max(0, 6 - wholeDigits),
   });
+}
+
+// Display symbols where the converter's codes read poorly: degree signs, and
+// "t" for the metric tonne (the library's "t" is the US short ton, shown as
+// "ton"). Codes themselves stay as they are for conversion.
+const UNIT_SYMBOLS = { C: "°C", F: "°F", R: "°R", mt: "t", t: "ton" };
+function unitSymbol(code) {
+  return UNIT_SYMBOLS[code] || code;
 }
 function _esc(s) {
   return String(s)

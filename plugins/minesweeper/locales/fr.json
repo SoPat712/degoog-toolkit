@@ -22,7 +22,18 @@
     "reset": "Réinitialiser",
     "soundOn": "Son : Activé",
     "soundOff": "Son : Désactivé",
-    "flagMode": "Mode Drapeau",
-    "revealMode": "Mode Révélation"
+    "flagModeOn": "Mode drapeau : Activé",
+    "flagModeOff": "Mode drapeau : Désactivé",
+    "name": "Démineur",
+    "description": "Démineur avec tailles de plateau, drapeaux, mode mobile et chronomètre.",
+    "settings": {
+      "enabled": {
+        "label": "Activé",
+        "description": "Afficher le démineur pour les recherches correspondantes."
+      }
+    },
+    "cellPosition": "Ligne {row}, colonne {column}",
+    "empty": "vide",
+    "flagged": "marquée"
   }
 }

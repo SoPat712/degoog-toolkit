@@ -1,0 +1,17 @@
+{
+  "plugin-spell-check": {
+    "name": "拼写检查",
+    "description": "使用 Yandex Speller 为拼写错误的搜索提供更正建议，且不拖慢搜索。",
+    "didYouMean": "您是不是要找：",
+    "settings": {
+      "language": {
+        "label": "语言",
+        "description": "传递给 Yandex Speller 的语言代码（en、ru、uk）。"
+      },
+      "timeBudgetMs": {
+        "label": "等待时间上限（毫秒）",
+        "description": "结果出现后，建议等待 Yandex 的时长。设为 0 时，仅在 Yandex 已经回复时显示建议。"
+      }
+    }
+  }
+}

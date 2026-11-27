@@ -1,3 +1,10 @@
+const HISTORY_TEXT = {"name": "Search history", "description": "Stores search history in this browser with timestamps; !history shows a deletable list.", "history": "History", "clearHistory": "Clear history", "delete": "Delete", "noHistory": "No history yet", "page": "page", "confirmClear": "Are you sure you want to clear your search history?", "loading": "Loading…", "deleteEntry": "Delete history entry", "pages": "Search history pages", "previousPage": "Previous history page", "nextPage": "Next history page", "previous": "Previous", "next": "Next", "pageStatus": "Page {page} of {total}", "showing": "Showing {start} to {end} of {count}"};
+function historyText(key, values = {}) {
+  const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-search-history")(key) : null;
+  const text = translated && translated !== key && translated !== `plugin-search-history.${key}` ? translated : HISTORY_TEXT[key] || key;
+  return text.replace(/\{(\w+)\}/g, (match, name) => values[name] == null ? match : String(values[name]));
+}
+
 const STORAGE_KEY = "search_history";
 const CONFIG_STORAGE_KEY = "search_history_max_entries";
 const DEFAULT_MAX_ENTRIES = 1000;
@@ -148,30 +155,10 @@ function formatTimestamp(ts) {
   if (!ts) return "";
   const date = new Date(ts);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(document.documentElement?.lang || undefined, {
     dateStyle: "short",
     timeStyle: "short",
   });
-}
-
-function syncHistoryResultRail(root) {
-  if (!(root instanceof HTMLElement)) return;
-
-  const searchInput = document.querySelector(
-    "#results-search-input, #search-input",
-  );
-  if (!(searchInput instanceof HTMLElement)) return;
-  const searchBar = getSearchBarForInput(searchInput) ?? searchInput;
-
-  const rootRect = root.getBoundingClientRect();
-  const searchRect = searchBar.getBoundingClientRect();
-  if (rootRect.width <= 0 || searchRect.width <= 0) return;
-
-  const inlineStart = Math.max(0, searchRect.left - rootRect.left);
-  root.style.setProperty(
-    "--search-history-content-inline-start",
-    `${inlineStart}px`,
-  );
 }
 
 function renderHistoryPage(root, requestedPage = 1) {
@@ -186,8 +173,7 @@ function renderHistoryPage(root, requestedPage = 1) {
   root.dataset.page = String(currentPage);
 
   if (!entries.length) {
-    root.innerHTML = `<div class="search-history-result__shell"><h2 class="search-history-result__heading">Search history</h2><div class="no-results">No history yet.</div></div>`;
-    syncHistoryResultRail(root);
+    root.innerHTML = `<div class="search-history-result__shell"><h2 class="search-history-result__heading">${escapeHtml(historyText("name"))}</h2><div class="no-results">${escapeHtml(historyText("noHistory"))}</div></div>`;
     return;
   }
 
@@ -199,25 +185,24 @@ function renderHistoryPage(root, requestedPage = 1) {
     .map((item) => {
       const entry = String(item.entry ?? "");
       const searchUrl = `/search?q=${encodeURIComponent(entry)}`;
-      return `<article class="search-history-result__item"><div class="search-history-result__meta"><span class="search-history-result__clock">${CLOCK_ICON}</span><time class="search-history-result__timestamp">${escapeHtml(formatTimestamp(item.timestamp))}</time><button type="button" class="history-delete-btn" data-id="${escapeAttr(String(item.id))}" aria-label="Delete history entry">${TRASH_ICON}</button></div><a class="search-history-result__title" href="${escapeAttr(searchUrl)}">${escapeHtml(entry)}</a></article>`;
+      return `<article class="search-history-result__item"><div class="search-history-result__meta"><span class="search-history-result__clock">${CLOCK_ICON}</span><time class="search-history-result__timestamp">${escapeHtml(formatTimestamp(item.timestamp))}</time><button type="button" class="history-delete-btn" data-id="${escapeAttr(String(item.id))}" aria-label="${escapeAttr(historyText("deleteEntry"))}">${TRASH_ICON}</button></div><a class="search-history-result__title" href="${escapeAttr(searchUrl)}">${escapeHtml(entry)}</a></article>`;
     })
     .join("");
 
   const pagerMarkup =
     totalPages > 1
-      ? `<nav class="search-history-result__pager" aria-label="Search history pages">
-          <button type="button" class="search-history-result__pager-btn" data-history-page-action="previous" aria-label="Previous history page" ${currentPage === 1 ? "disabled" : ""}>Previous</button>
-          <span class="search-history-result__pager-status" aria-live="polite">Page ${currentPage} of ${totalPages}</span>
-          <button type="button" class="search-history-result__pager-btn" data-history-page-action="next" aria-label="Next history page" ${currentPage === totalPages ? "disabled" : ""}>Next</button>
+      ? `<nav class="search-history-result__pager" aria-label="${escapeAttr(historyText("pages"))}">
+          <button type="button" class="search-history-result__pager-btn" data-history-page-action="previous" aria-label="${escapeAttr(historyText("previousPage"))}" ${currentPage === 1 ? "disabled" : ""}>${escapeHtml(historyText("previous"))}</button>
+          <span class="search-history-result__pager-status" aria-live="polite">${escapeHtml(historyText("pageStatus", { page: currentPage, total: totalPages }))}</span>
+          <button type="button" class="search-history-result__pager-btn" data-history-page-action="next" aria-label="${escapeAttr(historyText("nextPage"))}" ${currentPage === totalPages ? "disabled" : ""}>${escapeHtml(historyText("next"))}</button>
         </nav>`
       : "";
 
-  root.innerHTML = `<div class="search-history-result__shell"><h2 class="search-history-result__heading">Search history</h2><div class="search-history-result__list">${items}</div>${pagerMarkup}</div><div class="search-history-result__pager-info" hidden>Showing ${startIndex + 1} to ${endIndex} of ${entries.length}</div>`;
-  syncHistoryResultRail(root);
+  root.innerHTML = `<div class="search-history-result__shell"><h2 class="search-history-result__heading">${escapeHtml(historyText("name"))}</h2><div class="search-history-result__list">${items}</div>${pagerMarkup}</div><div class="search-history-result__pager-info" hidden>${escapeHtml(historyText("showing", { start: startIndex + 1, end: endIndex, count: entries.length }))}</div>`;
 
   const statusLabel = root.querySelector(".search-history-result__pager-status");
   if (statusLabel) {
-    statusLabel.textContent = `Showing ${startIndex + 1} to ${endIndex} of ${entries.length} • Page ${currentPage} of ${totalPages}`;
+    statusLabel.textContent = `${historyText("showing", { start: startIndex + 1, end: endIndex, count: entries.length })} • ${historyText("pageStatus", { page: currentPage, total: totalPages })}`;
   }
 
   root.querySelectorAll(".history-delete-btn").forEach((button) => {
@@ -241,22 +226,34 @@ function renderHistoryPage(root, requestedPage = 1) {
   });
 }
 
+const renderedHistoryRoots = new WeakSet();
+
 function initHistoryPage() {
-  const renderIfPresent = () => {
-    const root = document.getElementById("history-plugin-root");
-    if (!(root instanceof HTMLElement)) return false;
+  const renderRoot = (root) => {
+    if (!(root instanceof HTMLElement) || renderedHistoryRoots.has(root)) return;
+    renderedHistoryRoots.add(root);
     if (root.dataset.maxEntries) {
       setMaxEntries(root.dataset.maxEntries);
     }
     renderHistoryPage(root);
-    return true;
   };
 
-  if (renderIfPresent()) return;
+  const scan = (node) => {
+    if (!(node instanceof HTMLElement)) return;
+    if (node.id === "history-plugin-root") {
+      renderRoot(node);
+      return;
+    }
+    renderRoot(node.querySelector("#history-plugin-root"));
+  };
 
-  const observer = new MutationObserver(() => {
-    if (!renderIfPresent()) return;
-    observer.disconnect();
+  renderRoot(document.getElementById("history-plugin-root"));
+
+  // Keep watching for the life of the page: core swaps each bang result in
+  // with innerHTML and fires no event for it, so every later !history arrives
+  // as a fresh root that still says "Loading…".
+  const observer = new MutationObserver((records) => {
+    for (const record of records) record.addedNodes.forEach(scan);
   });
 
   observer.observe(document.body, { childList: true, subtree: true });
@@ -334,13 +331,15 @@ function renderHistoryDropdown(entries, input, dropdown) {
     return;
   }
 
+  // Rows stay out of the tab order, like core's own suggestions: the arrow keys
+  // pick them, and core clears the list once the input loses focus anyway.
   dropdown.innerHTML = entries
     .map(
       (item) =>
-        `<div class="ac-item ac-item--history" data-entry="${escapeAttr(item.entry)}" data-text="${escapeAttr(item.entry)}" data-id="${escapeAttr(String(item.id))}" role="button" tabindex="0">
+        `<div class="ac-item ac-item--history" data-entry="${escapeAttr(item.entry)}" data-text="${escapeAttr(item.entry)}" data-id="${escapeAttr(String(item.id))}" role="button" tabindex="-1">
           <span class="ac-item-icon ac-item-icon--clock" aria-hidden="true">${CLOCK_ICON}</span>
           <span class="ac-item-text degoog-ac-text">${escapeHtml(item.entry)}</span>
-          <button type="button" class="ac-item-delete" data-id="${escapeAttr(String(item.id))}" aria-label="Delete">${TRASH_ICON}</button>
+          <button type="button" class="ac-item-delete" data-id="${escapeAttr(String(item.id))}" aria-label="${escapeAttr(historyText("delete"))}" tabindex="-1">${TRASH_ICON}</button>
         </div>`,
     )
     .join("");
@@ -440,16 +439,8 @@ function handleHistoryKeydown(event, input, dropdown) {
     return true;
   }
 
-  if (event.key === "Tab") {
-    const highlighted = getHighlightedHistoryItem(dropdown);
-    const entry = highlighted?.dataset.entry ?? items[0]?.dataset.entry;
-    if (!entry) return false;
-    stopHistoryKeyEvent(event);
-    input.value = entry;
-    submitHistoryInput(input, dropdown);
-    return true;
-  }
-
+  // Tab is left alone so it moves focus like core's autocomplete does. Only
+  // Enter on a highlighted entry, or a click, runs a search.
   return false;
 }
 
@@ -464,7 +455,7 @@ function bindHistorySearchInput(input) {
     (event) => {
       const dropdown = getDropdownForInput(input);
       if (!isHistoryDropdownOpen(dropdown)) return;
-      if (!["Enter", "Tab", "Escape"].includes(event.key)) return;
+      if (!["Enter", "Escape"].includes(event.key)) return;
       handleHistoryKeydown(event, input, dropdown);
     },
     true,
@@ -623,12 +614,6 @@ function initSearchHistory() {
     },
     true,
   );
-
-  window.addEventListener("resize", () => {
-    const root = document.getElementById("history-plugin-root");
-    if (!(root instanceof HTMLElement)) return;
-    requestAnimationFrame(() => syncHistoryResultRail(root));
-  });
 }
 
 if (document.readyState === "loading") {

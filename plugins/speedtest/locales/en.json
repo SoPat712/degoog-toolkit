@@ -21,6 +21,7 @@
     "measuresLatency": "Measures latency first, then download, then upload using the selected server.",
     "readyToMeasure": "Ready to measure your connection.",
     "runAgain": "Run again",
+    "start": "Start test",
     "cancel": "Cancel",
     "debugDetails": "Debug details",
     "runToCapture": "Run a speed test to capture debug details.",
@@ -47,6 +48,11 @@
     "lightFast": "Your Internet connection is fine for browsing, music, and lighter video calls.",
     "slow": "Your Internet connection may feel slow on heavier downloads or video streams.",
     "errorRestart": "The speed test could not finish with the selected server. Try again or pick another server.",
-    "errorStart": "The speed test could not be started."
+    "errorStart": "The speed test could not be started.",
+    "checkingServers": "Checking servers ({done}/{total})…",
+    "measuringLatency": "Measuring latency ({done}/{total})…",
+    "downloadTimed": "Testing download speed ({time})…",
+    "uploadTimed": "Testing upload speed ({time})…",
+    "noRespondingServers": "No speed test servers responded."
   }
 }

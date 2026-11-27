@@ -1,0 +1,25 @@
+{
+  "plugin-color-translator": {
+    "colorTranslator": "Conversor de cores",
+    "copy": "Copiar",
+    "cssHex": "CSS hex",
+    "cssRgb": "CSS RGB",
+    "cssRgbPercent": "CSS RGB%",
+    "cssHsl": "CSS HSL",
+    "cssHsv": "CSS HSV",
+    "cmyk": "CMYK",
+    "namedColor": "Cor com nome",
+    "nsCalibratedRgb": "NSColor (Calibrated RGB)",
+    "nsCalibratedHsb": "NSColor (Calibrated HSB)",
+    "nsDeviceRgb": "NSColor (Device RGB)",
+    "nsDeviceHsb": "NSColor (Device HSB)",
+    "uiRgb": "UIColor (RGB)",
+    "uiHsb": "UIColor (HSB)",
+    "name": "Nome",
+    "hue": "Matiz",
+    "lightness": "Luminosidade",
+    "alpha": "Opacidade",
+    "moreFormats": "Mais formatos",
+    "fewerFormats": "Menos formatos"
+  }
+}

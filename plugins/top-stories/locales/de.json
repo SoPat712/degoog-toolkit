@@ -1,0 +1,18 @@
+{
+  "plugin-top-stories": {
+    "name": "Top-Meldungen",
+    "description": "Zeigt bei aktuellen Suchanfragen Top-Meldungen im Google-Stil aus den Nachrichten-Suchmaschinen der Instanz.",
+    "heading": "Top-Meldungen",
+    "more": "Weitere Nachrichten",
+    "settings": {
+      "freshHours": {
+        "label": "Aktualitätszeitraum",
+        "description": "Ältere Meldungen werden ignoriert. Top-Meldungen erscheinen nur, wenn mindestens drei Meldungen so aktuell sind."
+      },
+      "triggerMode": {
+        "label": "Wann nach Meldungen suchen",
+        "description": "Die erste Option durchsucht bei kurzen Themensuchen die Nachrichten-Suchmaschinen und zeigt Meldungen nur, wenn die meisten Ergebnisse aktuell sind. Die zweite Option sucht nur, wenn eine Suche Nachrichten erwähnt (zum Beispiel news, Nachrichten, headlines oder latest)."
+      }
+    }
+  }
+}

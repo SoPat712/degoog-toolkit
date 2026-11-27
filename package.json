@@ -15,23 +15,31 @@
       "path": "themes/literallygoogle",
       "name": "LiterallyGoogle",
       "description": "A Google-like theme with a sticky header and native full-width above-results plugin slots.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "3.2.38",
+      "version": "3.12.4",
       "minDegoogVersion": "0.24.0"
     },
     {
       "path": "themes/literallyapple",
       "name": "LiterallyApple",
       "description": "Apple-inspired liquid glass theme with translucent materials, capsule search, and native full-width plugin slots.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.25",
+      "version": "1.10.1",
       "minDegoogVersion": "0.24.0"
     }
   ],
   "plugins": [
     {
+      "path": "plugins/engine-quality-dashboard",
+      "name": "Engine Quality Dashboard",
+      "description": "Admin-only engine reliability, speed, failures and result counts, with shared server-side history.",
+      "version": "1.1.5",
+      "minDegoogVersion": "0.26.0",
+      "type": "command"
+    },
+    {
       "path": "plugins/weather-slot",
       "name": "Weather",
-      "description": "Current weather with interactive charts (temperature, precipitation, wind, humidity), a 7-day forecast and configurable units (imperial by default — Fahrenheit, mph, mmHg, inch). Supports !weather <city>, leading phrases like 'weather in rome', and trailing-keyword queries like 'rome weather' or 'london forecast today'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.9.11",
+      "description": "Current conditions, hourly charts and a 7-day forecast with configurable units. Try !weather <city>, 'weather in rome' or 'rome weather'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.10.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -39,21 +47,21 @@
       "path": "plugins/calculator",
       "name": "Calculator",
       "description": "Google-style scientific calculator with direct keyboard input, pill controls, expanded functions, and interactive multi-series graphing.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.11",
+      "version": "1.2.5",
       "type": "slot"
     },
     {
       "path": "plugins/unit-slot",
       "name": "Unit Converter",
-      "description": "Unit converter for length, mass, volume, temperature, area, and speed. Supports fuzzy natural queries like '25.4oz toml'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12",
+      "description": "Unit conversion with decimal/binary storage, data rates, quick comparisons, and a remembered compact view. Supports natural queries like '25.4oz toml'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.5.9",
       "type": "slot"
     },
     {
       "path": "plugins/currency-slot",
       "name": "Currency",
       "description": "Currency converter with live rates. Triggers on !cur / !currency / !convert and on bare natural queries like '100 usd to eur'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.7.9",
+      "version": "1.8.5",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -61,21 +69,21 @@
       "path": "plugins/translate-slot",
       "name": "Translate",
       "description": "No-key server-side translation command with provider switching, romanization, speech, and leading natural-language triggers.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.27",
+      "version": "1.1.32",
       "type": "slot"
     },
     {
       "path": "plugins/define-slot",
       "name": "Dictionary",
       "description": "Shows definitions, pronunciation, synonyms, antonyms, and origin for explicit dictionary queries.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.26",
+      "version": "1.1.6",
       "type": "slot"
     },
     {
       "path": "plugins/osm-slot",
       "name": "Places",
-      "description": "HERE-powered local place recognition with Compromise NLP intent parsing and OpenStreetMap/Nominatim geocoding assistance. Shows nearby businesses and POIs with address, today's hours, cuisine, phone, directions, and an interactive multi-pin map. Recognizes bare business names, category/location phrases, 'near me' queries, and landmark lookups while preserving conservative false-positive guards. Requires a free HERE API key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "4.10.4",
+      "description": "Nearby businesses and landmarks with hours, phone, directions and an interactive map, for queries like 'coffee near me'. Requires a free HERE API key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "4.11.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -83,7 +91,7 @@
       "path": "plugins/stocks",
       "name": "Stocks",
       "description": "No-key stock quotes with server-side Yahoo Finance data, Stooq fallback, and selectable chart ranges.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.4.9",
+      "version": "1.4.14",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -91,60 +99,68 @@
       "path": "plugins/tmdb",
       "name": "TMDB",
       "description": "Shows rich movie, TV, and actor panels with compact rating logos, combined Rotten Tomatoes scores, and an available-service launcher.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "2.10.0",
+      "version": "2.10.4",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
       "path": "plugins/music",
       "name": "Music / Discography",
-      "description": "MusicBrainz artist, album, and song cards with cover art and listening links. Matching Spotify, Apple Music, and SoundCloud track results can also trigger song cards.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.0",
+      "description": "MusicBrainz artist, album, and song cards with cover art, listening links and LRCLIB lyrics. Try 'mirrors lyrics'. Matching Spotify, Apple Music, and SoundCloud track results can also trigger song cards.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.7.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
       "path": "plugins/books",
       "name": "Books / ISBN",
-      "description": "Open Library book cards with covers, authors, editions, and reading links. Search by title or ISBN, or let matching Goodreads and Open Library results identify the book.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.0",
+      "description": "Book details, ratings, synopses, author collections, and reading links. Optional Hardcover API with Open Library fallback.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.2.6",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
-      "path": "plugins/papers",
-      "name": "Papers / DOI",
-      "description": "Scholarly metadata, abstracts, citation copy buttons, and retraction or correction status from Crossref.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.7",
+      "path": "plugins/see-results-about",
+      "name": "See results about",
+      "description": "Google-style chips for the other meanings of short, ambiguous searches like 'brave' or 'mercury', from Wikipedia disambiguation pages. No API key needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.3.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
       "path": "plugins/search-history",
       "name": "Search History",
-      "description": "Stores your past searches with timestamps in this browser and surfaces them as a dropdown on the search bar. Use !history to view a deletable local list, with a configurable maximum entry count per device.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.8",
+      "description": "Keeps your past searches in this browser and suggests them from the search bar. Use !history to review or delete them.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.3.12",
       "type": "command"
+    },
+    {
+      "path": "plugins/spell-check",
+      "name": "Spell Check",
+      "description": "Suggests spelling fixes (Did you mean) for misspelled searches, without slowing them down.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.5.0",
+      "minDegoogVersion": "0.24.0",
+      "type": "interceptor"
     },
     {
       "path": "plugins/auto-bang",
       "name": "Auto Bang",
       "description": "Autocomplete !bang commands in the search bar as you type, using the same autocomplete dropdown panel as search history.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.11",
+      "version": "1.0.15",
       "type": "command"
     },
     {
       "path": "plugins/speedtest",
       "name": "Speedtest",
-      "description": "Internet speed test with selectable servers, latency, and a circular gauge. Appears alongside ordinary searches such as 'speedtest' or 'how fast is my internet', and supports !speedtest, !speed, !speed-test, !networkspeed, and !internetspeed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.5.30",
+      "description": "Internet speed test with server choice, latency and a live gauge. Search 'speed test' or use !speed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.6.4",
       "type": "command"
     },
     {
       "path": "plugins/until",
       "name": "Until",
       "description": "Countdowns and elapsed time for worldwide holidays: 'when is Christmas', 'when was Ganesh Chaturthi', or 'how long ago was Easter'. Free offline regional calendars; no holiday API needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.5.3",
+      "version": "1.5.9",
       "type": "slot",
       "minDegoogVersion": "0.24.0"
     },
@@ -152,21 +168,21 @@
       "path": "plugins/stopwatch",
       "name": "Timer / Stopwatch",
       "description": "Compact timer and stopwatch with smooth circular progress, editable durations, optional sound, and natural timer queries.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.11",
+      "version": "1.1.17",
       "type": "slot"
     },
     {
       "path": "plugins/time",
       "name": "Time",
       "description": "Google-style world clock for cities and countries. Supports natural phrases like \"time in France\" and trailing queries like \"Tokyo time\".\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.8",
+      "version": "1.0.12",
       "type": "slot"
     },
     {
       "path": "plugins/tip-calculator",
       "name": "Tip Calculator",
       "description": "Interactive tip calculator with real-time bill split, custom slider parameters, and animations.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.14",
+      "version": "1.1.19",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -174,7 +190,7 @@
       "path": "plugins/color-translator",
       "name": "Color Translator",
       "description": "Translates colors between hex, RGB/RGBA, HSL/HSLA, HSB/HSV, CMYK, UIColor, NSColor, and 1000+ named colors.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.10",
+      "version": "1.1.15",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -182,14 +198,14 @@
       "path": "plugins/undecideds",
       "name": "Undecideds",
       "description": "Decision tools for coin flips, dice rolls, number picks, and yes/no choices.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.29",
+      "version": "1.3.34",
       "type": "slot"
     },
     {
       "path": "plugins/metronome",
       "name": "Metronome",
       "description": "Metronome widget with tempo controls, tap tempo, beat signatures, and Web Audio ticks.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.22",
+      "version": "1.0.26",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -197,7 +213,7 @@
       "path": "plugins/snake",
       "name": "Snake Game",
       "description": "A snake game plugin with mobile support and full screen mode.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.10",
+      "version": "1.1.15",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -205,75 +221,127 @@
       "path": "plugins/minesweeper",
       "name": "Minesweeper",
       "description": "Play classic Minesweeper directly in your search results. Features classic board sizes/difficulties, flags, a mobile flag toggle, interactive emoji states, and a timer.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.14",
+      "version": "1.0.21",
       "type": "slot"
     },
     {
       "path": "plugins/tic-tac-toe",
       "name": "Tic-Tac-Toe",
       "description": "Tic-Tac-Toe game with AI difficulty settings, local multiplayer, score tracking, and win-line animation.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.12",
+      "version": "1.0.18",
+      "type": "slot"
+    },
+    {
+      "path": "plugins/solitaire",
+      "name": "Solitaire",
+      "description": "Klondike solitaire in your search results, with drag and drop, tap-to-move, undo, and draw 1 or draw 3.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.0.1",
+      "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
       "path": "plugins/periodic-table",
       "name": "Periodic Table",
       "description": "Interactive periodic table of elements with symbol/name search, element group filters, dynamic temperature state simulator, and element details modal.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.8",
+      "version": "1.1.14",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
     {
       "path": "plugins/sports-slot",
       "name": "Sports",
-      "description": "Shows live sports scores, schedules, and standings. Activates on natural queries like team names, 'premier league standings', or 'lakers vs warriors'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "0.5.10",
+      "description": "Live scores, schedules, and standings from ESPN, with optional backup providers. Try 'cowboys vs eagles' or 'premier league standings'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "0.7.7",
+      "minDegoogVersion": "0.24.0",
+      "type": "slot"
+    },
+    {
+      "path": "plugins/top-stories",
+      "name": "Top Stories",
+      "description": "Google's Top stories block for newsworthy searches like 'nasa' or 'election results': a featured story and a short list, with thumbnails, from your own news engines.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.4.0",
+      "minDegoogVersion": "0.24.0",
+      "type": "slot"
+    },
+    {
+      "path": "plugins/media-strips",
+      "name": "Image & Video Strips",
+      "description": "Google-style Images and Videos rows above web results for searches like 'cat pictures' or 'how to tie a tie', from your own image and video engines.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.2.0",
+      "minDegoogVersion": "0.24.0",
+      "type": "slot"
+    },
+    {
+      "path": "plugins/package-tracking",
+      "name": "Package Tracking",
+      "description": "Recognizes UPS, USPS, FedEx, DHL Express, Amazon and international postal tracking numbers by their check digits, fully offline, and links to the carrier.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.0.2",
+      "minDegoogVersion": "0.24.0",
+      "type": "slot"
+    },
+    {
+      "path": "plugins/nutrition",
+      "name": "Nutrition",
+      "description": "Nutrition facts with servings, daily values, vitamins and minerals from USDA FoodData Central. Try 'calories in a banana' or 'protein in eggs'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.1.5",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     }
   ],
   "engines": [
     {
+      "path": "engines/openalex",
+      "name": "OpenAlex",
+      "description": "Search scholarly works with authors, abstracts, and open-access links using !openalex. Optional API key; uses your configured engine timeout.",
+      "version": "1.0.1"
+    },
+    {
+      "path": "engines/neosearch",
+      "name": "NeoSearch",
+      "description": "Search Neosearch with !neo. No API key required; uses your configured engine timeout. Subject to Neosearch's daily search limit.",
+      "version": "1.1.1"
+    },
+    {
       "path": "engines/mwmbl",
       "name": "Mwmbl",
-      "description": "Search the independent Mwmbl index with !mw. Uses your configured engine timeout.",
-      "version": "1.0.10"
+      "description": "Search Mwmbl's native index or full API with !mw. Uses your configured engine timeout.",
+      "version": "1.1.1"
     },
     {
       "path": "engines/selfhst-icons",
       "name": "selfh.st Icons",
       "description": "Fast image search for the free selfh.st icon collection, with cached metadata and CDN-hosted SVG, PNG, and WebP assets.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.1"
+      "version": "1.0.3"
     },
     {
       "path": "engines/searxng-search",
       "name": "SearXNG",
       "description": "Search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12"
+      "version": "1.3.13"
     },
     {
       "path": "engines/searxng-images",
       "name": "SearXNG Images",
       "description": "Image search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12"
+      "version": "1.3.15"
     },
     {
       "path": "engines/searxng-videos",
       "name": "SearXNG Videos",
       "description": "Video search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12"
+      "version": "1.5.3"
     },
     {
       "path": "engines/searxng-news",
       "name": "SearXNG News",
       "description": "News search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12"
+      "version": "1.3.13"
     },
     {
       "path": "engines/searxng-file",
       "name": "SearXNG File",
       "description": "File search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.12"
+      "version": "1.3.13"
     }
   ],
   "repo-image": "repo-toolbox.svg",

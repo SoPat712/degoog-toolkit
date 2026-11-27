@@ -26,7 +26,15 @@ const ELEMENT_SYMBOLS = new Set(
 const AMBIGUOUS_BARE_ELEMENTS = new Set([
   "gold", "iron", "lead", "mercury", "silver", "tin",
 ]);
-const AMBIGUOUS_BARE_SYMBOLS = new Set(["am", "as", "at", "be", "he", "in", "no"]);
+const AMBIGUOUS_BARE_SYMBOLS = new Set(["am", "as", "at", "be", "es", "he", "in", "no"]);
+// "li element", "b element": HTML tags, unless typed as a two-letter symbol ("Li element").
+const HTML_TAG_NAMES = new Set([
+  "a", "b", "br", "dd", "dl", "dt", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i",
+  "li", "ol", "p", "s", "td", "th", "tr", "u", "ul",
+]);
+
+const CARD_PROPERTY =
+  "(?:atomic\\s+(?:mass|weight|number)|(?:melting|boiling)\\s+point|electron\\s+configuration)";
 
 function resolveElementToken(token) {
   const t = String(token || "").trim().toLowerCase();
@@ -64,8 +72,10 @@ function parseElementQuery(query) {
     return resolveElementToken(ptableElement[1].trim());
   }
 
-  const elementMatch = q.match(/^(?:element\s+([a-z0-9]+)|([a-z0-9]+)\s+element)$/i);
+  const elementMatch = raw.match(/^(?:element\s+([a-z0-9]+)|([a-z0-9]+)\s+element)$/i);
   if (elementMatch) {
+    const tag = elementMatch[2];
+    if (tag && HTML_TAG_NAMES.has(tag.toLowerCase()) && !/^[A-Z][a-z]$/.test(tag)) return null;
     return resolveElementToken(elementMatch[1] || elementMatch[2]);
   }
 
@@ -77,6 +87,17 @@ function parseElementQuery(query) {
   const statsMatch = q.match(/^atomic\s+(?:mass|weight)\s+([a-z0-9]+)$/i);
   if (statsMatch) {
     return resolveElementToken(statsMatch[1]);
+  }
+
+  // "atomic mass of carbon", "carbon melting point": only properties the card
+  // shows, and only a named element or a symbol typed in its proper case.
+  const propertyMatch =
+    raw.match(new RegExp(`^(?:the\\s+)?${CARD_PROPERTY}\\s+(?:of|for)\\s+([a-z]+)\\??$`, "i")) ||
+    raw.match(new RegExp(`^([a-z]+)(?:'s)?\\s+${CARD_PROPERTY}\\??$`, "i"));
+  if (propertyMatch) {
+    const token = propertyMatch[1];
+    if (ELEMENT_NAMES.has(token.toLowerCase())) return token.toLowerCase();
+    if (/^[A-Z][a-z]?$/.test(token) && ELEMENT_SYMBOLS.has(token.toLowerCase())) return token.toLowerCase();
   }
 
   return null;

@@ -14,7 +14,29 @@ const LG_LANG_DICT = {
         copyLink: "Copy link",
         close: "Close",
         imageCopied: "Image link copied!",
-        linkCopied: "Link copied!"
+        linkCopied: "Link copied!",
+        imageUnavailable: "Thumbnail unavailable",
+        relatedSearches: "Related searches",
+        more: "More",
+        moreTabs: "More search types",
+        tabIt: "IT",
+        tabRepos: "Repos",
+        tabFiles: "Files",
+        tabMusic: "Music",
+        tabScience: "Science",
+        sources: "{count} sources",
+        sourcesOne: "1 source",
+        sourcesFailed: "{count} failed",
+        sourcesTitle: "Sources for this search",
+        sourcesHint: "Untick a source to hide its images.",
+        sourcesReturned: "Returned images",
+        sourcesFailedGroup: "Failed",
+        sourcesEmpty: "{count} sources found nothing",
+        sourcesEmptyOne: "1 source found nothing",
+        sourcesSearching: "Searching…",
+        retry: "Retry",
+        retrying: "Retrying…",
+        engineSettings: "Engine settings"
     }
 };
 const LG_FILTERS_ICON = `
@@ -29,6 +51,8 @@ const LG_FILTERS_ICON = `
         <path d="M8 10v4"/>
         <path d="M8 12H3"/>
     </svg>`;
+const CLOSE_ICON =
+    `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 const SEARCH_ACTIVITY_TEXT = Object.freeze({
     runningCommand: "Running command...",
     aboutResultsPattern: /^About \d+ results/i,
@@ -103,63 +127,6 @@ function getMediaPreviewPanel() {
     return document.getElementById("media-preview-panel");
 }
 
-function isDockedMediaPreviewOpen() {
-    const preview = getMediaPreviewPanel();
-    if (!(preview instanceof HTMLElement) || !preview.classList.contains("open")) {
-        return false;
-    }
-    if (!window.matchMedia("(min-width: 768px)").matches) return false;
-    if (!getResultsLayout()?.classList.contains("media-mode")) return false;
-    return getComputedStyle(preview).position === "sticky";
-}
-
-function getMediaContentRailRightEdge() {
-    const layout = getResultsLayout();
-    if (
-        layout?.classList.contains("media-mode") &&
-        window.matchMedia("(min-width: 768px)").matches
-    ) {
-        const rect = layout.getBoundingClientRect();
-        const padEnd = parseFloat(getComputedStyle(layout).paddingInlineEnd) || 0;
-        if (rect.width > 1) return rect.right - padEnd;
-    }
-    return null;
-}
-
-function getMediaContentRailLeftEdge() {
-    const layout = getResultsLayout();
-    if (
-        layout?.classList.contains("media-mode") &&
-        window.matchMedia("(min-width: 768px)").matches
-    ) {
-        const rect = layout.getBoundingClientRect();
-        const padStart = parseFloat(getComputedStyle(layout).paddingInlineStart) || 0;
-        if (rect.width > 1) return rect.left + padStart;
-    }
-    return null;
-}
-
-function getMediaResultsLeftEdge() {
-    const firstColumn = document.querySelector(
-        "#results-list .image-grid > .image-column:not(.lg-image-col-hidden)",
-    );
-    if (firstColumn instanceof HTMLElement) {
-        const rect = firstColumn.getBoundingClientRect();
-        if (rect.width > 1) return rect.left;
-    }
-
-    const grid = document.querySelector(
-        "#results-list .image-grid, #results-list .skeleton-image-grid",
-    );
-    if (grid instanceof HTMLElement) {
-        const rect = grid.getBoundingClientRect();
-        const padStart = parseFloat(getComputedStyle(grid).paddingInlineStart) || 0;
-        if (rect.width > 1) return rect.left + padStart;
-    }
-
-    return getMediaContentRailLeftEdge();
-}
-
 /** Re-measure grid after leaving bang-command layout (tabs/stats/sidebar). */
 function scheduleCommandExitLayoutResync() {
     requestAnimationFrame(() => {
@@ -167,12 +134,43 @@ function scheduleCommandExitLayoutResync() {
     });
 }
 
+// Engines send no image sizes, so thumbs reserve 4:3. A card seen on screen
+// keeps that box; one that loads unseen takes the image's own shape.
+const pendingThumbShapes = new Set();
+let thumbShapeFrame = 0;
+
+function settlePendingThumbShapes() {
+    thumbShapeFrame = 0;
+    // Read every position before changing any shape: one layout per frame.
+    const below = [...pendingThumbShapes].filter(
+        card => card.isConnected && card.getBoundingClientRect().top >= window.innerHeight,
+    );
+    pendingThumbShapes.clear();
+    below.forEach(card => card.querySelector(".image-thumb-wrap")?.classList.add("lg-thumb-natural"));
+}
+
+// A card whose picture arrives while it is below the viewport takes the
+// picture's own shape. On screen or above it, the change would move cards in
+// view, so it keeps its 4:3 box.
+function settleImageThumbShape(card) {
+    const wrap = card?.querySelector(".image-thumb-wrap");
+    if (!wrap?.classList.contains("loaded") || wrap.classList.contains("lg-thumb-natural")) return;
+    pendingThumbShapes.add(card);
+    thumbShapeFrame ||= requestAnimationFrame(settlePendingThumbShapes);
+}
+
 function markImageThumbLoaded(img) {
     if (!(img instanceof HTMLImageElement) || !img.classList.contains("image-thumb")) return;
     const wrap = img.closest(".image-thumb-wrap");
     const card = img.closest(".image-card");
+    if (img.naturalWidth > 0 && wrap?.classList.contains("lg-thumb-error")) {
+        wrap.classList.remove("lg-thumb-error");
+        wrap.querySelector(".lg-image-load-error")?.remove();
+        img.hidden = false;
+    }
     wrap?.classList.add("loaded");
     card?.classList.add("lg-img-loaded");
+    settleImageThumbShape(card);
 }
 
 function handleMediaAssetError(event) {
@@ -181,13 +179,23 @@ function handleMediaAssetError(event) {
 
     if (img.classList.contains("image-thumb")) {
         const fallback = String(img.dataset.fallback || "").trim();
-        if (!img.dataset.triedFallback && fallback) {
+        if (!img.dataset.triedFallback && fallback && fallback !== img.getAttribute("src") && fallback !== img.src) {
             img.dataset.triedFallback = "1";
             img.src = fallback;
             return;
         }
-        const card = img.closest(".image-card");
-        if (card instanceof HTMLElement) card.hidden = true;
+        const wrap = img.closest(".image-thumb-wrap");
+        if (wrap instanceof HTMLElement) {
+            wrap.classList.add("loaded", "lg-thumb-error");
+            if (!wrap.querySelector(".lg-image-load-error")) {
+                const message = document.createElement("span");
+                message.className = "lg-image-load-error";
+                message.textContent = getLgTranslation("imageUnavailable");
+                wrap.appendChild(message);
+            }
+            img.hidden = true;
+            settleImageThumbShape(img.closest(".image-card"));
+        }
         return;
     }
 
@@ -352,6 +360,25 @@ function wireImageCardMetaLinks(card) {
     );
 }
 
+function getCurrentResults() {
+    try {
+        return window.degoog?.results?.list?.() || [];
+    } catch {
+        return [];
+    }
+}
+
+function syncImageCardFavicon(card, results) {
+    const favicon = card?.querySelector("img.image-favicon");
+    if (!(favicon instanceof HTMLImageElement) || favicon.getAttribute("src")) return;
+    // The proxy only serves server-signed favicon URLs. Image-card templates do
+    // not receive one, so use the result core's own card click handler resolves.
+    const src = results[Number(card.dataset.idx)]?.favicon;
+    if (typeof src !== "string" || !src) return;
+    favicon.src = src;
+    favicon.hidden = false;
+}
+
 function getResultsSearchInput() {
     return document.getElementById("results-search-input");
 }
@@ -376,6 +403,12 @@ function markWired(node, key) {
     return true;
 }
 
+function isTextEntryTarget(target) {
+    if (!(target instanceof Element)) return false;
+    if (target instanceof HTMLElement && target.isContentEditable) return true;
+    return Boolean(target.closest("input, textarea, select"));
+}
+
 function nodeStartsSearch(node, { includeImageGrid = false } = {}) {
     if (!node || node.nodeType !== 1) return false;
     const selector = includeImageGrid
@@ -392,6 +425,81 @@ function getLgTranslation(key) {
     const attrName = `data-t-${key.replace(/([A-Z])/g, "-$1").toLowerCase()}`;
     const el = getResultsPage();
     return el?.getAttribute(attrName) || LG_LANG_DICT.en[key] || key;
+}
+
+function readCorePrefs(keys) {
+    // degoog keeps visitor preferences in IndexedDB; read without
+    // creating or upgrading its database.
+    return new Promise(resolve => {
+        const prefs = {};
+        let request;
+        try {
+            request = indexedDB.open("degoog");
+        } catch {
+            resolve(prefs);
+            return;
+        }
+        request.onupgradeneeded = () => request.transaction?.abort();
+        request.onerror = () => resolve(prefs);
+        request.onblocked = () => resolve(prefs);
+        request.onsuccess = () => {
+            const db = request.result;
+            const done = () => {
+                db.close();
+                resolve(prefs);
+            };
+            try {
+                if (!db.objectStoreNames.contains("settings")) {
+                    done();
+                    return;
+                }
+                const tx = db.transaction("settings", "readonly");
+                const store = tx.objectStore("settings");
+                for (const key of keys) {
+                    store.get(key).onsuccess = event => {
+                        prefs[key] = event.target.result;
+                    };
+                }
+                tx.oncomplete = done;
+                tx.onerror = done;
+                tx.onabort = done;
+            } catch {
+                done();
+            }
+        };
+    });
+}
+
+const PHONE_SHEET_QUERY = window.matchMedia("(max-width: 767px)");
+
+// Phone bottom sheets share one scrim. It takes the outside tap, so closing a
+// sheet never also follows the link underneath it.
+function setSheetScrim(owner, on) {
+    let scrim = document.getElementById("lg-sheet-scrim");
+    if (!on) {
+        if (scrim?.dataset.owner === owner) scrim.remove();
+        return;
+    }
+    if (!scrim) {
+        scrim = document.createElement("div");
+        scrim.id = "lg-sheet-scrim";
+        scrim.className = "lg-sheet-scrim";
+        scrim.setAttribute("aria-hidden", "true");
+        document.body.appendChild(scrim);
+    }
+    scrim.dataset.owner = owner;
+}
+
+function placeBelowAnchor(panel, anchor, alignEnd, gap = 8) {
+    // Document coordinates, so the open panel scrolls with its anchor.
+    const rect = anchor.getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const rtl = getComputedStyle(anchor).direction === "rtl";
+    const maxLeft = document.documentElement.clientWidth - width - 8;
+    const leftAligned = alignEnd === rtl;
+    const left = Math.max(8, Math.min(leftAligned ? rect.left : rect.right - width, maxLeft));
+    panel.style.top = `${Math.round(rect.bottom + window.scrollY + gap)}px`;
+    panel.style.left = `${Math.round(left + window.scrollX)}px`;
 }
 
 function wrapResultsStats(meta) {
@@ -445,6 +553,13 @@ function wrapResultsStats(meta) {
     );
 })();
 
+/* ── 1b. Clear (×) button: core empties the field; keep typing in place ── */
+document.addEventListener("click", event => {
+    if (!event.target?.closest?.("#results-search-clear-btn")) return;
+    // Core's own handler runs on the button first and empties the value.
+    getResultsSearchInput()?.focus();
+});
+
 /* ── 2. Result pagination enhancements ─────────────────────────────────── */
 (() => {
     const ENHANCED_ATTR = "data-lg-pager-enhanced";
@@ -465,9 +580,34 @@ function wrapResultsStats(meta) {
     }
 
     function getUrlPage() {
-        const raw = new URLSearchParams(window.location.search).get("page");
+        // Core's POST mode keeps a bare /search URL; its history entry still
+        // records the server page it rendered.
+        let raw = new URLSearchParams(window.location.search).get("page");
+        const historyState = window.history.state;
+        if (raw === null && historyState?.degoog === true && historyState.page != null) {
+            raw = String(historyState.page);
+        }
         const page = parseInt(raw || "1", 10);
         return Number.isFinite(page) && page > 0 ? page : 1;
+    }
+
+    let infiniteScrollSetting = false;
+
+    function loadInfiniteScrollSetting() {
+        const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
+        fetch(`${base}/api/settings/streaming`)
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => {
+                if (data?.infiniteScroll !== true) return;
+                infiniteScrollSetting = true;
+                window.requestAnimationFrame(syncPagination);
+            })
+            .catch(() => {});
+    }
+
+    function isInfiniteScrollMode() {
+        // Core appends later pages to the same list and clears #pagination.
+        return infiniteScrollSetting || Boolean(document.querySelector("#results-main .degoog-infinite"));
     }
 
     function isWebTab() {
@@ -484,6 +624,7 @@ function wrapResultsStats(meta) {
 
     function shouldEnableClientPagination(resultCount) {
         if (!isWebTab()) return false;
+        if (isInfiniteScrollMode()) return false;
         if (getUrlPage() > 1) return false;
         return resultCount > RESULTS_PER_PAGE_HINT;
     }
@@ -610,7 +751,9 @@ function wrapResultsStats(meta) {
             .filter(item => item.page !== null)
             .sort((a, b) => a.page - b.page);
         const active = pages.find(item => isActivePage(item.node));
-        const activePage = active ? active.page : (pages[0]?.page || 1);
+        // Core's prev/next-only nav marks no page current; it surrounds the
+        // server page recorded in the URL (or history state in POST mode).
+        const activePage = active ? active.page : (pages.length ? getUrlPage() : 1);
         let prev = null;
         let next = null;
 
@@ -931,8 +1074,11 @@ function wrapResultsStats(meta) {
         lettersLine.className = "lg-pager-letters-line";
         lettersCore.className = "lg-pager-letters-core";
         prefix.className = "lg-pager-prefix";
+        prefix.setAttribute("aria-hidden", "true");
         oTrack.className = "lg-pager-o-track";
+        oTrack.setAttribute("aria-hidden", "true");
         suffix.className = "lg-pager-suffix";
+        suffix.setAttribute("aria-hidden", "true");
 
         [
             ["d", "lg-pager-blue"],
@@ -951,6 +1097,7 @@ function wrapResultsStats(meta) {
         lettersCore.appendChild(prefix);
         lettersCore.appendChild(oTrack);
         lettersCore.appendChild(suffix);
+        lettersCore.appendChild(numberRow);
         if (totalPages > MAX_DEGOOG_PAGES) {
             lettersLine.appendChild(
                 decorateJumpControl(
@@ -977,7 +1124,6 @@ function wrapResultsStats(meta) {
             );
         }
         wordmark.appendChild(lettersLine);
-        wordmark.appendChild(numberRow);
         root.appendChild(wordmark);
         pagination.replaceChildren(root);
     }
@@ -1053,13 +1199,27 @@ function wrapResultsStats(meta) {
         const target = event.target;
         if (!target || typeof target.closest !== "function") return;
         const link = target.closest("#pagination [data-page]");
-        if (!link || link.classList.contains("lg-pager-control")) return;
+        if (!link) return;
 
         const page = getPageNumber(link);
         if (!page) return;
 
         const resultCount = getResultCount();
-        if (!usesClientPagination(resultCount)) return;
+        if (!usesClientPagination(resultCount)) {
+            const url = new URL(window.location.href);
+            const query = getResultsSearchInput()?.value?.trim();
+            // Server-rendered controls may have no native click handler. Keep
+            // the existing GET search and all filters when changing pages.
+            // A query absent from the URL stays in core's native POST flow.
+            if (!query || url.searchParams.get("q")?.trim() !== query) return;
+            if (page > 1) url.searchParams.set("page", String(page));
+            else url.searchParams.delete("page");
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.location.assign(url.toString());
+            return;
+        }
+        if (link.classList.contains("lg-pager-control")) return;
 
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -1069,6 +1229,8 @@ function wrapResultsStats(meta) {
     function observePagination() {
         const pagination = document.getElementById("pagination");
         if (!pagination) return;
+
+        loadInfiniteScrollSetting();
 
         if (!paginationClickBound) {
             paginationClickBound = true;
@@ -1450,33 +1612,6 @@ function wrapResultsStats(meta) {
         toggle.dataset.lgFiltersLabel = "1";
     }
 
-    function renderFiltersButton(button, { iconOnly = false } = {}) {
-        const filterLabel = getLgTranslation("filters");
-        let icon = button.querySelector(".lg-filters-icon");
-        if (!icon) {
-            icon = document.createElement("span");
-            icon.className = "lg-filters-icon";
-            button.prepend(icon);
-        }
-        icon.innerHTML = LG_FILTERS_ICON;
-
-        const existingLabel = button.querySelector(".lg-filters-label");
-        if (iconOnly) {
-            existingLabel?.remove();
-            button.classList.add("lg-tools-toggle-icon-only");
-        } else {
-            let label = existingLabel;
-            if (!label) {
-                label = document.createElement("span");
-                label.className = "lg-filters-label";
-                button.appendChild(label);
-            }
-            label.textContent = filterLabel;
-            button.classList.remove("lg-tools-toggle-icon-only");
-        }
-        button.setAttribute("aria-label", filterLabel);
-    }
-
     const desktopQuery = window.matchMedia("(min-width: 768px)");
     let imageFilterControl = null;
 
@@ -1504,6 +1639,14 @@ function wrapResultsStats(meta) {
     }
 
     function syncFloatingFiltersLauncher() {
+        const page = getResultsPage();
+        const sidebar = getImageFiltersBar();
+        // Filters back in the page without the control would open as core's
+        // own drawer; set the control up again instead.
+        if (sidebar && window.LgImageFilterControl && isImageDrawerMode(page) && imageFilterControl?.sidebar !== sidebar) {
+            scheduleFiltersDropdown();
+            return;
+        }
         imageFilterControl?.update({ right: imageControlUsesRightAnchor() });
     }
 
@@ -1968,16 +2111,22 @@ function wrapResultsStats(meta) {
 /* ── 4b. Results tabs scroll rail (mobile arrows + desktop grid grouping) ── */
 (() => {
     const TABS_SCROLL_SELECTOR = ".lg-results-tabs__scroll";
+    const TABS_LIST_SELECTOR = ".lg-results-tabs__list";
     const TABS_RAIL_CLASS = "lg-results-tabs-rail";
+    const TAB_OVERFLOW_CLASS = "lg-tab-overflow";
+    const TAB_EXTRA_CLASS = "lg-tab-extra";
+    const PRIMARY_TAB_COUNT = 4;
+    const DEFAULT_PRIMARY_TABS = ["web", "images", "videos", "news"];
+    const TAB_LABEL_KEYS = { it: "tabIt", repos: "tabRepos", file: "tabFiles", music: "tabMusic", science: "tabScience" };
+    const MORE_CHEVRON =
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
     const mobileQuery = window.matchMedia("(max-width: 767px)");
+    let savedTabOrder = [];
+    let pendingTabFocus = null;
     const NAV_ICON_PREV =
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>`;
     const NAV_ICON_NEXT =
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>`;
-
-    function horizontalTabsScrollStep(scrollEl) {
-        return Math.max(120, Math.round(scrollEl.clientWidth * 0.72));
-    }
 
     function updateTabsNavState() {
         const tabs = getResultsTabs();
@@ -2007,9 +2156,32 @@ function wrapResultsStats(meta) {
 
         const refresh = () => updateTabsNavState();
         scrollEl.addEventListener("scroll", refresh, { passive: true });
+        scrollEl.addEventListener("scroll", placeMoreMenu, { passive: true });
+        // A tapped item (More, Filter) comes out from under the faded edges.
+        scrollEl.addEventListener("click", event =>
+            event.target.closest?.("button")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
         const ro = new ResizeObserver(refresh);
         ro.observe(scrollEl);
         ro.observe(rail);
+        // Core inserts plugin tabs next to #tools-bar and replaces them later.
+        const observer = new MutationObserver(() => syncTabsRail());
+        observer.observe(scrollEl, { childList: true });
+        const list = rail.querySelector(TABS_LIST_SELECTOR);
+        if (list) {
+            observer.observe(list, { childList: true });
+            new MutationObserver(syncTabOverflow).observe(list, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: ["class", "style", "hidden", "data-bang-hidden", "aria-disabled"],
+            });
+        }
+        const more = rail.querySelector(".lg-tabs-more");
+        more?.addEventListener("click", event => {
+            // Keyboard activation (detail 0) moves focus into the menu.
+            if (getMoreMenu().hidden) openMoreMenu(event.detail === 0 ? 0 : undefined);
+            else closeMoreMenu(false);
+        });
+        more?.addEventListener("keydown", onMoreKeydown);
         refresh();
     }
 
@@ -2020,15 +2192,19 @@ function wrapResultsStats(meta) {
             `<button type="button" class="lg-media-engine-nav lg-media-engine-nav--prev" data-lg-tabs-scroll="prev" aria-label="Scroll tabs left">` +
             NAV_ICON_PREV +
             `</button>` +
-            `<div class="lg-results-tabs__scroll"></div>` +
+            `<div class="lg-results-tabs__scroll">` +
+            `<div class="lg-results-tabs__list"></div>` +
+            `<button type="button" class="lg-tabs-more" id="lg-tabs-more" aria-haspopup="menu" aria-expanded="false" aria-controls="lg-tabs-more-menu" hidden>` +
+            `<span class="lg-tabs-more__label"></span>${MORE_CHEVRON}</button>` +
+            `</div>` +
             `<button type="button" class="lg-media-engine-nav lg-media-engine-nav--next" data-lg-tabs-scroll="next" aria-label="Scroll tabs right">` +
             NAV_ICON_NEXT +
             `</button>`;
         return rail;
     }
 
-    function collectTabNodes(tabs) {
-        return [...tabs.children].filter(
+    function collectTabNodes(parent) {
+        return [...parent.children].filter(
             child => child instanceof HTMLElement && child.classList.contains("results-tab"),
         );
     }
@@ -2049,14 +2225,16 @@ function wrapResultsStats(meta) {
         }
 
         const scrollEl = rail.querySelector(TABS_SCROLL_SELECTOR);
-        if (!scrollEl) return;
+        const list = rail.querySelector(TABS_LIST_SELECTOR);
+        if (!scrollEl || !list) return;
 
         // Only move nodes that are not already in the right parent. Moving a
         // node to the same parent still fires a childList mutation, which the
         // observer below re-enters as another syncTabsRail() call — an infinite
-        // loop. Guard every appendChild with a parent check.
-        for (const tab of collectTabNodes(tabs)) {
-            if (tab.parentElement !== scrollEl) scrollEl.appendChild(tab);
+        // loop. Guard every appendChild with a parent check. Core inserts new
+        // tabs before #tools-bar, which is inside the scroll list on mobile.
+        for (const tab of [...collectTabNodes(tabs), ...collectTabNodes(scrollEl)]) {
+            if (tab.parentElement !== list) list.appendChild(tab);
         }
 
         const toolsBar = tabs.querySelector("#tools-bar");
@@ -2069,7 +2247,218 @@ function wrapResultsStats(meta) {
         }
 
         initTabsRail(rail);
+        syncTabOverflow();
         updateTabsNavState();
+    }
+
+    function tabKey(tab) {
+        // Same key core's saved tab order uses.
+        const type = tab.dataset.type || "";
+        if (type.startsWith("tab:engine:")) return type.slice(11);
+        if (type.startsWith("tab:")) return type.slice(4);
+        return type;
+    }
+
+    function relabelTab(tab) {
+        // Core only capitalises engine types ("it" → "It"). Leave any label it
+        // translated or a plugin named.
+        const type = tab.dataset.type || "";
+        if (!type.startsWith("tab:engine:")) return;
+        const raw = type.slice(11);
+        const key = TAB_LABEL_KEYS[raw];
+        if (!key || tab.textContent.trim() !== raw.charAt(0).toUpperCase() + raw.slice(1)) return;
+        const label = getLgTranslation(key);
+        if (tab.textContent !== label) tab.textContent = label;
+    }
+
+    function isTabListed(tab) {
+        return !tab.hidden && tab.style.display !== "none" && tab.dataset.bangHidden !== "true";
+    }
+
+    function pickTabRow(tabs, savedOrder) {
+        // The first four tabs stay in the row: the user's saved order when
+        // there is one, else Web, Images, Videos and News, topped up in DOM
+        // order. An active tab from the rest joins them after the four; a
+        // lone extra tab is shown instead of a one-item menu.
+        const shown = tabs.filter(isTabListed);
+        let primary = shown.slice(0, PRIMARY_TAB_COUNT);
+        if (!savedOrder.length) {
+            primary = DEFAULT_PRIMARY_TABS.map(key => shown.find(tab => tabKey(tab) === key)).filter(Boolean);
+            for (const tab of shown) {
+                if (primary.length >= PRIMARY_TAB_COUNT) break;
+                if (!primary.includes(tab)) primary.push(tab);
+            }
+        }
+        const active = shown.find(tab => tab.classList.contains("active"));
+        const rest = shown.filter(tab => !primary.includes(tab));
+        if (rest.length <= 1) return { overflow: [], extra: null };
+        const extra = rest.includes(active) ? active : null;
+        return { overflow: rest.filter(tab => tab !== extra), extra };
+    }
+
+    function loadSavedTabOrder() {
+        const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
+        fetch(`${base}/api/settings/tab-order`)
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => {
+                savedTabOrder = Array.isArray(data?.engineTabsOrder) ? data.engineTabsOrder : [];
+                syncTabOverflow();
+            })
+            .catch(() => {});
+    }
+
+    function syncTabOverflow() {
+        const tabs = getResultsTabs();
+        const list = tabs?.querySelector(TABS_LIST_SELECTOR);
+        const more = tabs?.querySelector(".lg-tabs-more");
+        if (!list || !more) return;
+        const all = collectTabNodes(list);
+        all.forEach(relabelTab);
+        const row = pickTabRow(all, savedTabOrder);
+        const overflow = new Set(row.overflow);
+        for (const tab of all) {
+            const hide = overflow.has(tab);
+            if (tab.classList.contains(TAB_OVERFLOW_CLASS) !== hide) tab.classList.toggle(TAB_OVERFLOW_CLASS, hide);
+            if (tab.classList.contains(TAB_EXTRA_CLASS) !== (tab === row.extra)) tab.classList.toggle(TAB_EXTRA_CLASS, tab === row.extra);
+            if (hide && tab.getAttribute("aria-hidden") !== "true") tab.setAttribute("aria-hidden", "true");
+            else if (!hide && tab.hasAttribute("aria-hidden")) tab.removeAttribute("aria-hidden");
+        }
+        const label = more.querySelector(".lg-tabs-more__label");
+        if (label && label.textContent !== getLgTranslation("more")) label.textContent = getLgTranslation("more");
+        if (more.hidden !== !overflow.size) more.hidden = !overflow.size;
+        if (!overflow.size) closeMoreMenu(false);
+        renderMoreMenu([...overflow]);
+        if (pendingTabFocus && !overflow.has(pendingTabFocus) && pendingTabFocus.classList.contains("active")) {
+            // Core blurs the page when a search starts; keep keyboard users on
+            // the tab they picked unless they already moved on.
+            const active = document.activeElement;
+            if (!active || active === document.body || active === more) pendingTabFocus.focus();
+            pendingTabFocus = null;
+        }
+    }
+
+    function getMoreMenu() {
+        let menu = document.getElementById("lg-tabs-more-menu");
+        if (!menu) {
+            menu = document.createElement("div");
+            menu.id = "lg-tabs-more-menu";
+            menu.className = "lg-tabs-more-menu";
+            menu.setAttribute("role", "menu");
+            menu.hidden = true;
+            menu.addEventListener("keydown", onMoreMenuKeydown);
+            menu.addEventListener("click", event => {
+                const item = event.target?.closest?.(".lg-tabs-more-item");
+                if (item) activateMoreItem(item);
+            });
+            document.body.appendChild(menu);
+        }
+        return menu;
+    }
+
+    function renderMoreMenu(overflow) {
+        const signature = overflow
+            .map(tab => `${tab.dataset.type}\u0000${tab.textContent.trim()}\u0000${tab.getAttribute("aria-disabled") || ""}`)
+            .join("\u0001");
+        const menu = getMoreMenu();
+        menu.setAttribute("aria-label", getLgTranslation("moreTabs"));
+        if (menu.dataset.signature === signature) return;
+        menu.dataset.signature = signature;
+        menu.replaceChildren(
+            ...overflow.map(tab => {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "lg-tabs-more-item";
+                item.setAttribute("role", "menuitem");
+                item.tabIndex = -1;
+                item.dataset.lgTabType = tab.dataset.type || "";
+                item.textContent = tab.textContent.trim();
+                if (tab.getAttribute("aria-disabled") === "true") item.setAttribute("aria-disabled", "true");
+                return item;
+            }),
+        );
+    }
+
+    function moreItems() {
+        return [...getMoreMenu().querySelectorAll(".lg-tabs-more-item")];
+    }
+
+    function openMoreMenu(focusIndex) {
+        const more = document.getElementById("lg-tabs-more");
+        const menu = getMoreMenu();
+        if (!more || more.hidden || !menu.childElementCount) return;
+        menu.hidden = false;
+        more.setAttribute("aria-expanded", "true");
+        placeMoreMenu();
+        const items = moreItems();
+        if (focusIndex !== undefined) items.at(focusIndex)?.focus();
+    }
+
+    function placeMoreMenu() {
+        const menu = document.getElementById("lg-tabs-more-menu");
+        const more = document.getElementById("lg-tabs-more");
+        if (menu && more && !menu.hidden) placeBelowAnchor(menu, more, false, 4);
+    }
+
+    function closeMoreMenu(restoreFocus) {
+        const menu = document.getElementById("lg-tabs-more-menu");
+        const more = document.getElementById("lg-tabs-more");
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        more?.setAttribute("aria-expanded", "false");
+        if (restoreFocus) more?.focus();
+    }
+
+    function activateMoreItem(item) {
+        if (item.getAttribute("aria-disabled") === "true") return;
+        const type = item.dataset.lgTabType;
+        const tab = collectTabNodes(getResultsTabs()?.querySelector(TABS_LIST_SELECTOR) || document.createElement("div"))
+            .find(node => node.dataset.type === type);
+        closeMoreMenu(true);
+        if (!tab) return;
+        pendingTabFocus = tab;
+        // Core's own click handler on the original tab runs the search.
+        tab.click();
+    }
+
+    function onMoreKeydown(event) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            event.stopPropagation();
+            openMoreMenu(event.key === "ArrowDown" ? 0 : -1);
+        }
+    }
+
+    function onMoreMenuKeydown(event) {
+        const items = moreItems();
+        const index = items.indexOf(document.activeElement);
+        let next = -1;
+        if (event.key === "ArrowDown") next = (index + 1) % items.length;
+        else if (event.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = items.length - 1;
+        else if (event.key === "Escape") {
+            event.preventDefault();
+            closeMoreMenu(true);
+            return;
+        } else if (event.key === "Tab") {
+            closeMoreMenu(false);
+            return;
+        } else if ((event.key === "Enter" || event.key === " ") && index >= 0) {
+            event.preventDefault();
+            if (!event.repeat) activateMoreItem(items[index]);
+            return;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        items[next]?.focus();
+    }
+
+    function onDocumentPointerDown(event) {
+        const menu = document.getElementById("lg-tabs-more-menu");
+        if (!menu || menu.hidden) return;
+        if (menu.contains(event.target) || event.target?.closest?.("#lg-tabs-more")) return;
+        closeMoreMenu(false);
     }
 
     function onTabsRailClick(event) {
@@ -2173,8 +2562,15 @@ function wrapResultsStats(meta) {
 
     onReady(() => {
         init();
+        if (!getResultsTabs()) return;
+        loadSavedTabOrder();
         mobileQuery.addEventListener?.("change", syncTabsRail);
-        window.addEventListener("resize", () => updateTabsNavState(), { passive: true });
+        window.addEventListener("resize", () => {
+            updateTabsNavState();
+            placeMoreMenu();
+        }, { passive: true });
+        window.addEventListener("tab-order-saved", loadSavedTabOrder);
+        document.addEventListener("pointerdown", onDocumentPointerDown, true);
     });
     window.addEventListener("degoog-results-ready", init);
 })();
@@ -2207,9 +2603,9 @@ function wrapResultsStats(meta) {
         document.body.removeChild(ta);
     }
 
-    function faviconUrlForOrigin(origin) {
-        const page = encodeURIComponent(`${origin}/`);
-        return `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${page}&size=64`;
+    function getCorePreviewFaviconSrc(panel) {
+        // Core's setPreviewSource fills this hidden wrap with a signed favicon.
+        return panel.querySelector("#media-preview-favicon-wrap img")?.getAttribute("src") || "";
     }
 
     function tuneFavicon(favicon) {
@@ -2228,36 +2624,44 @@ function wrapResultsStats(meta) {
     function fitPreviewImage(panel) {
         const img = panel.querySelector("#media-preview-img");
         const wrap = panel.querySelector(".media-preview-img-wrap");
-        if (!img || !wrap || img.style.display === "none") return;
-
-        const apply = () => {
-            wrap.style.removeProperty("width");
-            wrap.style.removeProperty("aspect-ratio");
-            img.style.removeProperty("width");
-            img.style.removeProperty("height");
-            const nw = img.naturalWidth;
-            const nh = img.naturalHeight;
-            if (!nw || !nh) return;
-
-            const body = wrap.closest(".mp2-body");
-            const maxW = Math.max(
-                120,
-                body?.clientWidth || wrap.clientWidth || 360,
-            );
-            const maxH = Math.min(window.innerHeight * 0.62, 560);
-            const scale = Math.min(maxW / nw, maxH / nh, 1);
-            const w = nw * scale;
-            const h = nh * scale;
-            wrap.style.width = "100%";
-            img.style.width = `${Math.max(1, Math.round(w))}px`;
-            img.style.height = `${Math.max(1, Math.round(h))}px`;
+        if (!img || !wrap) return;
+        const clearPlaceholder = () => {
+            wrap.classList.remove("lg-preview-pending");
+            wrap.style.removeProperty("background-image");
+            wrap.style.removeProperty("min-height");
+            wrap.removeAttribute("aria-busy");
         };
-
-        if (img.complete) {
-            apply();
-        } else {
-            img.addEventListener("load", apply, { once: true });
+        if (img.style.display === "none" || !img.getAttribute("src")) {
+            clearPlaceholder();
+            return;
         }
+        const body = wrap.closest(".mp2-body");
+        const maxW = Math.max(120, body?.clientWidth || wrap.clientWidth || 360);
+        const maxH = Math.min(window.innerHeight * 0.62, 560);
+        if (!img.complete) {
+            const thumb = document.querySelector("#results-list .image-card.selected .image-thumb");
+            if (thumb?.complete && thumb.naturalWidth > 0 && thumb.naturalHeight > 0) {
+                // Reuse the already loaded thumbnail while core fetches the original.
+                // Keep core's source, fallback, download and lightbox handlers intact.
+                const source = thumb.currentSrc || thumb.src;
+                wrap.style.backgroundImage = `url(${JSON.stringify(source)})`;
+                wrap.style.minHeight = `${Math.min(maxW * thumb.naturalHeight / thumb.naturalWidth, maxH)}px`;
+                wrap.classList.add("lg-preview-pending");
+                wrap.setAttribute("aria-busy", "true");
+            } else clearPlaceholder();
+            return;
+        }
+        clearPlaceholder();
+        wrap.style.removeProperty("width");
+        wrap.style.removeProperty("aspect-ratio");
+        img.style.removeProperty("width");
+        img.style.removeProperty("height");
+        const nw = img.naturalWidth, nh = img.naturalHeight;
+        if (!nw || !nh) return;
+        const scale = Math.min(maxW / nw, maxH / nh, 1);
+        wrap.style.width = "100%";
+        img.style.width = `${Math.max(1, Math.round(nw * scale))}px`;
+        img.style.height = `${Math.max(1, Math.round(nh * scale))}px`;
     }
 
     function syncMeta(panel) {
@@ -2276,17 +2680,17 @@ function wrapResultsStats(meta) {
                 host.title = hostname;
             }
             if (favicon) {
-                favicon.classList.remove("mp2-favicon--fill");
-                favicon.src = faviconUrlForOrigin(parsed.origin);
-                favicon.style.display = "block";
-                favicon.onload = () => tuneFavicon(favicon);
-                favicon.onerror = () => {
-                    favicon.src = `${parsed.origin}/favicon.ico`;
+                const src = getCorePreviewFaviconSrc(panel);
+                if (!src) {
+                    favicon.removeAttribute("src");
+                    favicon.style.display = "none";
+                } else if (favicon.getAttribute("src") !== src) {
+                    favicon.classList.remove("mp2-favicon--fill");
                     favicon.onload = () => tuneFavicon(favicon);
-                    favicon.onerror = () => {
-                        favicon.style.display = "none";
-                    };
-                };
+                    favicon.onerror = () => { favicon.style.display = "none"; };
+                    favicon.style.display = "block";
+                    favicon.src = src;
+                }
             }
         } catch (e) {}
     }
@@ -2297,29 +2701,22 @@ function wrapResultsStats(meta) {
         );
     }
 
+    // Reading order: cards within 14px of each other share a row. Each card is
+    // measured once; sorting with live rects measured every card many times.
     function getVisualImageCards() {
-        const cards = [...document.querySelectorAll("#results-list .image-card")].filter(
-            card => card.offsetParent !== null,
-        );
-        const rowTolerance = 14;
-        cards.sort((a, b) => {
-            const ar = a.getBoundingClientRect();
-            const br = b.getBoundingClientRect();
-            if (Math.abs(ar.top - br.top) > rowTolerance) {
-                return ar.top - br.top;
-            }
-            return ar.left - br.left;
-        });
-        return cards;
+        return [...document.querySelectorAll("#results-list .image-card")]
+            .filter(card => card.offsetParent !== null)
+            .map(card => [card, card.getBoundingClientRect()])
+            .sort(([, a], [, b]) => (Math.abs(a.top - b.top) > 14 ? a.top - b.top : a.left - b.left))
+            .map(([card]) => card);
     }
 
     function navigatePreviewByVisualOrder(direction) {
         const cards = getVisualImageCards();
         if (cards.length < 2) return;
         const current = document.querySelector("#results-list .image-card.selected");
-        const currentIndex = Math.max(0, cards.indexOf(current));
-        const nextIndex = (currentIndex + direction + cards.length) % cards.length;
-        const target = cards[nextIndex];
+        // Like core's disabled buttons, the ends of the grid do not wrap.
+        const target = cards[Math.max(0, cards.indexOf(current)) + direction];
         if (!target) return;
         target.scrollIntoView({ block: "nearest", inline: "nearest" });
         target.dispatchEvent(
@@ -2420,14 +2817,29 @@ function wrapResultsStats(meta) {
         if (info) {
             syncMeta(panel);
             fitPreviewImage(panel);
-            new MutationObserver(() => {
+            const metaObserver = new MutationObserver(() => {
                 syncMeta(panel);
-            }).observe(info, { childList: true, subtree: true });
+            });
+            metaObserver.observe(info, { childList: true, subtree: true });
+            const faviconWrap = panel.querySelector("#media-preview-favicon-wrap");
+            if (faviconWrap) {
+                metaObserver.observe(faviconWrap, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["src"],
+                });
+            }
         }
 
         const previewImg = panel.querySelector("#media-preview-img");
         if (previewImg) {
             fitPreviewImage(panel);
+            previewImg.addEventListener("load", () => fitPreviewImage(panel));
+            previewImg.addEventListener("error", () => queueMicrotask(() => fitPreviewImage(panel)));
+            document.addEventListener("load", event => {
+                if (event.target instanceof HTMLImageElement && event.target.matches(".image-card.selected .image-thumb")) fitPreviewImage(panel);
+            }, true);
             new MutationObserver(() => fitPreviewImage(panel)).observe(previewImg, {
                 attributes: true,
                 attributeFilter: ["src"],
@@ -2458,6 +2870,14 @@ function wrapResultsStats(meta) {
                 if (isVideosTabActive()) return;
                 if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
                 if (!panel.classList.contains("open")) return;
+                if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                // The lightbox shows one picture; arrows must not move the preview behind it.
+                if (document.getElementById("img-lightbox")?.classList.contains("open")) {
+                    e.stopImmediatePropagation();
+                    return;
+                }
+                // Text fields and the image filter radios own their arrow keys.
+                if (isTextEntryTarget(e.target) || e.target?.closest?.("#lg-image-filter-control")) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 navigatePreviewByVisualOrder(e.key === "ArrowLeft" ? -1 : 1);
@@ -2535,8 +2955,7 @@ function wrapResultsStats(meta) {
 (() => {
     const LIGHTBOX_OPEN_CLASS = "lg-lightbox-open";
     const ZOOM_LEVELS = [1, 1.8, 2.7];
-    const getThemeTranslation =
-        typeof getLgTranslation === "function" ? getLgTranslation : getLaTranslation;
+    const getThemeTranslation = getLgTranslation;
     let lightboxPointerFrame = 0;
     let lightboxPointerClientX = 0;
     let lightboxPointerClientY = 0;
@@ -2680,9 +3099,13 @@ function wrapResultsStats(meta) {
         }
 
         lightbox.dataset.lgManaged = "1";
-        lightbox.setAttribute("hidden", "");
-        lightbox.setAttribute("aria-hidden", "true");
-        lightbox.dataset.zoomLevel = "0";
+        // Core fires degoog-results-ready for every streamed batch; keep an
+        // open lightbox (and its zoom) intact across those re-runs.
+        if (!lightbox.classList.contains("open")) {
+            lightbox.setAttribute("hidden", "");
+            lightbox.setAttribute("aria-hidden", "true");
+            lightbox.dataset.zoomLevel = "0";
+        }
 
         const stage = getLightboxStage();
         const img = getLightboxImage();
@@ -2690,6 +3113,10 @@ function wrapResultsStats(meta) {
         const backdrop = lightbox.querySelector("#img-lightbox-bg, .lg-lightbox-backdrop");
         stage?.classList.add("lg-lightbox-stage");
         img?.classList.add("lg-lightbox-img");
+        if (img instanceof HTMLImageElement) {
+            img.decoding = "async";
+            img.fetchPriority = "high";
+        }
         closeBtn?.classList.add("lg-lightbox-close");
         backdrop?.classList.add("lg-lightbox-backdrop");
         if (closeBtn instanceof HTMLElement) {
@@ -2758,11 +3185,15 @@ function wrapResultsStats(meta) {
             event => {
                 if (!lightbox.classList.contains("open")) return;
                 if (event.key === "Escape") {
+                    // Core's preview would see the lightbox already closed and close too.
                     event.preventDefault();
+                    event.stopImmediatePropagation();
                     closeLightbox();
                     return;
                 }
                 if (event.key === "Enter" || event.key === " ") {
+                    // Buttons (e.g. close) and fields keep their native activation.
+                    if (isTextEntryTarget(event.target) || event.target?.closest?.("button, a[href]")) return;
                     event.preventDefault();
                     cycleLightboxZoom(event);
                 }
@@ -2887,9 +3318,59 @@ function wrapResultsStats(meta) {
         });
     }
 
+    // Below 1000px the preview is a bottom sheet. Dragging it down from the
+    // top of its content closes it, as native sheets do; a short drag springs
+    // back. Closing goes through the close button so history stays in step.
+    const SHEET_QUERY = window.matchMedia("(max-width: 999px)");
+    const SWIPE_CLOSE_PX = 120;
+    const SWIPE_FLICK_PX = 32;
+    const SWIPE_FLICK_SPEED = 0.6;
+
+    function wireSheetSwipe(panel) {
+        let start = null;
+        let dragging = false;
+        const release = () => {
+            panel.style.removeProperty("transform");
+            panel.style.removeProperty("transition");
+            start = null;
+            dragging = false;
+        };
+        panel.addEventListener("touchstart", event => {
+            const ready = SHEET_QUERY.matches && event.touches.length === 1 && panel.scrollTop <= 0;
+            start = ready ? { y: event.touches[0].clientY, time: event.timeStamp } : null;
+        }, { passive: true });
+        panel.addEventListener("touchmove", event => {
+            if (!start) return;
+            const dy = event.touches[0].clientY - start.y;
+            if (!dragging && dy < 8) {
+                // Moving up scrolls the sheet's content instead.
+                if (dy < 0) start = null;
+                return;
+            }
+            dragging = true;
+            event.preventDefault();
+            panel.style.transition = "none";
+            panel.style.transform = `translateY(${Math.max(0, dy)}px)`;
+        }, { passive: false });
+        panel.addEventListener("touchend", event => {
+            if (!dragging) {
+                start = null;
+                return;
+            }
+            const dy = event.changedTouches[0].clientY - start.y;
+            const speed = dy / Math.max(1, event.timeStamp - start.time);
+            release();
+            if (dy > SWIPE_CLOSE_PX || (dy > SWIPE_FLICK_PX && speed > SWIPE_FLICK_SPEED)) {
+                document.getElementById("media-preview-close")?.click();
+            }
+        });
+        panel.addEventListener("touchcancel", release);
+    }
+
     function init() {
         const panel = getMediaPreviewPanel();
         if (!panel) return;
+        wireSheetSwipe(panel);
 
         let wasOpen = panel.classList.contains("open");
         if (wasOpen) captureOpenPreviewRect(panel);
@@ -2920,436 +3401,13 @@ function wrapResultsStats(meta) {
 })();
 
 
-/* ── 5b. Image grid fold-in when preview pane opens ───────────────────── */
-(() => {
-    const COL_BREAKPOINTS = [
-        [800, 3],
-        [1100, 4],
-        [1400, 5],
-        [Infinity, 6],
-    ];
-    const MIN_COL_PX = 72;
-    const COL_GAP_PX = 4;
-    const MIN_COL_COUNT = 2;
-    let internalGridMutationTimer = 0;
-    let ignoreInternalGridMutations = false;
-
-    function baseColumnsForWidth(width) {
-        const w = Math.max(0, width);
-        for (const [max, cols] of COL_BREAKPOINTS) {
-            if (w <= max) return cols;
-        }
-        return 3;
-    }
-
-    function isPreviewOpen() {
-        return document.getElementById("media-preview-panel")?.classList.contains("open") ?? false;
-    }
-
-    function isDockedPreviewOpen() {
-        return isDockedMediaPreviewOpen();
-    }
-
-    function measureWidth(grid) {
-        const main = grid.closest("#results-main");
-        if (main?.clientWidth) return main.clientWidth;
-        return grid.clientWidth || window.innerWidth;
-    }
-
-    let fallbackSeq = 0;
-    function markInternalGridMutation() {
-        ignoreInternalGridMutations = true;
-        window.clearTimeout(internalGridMutationTimer);
-        internalGridMutationTimer = window.setTimeout(() => {
-            ignoreInternalGridMutations = false;
-            internalGridMutationTimer = 0;
-        }, 0);
-    }
-
-    function runGridMutationBatch(mutator) {
-        markInternalGridMutation();
-        return mutator();
-    }
-
-    function itemSortKey(item) {
-        const rawIdx = item.getAttribute("data-idx") || item.dataset.idx || "";
-        const parsed = Number.parseInt(rawIdx, 10);
-        if (Number.isFinite(parsed)) {
-            return { primary: parsed, secondary: 0 };
-        }
-        if (!item.dataset.lgImageSeq) {
-            fallbackSeq += 1;
-            item.dataset.lgImageSeq = String(fallbackSeq);
-        }
-        return {
-            primary: 1_000_000,
-            secondary: Number.parseInt(item.dataset.lgImageSeq, 10) || 0,
-        };
-    }
-
-    function collectGridItems(grid) {
-        const items = [];
-        for (const col of grid.querySelectorAll(":scope > .image-column")) {
-            items.push(...col.children);
-        }
-        for (const child of grid.querySelectorAll(
-            ":scope > .image-card, :scope > .skeleton-media-card",
-        )) {
-            items.push(child);
-        }
-        items.sort((a, b) => {
-            const ka = itemSortKey(a);
-            const kb = itemSortKey(b);
-            if (ka.primary !== kb.primary) return ka.primary - kb.primary;
-            return ka.secondary - kb.secondary;
-        });
-        return items;
-    }
-
-    function pickShortestColumn(columns) {
-        const visible = columns.filter(col => !col.classList.contains("lg-image-col-hidden"));
-        const pool = visible.length ? visible : columns;
-        return pool.reduce((best, col) => {
-            if (col.offsetHeight < best.offsetHeight) return col;
-            if (col.offsetHeight > best.offsetHeight) return best;
-            return col.children.length <= best.children.length ? col : best;
-        });
-    }
-
-    function ensureColumnCount(grid, count) {
-        const target = Math.max(MIN_COL_COUNT, count);
-        return runGridMutationBatch(() => {
-            let columns = [...grid.querySelectorAll(":scope > .image-column")];
-            while (columns.length < target) {
-                const col = document.createElement("div");
-                col.className = "image-column";
-                grid.appendChild(col);
-                columns.push(col);
-            }
-            while (columns.length > target) {
-                const col = columns.pop();
-                const dest = pickShortestColumn(columns);
-                if (col && dest) {
-                    while (col.firstChild) dest.appendChild(col.firstChild);
-                }
-                col?.remove();
-            }
-            return [...grid.querySelectorAll(":scope > .image-column")];
-        });
-    }
-
-    function syncColumnChildren(column, nextChildren) {
-        const currentChildren = [...column.children];
-        const isUnchanged =
-            currentChildren.length === nextChildren.length &&
-            currentChildren.every((child, index) => child === nextChildren[index]);
-        if (isUnchanged) return;
-        column.replaceChildren(...nextChildren);
-    }
-
-    function distributeItems(columns, items) {
-        if (!columns.length) return;
-        const buckets = columns.map(() => []);
-        items.forEach((item, index) => {
-            buckets[index % columns.length].push(item);
-        });
-        runGridMutationBatch(() => {
-            columns.forEach((column, index) => {
-                syncColumnChildren(column, buckets[index]);
-            });
-        });
-    }
-
-    function stabilizeGrid(grid) {
-        const items = collectGridItems(grid);
-        if (!items.length) return;
-
-        const baseCols = baseColumnsForWidth(window.innerWidth);
-        const columns = ensureColumnCount(grid, baseCols);
-        distributeItems(columns, items);
-
-        grid.dataset.lgGridBaseCols = String(baseCols);
-        grid.dataset.lgVisibleCols = String(baseCols);
-        grid.classList.add("lg-image-grid-fold");
-        for (const col of columns) {
-            col.classList.remove("lg-image-col-hidden");
-        }
-    }
-
-    function absorbNewItems(grid) {
-        const columns = [...grid.querySelectorAll(":scope > .image-column")].filter(
-            col => !col.classList.contains("lg-image-col-hidden"),
-        );
-        if (!columns.length) return;
-
-        const loose = [...grid.querySelectorAll(
-            ":scope > .image-card, :scope > .skeleton-media-card",
-        )];
-        if (!loose.length) return;
-
-        loose.sort((a, b) => {
-            const ka = itemSortKey(a);
-            const kb = itemSortKey(b);
-            if (ka.primary !== kb.primary) return ka.primary - kb.primary;
-            return ka.secondary - kb.secondary;
-        });
-
-        runGridMutationBatch(() => {
-            for (const item of loose) {
-                pickShortestColumn(columns).appendChild(item);
-            }
-        });
-    }
-
-    function mergeColumnAt(columns, index) {
-        const column = columns[index];
-        if (!column || column.classList.contains("lg-image-col-hidden")) return;
-        const targets = columns.slice(0, index).filter(
-            col => !col.classList.contains("lg-image-col-hidden"),
-        );
-        if (!targets.length) return;
-        const dest = pickShortestColumn(targets);
-        while (column.firstChild) dest.appendChild(column.firstChild);
-        column.classList.add("lg-image-col-hidden");
-    }
-
-    function showAllColumns(columns) {
-        for (const col of columns) {
-            col.classList.remove("lg-image-col-hidden");
-        }
-    }
-
-    function targetColumnsForWidth(available, baseCols) {
-        let cols = baseCols;
-        while (cols > MIN_COL_COUNT) {
-            const widthPerCol = (available - COL_GAP_PX * (cols - 1)) / cols;
-            if (widthPerCol >= MIN_COL_PX) return { cols, widthPerCol };
-            cols -= 1;
-        }
-        const widthPerCol =
-            (available - COL_GAP_PX * (MIN_COL_COUNT - 1)) / MIN_COL_COUNT;
-        return { cols: MIN_COL_COUNT, widthPerCol };
-    }
-
-    function resetGrid(grid) {
-        const baseCols =
-            Number.parseInt(grid.dataset.lgGridBaseCols, 10) ||
-            baseColumnsForWidth(window.innerWidth);
-        const columns = ensureColumnCount(grid, baseCols);
-        showAllColumns(columns);
-        const items = collectGridItems(grid);
-        distributeItems(columns, items);
-        grid.dataset.lgVisibleCols = String(baseCols);
-    }
-
-    function syncBaseGrid(grid) {
-        const desiredBaseCols = baseColumnsForWidth(window.innerWidth);
-        const currentBaseCols =
-            Number.parseInt(grid.dataset.lgGridBaseCols, 10) || desiredBaseCols;
-
-        if (currentBaseCols === desiredBaseCols) return desiredBaseCols;
-
-        const columns = ensureColumnCount(grid, desiredBaseCols);
-        showAllColumns(columns);
-        const items = collectGridItems(grid);
-        distributeItems(columns, items);
-        grid.dataset.lgGridBaseCols = String(desiredBaseCols);
-        grid.dataset.lgVisibleCols = String(desiredBaseCols);
-        return desiredBaseCols;
-    }
-
-    function applyFold(grid) {
-        if (!grid?.isConnected || !grid.classList.contains("lg-image-grid-fold")) return;
-
-        const baseCols = syncBaseGrid(grid);
-        const available = measureWidth(grid);
-        const dockedPreviewOpen = isDockedPreviewOpen();
-
-        if (!dockedPreviewOpen) {
-            const visibleCols =
-                Number.parseInt(grid.dataset.lgVisibleCols, 10) || baseCols;
-            if (visibleCols !== baseCols) resetGrid(grid);
-            const { widthPerCol } = targetColumnsForWidth(available, baseCols);
-            grid.style.setProperty(
-                "--lg-col-min",
-                `${Math.min(160, Math.max(MIN_COL_PX, widthPerCol))}px`,
-            );
-            return;
-        }
-
-        const { cols, widthPerCol } = targetColumnsForWidth(available, baseCols);
-        let columns = [...grid.querySelectorAll(":scope > .image-column")];
-        const visibleCols =
-            Number.parseInt(grid.dataset.lgVisibleCols, 10) || columns.length;
-
-        if (cols !== visibleCols) {
-            columns = ensureColumnCount(grid, baseCols);
-            showAllColumns(columns);
-            for (let i = columns.length - 1; i >= cols; i--) {
-                mergeColumnAt(columns, i);
-            }
-            grid.dataset.lgVisibleCols = String(cols);
-        }
-
-        grid.style.setProperty(
-            "--lg-col-min",
-            `${Math.max(MIN_COL_PX, Math.min(160, widthPerCol))}px`,
-        );
-    }
-
-    function scrollSelectedImageIntoView() {
-        const selected = document.querySelector("#results-list .image-card.selected");
-        if (!(selected instanceof HTMLElement)) return;
-
-        const rect = selected.getBoundingClientRect();
-        const rootStyles = getComputedStyle(document.documentElement);
-        const stickyOffset =
-            Number.parseFloat(
-                rootStyles.getPropertyValue("--literallygoogle-sticky-header-offset"),
-            ) || 0;
-        const topBoundary = Math.max(0, stickyOffset);
-        const bottomBoundary = window.innerHeight;
-
-        if (rect.top < topBoundary) {
-            window.scrollBy(0, rect.top - topBoundary);
-            return;
-        }
-
-        if (rect.bottom > bottomBoundary) {
-            window.scrollBy(0, rect.bottom - bottomBoundary);
-            return;
-        }
-
-        selected.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-
-    let scrollSelectedFrame = 0;
-    function scheduleScrollToSelected() {
-        if (!isDockedPreviewOpen()) return;
-        if (!document.querySelector("#results-list .image-card.selected")) return;
-        if (scrollSelectedFrame) return;
-        scrollSelectedFrame = requestAnimationFrame(() => {
-            scrollSelectedFrame = 0;
-            requestAnimationFrame(() => {
-                scrollSelectedImageIntoView();
-            });
-        });
-    }
-
-    function bindGrid(grid) {
-        if (!grid) return;
-        if (markWired(grid, "lgFoldBound")) {
-            stabilizeGrid(grid);
-        } else {
-            absorbNewItems(grid);
-        }
-        applyFold(grid);
-
-        grid.querySelectorAll(".image-thumb-wrap:not(.loaded)").forEach(wrap => {
-            const img = wrap.querySelector("img.image-thumb");
-            if (img && img.complete) {
-                wrap.classList.add("loaded");
-            }
-        });
-
-        scheduleScrollToSelected();
-    }
-
-    function scanGrids() {
-        document
-            .querySelectorAll("#results-list .image-grid")
-            .forEach(bindGrid);
-    }
-
-    let foldFrame = 0;
-    function scheduleFold() {
-        if (foldFrame) return;
-        foldFrame = requestAnimationFrame(() => {
-            foldFrame = 0;
-            document
-                .querySelectorAll("#results-list .image-grid.lg-image-grid-fold")
-                .forEach(applyFold);
-            scheduleScrollToSelected();
-            if (isDockedPreviewOpen()) {
-                window.dispatchEvent(new CustomEvent("lg-results-layout-changed"));
-            }
-        });
-    }
-
-    const main = document.getElementById("results-main");
-    if (main && typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(scheduleFold).observe(main);
-    }
-
-    const preview = document.getElementById("media-preview-panel");
-    if (preview) {
-        new MutationObserver(() => {
-            scanGrids();
-            window.dispatchEvent(new CustomEvent("lg-results-layout-changed"));
-            if (preview.classList.contains("open")) {
-                scheduleFold();
-                requestAnimationFrame(scrollSelectedImageIntoView);
-            } else {
-                document
-                    .querySelectorAll("#results-list .image-grid.lg-image-grid-fold")
-                    .forEach(resetGrid);
-            }
-        }).observe(preview, { attributes: true, attributeFilter: ["class"] });
-
-        preview.addEventListener("transitionend", event => {
-            if (!preview.classList.contains("open")) return;
-            if (
-                event.target !== preview ||
-                !["flex-basis", "width", "transform", "max-width"].includes(
-                    event.propertyName,
-                )
-            ) {
-                return;
-            }
-            window.dispatchEvent(new CustomEvent("lg-results-layout-changed"));
-            scheduleFold();
-            scrollSelectedImageIntoView();
-        });
-    }
-
-    window.addEventListener("resize", scheduleFold);
-    window.addEventListener("degoog-results-ready", () => {
-        scanGrids();
-        scheduleFold();
+/* Core owns image-column packing and preview-width changes. */
+document.addEventListener("load", event => markImageThumbLoaded(event.target), true);
+onReady(() => {
+    document.querySelectorAll("#results-list .image-thumb").forEach(img => {
+        if (img.complete && img.naturalWidth > 0) markImageThumbLoaded(img);
     });
-
-    const resultsList = getResultsList();
-    if (resultsList) {
-        new MutationObserver(mutations => {
-            if (ignoreInternalGridMutations) return;
-            let needsBind = false;
-            for (const mutation of mutations) {
-                for (const node of mutation.addedNodes) {
-                    if (node.nodeType !== 1) continue;
-                    if (
-                        node.matches?.(".image-grid") ||
-                        node.querySelector?.(".image-grid, .image-card")
-                    ) {
-                        needsBind = true;
-                        break;
-                    }
-                }
-                if (needsBind) break;
-            }
-            if (needsBind) scanGrids();
-            else scheduleFold();
-            scheduleScrollToSelected();
-        }).observe(resultsList, { childList: true, subtree: true });
-    }
-
-    document.addEventListener("load", (event) => {
-        if (event.target instanceof HTMLImageElement) {
-            markImageThumbLoaded(event.target);
-        }
-    }, true);
-
-    scanGrids();
-})();
+});
 
 /* ── 5c. Engine performance row → filter results by engine ─────────────── */
 (() => {
@@ -3357,15 +3415,12 @@ function wrapResultsStats(meta) {
     const ACTIVE_CLASS = "lg-engine-stat-row--active";
     const HIDDEN_CLASS = "lg-engine-filtered-out";
     const RESULT_SELECTORS = ".result-item, .image-card, .video-card";
-    const PILLS_CONTAINER_ID = "lg-media-engine-pills";
-    const PILLS_BUTTON_SELECTOR = ".lg-media-engine-pill";
-    const PILLS_SCROLL_SELECTOR = ".lg-media-engine-pills__scroll";
-    const DESKTOP_MIN = 768;
-    const STICKY_RAIL_REVEAL_DISTANCE = 50;
-    let stickyRailFrame = 0;
-    let lastDockedPreviewOpen = null;
-    let lastMediaMetaRightGap = null;
-    let mediaMetaGapFrame = 0;
+    const SOURCES_PILL_ID = "lg-image-sources-pill";
+    const SOURCES_PANEL_ID = "lg-image-sources-panel";
+    const SOURCES_READY_CLASS = "lg-media-engine-pills-ready";
+    let currentSources = { engines: [], returned: [], failed: [], empty: [] };
+    let sourcesSeen = new Set();
+    let sourcesEmptyOpen = false;
 
     function installEngineResultLearnerEarly() {
         if (EventSource.prototype.__lgEngineLearner) return;
@@ -3492,182 +3547,12 @@ function wrapResultsStats(meta) {
         ].filter(Boolean);
     }
 
-    function isDesktopImagePillsMode() {
-        return getActiveSearchType() === "images" && window.innerWidth >= DESKTOP_MIN;
+    function isImagePillsMode() {
+        return getActiveSearchType() === "images";
     }
 
-    function stickySidebarEnabled() {
-        return document.getElementById("sidebar-col")?.classList.contains("is-sticky") ?? false;
-    }
-
-    function getStickyRailTop() {
-        const header = document.getElementById("results-header");
-        const tabs = getResultsTabs();
-        const fallback =
-            Number.parseFloat(
-                getComputedStyle(document.documentElement).getPropertyValue(
-                     "--literallygoogle-sticky-header-offset",
-                ),
-            ) || 0;
-
-        const headerBottom =
-            header instanceof HTMLElement ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-        if (!(tabs instanceof HTMLElement)) return headerBottom || fallback;
-
-        const tabsRect = tabs.getBoundingClientRect();
-        if (tabsRect.bottom > 0) return Math.max(headerBottom, tabsRect.bottom);
-        return headerBottom || fallback;
-    }
-
-    function getMediaMetaRightEdge() {
-        const railRight = getMediaContentRailRightEdge();
-        if (railRight !== null) return railRight;
-        return getNormalResultsRightEdge();
-    }
-
-    function syncMediaMetaRightGap() {
-        const meta = getResultsMeta();
-        if (!meta) return;
-        wrapResultsStats(meta);
-        if (!isDesktopImagePillsMode()) {
-            meta.style.removeProperty("--lg-media-meta-right-gap");
-            lastMediaMetaRightGap = null;
-            return;
-        }
-        const targetRight = getMediaMetaRightEdge();
-        if (targetRight === null) {
-            meta.style.removeProperty("--lg-media-meta-right-gap");
-            lastMediaMetaRightGap = null;
-            return;
-        }
-        const metaRect = meta.getBoundingClientRect();
-        const gap = Math.max(0, Math.round(metaRect.right - targetRight));
-        if (gap === lastMediaMetaRightGap) return;
-        lastMediaMetaRightGap = gap;
-        meta.style.setProperty("--lg-media-meta-right-gap", `${gap}px`);
-    }
-
-    function scheduleMediaMetaRightGap() {
-        if (mediaMetaGapFrame) return;
-        mediaMetaGapFrame = requestAnimationFrame(() => {
-            mediaMetaGapFrame = 0;
-            syncMediaMetaRightGap();
-        });
-    }
-
-    function getNormalResultsRightEdge() {
-        const visibleColumnRects = [
-            ...document.querySelectorAll(
-                "#results-list .image-grid > .image-column:not(.lg-image-col-hidden)",
-            ),
-        ]
-            .filter(column => column instanceof HTMLElement)
-            .map(column => column.getBoundingClientRect())
-            .filter(rect => rect.width > 1 && rect.height > 1);
-        if (visibleColumnRects.length) {
-            return Math.max(...visibleColumnRects.map(rect => rect.right));
-        }
-
-        const visibleCardRects = [
-            ...document.querySelectorAll("#results-list .image-card, #results-list .skeleton-image-card"),
-        ]
-            .filter(card => card instanceof HTMLElement)
-            .map(card => card.getBoundingClientRect())
-            .filter(rect => rect.width > 1 && rect.height > 1);
-        if (visibleCardRects.length) {
-            return Math.max(...visibleCardRects.map(rect => rect.right));
-        }
-
-        const meta = getResultsMeta();
-        if (meta) {
-            const metaRect = meta.getBoundingClientRect();
-            const paddingStart = parseFloat(getComputedStyle(meta).paddingLeft) || 150;
-            const layoutMax = 1216; // 76rem
-            const expectedRight = metaRect.left + paddingStart + layoutMax;
-            return Math.min(window.innerWidth - 32, expectedRight);
-        }
-
-        const resultsListRect = getResultsList()?.getBoundingClientRect();
-        if (resultsListRect?.width) return resultsListRect.right;
-
-        const resultsMainRect = document.getElementById("results-main")?.getBoundingClientRect();
-        return resultsMainRect?.right ?? window.innerWidth;
-    }
-
-    function getMediaResultsRightEdge() {
-        if (isDockedMediaPreviewOpen()) {
-            const panel = getMediaPreviewPanel();
-            const panelRect = panel?.getBoundingClientRect();
-            if (panelRect && panelRect.width > 1) {
-                return panelRect.left - 10;
-            }
-        }
-        return getMediaMetaRightEdge();
-    }
-
-    function pruneMediaEngineRailPlaceholders(meta, host) {
-        if (!(meta instanceof HTMLElement)) return;
-        const keeper =
-            host?.nextElementSibling instanceof HTMLElement &&
-            host.nextElementSibling.classList.contains("lg-media-engine-rail-placeholder")
-                ? host.nextElementSibling
-                : null;
-        meta.querySelectorAll(":scope > .lg-media-engine-rail-placeholder").forEach(placeholder => {
-            if (placeholder !== keeper) placeholder.remove();
-        });
-    }
-
-    function resetStickyRailMetrics(host) {
-        if (!host) return;
-        delete host.dataset.stickBaseWidth;
-        delete host.dataset.stickBaseLeft;
-        delete host.dataset.stickBaseHeight;
-    }
-
-    function getMediaEnginePillsHost() {
-        return document.getElementById(PILLS_CONTAINER_ID);
-    }
-
-    function ensureMediaEnginePillsHost() {
-        const meta = getResultsMeta();
-        if (!meta || !isDesktopImagePillsMode()) return null;
-
-        let host = document.getElementById(PILLS_CONTAINER_ID);
-        if (!host) {
-            host = document.createElement("div");
-            host.id = PILLS_CONTAINER_ID;
-            host.className = "lg-media-engine-rail";
-            host.innerHTML =
-                `<button type="button" class="lg-media-engine-nav lg-media-engine-nav--prev" data-lg-engine-scroll="prev" aria-label="Scroll engine filters left">` +
-                `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>` +
-                `</button>` +
-                `<div class="lg-media-engine-pills__scroll">` +
-                `<div class="lg-media-engine-pills" role="group" aria-label="Engine filters"></div>` +
-                `</div>` +
-                `<button type="button" class="lg-media-engine-nav lg-media-engine-nav--next" data-lg-engine-scroll="next" aria-label="Scroll engine filters right">` +
-                `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>` +
-                `</button>`;
-        }
-
-        const stats = meta.querySelector(".results-meta-stats");
-        const spellCheck = meta.querySelector(".spell-check-notice");
-        const anchor = spellCheck || stats || null;
-        if (host.parentElement !== meta) {
-            meta.insertBefore(host, anchor);
-        }
-        pruneMediaEngineRailPlaceholders(meta, host);
-        return host;
-    }
-
-    function removeMediaEnginePillsHost() {
-        const meta = getResultsMeta();
-        const host = getMediaEnginePillsHost();
-        const placeholder = host?.nextElementSibling;
-        if (placeholder instanceof HTMLElement && placeholder.classList.contains("lg-media-engine-rail-placeholder")) {
-            placeholder.remove();
-        }
-        host?.remove();
-        pruneMediaEngineRailPlaceholders(meta, null);
+    function setNativeEnginePanelAvailability(available) {
+        getPage()?.classList.toggle(SOURCES_READY_CLASS, !available);
     }
 
     function imageEngineRows() {
@@ -3678,221 +3563,336 @@ function wrapResultsStats(meta) {
         ].filter(row => row instanceof HTMLElement);
     }
 
-    function summarizeRow(row) {
-        const label = row.querySelector(".engine-stat-label")?.textContent?.trim() || "";
-        const meta = row.querySelector(".engine-stat-meta")?.textContent?.trim() || "";
-        return { label, meta };
+    function readEngineRow(row) {
+        // Core's row: name, "<count> results[ · page N failed] · <time>ms",
+        // a reason tooltip when the engine failed, and its retry link.
+        const name = row.querySelector(".engine-stat-label")?.textContent?.trim() || "";
+        const meta = row.querySelector(".engine-stat-meta")?.textContent?.replace(/\s+/g, " ").trim() || "";
+        const reason = row.querySelector(".engine-stat-reason")?.getAttribute("data-tooltip")?.trim() || "";
+        const retry = row.querySelector(".engine-retry-link");
+        const count = Number.parseInt(meta.match(/-?\d+/)?.[0] ?? "", 10);
+        const time = meta.match(/(\d+)\s*ms$/)?.[1] || "";
+        let state = "ok";
+        if (row.classList.contains("engine-failed") || reason) state = "failed";
+        else if (count < 0) state = "pending";
+        else if (count === 0) state = "empty";
+        return {
+            name,
+            count: count > 0 ? count : 0,
+            time,
+            reason,
+            retry,
+            retrying: Boolean(retry?.classList.contains("retrying")),
+            state,
+        };
     }
 
-    function syncPillHighlights(selectedEngines) {
-        const active = new Set(selectedEngines.map(normalizeEngine));
-        getMediaEnginePillsHost()
-            ?.querySelectorAll(PILLS_BUTTON_SELECTOR)
-            .forEach(button => {
-                const name = normalizeEngine(button.getAttribute("data-engine-name"));
-                const isActive = active.has(name);
-                button.classList.toggle("is-active", isActive);
-                button.setAttribute("aria-pressed", isActive ? "true" : "false");
+    function summarizeSources(rows) {
+        const engines = rows.map(readEngineRow).filter(engine => engine.name);
+        return {
+            engines,
+            returned: engines.filter(engine => engine.state === "ok" || engine.state === "pending"),
+            failed: engines.filter(engine => engine.state === "failed"),
+            empty: engines.filter(engine => engine.state === "empty"),
+        };
+    }
+
+    function countLabel(total, one, many) {
+        return total === 1 ? getLgTranslation(one) : getLgTranslation(many).replace("{count}", String(total));
+    }
+
+    function ensureSourcesPill() {
+        let pill = document.getElementById(SOURCES_PILL_ID);
+        if (!pill) {
+            pill = document.createElement("button");
+            pill.type = "button";
+            pill.id = SOURCES_PILL_ID;
+            pill.className = "lg-image-sources-pill";
+            pill.setAttribute("aria-haspopup", "dialog");
+            pill.setAttribute("aria-expanded", "false");
+            pill.setAttribute("aria-controls", SOURCES_PANEL_ID);
+            pill.innerHTML =
+                `<span class="lg-image-sources-pill__label"></span>` +
+                `<span class="lg-image-sources-pill__failed"></span>` +
+                `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+            pill.addEventListener("click", () => {
+                if (document.getElementById(SOURCES_PANEL_ID)?.hidden === false) closeSourcesPanel(false);
+                else openSourcesPanel();
             });
-    }
-
-    function updatePillNavState() {
-        const host = getMediaEnginePillsHost();
-        const scrollEl = host?.querySelector(PILLS_SCROLL_SELECTOR);
-        const prevBtn = host?.querySelector('[data-lg-engine-scroll="prev"]');
-        const nextBtn = host?.querySelector('[data-lg-engine-scroll="next"]');
-        if (!scrollEl || !prevBtn || !nextBtn) return;
-        if (scrollEl.scrollWidth <= scrollEl.clientWidth) {
-            prevBtn.disabled = true;
-            nextBtn.disabled = true;
-            return;
         }
-        const atStart = scrollEl.scrollLeft <= 0;
-        const atEnd = scrollEl.scrollLeft >= scrollEl.scrollWidth - scrollEl.clientWidth - 1;
-        prevBtn.disabled = atStart;
-        nextBtn.disabled = atEnd;
+        // Phones: the last item of the scrolling tab list, where Filter sits
+        // on other tabs. Wider screens: the end of the tabs row.
+        const tabs = getResultsTabs();
+        const host = PHONE_SHEET_QUERY.matches ? tabs?.querySelector(".lg-results-tabs__scroll") || tabs : tabs;
+        if (host && pill.parentElement !== host) host.appendChild(pill);
+        return pill;
     }
 
-    function horizontalPillScrollStep(scrollEl) {
-        return Math.max(120, Math.round(scrollEl.clientWidth * 0.72));
+    function ensureSourcesPanel() {
+        let panel = document.getElementById(SOURCES_PANEL_ID);
+        if (panel) return panel;
+        panel = document.createElement("div");
+        panel.id = SOURCES_PANEL_ID;
+        panel.className = "lg-image-sources-panel";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-labelledby", "lg-image-sources-title");
+        panel.tabIndex = -1;
+        panel.hidden = true;
+        panel.innerHTML =
+            `<div class="lg-image-sources-head"><div class="lg-image-sources-heading">` +
+            `<h2 class="lg-image-sources-title" id="lg-image-sources-title"></h2>` +
+            `<p class="lg-image-sources-status"></p><p class="lg-image-sources-hint"></p></div>` +
+            `<button type="button" class="lg-image-sources-close">${CLOSE_ICON}</button></div>` +
+            `<div class="lg-image-sources-body"></div>` +
+            `<div class="lg-image-sources-foot"><a class="lg-image-sources-settings"></a></div>`;
+        panel.addEventListener("click", onSourcesPanelClick);
+        panel.addEventListener("change", onSourcesPanelChange);
+        panel.addEventListener("keydown", onSourcesPanelKeydown);
+        document.body.appendChild(panel);
+        return panel;
     }
 
-    function initPillRail(host) {
-        if (!host || host.dataset.lgPillRailInit === "1") return;
-        const scrollEl = host.querySelector(PILLS_SCROLL_SELECTOR);
-        const prevBtn = host.querySelector('[data-lg-engine-scroll="prev"]');
-        const nextBtn = host.querySelector('[data-lg-engine-scroll="next"]');
-        if (!scrollEl || !prevBtn || !nextBtn) return;
-        host.dataset.lgPillRailInit = "1";
-
-        const refresh = () => updatePillNavState();
-        scrollEl.addEventListener("scroll", refresh, { passive: true });
-        const ro = new ResizeObserver(refresh);
-        ro.observe(scrollEl);
-        ro.observe(host);
-        refresh();
-    }
-
-    function ensureRailPlaceholder(host) {
-        let placeholder = host.nextElementSibling;
-        if (!(placeholder instanceof HTMLElement) || !placeholder.classList.contains("lg-media-engine-rail-placeholder")) {
-            placeholder = document.createElement("div");
-            placeholder.className = "lg-media-engine-rail-placeholder";
-            placeholder.setAttribute("aria-hidden", "true");
-            host.after(placeholder);
+    function sourceRow(engine, selected) {
+        const key = normalizeEngine(engine.name);
+        if (engine.state === "failed") {
+            const row = document.createElement("div");
+            row.className = "lg-image-sources-row lg-image-sources-row--failed";
+            row.innerHTML =
+                `<span class="lg-image-sources-dot" aria-hidden="true"></span>` +
+                `<span class="lg-image-sources-name"><span></span><span class="lg-image-sources-reason"></span></span>` +
+                `<button type="button" class="lg-image-sources-retry"></button>`;
+            row.querySelector(".lg-image-sources-name > span").textContent = engine.name;
+            row.querySelector(".lg-image-sources-reason").textContent = engine.reason;
+            const retry = row.querySelector(".lg-image-sources-retry");
+            retry.dataset.engineName = engine.name;
+            retry.dataset.lgFocusKey = `retry:${key}`;
+            retry.textContent = getLgTranslation(engine.retrying ? "retrying" : "retry");
+            retry.disabled = engine.retrying || !engine.retry;
+            return row;
         }
-        return placeholder;
-    }
-
-    function clearStickyRailStyles(host, meta) {
-        host?.classList.remove("lg-media-engine-rail--stuck");
-        meta?.classList.remove("lg-media-engine-meta--rail-stuck");
-        resetStickyRailMetrics(host);
-        if (!host) return;
-        host.style.removeProperty("--lg-engine-rail-top");
-        host.style.removeProperty("position");
-        host.style.removeProperty("top");
-        host.style.removeProperty("left");
-        host.style.removeProperty("width");
-        host.style.removeProperty("margin-inline-start");
-        const placeholder = host.nextElementSibling;
-        if (placeholder instanceof HTMLElement && placeholder.classList.contains("lg-media-engine-rail-placeholder")) {
-            placeholder.hidden = true;
-            placeholder.style.removeProperty("min-height");
+        const row = document.createElement(engine.state === "empty" ? "div" : "label");
+        row.className = "lg-image-sources-row";
+        row.innerHTML =
+            (engine.state === "empty" ? "" : `<input type="checkbox" class="lg-image-sources-check">`) +
+            `<span class="lg-image-sources-name"></span>` +
+            `<span class="lg-image-sources-count"></span><span class="lg-image-sources-time"></span>`;
+        row.querySelector(".lg-image-sources-name").textContent = engine.name;
+        row.querySelector(".lg-image-sources-count").textContent =
+            engine.state === "pending" ? getLgTranslation("sourcesSearching") : engine.state === "empty" ? "" : String(engine.count);
+        row.querySelector(".lg-image-sources-time").textContent = engine.time ? `${engine.time} ms` : "";
+        const box = row.querySelector(".lg-image-sources-check");
+        if (box) {
+            box.dataset.engineName = engine.name;
+            box.dataset.lgFocusKey = `check:${key}`;
+            box.checked = !selected.length || selected.includes(key);
         }
-        pruneMediaEngineRailPlaceholders(meta, host);
+        return row;
     }
 
-    function updateStickyEngineRail() {
-        stickyRailFrame = 0;
-        const host = getMediaEnginePillsHost();
+    function groupLabel(key) {
+        const label = document.createElement("p");
+        label.className = "lg-image-sources-group";
+        label.textContent = getLgTranslation(key);
+        return label;
+    }
+
+    function renderSourcesPanel(force = false) {
+        const panel = document.getElementById(SOURCES_PANEL_ID);
+        if (!panel || (panel.hidden && !force)) return;
+        const { returned, failed, empty } = currentSources;
+        const selected = getSelectedEngines().map(normalizeEngine);
         const meta = getResultsMeta();
-        if (!host || !meta || host.hidden || !isDesktopImagePillsMode() || !stickySidebarEnabled()) {
-            clearStickyRailStyles(host, meta);
-            lastDockedPreviewOpen = null;
-            return;
-        }
+        const status = (meta?.querySelector(".results-meta-stats") || meta)?.textContent?.trim() || "";
+        const signature = JSON.stringify([
+            currentSources.engines.map(e => [e.name, e.state, e.count, e.time, e.reason, e.retrying]),
+            selected,
+            status,
+            sourcesEmptyOpen,
+        ]);
+        if (!force && panel.dataset.signature === signature) return;
+        panel.dataset.signature = signature;
 
-        const dockedPreviewOpen = isDockedMediaPreviewOpen();
-        if (dockedPreviewOpen !== lastDockedPreviewOpen) {
-            resetStickyRailMetrics(host);
-            lastDockedPreviewOpen = dockedPreviewOpen;
-        }
+        panel.querySelector(".lg-image-sources-title").textContent = getLgTranslation("sourcesTitle");
+        panel.querySelector(".lg-image-sources-status").textContent = status;
+        panel.querySelector(".lg-image-sources-hint").textContent = returned.length > 1 ? getLgTranslation("sourcesHint") : "";
+        panel.querySelector(".lg-image-sources-close").setAttribute("aria-label", getLgTranslation("close"));
+        const settings = panel.querySelector(".lg-image-sources-settings");
+        const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
+        settings.href = `${base}/settings/engines`;
+        settings.textContent = getLgTranslation("engineSettings");
 
-        const stickyTop = getStickyRailTop();
-        const metaRect = meta.getBoundingClientRect();
-        const hostRect = host.getBoundingClientRect();
-
-        if (!host.classList.contains("lg-media-engine-rail--stuck")) {
-            host.dataset.naturalOffset = String(hostRect.top - metaRect.top);
-        }
-        const naturalOffset = parseFloat(host.dataset.naturalOffset) || 0;
-        const naturalRailTop = metaRect.top + naturalOffset;
-        const targetStickyTop = stickyTop + 10;
-        const isStuck = naturalRailTop <= targetStickyTop;
-
-        if (!isStuck) {
-            clearStickyRailStyles(host, meta);
-            return;
-        }
-
-        if (!host.dataset.stickBaseWidth) {
-            host.dataset.stickBaseWidth = String(hostRect.width);
-            host.dataset.stickBaseLeft = String(hostRect.left);
-            host.dataset.stickBaseHeight = String(hostRect.height);
-        }
-
-        const revealProgress = Math.min(
-            1,
-            Math.max(0, (targetStickyTop - naturalRailTop) / STICKY_RAIL_REVEAL_DISTANCE),
-        );
-        const paddingStart = parseFloat(getComputedStyle(meta).paddingLeft) || 0;
-        const stuckLeft = getMediaResultsLeftEdge() ?? metaRect.left + paddingStart;
-        const contentRight = Math.max(stuckLeft, getMediaResultsRightEdge());
-        const targetWidth = Math.max(0, contentRight - stuckLeft);
-        const baseLeft = parseFloat(host.dataset.stickBaseLeft) || hostRect.left;
-        const baseWidth = parseFloat(host.dataset.stickBaseWidth) || hostRect.width;
-        const width = baseWidth + (targetWidth - baseWidth) * revealProgress;
-        const left = baseLeft + (stuckLeft - baseLeft) * revealProgress;
-
-        const placeholder = ensureRailPlaceholder(host);
-        placeholder.hidden = false;
-        placeholder.style.minHeight = `${host.dataset.stickBaseHeight || hostRect.height}px`;
-
-        host.classList.add("lg-media-engine-rail--stuck");
-        host.style.setProperty("--lg-engine-rail-top", `${targetStickyTop}px`);
-        host.style.left = `${left}px`;
-        host.style.width = `${width}px`;
-        updatePillNavState();
-    }
-
-    function scheduleStickyEngineRailUpdate() {
-        if (stickyRailFrame) return;
-        stickyRailFrame = requestAnimationFrame(updateStickyEngineRail);
-    }
-
-    function renderMediaEnginePills() {
-        if (!isDesktopImagePillsMode()) {
-            scheduleMediaMetaRightGap();
-            getResultsMeta()?.style.removeProperty("--lg-media-meta-right-gap");
-            removeMediaEnginePillsHost();
-            return;
-        }
-
-        const rows = imageEngineRows();
-        const host = ensureMediaEnginePillsHost();
-        if (!host) return;
-        scheduleMediaMetaRightGap();
-        const pills = host.querySelector(".lg-media-engine-pills");
-        if (!pills) return;
-        initPillRail(host);
-
-        const scrollEl = host.querySelector(PILLS_SCROLL_SELECTOR);
-        const prevScrollLeft = scrollEl ? scrollEl.scrollLeft : 0;
-
-        if (!rows.length) {
-            pills.replaceChildren();
-            host.hidden = true;
-            updatePillNavState();
-            return;
-        }
-
-        const fragment = document.createDocumentFragment();
-        for (const row of rows) {
-            const { label, meta } = summarizeRow(row);
-            if (!label) continue;
-
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "lg-media-engine-pill";
-            button.setAttribute("data-engine-name", label);
-            button.setAttribute("aria-pressed", "false");
-
-            const labelSpan = document.createElement("span");
-            labelSpan.className = "lg-media-engine-pill__label";
-            labelSpan.textContent = label;
-            button.appendChild(labelSpan);
-
-            if (meta) {
-                const metaSpan = document.createElement("span");
-                metaSpan.className = "lg-media-engine-pill__meta";
-                metaSpan.textContent = meta;
-                button.appendChild(metaSpan);
+        const focusKey = panel.contains(document.activeElement) ? document.activeElement.dataset?.lgFocusKey : "";
+        const body = panel.querySelector(".lg-image-sources-body");
+        const nodes = [];
+        if (returned.length) nodes.push(groupLabel("sourcesReturned"), ...returned.map(e => sourceRow(e, selected)));
+        if (failed.length) nodes.push(groupLabel("sourcesFailedGroup"), ...failed.map(e => sourceRow(e, selected)));
+        if (empty.length) {
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "lg-image-sources-empty-toggle";
+            toggle.dataset.lgFocusKey = "empty";
+            toggle.setAttribute("aria-expanded", String(sourcesEmptyOpen));
+            toggle.innerHTML =
+                `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>` +
+                `<span><span class="lg-image-sources-empty-title"></span><span class="lg-image-sources-empty-names"></span></span>`;
+            toggle.querySelector(".lg-image-sources-empty-title").textContent =
+                countLabel(empty.length, "sourcesEmptyOne", "sourcesEmpty");
+            toggle.querySelector(".lg-image-sources-empty-names").textContent = empty.map(e => e.name).join(", ");
+            nodes.push(toggle);
+            if (sourcesEmptyOpen) {
+                const list = document.createElement("div");
+                list.className = "lg-image-sources-empty-list";
+                list.append(...empty.map(e => sourceRow(e, selected)));
+                nodes.push(list);
             }
-
-            fragment.appendChild(button);
         }
-
-        pills.replaceChildren(fragment);
-        host.hidden = pills.childElementCount === 0;
-
-        if (scrollEl) {
-            scrollEl.scrollLeft = prevScrollLeft;
+        body.replaceChildren(...nodes);
+        if (focusKey) {
+            const target = [...panel.querySelectorAll("[data-lg-focus-key]")].find(el => el.dataset.lgFocusKey === focusKey);
+            (target && !target.disabled ? target : panel).focus({ preventScroll: true });
         }
+        if (!panel.hidden) positionSourcesPanel();
+    }
 
-        syncPillHighlights(getSelectedEngines());
-        updatePillNavState();
-        scheduleStickyEngineRailUpdate();
+    function positionSourcesPanel() {
+        const panel = document.getElementById(SOURCES_PANEL_ID);
+        const pill = document.getElementById(SOURCES_PILL_ID);
+        if (!panel || panel.hidden || !pill) return;
+        const sheet = PHONE_SHEET_QUERY.matches;
+        panel.classList.toggle("lg-sheet", sheet);
+        setSheetScrim("sources", sheet);
+        if (sheet) {
+            panel.style.removeProperty("top");
+            panel.style.removeProperty("left");
+        } else {
+            placeBelowAnchor(panel, pill, true);
+        }
+    }
+
+    function openSourcesPanel() {
+        const pill = document.getElementById(SOURCES_PILL_ID);
+        if (!pill) return;
+        const panel = ensureSourcesPanel();
+        panel.hidden = false;
+        pill.setAttribute("aria-expanded", "true");
+        renderSourcesPanel(true);
+        panel.focus({ preventScroll: true });
+    }
+
+    function closeSourcesPanel(restoreFocus) {
+        const panel = document.getElementById(SOURCES_PANEL_ID);
+        if (!panel || panel.hidden) return;
+        panel.hidden = true;
+        setSheetScrim("sources", false);
+        const pill = document.getElementById(SOURCES_PILL_ID);
+        pill?.setAttribute("aria-expanded", "false");
+        if (restoreFocus) pill?.focus();
+    }
+
+    function onSourcesPanelClick(event) {
+        const target = event.target;
+        if (target.closest?.(".lg-image-sources-close")) {
+            closeSourcesPanel(true);
+            return;
+        }
+        if (target.closest?.(".lg-image-sources-empty-toggle")) {
+            sourcesEmptyOpen = !sourcesEmptyOpen;
+            renderSourcesPanel(true);
+            return;
+        }
+        const retry = target.closest?.(".lg-image-sources-retry");
+        if (!retry || retry.disabled) return;
+        const key = normalizeEngine(retry.dataset.engineName);
+        const engine = currentSources.failed.find(e => normalizeEngine(e.name) === key);
+        // Core's own retry link performs the request and re-renders its rows.
+        engine?.retry?.click();
+    }
+
+    function onSourcesPanelChange(event) {
+        const box = event.target?.closest?.(".lg-image-sources-check");
+        if (!box) return;
+        const returned = currentSources.returned.map(e => e.name);
+        const key = normalizeEngine(box.dataset.engineName);
+        let selected = getSelectedEngines();
+        if (!selected.length) selected = [...returned];
+        selected = selected.filter(name => normalizeEngine(name) !== key);
+        if (box.checked) selected.push(box.dataset.engineName);
+        if (!selected.length) {
+            // Keep at least one source; an empty filter would mean "all".
+            box.checked = true;
+            return;
+        }
+        const keys = new Set(selected.map(normalizeEngine));
+        setSelectedEngines(returned.every(name => keys.has(normalizeEngine(name))) ? [] : selected);
+    }
+
+    function onSourcesPanelKeydown(event) {
+        const panel = event.currentTarget;
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closeSourcesPanel(true);
+            return;
+        }
+        if (event.key !== "Tab") return;
+        // The panel lives at the end of <body>; leaving it returns to the pill
+        // so keyboard order continues from there.
+        const focusable = [...panel.querySelectorAll("input, button, a[href]")].filter(el => !el.disabled);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        const active = document.activeElement;
+        if ((event.shiftKey && (active === first || active === panel)) || (!event.shiftKey && active === last)) {
+            event.preventDefault();
+            closeSourcesPanel(true);
+        }
+    }
+
+    function onSourcesOutsidePointer(event) {
+        const panel = document.getElementById(SOURCES_PANEL_ID);
+        if (!panel || panel.hidden) return;
+        if (panel.contains(event.target) || event.target?.closest?.(`#${SOURCES_PILL_ID}`)) return;
+        closeSourcesPanel(false);
+    }
+
+    // Rows exist only while the visitor shows Engine Performance.
+    let sourcesExpected = (window.__DEGOOG_SYNCED_DEFAULTS__ || {}).display_engine_performance !== false;
+    readCorePrefs(["display_engine_performance"]).then(prefs => {
+        if (typeof prefs.display_engine_performance !== "boolean") return;
+        sourcesExpected = prefs.display_engine_performance;
+        renderImageSources();
+    });
+
+    function renderImageSources() {
+        currentSources = summarizeSources(isImagePillsMode() ? imageEngineRows() : []);
+        if (!currentSources.engines.length) {
+            closeSourcesPanel(false);
+            if (isImagePillsMode() && sourcesExpected && window.degoog?.results?.current?.().settled !== true) {
+                // Rows come with the first engine; hold the pill (meta stays hidden) until then.
+                const pill = ensureSourcesPill();
+                pill.querySelector(".lg-image-sources-pill__label").textContent = getLgTranslation("sourcesSearching");
+                pill.querySelector(".lg-image-sources-pill__failed").hidden = true;
+                setNativeEnginePanelAvailability(false);
+                return;
+            }
+            document.getElementById(SOURCES_PILL_ID)?.remove();
+            setNativeEnginePanelAvailability(true);
+            return;
+        }
+        // "Untick to hide": sources that answer after a filter was chosen
+        // join it instead of staying hidden.
+        const fresh = currentSources.returned.filter(e => !sourcesSeen.has(normalizeEngine(e.name)));
+        fresh.forEach(e => sourcesSeen.add(normalizeEngine(e.name)));
+        const selected = getSelectedEngines();
+        if (selected.length && fresh.length) setSelectedEngines([...selected, ...fresh.map(e => e.name)]);
+
+        const pill = ensureSourcesPill();
+        const total = currentSources.engines.length;
+        const failed = currentSources.failed.length;
+        pill.querySelector(".lg-image-sources-pill__label").textContent = countLabel(total, "sourcesOne", "sources");
+        const failedNode = pill.querySelector(".lg-image-sources-pill__failed");
+        failedNode.hidden = !failed;
+        failedNode.textContent = failed ? getLgTranslation("sourcesFailed").replace("{count}", String(failed)) : "";
+        setNativeEnginePanelAvailability(false);
+        renderSourcesPanel();
     }
 
     function getSelectedEngines() {
@@ -3937,7 +3937,7 @@ function wrapResultsStats(meta) {
             row.classList.toggle(ACTIVE_CLASS, isActive);
             row.setAttribute("aria-pressed", isActive ? "true" : "false");
         });
-        syncPillHighlights(selectedEngines);
+        renderSourcesPanel();
     }
 
     function applyFilter(selectedEngines) {
@@ -4021,8 +4021,7 @@ function wrapResultsStats(meta) {
         new MutationObserver(() => {
             decorateRows();
             syncRowHighlights(getSelectedEngines());
-            renderMediaEnginePills();
-            scheduleStickyEngineRailUpdate();
+            renderImageSources();
         }).observe(root, { childList: true, subtree: true });
     }
 
@@ -4032,8 +4031,7 @@ function wrapResultsStats(meta) {
         }
         decorateRows();
         syncRowHighlights(getSelectedEngines());
-        renderMediaEnginePills();
-        scheduleStickyEngineRailUpdate();
+        renderImageSources();
     }
 
     function nodeAddsEnginePanel(node) {
@@ -4061,13 +4059,15 @@ function wrapResultsStats(meta) {
         if (!page || page.dataset.lgEngineFilterClick === "1") return;
         page.dataset.lgEngineFilterClick = "1";
         // Image filters are hosted beside the page, not inside it. The handlers
-        // themselves restrict actions to our engine rows and pills.
+        // themselves restrict actions to our engine rows.
         document.addEventListener("click", onClick);
         document.addEventListener("keydown", onKeydown);
+        document.addEventListener("pointerdown", onSourcesOutsidePointer, true);
     }
 
     function clearFilter() {
         resetSourceEngineLearner();
+        sourcesSeen = new Set();
         setSelectedEngines([]);
     }
 
@@ -4075,39 +4075,12 @@ function wrapResultsStats(meta) {
         const engines = getSelectedEngines();
         if (!engines.length) return;
         requestAnimationFrame(() => applyFilter(engines));
-        scheduleStickyEngineRailUpdate();
     }
 
     function onClick(event) {
         const target = event.target;
         if (!target?.closest) return;
         if (target.closest(".engine-retry-link")) return;
-        const scrollNav = target.closest("[data-lg-engine-scroll]");
-        if (scrollNav) {
-            const host = scrollNav.closest(".lg-media-engine-rail");
-            const scrollEl = host?.querySelector(PILLS_SCROLL_SELECTOR);
-            if (!host || !scrollEl || scrollNav.disabled) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const dir = scrollNav.getAttribute("data-lg-engine-scroll");
-            const delta = dir === "prev" ? -horizontalPillScrollStep(scrollEl) : horizontalPillScrollStep(scrollEl);
-            scrollEl.scrollBy({ left: delta, behavior: "smooth" });
-            return;
-        }
-        const pill = target.closest(PILLS_BUTTON_SELECTOR);
-        if (pill) {
-            event.preventDefault();
-            event.stopPropagation();
-            const name = pill.getAttribute("data-engine-name") || "";
-            if (!name) return;
-            const selected = getSelectedEngines();
-            const key = normalizeEngine(name);
-            const index = selected.findIndex(engine => normalizeEngine(engine) === key);
-            if (index >= 0) selected.splice(index, 1);
-            else selected.push(name);
-            setSelectedEngines(selected);
-            return;
-        }
         const row = target.closest(".engine-stat-row");
         if (!row || !rowInEnginePanel(row)) return;
         event.preventDefault();
@@ -4132,7 +4105,10 @@ function wrapResultsStats(meta) {
         const resultsMeta = getResultsMeta();
         if (resultsMeta && !resultsMeta.dataset.lgMetaStatsObserver) {
             resultsMeta.dataset.lgMetaStatsObserver = "1";
-            new MutationObserver(() => wrapResultsStats(resultsMeta)).observe(resultsMeta, {
+            new MutationObserver(() => {
+                wrapResultsStats(resultsMeta);
+                renderSourcesPanel();
+            }).observe(resultsMeta, {
                 childList: true,
                 characterData: true,
                 subtree: true,
@@ -4147,7 +4123,6 @@ function wrapResultsStats(meta) {
                 wrapResultsStats(getResultsMeta());
                 decorateRows();
                 scheduleApply();
-                scheduleStickyEngineRailUpdate();
             }).observe(resultsList, { childList: true, subtree: true });
         }
 
@@ -4163,43 +4138,23 @@ function wrapResultsStats(meta) {
             wrapResultsStats(getResultsMeta());
             decorateRows();
             scheduleApply();
-            renderMediaEnginePills();
-            scheduleMediaMetaRightGap();
-            scheduleStickyEngineRailUpdate();
+            renderImageSources();
         });
+        window.addEventListener("degoog-results-settled", renderImageSources);
 
         window.addEventListener("lg-sync-search-type", () => {
             wrapResultsStats(getResultsMeta());
             refreshEnginePanels();
-            renderMediaEnginePills();
-            scheduleMediaMetaRightGap();
-            scheduleStickyEngineRailUpdate();
         });
 
-        window.addEventListener("lg-results-layout-changed", () => {
-            renderMediaEnginePills();
-            scheduleMediaMetaRightGap();
-            scheduleStickyEngineRailUpdate();
+        window.addEventListener("resize", positionSourcesPanel, { passive: true });
+        PHONE_SHEET_QUERY.addEventListener?.("change", () => {
+            renderImageSources();
+            positionSourcesPanel();
         });
-
-        window.addEventListener(
-            "resize",
-            () => {
-                renderMediaEnginePills();
-                scheduleMediaMetaRightGap();
-                scheduleStickyEngineRailUpdate();
-            },
-            { passive: true },
-        );
-        window.addEventListener("scroll", scheduleStickyEngineRailUpdate, { passive: true });
-        new MutationObserver(scheduleStickyEngineRailUpdate).observe(
-            document.getElementById("sidebar-col") || document.documentElement,
-            { attributes: true, attributeFilter: ["class"] },
-        );
 
         decorateRows();
-        renderMediaEnginePills();
-        scheduleStickyEngineRailUpdate();
+        renderImageSources();
     }
 
     onReady(init);
@@ -4372,7 +4327,8 @@ function wrapResultsStats(meta) {
     function isWebResultsPage(page) {
         if (!page || window.innerWidth < TWO_COL_MIN) return false;
         const type = (page.getAttribute("data-lg-search-type") || "web").toLowerCase();
-        if (type === "images" || type === "videos") return false;
+        // Videos render as a web-style list beside the regular sidebar.
+        if (type === "images") return false;
         if (page.classList.contains("lg-command-mode")) return false;
         if (page.querySelector("#results-list .command-result, #results-list .command-help-table")) {
             return false;
@@ -4401,7 +4357,8 @@ function wrapResultsStats(meta) {
         const rect = layout.getBoundingClientRect();
         const outerMax = Math.min(
             76 * px + padStart + padEnd,
-            Math.max(0, window.innerWidth - rect.left - padEnd),
+            // Measure toward the viewport edge the layout grows into (RTL: left).
+            Math.max(0, (style.direction === "rtl" ? rect.right : window.innerWidth - rect.left) - padEnd),
         );
         return Math.max(0, outerMax - padStart - padEnd);
     }
@@ -4547,7 +4504,106 @@ function wrapResultsStats(meta) {
         if (root.getAttribute(TYPE_ATTR) !== next) root.setAttribute(TYPE_ATTR, next);
     }
 
+    function getTabSearchQuery() {
+        // Core's tab handlers only search with a text (or bang) query. After an
+        // image-only search they ignore clicks, so the other tabs are inert.
+        const current = window.degoog?.results?.current;
+        if (typeof current === "function") {
+            try {
+                return String(current()?.query || "").trim();
+            } catch {
+                /* Fall back to the URL and search box below. */
+            }
+        }
+        const urlQuery = new URLSearchParams(window.location.search).get("q") || "";
+        return (urlQuery || getResultsSearchInput()?.value || "").trim();
+    }
+
+    function syncInertTabs() {
+        const tabs = getResultsTabs();
+        if (!tabs) return;
+        const inert = !getTabSearchQuery();
+        tabs.querySelectorAll(".results-tab[data-type]").forEach(tab => {
+            const active = tab.classList.contains("active") || tab.getAttribute("aria-selected") === "true";
+            if (inert && !active) {
+                if (tab.getAttribute("aria-disabled") !== "true") tab.setAttribute("aria-disabled", "true");
+            } else if (tab.hasAttribute("aria-disabled")) {
+                tab.removeAttribute("aria-disabled");
+            }
+        });
+    }
+
+    function setAttrIfChanged(node, name, value) {
+        if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+    }
+
+    function isTabShown(tab) {
+        // Tabs folded under More are reached through that menu instead.
+        return (
+            !tab.hidden &&
+            tab.style.display !== "none" &&
+            tab.dataset.bangHidden !== "true" &&
+            !tab.classList.contains("lg-tab-overflow")
+        );
+    }
+
+    function syncTabSemantics() {
+        // Core renders tabs (plugin tabs too, later) as plain divs and marks
+        // the selected one with .active only. Keep them a keyboard tab list.
+        const tabs = getResultsTabs();
+        if (!tabs) return;
+        const list = [...tabs.querySelectorAll(".results-tab[data-type]")];
+        if (!list.length) return;
+        const owner = list[0].parentElement;
+        for (const node of [tabs, ...tabs.querySelectorAll('[role="tablist"]')]) {
+            if (node !== owner && node.getAttribute("role") === "tablist") node.removeAttribute("role");
+        }
+        if (owner) setAttrIfChanged(owner, "role", "tablist");
+        const active = list.find(tab => tab.classList.contains("active"));
+        const tabStop = active && isTabShown(active) ? active : list.find(isTabShown) || list[0];
+        for (const tab of list) {
+            setAttrIfChanged(tab, "role", "tab");
+            setAttrIfChanged(tab, "aria-selected", tab === active ? "true" : "false");
+            setAttrIfChanged(tab, "tabindex", tab === tabStop ? "0" : "-1");
+        }
+    }
+
+    function onTabsKeydown(event) {
+        const tabs = getResultsTabs();
+        const tab = event.target?.closest?.(".results-tab[data-type]");
+        if (!tabs || !tab || !tabs.contains(tab)) return;
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            event.stopPropagation();
+            // Core's own click handler performs the tab search.
+            if (!event.repeat) tab.click();
+            return;
+        }
+        const list = [...tabs.querySelectorAll(".results-tab[data-type]")]
+            .filter(item => isTabShown(item) && item.getClientRects().length > 0)
+            .sort((a, b) => a.classList.contains("lg-tab-extra") - b.classList.contains("lg-tab-extra"));
+        const index = list.indexOf(tab);
+        if (index < 0) return;
+        let next = -1;
+        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+            const forward = (event.key === "ArrowRight") !== (getComputedStyle(tab).direction === "rtl");
+            next = (index + (forward ? 1 : -1) + list.length) % list.length;
+        } else if (event.key === "Home") {
+            next = 0;
+        } else if (event.key === "End") {
+            next = list.length - 1;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        list[next].focus();
+    }
+
     function syncSearchType() {
+        syncTabSemantics();
+        syncInertTabs();
         const root = getRoot();
         const prev = root?.getAttribute(TYPE_ATTR) || "";
         setSearchType(getActiveResultsTab()?.dataset.type || getTypeFromUrl());
@@ -4569,16 +4625,20 @@ function wrapResultsStats(meta) {
                 if (!target || typeof target.closest !== "function") return;
                 const tab = target.closest(".results-tab[data-type]");
                 if (!tab || !tabs.contains(tab)) return;
+                // Switching optimistically when core will ignore the click
+                // swaps the layout and then flips straight back (flicker).
+                if (!getTabSearchQuery()) return;
                 setSearchType(tab.dataset.type || "web");
             },
             true,
         );
+        tabs.addEventListener("keydown", onTabsKeydown);
 
         new MutationObserver(syncSearchType).observe(tabs, {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ["class", "aria-selected"],
+            attributeFilter: ["class", "aria-selected", "data-bang-hidden", "hidden"],
         });
     }
 
@@ -4594,10 +4654,245 @@ function wrapResultsStats(meta) {
         window.addEventListener("popstate", () => {
             window.requestAnimationFrame(syncSearchType);
         });
+        window.addEventListener("degoog-results-ready", syncInertTabs);
         syncSearchType();
     }
 
     onReady(init);
+})();
+
+/* ── 6b. Related-search chips above the image grid ────────────────────── */
+(() => {
+    // Core keeps the sidebar (and its related searches) off the Images tab.
+    // Offer the same terms as chips, reusing the Web sidebar's list when the
+    // query matches and otherwise asking /api/suggest the way core does.
+    const ROW_ID = "lg-image-related";
+    const MAX_TERMS = 8;
+    const termsByQuery = new Map();
+    const pendingTerms = new Map();
+    let renderSeq = 0;
+
+    function currentQuery() {
+        try {
+            const query = window.degoog?.results?.current?.()?.query;
+            if (typeof query === "string") return query.trim();
+        } catch {
+            /* Fall back to the search box. */
+        }
+        return (getResultsSearchInput()?.value || "").trim();
+    }
+
+    function normalizeTerms(raw, query) {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set([query.toLowerCase()]);
+        const terms = [];
+        for (const item of raw) {
+            const text = typeof item === "string" ? item : item?.text;
+            const term = typeof text === "string" ? text.trim() : "";
+            if (!term || seen.has(term.toLowerCase())) continue;
+            seen.add(term.toLowerCase());
+            terms.push(term);
+            if (terms.length >= MAX_TERMS) break;
+        }
+        return terms;
+    }
+
+    function rememberSidebarTerms() {
+        const links = document.querySelectorAll("#results-sidebar .related-search-link[data-query]");
+        const query = currentQuery();
+        if (!links.length || !query) return;
+        termsByQuery.set(query, normalizeTerms([...links].map(link => link.dataset.query), query));
+    }
+
+    function suggestPrefsFrom(prefs) {
+        const defaults = window.__DEGOOG_SYNCED_DEFAULTS__ || {};
+        const pref = key => (typeof prefs[key] === "boolean" ? prefs[key] : defaults[key]);
+        return {
+            enabled: pref("display_search_suggestions") !== false,
+            post: pref("post_method_enabled") === true,
+        };
+    }
+
+    // Read once per page; until then instance defaults decide the placeholder.
+    let suggestPrefs = null;
+    async function readSuggestPrefs() {
+        suggestPrefs ??= suggestPrefsFrom(await readCorePrefs(["display_search_suggestions", "post_method_enabled"]));
+        return suggestPrefs;
+    }
+
+    async function fetchTerms(query, prefs) {
+        const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
+        const auth = window.__DEGOOG_SEARCH_AUTH__;
+        const headers = auth ? { "x-search-nonce": auth.n, "x-search-sig": auth.s } : {};
+        try {
+            const res = prefs.post
+                ? await fetch(`${base}/api/suggest`, {
+                    method: "POST",
+                    body: JSON.stringify({ query }),
+                    headers: { "Content-Type": "application/json", ...headers },
+                })
+                : await fetch(`${base}/api/suggest?q=${encodeURIComponent(query)}`, { headers });
+            return res.ok ? normalizeTerms(await res.json(), query) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function termsFor(query, prefs) {
+        let pending = pendingTerms.get(query);
+        if (!pending) {
+            pending = fetchTerms(query, prefs).then(terms => {
+                termsByQuery.set(query, terms);
+                pendingTerms.delete(query);
+                return terms;
+            });
+            pendingTerms.set(query, pending);
+        }
+        return pending;
+    }
+
+    function removeRow() {
+        document.getElementById(ROW_ID)?.remove();
+    }
+
+    function placeRow(row, query) {
+        const list = getResultsList();
+        if (!list) return;
+        row.dataset.query = query;
+        removeRow();
+        list.before(row);
+    }
+
+    // Holds the chips' height while terms load, so the grid never moves down.
+    function buildPendingRow() {
+        const row = document.createElement("div");
+        row.id = ROW_ID;
+        row.className = "lg-image-related";
+        row.dataset.pending = "1";
+        row.setAttribute("aria-hidden", "true");
+        const chip = document.createElement("span");
+        chip.className = "lg-image-related-chip lg-image-related-chip--pending";
+        row.appendChild(chip);
+        return row;
+    }
+
+    const navIcon = points => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="${points}" /></svg>`;
+
+    // Edge arrows for mice: a wheel cannot scroll the row sideways. Touch and
+    // keyboard users reach every chip by swiping or tabbing.
+    function navButton(step) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `lg-media-engine-nav lg-media-engine-nav--${step < 0 ? "prev" : "next"}`;
+        button.dataset.lgRelatedScroll = String(step);
+        button.tabIndex = -1;
+        button.disabled = true;
+        button.setAttribute("aria-label", getLgTranslation(step < 0 ? "prev" : "next"));
+        button.innerHTML = navIcon(step < 0 ? "15 18 9 12 15 6" : "9 18 15 12 9 6");
+        return button;
+    }
+
+    function syncRowNav(rail) {
+        const row = rail.querySelector(".lg-image-related");
+        if (!row) return;
+        const scrolled = Math.abs(row.scrollLeft);
+        const max = row.scrollWidth - row.clientWidth;
+        rail.querySelector('[data-lg-related-scroll="-1"]').disabled = scrolled <= 1;
+        rail.querySelector('[data-lg-related-scroll="1"]').disabled = scrolled >= max - 1;
+    }
+
+    function buildRow(terms) {
+        const rail = document.createElement("div");
+        rail.id = ROW_ID;
+        rail.className = "lg-image-related-rail";
+        rail.setAttribute("role", "group");
+        rail.setAttribute("aria-label", getLgTranslation("relatedSearches"));
+        const row = document.createElement("div");
+        row.className = "lg-image-related";
+        for (const term of terms) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "lg-image-related-chip";
+            chip.dataset.query = term;
+            chip.innerHTML =
+                `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>` +
+                `<span class="lg-image-related-label"></span>`;
+            chip.querySelector(".lg-image-related-label").textContent = term;
+            row.appendChild(chip);
+        }
+        rail.append(navButton(-1), row, navButton(1));
+        const sync = () => syncRowNav(rail);
+        row.addEventListener("scroll", sync, { passive: true });
+        new ResizeObserver(sync).observe(row);
+        return rail;
+    }
+
+    async function sync() {
+        const seq = ++renderSeq;
+        const query = currentQuery();
+        if (getActiveSearchType() !== "images") rememberSidebarTerms();
+        if (getActiveSearchType() !== "images" || !query || query.startsWith("!")) {
+            removeRow();
+            return;
+        }
+        const existing = document.getElementById(ROW_ID);
+        if (existing?.dataset.query === query && !existing.dataset.pending) return;
+        let terms = termsByQuery.get(query);
+        if (!terms) {
+            const likely = suggestPrefs || suggestPrefsFrom({});
+            if (likely.enabled && document.getElementById(ROW_ID)?.dataset.query !== query) {
+                placeRow(buildPendingRow(), query);
+            }
+            const prefs = await readSuggestPrefs();
+            if (seq !== renderSeq) return;
+            terms = prefs.enabled ? await termsFor(query, prefs) : [];
+            if (seq !== renderSeq) return;
+        }
+        if (!terms.length || !getResultsList() || getActiveSearchType() !== "images" || currentQuery() !== query) {
+            removeRow();
+            return;
+        }
+        placeRow(buildRow(terms), query);
+    }
+
+    function onChipClick(event) {
+        const nav = event.target?.closest?.("[data-lg-related-scroll]");
+        if (nav) {
+            const row = nav.parentElement.querySelector(".lg-image-related");
+            const rtl = getComputedStyle(row).direction === "rtl";
+            row.scrollBy({ left: Number(nav.dataset.lgRelatedScroll) * (rtl ? -1 : 1) * row.clientWidth * 0.8, behavior: "smooth" });
+            return;
+        }
+        const chip = event.target?.closest?.(".lg-image-related-chip");
+        if (!chip) return;
+        const term = chip.dataset.query || "";
+        if (!term) return;
+        if (typeof window.degoog?.search === "function") {
+            window.degoog.search(term, "images");
+            return;
+        }
+        const input = getResultsSearchInput();
+        if (input) input.value = term;
+        document.getElementById("results-search-btn")?.click();
+    }
+
+    onReady(() => {
+        if (!getResultsPage()) return;
+        document.addEventListener("click", onChipClick);
+        const sidebar = document.getElementById("results-sidebar");
+        if (sidebar) new MutationObserver(rememberSidebarTerms).observe(sidebar, { childList: true, subtree: true });
+        // Reserve the row at the skeleton, before any image arrives.
+        const list = getResultsList();
+        if (list) {
+            new MutationObserver(mutations => {
+                if (mutations.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.matches(".skeleton-image-grid")))) void sync();
+            }).observe(list, { childList: true });
+        }
+        window.addEventListener("degoog-results-ready", () => void sync());
+        window.addEventListener("lg-sync-search-type", () => void sync());
+        window.addEventListener("popstate", () => window.requestAnimationFrame(() => void sync()));
+        void sync();
+    });
 })();
 
 /* ── 7. Sidebar accordion panels (theme settings) ──────────────────────── */
@@ -4615,6 +4910,29 @@ function wrapResultsStats(meta) {
     const USER_ATTR_ENGINE = "data-lg-sidebar-user-engine";
     const USER_ATTR_RELATED = "data-lg-sidebar-user-related";
     const USER_ATTR_KNOWLEDGE = "data-lg-sidebar-user-knowledge";
+    // These toolkit cards return an empty slot title because they own their
+    // content. In knowledge placement, reuse core's surrounding accordion and
+    // give it a translated group heading without moving interactive content.
+    const TOOLKIT_KNOWLEDGE_PANELS = [
+        [".calc-card", "calculator", "name", "Calculator"],
+        [".metro-card", "metronome", "name", "Metronome"],
+        [".snake-card", "snake", "name", "Snake Game"],
+        [".clrtr-card", "color-translator", "colorTranslator", "Color Translator"],
+        [".books-card", "books", "name", "Books"],
+        [".ms-card", "minesweeper", "name", "Minesweeper"],
+        [".dslot-card", "define-slot", "name", "Dictionary"],
+        [".places-wrap", "osm-slot", "name", "Places"],
+        [".tipcalc-card", "tip-calculator", "name", "Tip Calculator"],
+        [".pt-card", "periodic-table", "name", "Periodic Table of Elements"],
+        [".stocks-card", "stocks", "name", "Stocks"],
+        [".ttt-card", "tic-tac-toe", "name", "Tic-Tac-Toe"],
+        [".timer-widget", "stopwatch", "name", "Timer / Stopwatch"],
+        [".time-result", "time", "name", "Time"],
+        [".music-card", "music", "name", "Music / Discography"],
+        [".undecideds-slot", "undecideds", "name", "Decision tools"],
+        [".until-card", "until", "name", "Countdown board"],
+    ];
+    const pluginPanelOverrides = new Map();
     let lastIsDesktop = null;
     let sidebarSyncFrame = 0;
 
@@ -4685,8 +5003,9 @@ function wrapResultsStats(meta) {
             return false;
         }
         return (
+            accordion.classList.contains("theme-plugin-panel") ||
             isSelfContainedKnowledgePanel(accordion) ||
-            !!accordion.querySelector(".kp-title, .kp-description, .kp-image, .wiki-card")
+            !!accordion.querySelector("[data-theme-panel-title], .kp-title, .kp-description, .kp-image, .wiki-card")
         );
     }
 
@@ -4704,11 +5023,18 @@ function wrapResultsStats(meta) {
             accordion.classList.add("open");
             return;
         }
-        if (accordion.hasAttribute(USER_ATTR_KNOWLEDGE)) return;
-        const shouldBeOpen = getKnowledgeMode() === "open";
-        if (accordion.classList.contains("open") !== shouldBeOpen) {
-            accordion.classList.toggle("open", shouldBeOpen);
+        const pluginKey = accordion.getAttribute("data-theme-plugin-panel");
+        const override = pluginKey ? pluginPanelOverrides.get(pluginKey) : undefined;
+        if (override !== undefined) {
+            accordion.setAttribute(USER_ATTR_KNOWLEDGE, "1");
+            accordion.classList.toggle("open", override);
+        } else if (!accordion.hasAttribute(USER_ATTR_KNOWLEDGE)) {
+            // Toolkit cards are the answer itself, so they never start collapsed.
+            accordion.classList.toggle("open", !!pluginKey || getKnowledgeMode() === "open");
         }
+        accordion.querySelector(":scope > .sidebar-accordion-toggle")?.setAttribute(
+            "aria-expanded", String(accordion.classList.contains("open")),
+        );
     }
 
     function normalizeEngineMode(raw) {
@@ -4810,8 +5136,78 @@ function wrapResultsStats(meta) {
         }
     }
 
+    function toolkitPanelTitle([, folder, key, fallback]) {
+        const namespace = `plugin-${folder}`;
+        const translated = window.scopedT?.(namespace)?.(key);
+        return translated && translated !== key && translated !== `${namespace}.${key}`
+            ? translated
+            : fallback;
+    }
+
+    function syncPluginPanels() {
+        const contents = new Map();
+        document.querySelectorAll("#results-sidebar .sidebar-accordion > .sidebar-accordion-body").forEach(body => {
+            // Unit Converter already owns its accessible header and picker.
+            if (body.querySelector(".uxs-wrap")) return;
+            const descriptor = TOOLKIT_KNOWLEDGE_PANELS.find(([selector]) => body.querySelector(selector));
+            if (!descriptor) return;
+            const content = body.querySelector(descriptor[0]);
+            contents.set(content, {
+                title: content.getAttribute("data-theme-panel-title") || toolkitPanelTitle(descriptor),
+                id: descriptor[1],
+            });
+        });
+        document.querySelectorAll("#results-sidebar [data-theme-panel-title], .results-slot-panel-full-width [data-theme-panel-title]").forEach(content => {
+            if (contents.has(content) || content.matches(".uxs-wrap") || content.closest(".uxs-wrap")) return;
+            const title = content.getAttribute("data-theme-panel-title");
+            if (title) contents.set(content, { title, id: title });
+        });
+        contents.forEach(({ title, id }, content) => {
+            let accordion = content.closest(".sidebar-accordion");
+            if (!accordion) {
+                accordion = document.createElement("div");
+                accordion.className = "sidebar-panel sidebar-accordion degoog-panel degoog-panel--accordion degoog-panel--stack-item";
+                const toggle = document.createElement("button");
+                toggle.type = "button";
+                toggle.className = "sidebar-accordion-toggle degoog-accordion-toggle degoog-accordion-toggle--sidebar";
+                toggle.innerHTML = '<span></span><svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+                const body = document.createElement("div");
+                body.className = "sidebar-accordion-body degoog-accordion-body";
+                content.before(accordion);
+                body.append(content);
+                accordion.append(toggle, body);
+            }
+            accordion.classList.add("theme-plugin-panel");
+            content.classList.add("theme-plugin-content");
+            const scope = accordion.closest("#results-sidebar") ? "sidebar" : "full-width";
+            const pluginKey = `${scope}:${id}`;
+            accordion.setAttribute("data-theme-plugin-panel", pluginKey);
+            const toggle = accordion.querySelector(":scope > .sidebar-accordion-toggle");
+            const body = accordion.querySelector(":scope > .sidebar-accordion-body");
+            if (!toggle || !body) return;
+            const label = toggle.querySelector("span");
+            if (label && label.textContent !== title) label.textContent = title;
+            if (!toggle.hasAttribute("data-theme-plugin-toggle")) {
+                toggle.setAttribute("data-theme-plugin-toggle", "");
+                toggle.dataset.sidebarToggleWired = "true";
+                toggle.addEventListener("click", event => {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    accordion.setAttribute(USER_ATTR_KNOWLEDGE, "1");
+                    const open = !accordion.classList.contains("open");
+                    pluginPanelOverrides.set(accordion.getAttribute("data-theme-plugin-panel"), open);
+                    accordion.classList.toggle("open", open);
+                    toggle.setAttribute("aria-expanded", String(open));
+                }, true);
+            }
+            syncKnowledgeAccordion(accordion);
+            toggle.setAttribute("aria-expanded", String(accordion.classList.contains("open")));
+        });
+    }
+
     function syncAll() {
         if (!isThemeEnabled()) return;
+        syncPluginPanels();
         const roots = sidebarRoots();
         if (roots.length === 0) return;
         roots.forEach(root => {
@@ -4847,6 +5243,10 @@ function wrapResultsStats(meta) {
     }
 
     function clearUserOverrides() {
+        pluginPanelOverrides.clear();
+        document.querySelectorAll(".theme-plugin-panel").forEach(accordion => {
+            accordion.removeAttribute(USER_ATTR_KNOWLEDGE);
+        });
         sidebarRoots().forEach(root => {
             root.removeAttribute(USER_ATTR_ENGINE);
             getEnginePerformancePanels(root).forEach(accordion => {
@@ -4946,34 +5346,36 @@ function wrapResultsStats(meta) {
         const resultsList = getResultsList();
         if (!resultsList) return;
 
-        function checkThumb(img) {
+        function checkThumb(img, results) {
             if (!img.classList.contains("image-thumb")) return;
             const card = img.closest(".image-card");
             if (!card) return;
             wireImageCardMetaLinks(card);
+            syncImageCardFavicon(card, results);
             if (img.complete && img.naturalWidth > 0) {
                 markImageThumbLoaded(img);
-            } else {
+            } else if (!img.closest(".image-thumb-wrap")?.classList.contains("lg-thumb-error")) {
                 card.classList.remove("lg-img-loaded");
                 img.closest(".image-thumb-wrap")?.classList.remove("loaded");
-                img.addEventListener("load", () => markImageThumbLoaded(img), { once: true });
-                img.addEventListener("error", () => markImageThumbLoaded(img), { once: true });
             }
         }
 
-        resultsList.querySelectorAll(".image-card .image-thumb").forEach(checkThumb);
+        const results = getCurrentResults();
+        resultsList.querySelectorAll(".image-card .image-thumb").forEach(img => checkThumb(img, results));
 
         if (!resultsList.dataset.lgImgLoadObserver) {
             resultsList.dataset.lgImgLoadObserver = "1";
             new MutationObserver(mutations => {
+                let batchResults = null;
+                const check = img => checkThumb(img, (batchResults ??= getCurrentResults()));
                 for (const mutation of mutations) {
                     for (const node of mutation.addedNodes) {
-                        if (node.nodeType !== 1) continue;
+                        if (node.nodeType !== 1 || !node.isConnected) continue;
                         if (node.classList.contains("image-card")) {
                             const img = node.querySelector(".image-thumb");
-                            if (img) checkThumb(img);
+                            if (img) check(img);
                         } else {
-                            node.querySelectorAll(".image-card .image-thumb").forEach(checkThumb);
+                            node.querySelectorAll(".image-card .image-thumb").forEach(check);
                         }
                     }
                 }
@@ -5000,8 +5402,9 @@ function wrapResultsStats(meta) {
                         node.nodeType === 1 &&
                         (node.id === "results-sidebar" ||
                             node.id === "image-engine-panel" ||
+                            node.matches?.("[data-theme-panel-title]") ||
                             !!node.querySelector?.(
-                                "#results-sidebar, #image-engine-panel",
+                                "#results-sidebar, #image-engine-panel, [data-theme-panel-title]",
                             )),
                 ),
             );

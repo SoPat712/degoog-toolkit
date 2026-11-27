@@ -2,51 +2,158 @@
 
 .uxs-wrap {
     container-type: inline-size;
+    box-sizing: border-box;
     position: relative;
-    color: var(--text-primary, inherit);
+    color: var(--text-primary);
+    font-family: inherit;
     width: 100%;
     max-width: none;
+    min-width: 0;
+}
+
+.uxs-wrap *,
+.uxs-wrap *::before,
+.uxs-wrap *::after {
+    box-sizing: border-box;
 }
 
 .uxs-main {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.uxs-main > .uxs-pane {
+    margin-bottom: 0 !important;
+}
+
+/* Reuse visible core panes. The themes make self-contained knowledge wrappers
+   transparent, so the converter retains native header and body panes inside. */
+.results-slot-panel-body .uxs-pane,
+#results-page .results-slot-panel-body .uxs-pane,
+.sidebar-accordion:not(.lg-sidebar-knowledge-self-contained) > .sidebar-accordion-body > .uxs-wrap .uxs-pane,
+#results-page .sidebar-accordion:not(.lg-sidebar-knowledge-self-contained) > .sidebar-accordion-body > .uxs-wrap .uxs-pane {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    margin-bottom: 0;
+}
+
+#results-page .uxs-wrap[data-collapsed="false"] > .uxs-main > .uxs-top-bar {
+    border-end-start-radius: var(--theme-radius-xs, 4px) !important;
+    border-end-end-radius: var(--theme-radius-xs, 4px) !important;
+}
+
+#results-page .uxs-main > .uxs-body {
+    border-start-start-radius: var(--theme-radius-xs, 4px) !important;
+    border-start-end-radius: var(--theme-radius-xs, 4px) !important;
+}
+
+#results-page .uxs-wrap[data-collapsed="true"] > .uxs-main > .uxs-top-bar {
+    border-radius: var(--theme-radius-pill, 999px) !important;
 }
 
 /* ── Category bar ──────────────────────────────────────────────── */
 
 .uxs-top-bar {
-    border-bottom: 1px solid var(--border-light, color-mix(in srgb, currentColor 15%, transparent));
-    padding-bottom: 10px;
-    background: transparent;
+    /* The core disclosure button owns the row's typography and dimensions. */
+    position: relative;
 }
 
-.uxs-category-select {
-    width: 100%;
-    padding: 8px 36px 8px 0;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: var(--text-primary, inherit);
-    font-size: 0.88rem;
+.uxs-wrap [hidden] {
+    display: none !important;
+}
+
+.uxs-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.uxs-wrap[data-collapsed="false"] .uxs-summary {
+    visibility: hidden;
+}
+
+.uxs-category-wrap {
+    /* Keep the independent picker above the expanded disclosure's label. */
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    min-width: 0;
+    max-width: calc(100% - 68px);
+}
+
+.uxs-category-wrap::after {
+    display: none;
+}
+
+/* The hidden label sizes the native select to its current category, rather
+   than letting the longest option stretch the pill across the header. */
+.uxs-category-size {
+    display: block;
+    visibility: hidden;
+    padding: 6px 40px 6px 12px;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
     font-weight: 500;
-    letter-spacing: 0;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.uxs-category-wrap > .accordion-chevron {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%) !important;
+    color: var(--text-secondary);
+    pointer-events: none;
+}
+
+.uxs-toggle > .accordion-chevron {
+    pointer-events: none;
+    transform: rotate(180deg) !important;
+}
+
+.uxs-wrap[data-collapsed="true"] .uxs-toggle > .accordion-chevron {
+    transform: rotate(0) !important;
+}
+
+/* The category picker is a chip in the header, so it stays a pill. */
+.uxs-category-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 6px 40px 6px 12px;
+    background: var(--bg-light) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--theme-radius-pill, 999px);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
     outline: none;
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
 
 .uxs-category-select:hover {
-    background-color: var(--bg-hover, rgba(128, 128, 128, 0.12));
+    background-color: color-mix(in srgb, var(--text-primary) 8%, var(--bg-light)) !important;
+    color: var(--text-primary);
 }
 
 .uxs-category-select:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--primary, #4285f4) !important;
+    box-shadow: inset 0 0 0 2px var(--primary) !important;
 }
 
 .uxs-category-select option,
 .uxs-unit-select option {
-    background: var(--bg-light, var(--bg, Canvas));
-    color: var(--text-primary, CanvasText);
+    background: var(--bg-light);
+    color: var(--text-primary);
 }
 
 /* ── Conversion rows ───────────────────────────────────────────── */
@@ -54,46 +161,50 @@
 .uxs-row {
     display: flex;
     align-items: center;
-    padding: 16px 0;
+    padding: 20px 18px;
     gap: 16px;
     transition: background-color 0.15s ease;
 }
 
+/* Each value column is a size container, so the amount and the answer can
+   shrink to fit narrow sidebars and still reach full size in wide panels. */
 .uxs-input-wrap {
+    container-type: inline-size;
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
     position: relative;
+    /* The width beside the 46px copy button. */
+    --uxs-value-room: calc(100cqi - 46px);
+    --uxs-value-size: clamp(1.5rem, calc(var(--uxs-value-room) / 6), 2.5rem);
 }
 
 .uxs-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: uppercase;
-    color: var(
-        --text-secondary,
-        color-mix(in srgb, currentColor 60%, transparent)
-    );
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
     margin-bottom: 4px;
 }
 
 /* ── Number input ──────────────────────────────────────────────── */
 
+/* Edited in place at the result's size; an underline marks it on hover and
+   while typing. Like the answer, it shrinks with its length (grouped amounts
+   such as 1,234,567,890 are long); it has the full column to itself. */
 .degoog-input.uxs-amount {
     width: 100%;
-    font-size: clamp(1.8rem, 5cqi, 2.1rem);
+    font-size: max(1rem, min(var(--uxs-value-size, 2.5rem), calc(100cqi / (var(--uxs-amount-chars, 8) * 0.6))));
     font-weight: 400;
-    color: var(--text-primary, inherit);
+    line-height: 1.1;
+    color: var(--text-primary);
     background: transparent !important;
     border: none !important;
     border-bottom: 2px solid transparent !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     outline: none;
-    letter-spacing: 0;
     padding: 0 0 4px;
     font-variant-numeric: tabular-nums;
     transition: border-color 0.2s ease;
@@ -101,48 +212,33 @@
 }
 
 .degoog-input.uxs-amount:hover {
-    border-bottom-color: color-mix(
-        in srgb,
-        var(--primary, #4285f4) 45%,
-        transparent
-    ) !important;
+    border-bottom-color: color-mix(in srgb, var(--primary) 45%, transparent) !important;
 }
 
 .degoog-input.uxs-amount:focus {
-    border-bottom-color: var(--primary, #4285f4) !important;
-}
-
-.uxs-amount::-webkit-inner-spin-button,
-.uxs-amount::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-.uxs-amount[type="number"] {
-    -moz-appearance: textfield;
-    appearance: textfield;
+    border-bottom-color: var(--primary) !important;
 }
 
 /* ── Result display ────────────────────────────────────────────── */
 
+/* The answer also shrinks with its length (set by card.js), so long values
+   fit the sidebar instead of scrolling; 0.6em is a digit's width. */
 .uxs-result {
-    font-size: clamp(1.8rem, 5cqi, 2.1rem);
+    font-size: max(1rem, min(var(--uxs-value-size, 2.5rem), calc(var(--uxs-value-room, 100cqi) / (var(--uxs-result-chars, 8) * 0.6))));
     font-weight: 400;
-    color: var(--text-primary, inherit);
-    letter-spacing: 0;
-    min-height: 1.3em;
+    line-height: 1.1;
+    color: var(--text-primary);
+    min-height: 1.1em;
     font-variant-numeric: tabular-nums;
-    overflow-wrap: break-word;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
     padding-bottom: 4px;
     border-bottom: 2px solid transparent;
 }
 
 .uxs-result.updating {
-    color: color-mix(
-        in srgb,
-        var(--text-primary, inherit) 78%,
-        var(--primary, #4285f4)
-    );
+    color: color-mix(in srgb, var(--text-primary) 78%, var(--primary));
 }
 
 .uxs-result-line {
@@ -165,21 +261,13 @@
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
-    border: 1px solid
-        var(
-            --border-light,
-            var(--border, color-mix(in srgb, currentColor 30%, transparent))
-        );
-    border-radius: 999px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
     background: transparent;
-    color: var(
-        --text-secondary,
-        color-mix(in srgb, currentColor 60%, transparent)
-    );
+    color: var(--text-secondary);
     cursor: pointer;
     transition:
         background-color 0.15s ease,
-        border-color 0.15s ease,
         color 0.15s ease;
 }
 
@@ -201,15 +289,22 @@
 
 .uxs-copy:hover,
 .uxs-copy:focus-visible {
-    background: var(--bg-hover, rgba(128, 128, 128, 0.08));
-    border-color: var(--primary, #4285f4);
-    color: var(--primary, #4285f4);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
     outline: none;
 }
 
+.uxs-copy:focus-visible {
+    box-shadow: 0 0 0 2px var(--primary);
+}
+
 .uxs-copy.copied {
-    border-color: var(--success, #34a853);
-    color: var(--success, #34a853);
+    color: color-mix(in srgb, var(--success) 72%, var(--text-primary));
+}
+
+.uxs-copy:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 
 /* ── Unit select (right side) ──────────────────────────────────── */
@@ -217,37 +312,31 @@
 .uxs-select-wrap {
     flex-shrink: 0;
     max-width: 55%;
+    min-width: 0;
 }
 
 .uxs-unit-select {
     width: 100%;
-    color: var(--text-primary, inherit);
-    font-size: 0.88rem;
+    color: var(--text-primary);
+    font-size: 0.875rem;
     font-weight: 500;
-    padding: 10px 36px 10px 14px;
-    border-radius: 999px;
-    border: 1px solid
-        var(--border, color-mix(in srgb, currentColor 30%, transparent)) !important;
-    background-color: var(--bg-light, var(--bg, transparent)) !important;
+    padding: 8px 36px 8px 16px;
+    border-radius: var(--theme-radius-pill, 999px);
+    border: 1px solid var(--border) !important;
+    background-color: transparent !important;
     outline: none;
     cursor: pointer;
-    transition:
-        border-color 0.15s ease,
-        background-color 0.15s ease;
+    transition: border-color 0.15s ease;
     text-align: left;
 }
 
 .uxs-unit-select:hover {
-    border-color: var(
-        --text-secondary,
-        color-mix(in srgb, currentColor 50%, transparent)
-    );
-    background-color: var(--bg-hover, rgba(128, 128, 128, 0.08));
+    border-color: var(--text-secondary) !important;
 }
 
 .uxs-unit-select:focus-visible {
-    border-color: var(--primary, #4285f4);
-    box-shadow: 0 0 0 1px var(--primary, #4285f4);
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 1px var(--primary);
 }
 
 /* ── Divider + swap button ─────────────────────────────────────── */
@@ -266,31 +355,23 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    border: 1px solid
-        var(--border, color-mix(in srgb, currentColor 30%, transparent));
-    background: var(--bg-light, var(--bg, Canvas));
-    color: var(
-        --text-secondary,
-        color-mix(in srgb, currentColor 60%, transparent)
-    );
+    border: 1px solid var(--border);
+    background: var(--bg-light);
+    color: var(--text-secondary);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     transition:
         background-color 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease,
-        box-shadow 0.15s ease;
+        color 0.15s ease;
     z-index: 2;
     padding: 0;
 }
 
 .uxs-swap:hover {
-    background: var(--bg-hover, rgba(128, 128, 128, 0.1));
-    border-color: var(--primary, #4285f4);
-    color: var(--primary, #4285f4);
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+    background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-light));
+    color: var(--text-primary);
 }
 
 .uxs-swap:active {
@@ -316,41 +397,114 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 0 0 0;
-    border-top: 1px solid var(--border-light, color-mix(in srgb, currentColor 15%, transparent));
-    font-size: 0.82rem;
-    color: var(
-        --text-secondary,
-        color-mix(in srgb, currentColor 60%, transparent)
-    );
-    letter-spacing: 0;
+    padding: 14px 18px;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    font-size: 0.875rem;
+    color: var(--text-secondary);
     background: transparent;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+/* Quick conversions are tiles. */
+.uxs-quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 18px 16px;
+}
+
+.uxs-quick:empty {
+    display: none;
+}
+
+.uxs-quick-tile {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--theme-radius-md, 12px);
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.uxs-quick-tile:hover {
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-hover));
+}
+
+.uxs-quick-tile[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
+}
+
+.uxs-quick-tile:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.uxs-quick-value {
+    max-width: 100%;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.uxs-quick-unit {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.uxs-storage-hint {
+    margin: 0;
+    padding: 0 18px 16px;
+    font-size: 0.75rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
 }
 
 /* ── Mobile / narrow container ─────────────────────────────────── */
 
 @container (max-width: 480px) {
-    .uxs-amount,
-    .uxs-result {
-        font-size: 1.5rem;
-    }
-
     .uxs-result-line {
-        align-items: flex-start;
+        align-items: center;
     }
 
     .uxs-row {
-        padding: 14px;
+        padding: 20px 14px;
         gap: 12px;
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .uxs-category-select {
-        padding-left: 14px;
-        font-size: 0.84rem;
+    .uxs-category-select,
+    .uxs-category-size {
+        font-size: 0.8125rem;
     }
 
-    .uxs-unit-select {
-        font-size: 0.82rem;
-        padding: 8px 32px 8px 12px;
+    .uxs-select-wrap {
+        max-width: none;
+        width: 100%;
+    }
+
+    .uxs-quick {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-inline: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .uxs-wrap *,
+    .uxs-wrap *::before,
+    .uxs-wrap *::after {
+        transition: none !important;
     }
 }

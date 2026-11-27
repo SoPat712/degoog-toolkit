@@ -2,13 +2,13 @@
   "plugin-color-translator": {
     "colorTranslator": "Color Translator",
     "copy": "Copy",
-    "cssHex": "CSS HEX",
+    "cssHex": "CSS hex",
     "cssRgb": "CSS RGB",
     "cssRgbPercent": "CSS RGB%",
     "cssHsl": "CSS HSL",
     "cssHsv": "CSS HSV",
     "cmyk": "CMYK",
-    "namedColor": "Named Color",
+    "namedColor": "Named color",
     "nsCalibratedRgb": "NSColor (Calibrated RGB)",
     "nsCalibratedHsb": "NSColor (Calibrated HSB)",
     "nsDeviceRgb": "NSColor (Device RGB)",
@@ -18,6 +18,8 @@
     "name": "Name",
     "hue": "Hue",
     "lightness": "Lightness",
-    "alpha": "Alpha"
+    "alpha": "Alpha",
+    "moreFormats": "More formats",
+    "fewerFormats": "Fewer formats"
   }
 }

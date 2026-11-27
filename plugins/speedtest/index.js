@@ -3,7 +3,7 @@ let debugMode = false;
 
 
 const PLUGIN_NAME = "Speedtest";
-const PLUGIN_VERSION = "1.5.30";
+const PLUGIN_VERSION = "1.5.31";
 const PLUGIN_DESCRIPTION =
   "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.";
 
@@ -30,7 +30,11 @@ const SEARCH_PHRASES = [
   "run speed test",
   "run an internet speed test",
   "test my internet",
+  "test my internet speed",
   "test my connection",
+  "test my connection speed",
+  "test my wifi speed",
+  "test my wi-fi speed",
   "test internet speed",
   "check my internet speed",
   "check my connection speed",
@@ -100,9 +104,15 @@ function renderCardHtml(_context) {
 // no schema, so degoog still renders one Configure row for Speedtest.
 //
 // Trigger choice:
-// degoog core owns the built-in `speedtest` trigger and drops later duplicate
-// primary triggers — the whole plugin vanishes from Settings if we collide.
-// Use `speed` as the collision-free primary trigger; keep `speedtest` as an alias.
+// degoog core ships a built-in `speedtest` command. Built-ins load first and
+// the command registry reserves a trigger before it checks whether that
+// command is disabled, so a plugin whose primary trigger is `speedtest` is
+// skipped entirely (no `!speed`, no Configure row), even when the operator
+// has disabled the built-in. The primary trigger is therefore `speed`, which
+// core does not claim. `speedtest` stays as an alias: core builds its bang map
+// in load order and later aliases replace earlier entries, so `!speedtest`
+// (and the built-in's natural-language rewrite to `!speedtest`) reaches this
+// plugin whether or not the built-in is enabled.
 //
 // Ordinary searches use the companion slot below. Keeping those phrases out of
 // the command matcher is intentional: command mode replaces normal web results,
@@ -135,7 +145,7 @@ const command = {
 
   async execute(_query, _context) {
     return {
-      title: PLUGIN_NAME,
+      title: "",
       html: renderCardHtml(_context),
     };
   },
@@ -158,7 +168,7 @@ export const slot = {
 
   async execute(_query, context) {
     return {
-      title: PLUGIN_NAME,
+      title: "",
       html: renderCardHtml(context),
     };
   },

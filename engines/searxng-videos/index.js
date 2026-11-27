@@ -9,6 +9,11 @@ const TIME_RANGE_MAP = {
 const DEFAULT_CATEGORIES = "videos";
 const SAFE_SEARCH_VALUES = new Set(["0", "1", "2"]);
 
+function failure(context, status, message, httpStatus) {
+  return context?.engineError?.(status, message, { engine: "SearXNG Videos", httpStatus })
+    ?? Object.assign(new Error(message), { status, httpStatus });
+}
+
 function normalizeBaseUrl(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   try {
@@ -25,6 +30,19 @@ function normalizeMediaUrl(value) {
   return typeof value === "string" ? value.replace(/^\/\//, "https://") : value;
 }
 
+/** SearXNG sends engine strings ("4:13") or a timedelta encoded as seconds. */
+function formatLength(value) {
+  if (typeof value === "string") return value.trim();
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return "";
+  const total = Math.round(value);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+}
+
 function mapResults(results) {
   return results
     .filter((r) => r?.title && r?.url)
@@ -35,11 +53,18 @@ function mapResults(results) {
         snippet: r.content ?? "",
         source: `SearXNG:${r.engine ?? "unknown"}`,
       };
-      const thumbnail = r.thumbnail || r.img_src;
-      const imageUrl = r.img_src || r.thumbnail;
+      // Image engines put the small preview in thumbnail_src and leave
+      // thumbnail empty, so img_src alone would load the full original.
+      const thumbnail = r.thumbnail_src || r.thumbnail || r.img_src;
+      const imageUrl = r.img_src || r.thumbnail || r.thumbnail_src;
       if (thumbnail) item.thumbnail = normalizeMediaUrl(thumbnail);
       if (imageUrl) item.imageUrl = normalizeMediaUrl(imageUrl);
-      if (r.duration) item.duration = r.duration;
+      const duration = formatLength(r.length ?? r.duration);
+      if (duration) item.duration = duration;
+      // Core reads a YYYY-MM-DD publishedAt; SearXNG sends an ISO datetime.
+      if (typeof r.publishedDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(r.publishedDate)) {
+        item.publishedAt = r.publishedDate.slice(0, 10);
+      }
       return item;
     });
 }
@@ -50,6 +75,7 @@ export const outgoingHosts = ["*"];
 class SearXNGVideosEngine {
   name = "SearXNG Videos";
   bangShortcut = "sxv";
+  isClientExposed = false;
   baseUrl = "http://127.0.0.1:8888";
 
   settingsSchema = [
@@ -148,13 +174,32 @@ class SearXNGVideosEngine {
       parentSignal?.throwIfAborted();
       if (typeof context?.sentinel === "function") {
         context.sentinel(response, this.name);
-      } else if (!response.ok) {
-        throw new Error(`${this.name} upstream returned HTTP ${response.status}`);
       }
+      if (!response.ok) throw failure(context,
+        response.status === 429 ? "rate_limited" : response.status >= 500 ? "network" : "blocked",
+        `${this.name} upstream returned HTTP ${response.status}`, response.status);
       const data = await withCancellation(response.json());
       parentSignal?.throwIfAborted();
-      return Array.isArray(data?.results) ? mapResults(data.results) : [];
+      if (!Array.isArray(data?.results)) {
+        throw failure(context, "parse_error", `${this.name} returned an unexpected search response`, response.status);
+      }
+      const results = mapResults(data.results);
+      if (data.results.length && !results.length) {
+        throw failure(context, "parse_error", `${this.name} returned no usable video results`, response.status);
+      }
+      const failures = (Array.isArray(data.unresponsive_engines) ? data.unresponsive_engines : [])
+        .filter(row => Array.isArray(row) && typeof row[0] === "string" && typeof row[1] === "string")
+        .map(([name, reason]) => `${name.slice(0, 80)}: ${reason.slice(0, 160)}`);
+      if (failures.length) {
+        // Core accepts only a result array, so retain real partial results and
+        // make provider failures explicit in the operator log, without queries.
+        const message = `${this.name}: ${failures.join("; ")}`;
+        if (!results.length) throw failure(context, "network", `No video results; ${message}`, response.status);
+        console.warn(`${message} (${results.length} usable results retained)`);
+      }
+      return results;
     } catch (error) {
+      parentSignal?.throwIfAborted();
       if (error?.name !== "SyntaxError") throw error;
       if (typeof context?.engineError === "function") {
         throw context.engineError(

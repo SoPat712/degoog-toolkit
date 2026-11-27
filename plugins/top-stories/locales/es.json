@@ -1,0 +1,18 @@
+{
+  "plugin-top-stories": {
+    "name": "Noticias destacadas",
+    "description": "Muestra noticias destacadas al estilo de Google desde tus motores de noticias en las búsquedas de actualidad.",
+    "heading": "Noticias destacadas",
+    "more": "Más noticias",
+    "settings": {
+      "freshHours": {
+        "label": "Periodo de actualidad",
+        "description": "Se ignoran las noticias más antiguas. Las noticias destacadas solo aparecen cuando al menos tres noticias son así de recientes."
+      },
+      "triggerMode": {
+        "label": "Cuándo buscar noticias",
+        "description": "La primera opción ejecuta búsquedas breves sobre un tema en tus motores de noticias y solo muestra noticias cuando la mayoría de los resultados son recientes. La segunda opción solo busca cuando la búsqueda menciona noticias (por ejemplo news, noticias, headlines o latest)."
+      }
+    }
+  }
+}

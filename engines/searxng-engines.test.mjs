@@ -82,7 +82,9 @@ for (const engineCase of ENGINE_CASES) {
                   engine: "example",
                   thumbnail: "https://example.test/thumb.jpg",
                   img_src: "https://example.test/image.jpg",
-                  duration: "3:14",
+                  // SearXNG's JSON names a result's playing time "length".
+                  length: "3:14",
+                  publishedDate: "2026-10-30T08:15:00+02:00",
                 },
                 { title: "", url: "https://example.test/invalid" },
               ],
@@ -113,8 +115,59 @@ for (const engineCase of ENGINE_CASES) {
         thumbnail: "https://example.test/thumb.jpg",
         imageUrl: "https://example.test/image.jpg",
         duration: "3:14",
+        publishedAt: "2026-10-30",
       },
     ]);
+  });
+
+  test(`${engineCase.type} engine prefers SearXNG's small thumbnail_src over the original image`, async () => {
+    const { default: Engine } = await import(engineCase.path);
+    // Shape emitted by SearXNG's bing images engine.
+    const [mapped] = await new Engine().executeSearch("photo", 1, undefined, {
+      fetch: async () => Response.json({ results: [{
+        title: "Image B",
+        url: "https://example.org/img.html",
+        img_src: "https://example.org/full-4000px.jpg",
+        thumbnail_src: "//tse.mm.bing.net/th?id=small",
+        thumbnail: "",
+      }] }),
+    });
+    assert.equal(mapped.thumbnail, "https://tse.mm.bing.net/th?id=small");
+    assert.equal(mapped.imageUrl, "https://example.org/full-4000px.jpg");
+    const [fallback] = await new Engine().executeSearch("photo", 1, undefined, {
+      fetch: async () => Response.json({ results: [{
+        title: "Preview only",
+        url: "https://example.org/page",
+        thumbnail_src: "https://example.org/small.jpg",
+      }] }),
+    });
+    assert.equal(fallback.thumbnail, "https://example.org/small.jpg");
+    assert.equal(fallback.imageUrl, "https://example.org/small.jpg");
+  });
+
+  test(`${engineCase.type} engine maps SearXNG lengths and publication dates`, async () => {
+    const { default: Engine } = await import(engineCase.path);
+    const rows = [
+      [{ length: "4:13" }, "4:13", undefined],
+      // A timedelta is JSON-encoded as total seconds.
+      [{ length: 253.0 }, "4:13", undefined],
+      [{ length: 59.6 }, "1:00", undefined],
+      [{ length: 3725 }, "1:02:05", undefined],
+      [{ length: null, duration: "2:00" }, "2:00", undefined],
+      [{ length: 0 }, undefined, undefined],
+      [{ length: "  " }, undefined, undefined],
+      [{ publishedDate: "2026-10-30T00:00:00" }, undefined, "2026-10-30"],
+      [{ publishedDate: "2026-10-30" }, undefined, "2026-10-30"],
+      [{ publishedDate: null }, undefined, undefined],
+      [{ publishedDate: "yesterday" }, undefined, undefined],
+    ];
+    for (const [fields, duration, publishedAt] of rows) {
+      const [mapped] = await new Engine().executeSearch("clip", 1, undefined, {
+        fetch: async () => Response.json({ results: [{ title: "Clip", url: "https://example.test/clip", ...fields }] }),
+      });
+      assert.equal(mapped.duration, duration, JSON.stringify(fields));
+      assert.equal(mapped.publishedAt, publishedAt, JSON.stringify(fields));
+    }
   });
 
   test(`${engineCase.type} engine uses its category without engine selection`, async () => {
@@ -334,4 +387,91 @@ test("engines leave result caching to degoog search orchestration", async () => 
   await engine.executeSearch("same query", 1, "any", context);
 
   assert.equal(fetchCalls, 2);
+});
+
+for (const [kind, name] of [["images", "SearXNG Images"], ["videos", "SearXNG Videos"]]) {
+test(`${name} rejects malformed payloads and unusable result sets`, async () => {
+  const { default: Engine } = await import(`./searxng-${kind}/index.js`);
+  for (const payload of [null, {}, { error: "upstream unavailable" }, { results: {} }, { results: [{ content: "missing links" }] }]) {
+    await assert.rejects(new Engine().executeSearch("test", 1, undefined, {
+      fetch: async () => Response.json(payload),
+    }), error => error.status === "parse_error");
+  }
+  assert.deepEqual(await new Engine().executeSearch("test", 1, undefined, {
+    fetch: async () => Response.json({ results: [], unresponsive_engines: [] }),
+  }), []);
+});
+
+test(`${name} reports provider failures accompanying an empty response`, async () => {
+  const { default: Engine } = await import(`./searxng-${kind}/index.js`);
+  const expected = new Error("reported provider failure");
+  await assert.rejects(new Engine().executeSearch("test", 1, undefined, {
+    fetch: async () => Response.json({ results: [], unresponsive_engines: [["vimeo", "timeout"], ["google videos", "access denied"]] }),
+    engineError(status, message, options) {
+      assert.equal(status, "network");
+      assert.match(message, /vimeo: timeout/);
+      assert.match(message, /google videos: access denied/);
+      assert.equal(options.engine, name);
+      return expected;
+    },
+  }), error => error === expected);
+});
+
+test(`${name} preserves partial results and logs their provider failures without the query`, async () => {
+  const { default: Engine } = await import(`./searxng-${kind}/index.js`);
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = message => warnings.push(message);
+  try {
+    const result = { title: "Real video", url: "https://example.test/video", engine: "youtube", content: "Description" };
+    assert.deepEqual(await new Engine().executeSearch("private test query", 1, undefined, {
+      fetch: async () => Response.json({ results: [result], unresponsive_engines: [["vimeo", "timeout"], null, ["bad"]] }),
+    }), [{ title: result.title, url: result.url, snippet: result.content, source: "SearXNG:youtube" }]);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /vimeo: timeout/);
+    assert.match(warnings[0], /1 usable results retained/);
+    assert.doesNotMatch(warnings[0], /private test query/);
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test(`${name} rejects HTTP failures even when a sentinel only observes them`, async () => {
+  const { default: Engine } = await import(`./searxng-${kind}/index.js`);
+  for (const [status, expected] of [[429, "rate_limited"], [403, "blocked"], [503, "network"]]) {
+    await assert.rejects(new Engine().executeSearch("test", 1, undefined, {
+      fetch: async () => new Response("not results", { status }),
+      sentinel() {},
+    }), error => error.status === expected && error.httpStatus === status);
+  }
+});
+
+test(`${name} preserves cancellation when a body fails with a syntax error`, async () => {
+  const { default: Engine } = await import(`./searxng-${kind}/index.js`);
+  const parent = new AbortController();
+  const reason = new DOMException("search cancelled", "AbortError");
+  await assert.rejects(new Engine().executeSearch("test", 1, undefined, {
+    signal: parent.signal,
+    fetch: async () => ({ ok: true, json() { parent.abort(reason); throw new SyntaxError("truncated body"); } }),
+  }), error => error === reason);
+  assert.equal(getEventListeners(parent.signal, "abort").length, 0);
+});
+}
+
+test("SearXNG Images leaves timeout policy to the configured host settings", async () => {
+  const { default: Engine } = await import("./searxng-images/index.js");
+  for (const timeoutMs of ["1500", "3000", "9000", ""]) {
+    const engine = new Engine();
+    engine.configure({ timeoutMs });
+    const parent = new AbortController();
+    await engine.executeSearch("test", 1, undefined, {
+      signal: parent.signal,
+      fetch: async (url, init) => {
+        assert.equal(new URL(url).searchParams.has("timeout_limit"), false);
+        assert.equal(init.signal, parent.signal);
+        return Response.json({ results: [] });
+      },
+    });
+    assert.equal(engine.requestTimeoutMs, undefined);
+  }
 });

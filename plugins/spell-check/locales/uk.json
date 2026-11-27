@@ -1,0 +1,17 @@
+{
+  "plugin-spell-check": {
+    "name": "Перевірка правопису",
+    "description": "Пропонує виправлення помилок у запитах за допомогою Yandex Speller, не затримуючи пошук.",
+    "didYouMean": "Можливо, ви мали на увазі:",
+    "settings": {
+      "language": {
+        "label": "Мова",
+        "description": "Код мови для Yandex Speller (en, ru, uk)."
+      },
+      "timeBudgetMs": {
+        "label": "Ліміт очікування (мс)",
+        "description": "Скільки підказка чекає на відповідь Yandex після завантаження результатів. 0 — показувати її, лише якщо Yandex уже відповів."
+      }
+    }
+  }
+}

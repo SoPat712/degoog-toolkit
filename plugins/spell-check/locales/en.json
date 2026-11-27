@@ -1,0 +1,17 @@
+{
+  "plugin-spell-check": {
+    "name": "Spell Check",
+    "description": "Suggests spelling fixes for searches with Yandex Speller, without holding searches up.",
+    "didYouMean": "Did you mean:",
+    "settings": {
+      "language": {
+        "label": "Language",
+        "description": "Language code passed to Yandex Speller (en, ru, uk)."
+      },
+      "timeBudgetMs": {
+        "label": "Time budget (ms)",
+        "description": "How long the suggestion waits for Yandex once results are in. 0 shows it only when Yandex has already answered."
+      }
+    }
+  }
+}

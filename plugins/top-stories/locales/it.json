@@ -1,0 +1,18 @@
+{
+  "plugin-top-stories": {
+    "name": "Notizie principali",
+    "description": "Mostra le notizie principali in stile Google dai tuoi motori di notizie per le ricerche di attualità.",
+    "heading": "Notizie principali",
+    "more": "Altre notizie",
+    "settings": {
+      "freshHours": {
+        "label": "Finestra di attualità",
+        "description": "Le notizie più vecchie vengono ignorate. Le notizie principali appaiono solo quando almeno tre notizie sono così recenti."
+      },
+      "triggerMode": {
+        "label": "Quando cercare notizie",
+        "description": "La prima opzione esegue le ricerche brevi su un argomento nei tuoi motori di notizie e mostra le notizie solo quando la maggior parte dei risultati è recente. La seconda opzione cerca solo quando la ricerca menziona le notizie (ad esempio news, notizie, headlines o latest)."
+      }
+    }
+  }
+}

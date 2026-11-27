@@ -26,24 +26,22 @@ const nativeFullWidthPlugins = new Set([
   "stocks",
   "tmdb",
   "music",
-  "papers",
   "until",
   "color-translator",
   "tip-calculator",
   "snake",
+  "solitaire",
   "periodic-table",
   "sports-slot",
+  "package-tracking",
+  "nutrition",
 ]);
-const pendingStoreScreenshots = new Set([
-  // The owner will provide Store images; do not generate placeholders.
-  "engines/mwmbl",
-  "engines/selfhst-icons",
-]);
+// The owner provides Store images; do not generate placeholders.
+const pendingStoreScreenshots = new Set([]);
 // Retain sources without offering unreliable engines or the retired Spell Check.
 const unlistedExtensions = new Set([
   "engines/qwant",
   "engines/yahoo",
-  "plugins/spell-check",
 ]);
 const nativeFullWidthRootSelectors = new Map([
   ["weather-slot", ".weather-result"],
@@ -53,13 +51,15 @@ const nativeFullWidthRootSelectors = new Map([
   ["tmdb", ".tmdb-result"],
   ["music", ".music-card"],
   ["books", ".books-card"],
-  ["papers", ".papers-card"],
   ["until", ".until-card"],
   ["color-translator", ".clrtr-card"],
   ["tip-calculator", ".tipcalc-card"],
   ["snake", ".snake-card"],
+  ["solitaire", ".sol-card"],
   ["periodic-table", ".pt-card"],
   ["sports-slot", ".sports-slot"],
+  ["package-tracking", ".pkgtrack-card"],
+  ["nutrition", ".nutr-card"],
 ]);
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
@@ -212,7 +212,7 @@ test("plugin assets avoid inline handlers and hard-coded install ids", async () 
           `${folder}/${file}: buttons must declare type="button"`,
         );
       }
-      if (file === "script.js") {
+      if (file === "script.js" || file === "card.js") {
         assert.doesNotMatch(
           source,
           /\/api\/plugin\/[a-z0-9_-]+/i,
@@ -298,7 +298,7 @@ test("audited plugin controls keep accessible names and dialog semantics", async
   );
 
   const colorInputs = templates["color-translator"].match(
-    /<input\b[^>]*data-clrtr-input[^>]*>/g,
+    /<(?:input|textarea)\b[^>]*data-clrtr-input[^>]*>/g,
   );
   assert.equal(colorInputs?.length, 12);
   for (const input of colorInputs) assert.match(input, /aria-label=/);
@@ -327,7 +327,7 @@ test("audited plugin controls keep accessible names and dialog semantics", async
   assert.match(weather, /role="tabpanel"[^>]+aria-labelledby=/);
 
   const placesIndex = await readFile(path.join(pluginsDir, "osm-slot", "index.js"), "utf8");
-  const placesScript = await readFile(path.join(pluginsDir, "osm-slot", "script.js"), "utf8");
+  const placesScript = await readFile(path.join(pluginsDir, "osm-slot", "card.js"), "utf8");
   assert.match(placesIndex, /data-places-modal hidden role="dialog" aria-modal="true"/);
   assert.match(placesIndex, /places-modal-close-btn[^>]+aria-label=/);
   assert.match(placesScript, /modalOpener\.focus\(\)/);
@@ -383,7 +383,7 @@ test("live responsive regressions remain covered", async () => {
     readFile(path.join(pluginsDir, "color-translator", "style.css"), "utf8"),
     readFile(path.join(pluginsDir, "snake", "style.css"), "utf8"),
     readFile(path.join(pluginsDir, "tmdb", "style.css"), "utf8"),
-    readFile(path.join(pluginsDir, "weather-slot", "script.js"), "utf8"),
+    readFile(path.join(pluginsDir, "weather-slot", "card.js"), "utf8"),
   ]);
 
   assert.match(colorCss, /@container \(max-width: 680px\)[\s\S]*?grid-template-columns:\s*1fr/);
@@ -561,13 +561,23 @@ test("knowledge cards inherit theme panel surfaces", async () => {
   for (const [folder, selector] of [
     ["music", ".music-card"],
     ["books", ".books-card"],
-    ["papers", ".papers-card"],
   ]) {
     const css = await readFile(path.join(pluginsDir, folder, "style.css"), "utf8");
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const declarations = css.match(new RegExp(`^\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"))?.[1] || "";
-    assert.match(declarations, /background:\s*var\(--bg-light/);
-    assert.match(declarations, /border-radius:\s*var\(--theme-radius-search/);
+    if (folder === "books") {
+      assert.doesNotMatch(declarations, /(?:background|border|border-radius|box-shadow)\s*:/);
+      const template = await readFile(path.join(pluginsDir, folder, "template.html"), "utf8");
+      assert.match(template, /data-theme-panel-title=/);
+      continue;
+    }
+    // Music adds no surface in the knowledge panel; only in the native
+    // full-width slot, where core draws no panel, does the root stand in for one.
+    assert.doesNotMatch(declarations, /(?:^|;)\s*(?:background|border|border-radius|box-shadow)\s*:/);
+    const fullWidth = css.match(/\.results-slot-panel-full-width > \.music-card\s*\{([^}]*)\}/)?.[1] || "";
+    assert.match(fullWidth, /background:\s*var\(--bg-light\)/);
+    assert.match(fullWidth, /border-radius:\s*var\(--theme-radius-lg/);
+    assert.doesNotMatch(fullWidth, /(?:^|;)\s*border\s*:/);
   }
 });
 
@@ -628,32 +638,29 @@ test("search history stays isolated from generic result enhancers", async () => 
   assert.match(`${scriptSource}\n${cssSource}`, /search-history-result__pager/);
   assert.match(scriptSource, /HISTORY_PAGE_SIZE = 20/);
   assert.match(cssSource, /\.search-history-result\.command-result[\s\S]*max-width:\s*none/);
-  assert.match(cssSource, /--search-history-content-inline-start/);
+  assert.doesNotMatch(
+    `${scriptSource}\n${cssSource}`,
+    /--search-history-content-inline-start|syncHistoryResultRail/,
+  );
 });
 
-test("self-contained metronome card flattens the outer slot panel", async () => {
+test("metronome uses the theme slot panel as its card", async () => {
   const css = await readFile(
     path.join(pluginsDir, "metronome", "style.css"),
     "utf8",
   );
-  const outerRule = css.match(
-    /#results-page \.results-slot-panel:has\(> \.results-slot-panel-body > \.metro-card\)\s*\{([^}]*)\}/,
-  )?.[1] || "";
-  const bodyRule = css.match(
-    /#results-page \.results-slot-panel:has\(> \.results-slot-panel-body > \.metro-card\) > \.results-slot-panel-body\s*\{([^}]*)\}/,
-  )?.[1] || "";
+  const rootRule = css.match(/^\.metro-card\s*\{([^}]*)\}/m)?.[1] || "";
 
-  assert.match(outerRule, /border:\s*0\s*!important/);
-  assert.match(outerRule, /background:\s*transparent\s*!important/);
-  assert.match(outerRule, /box-shadow:\s*none\s*!important/);
-  assert.match(bodyRule, /padding:\s*0\s*!important/);
-  assert.match(bodyRule, /width:\s*100%/);
+  assert.ok(rootRule, "root rule exists");
+  assert.doesNotMatch(rootRule, /(?:^|;)\s*(?:background|border|border-radius|box-shadow)\s*:/);
+  assert.doesNotMatch(css, /\.results-slot-panel/, "does not restyle the theme panel");
 });
 
-test("self-contained calculator and stopwatch override themed outer slot surfaces", async () => {
+test("calculator, stopwatch and translate use the theme slot panel as their card", async () => {
   const widgets = [
     ["calculator", ".calc-card"],
     ["stopwatch", ".timer-widget"],
+    ["translate-slot", ".trc-card"],
   ];
 
   for (const [folder, rootSelector] of widgets) {
@@ -662,19 +669,15 @@ test("self-contained calculator and stopwatch override themed outer slot surface
       "utf8",
     );
     const escapedRoot = rootSelector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const panelSelector = `#results-page \\.results-slot-panel:has\\(> \\.results-slot-panel-body > ${escapedRoot}\\)`;
-    const outerRule = css.match(
-      new RegExp(`${panelSelector}\\s*\\{([^}]*)\\}`),
-    )?.[1] || "";
-    const bodyRule = css.match(
-      new RegExp(`${panelSelector} > \\.results-slot-panel-body\\s*\\{([^}]*)\\}`),
-    )?.[1] || "";
+    const rootRule = css.match(new RegExp(`^${escapedRoot}\\s*\\{([^}]*)\\}`, "m"))?.[1] || "";
 
-    assert.match(outerRule, /border:\s*0\s*!important/, folder);
-    assert.match(outerRule, /background:\s*transparent\s*!important/, folder);
-    assert.match(outerRule, /box-shadow:\s*none\s*!important/, folder);
-    assert.match(outerRule, /padding:\s*0\s*!important/, folder);
-    assert.match(bodyRule, /padding:\s*0\s*!important/, folder);
+    assert.ok(rootRule, `${folder}: root rule exists`);
+    assert.doesNotMatch(
+      rootRule,
+      /(?:^|;)\s*(?:background|border|border-radius|box-shadow)\s*:/,
+      `${folder}: root draws no surface of its own`,
+    );
+    assert.doesNotMatch(css, /\.results-slot-panel/, `${folder}: does not restyle the theme panel`);
   }
 });
 

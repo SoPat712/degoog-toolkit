@@ -19,10 +19,87 @@
     links.append(link);
   }
 
+  // Matches PREVIEW_LINES in lyrics.mjs.
+  const LYRICS_PREVIEW = 16;
+
+  function setOpen(section, attribute, button, open) {
+    section.toggleAttribute(attribute, open);
+    if (!button) return;
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? button.dataset.less : button.dataset.more;
+  }
+
+  function showLyrics(section, lines) {
+    const text = section.querySelector(".music-lyrics-text");
+    if (!text) return;
+    text.replaceChildren(...lines.map((line, index) => {
+      const span = document.createElement("span");
+      span.className = `${line ? "music-lyrics-line" : "music-lyrics-break"}${index >= LYRICS_PREVIEW ? " music-lyrics-extra" : ""}`;
+      span.textContent = line;
+      if (!line) span.setAttribute("aria-hidden", "true");
+      return span;
+    }));
+    const button = section.querySelector("[data-music-lyrics-toggle]");
+    if (button) button.hidden = lines.length <= LYRICS_PREVIEW;
+    section.hidden = false;
+  }
+
+  // Song cards render first; their lyrics arrive from the plugin route.
+  function loadLyrics(section) {
+    if (section.dataset.musicLyricsState) return;
+    section.dataset.musicLyricsState = "loading";
+    fetch(section.dataset.musicLyricsSrc, { headers: { Accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        section.dataset.musicLyricsState = "done";
+        const lines = Array.isArray(data?.lines) ? data.lines.map(String) : [];
+        if (lines.length) showLyrics(section, lines);
+      })
+      .catch(() => {
+        section.dataset.musicLyricsState = "done";
+      });
+  }
+
+  // A cover that fails to load leaves the empty tile, never a broken image. A
+  // card can arrive with a cover that already failed, so scans check too.
+  const COVER = ".music-cover img, .music-song-cover img";
+
+  function hideCover(image) {
+    const cover = image.parentElement;
+    if (!cover || image.hidden) return;
+    image.hidden = true;
+    if (cover.classList.contains("music-song-cover")) {
+      cover.classList.add("music-song-cover-empty");
+      cover.setAttribute("aria-hidden", "true");
+      cover.append(Object.assign(document.createElement("span"), { textContent: "♪" }));
+    } else {
+      cover.classList.add("music-cover-empty");
+    }
+  }
+
   function scan(root) {
+    root.querySelectorAll?.(COVER).forEach((image) => {
+      if (image.complete && !image.naturalWidth) hideCover(image);
+    });
     if (root.matches?.(".music-card")) addYouTubeMusic(root);
     root.querySelectorAll?.(".music-card").forEach(addYouTubeMusic);
+    if (root.matches?.("[data-music-lyrics-src]")) loadLyrics(root);
+    root.querySelectorAll?.("[data-music-lyrics-src]").forEach(loadLyrics);
   }
+
+  // Lyrics and, on phones, the discography start short with a "Show more" pill.
+  const TOGGLES = [
+    ["[data-music-lyrics-toggle]", ".music-lyrics", "data-music-lyrics-open"],
+    ["[data-music-releases-toggle]", ".music-release-list", "data-music-releases-open"],
+  ];
+
+  document.addEventListener("click", (event) => {
+    for (const [buttonSelector, sectionSelector, attribute] of TOGGLES) {
+      const button = event.target.closest?.(buttonSelector);
+      const section = button?.closest(sectionSelector);
+      if (section) setOpen(section, attribute, button, !section.hasAttribute(attribute));
+    }
+  });
 
   scan(document);
   new MutationObserver((records) => {
@@ -36,8 +113,7 @@
   document.addEventListener(
     "error",
     (event) => {
-      const image = event.target?.closest?.(".music-cover img");
-      if (image) image.hidden = true;
+      if (event.target?.matches?.(COVER)) hideCover(event.target);
     },
     true,
   );

@@ -46,16 +46,32 @@
       "sourceUrl": "https://fonts.google.com/specimen/Google+Sans",
       "files": [
         {
-          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Medium-Other.woff2",
-          "sha256": "a7ba9b25b5afe55d15b9abcbc2d6d1039aae9c9ea454a7c33d629ea65e6fc350"
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Medium-CyrillicGreek.woff2",
+          "sha256": "754f6358d179ed90d1bb9a955c482347224c3f6255f5234e622b574b9b8c5c2d"
+        },
+        {
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Medium-Indic.woff2",
+          "sha256": "1ef0d8bcd0b77c274dfa070c3c776ac6f025466930db5d27d27937c77d25c5e4"
+        },
+        {
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Medium-Misc.woff2",
+          "sha256": "f8a9014c3ad1c0312c4e2369e0abb0a5a58d60410113fa4fd961d5712b74e816"
         },
         {
           "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Medium.woff2",
           "sha256": "77fe6a5c82770338a00bbf4f4558d23b612419fa07ec14a42c5e3bbe0231fc66"
         },
         {
-          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Regular-Other.woff2",
-          "sha256": "0422d6f13e7757c83e202498e5feff1e2c2b826892d6d6a7cdd0cc684b615bc2"
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Regular-CyrillicGreek.woff2",
+          "sha256": "dd10e95224d22fb9329d50ae94dabc0845213c4f59025b5a7718465f17e76f74"
+        },
+        {
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Regular-Indic.woff2",
+          "sha256": "40b13a3e30bda07ef5def3d09df3a9ff95593df42f89e14011e002d89bcba7f4"
+        },
+        {
+          "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Regular-Misc.woff2",
+          "sha256": "e7bc398869ec412f537f36da7f1fb8c297ec69483a24fd3ff9fd4b1ec8506ed4"
         },
         {
           "path": "themes/literallygoogle/fonts/google-sans/static/GoogleSans-Regular.woff2",
@@ -66,7 +82,7 @@
       "licenseFile": "themes/literallygoogle/fonts/google-sans/OFL.txt",
       "licenseSha256": "76efb90a3bf8d7d91a3498d15fb409ee59ff43b0bf614b4afa0a947b6d7c75d3",
       "localPatches": [
-        "Split each weight into compact Latin/common-symbol and on-demand non-Latin Unicode subsets."
+        "Split each weight into a compact Latin/common-symbol subset plus on-demand Cyrillic/Greek, Indic and remaining-script subsets (fontTools pyftsubset, all layout features kept); unicode-range lists only covered code points, so scripts the font lacks such as Arabic never download it."
       ],
       "update": "Replace from the authoritative font release and refresh file hashes and version metadata."
     },

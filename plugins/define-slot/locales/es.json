@@ -7,11 +7,34 @@
     "definition": "Definición",
     "example": "Ejemplo",
     "noDefinition": "No se encontró ninguna definición.",
+    "definitionUnavailable": "Las definiciones no están disponibles temporalmente. Inténtalo de nuevo.",
     "dictionary": "Diccionario",
     "for": "para",
     "close": "Cerrar",
     "playPronunciation": "Reproducir pronunciación",
     "playPronunciationFor": "Reproducir pronunciación de",
-    "moreFromPower": "más de Power Thesaurus"
+    "moreFromPower": "más de Power Thesaurus",
+    "name": "Diccionario",
+    "description": "Definiciones, pronunciación, sinónimos, antónimos y origen de las palabras.",
+    "settings": {
+      "triggerMode": {
+        "label": "Cuándo mostrar",
+        "description": "Keyword reconoce términos como define, synonym, pronounce, origin y meaning. Single-word también prueba búsquedas de una sola palabra."
+      },
+      "maxDefinitions": {
+        "label": "Definiciones",
+        "description": "Número máximo de definiciones que se muestran."
+      },
+      "maxRelatedTerms": {
+        "label": "Sinónimos/antónimos por grupo",
+        "description": "Número máximo de términos relacionados por grupo (1–12)."
+      },
+      "definitionSource": {
+        "label": "Fuente de definiciones",
+        "description": "Elige significados en inglés de Free Dictionary API o Wiktionary. Las consultas de pronunciación y origen siguen usando Free Dictionary API."
+      }
+    },
+    "lookUp": "Buscar",
+    "powerRating": "Valoración de Power Thesaurus"
   }
 }

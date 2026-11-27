@@ -1,0 +1,24 @@
+{
+  "plugin-music": {
+    "name": "Music / Discography",
+    "description": "Song, artist, and album information from MusicBrainz.",
+    "services": "Music services",
+    "cover": "Cover art for",
+    "untitled": "Untitled release",
+    "release": "Release",
+    "artist": "Artist",
+    "discography": "Discography",
+    "albums": "Albums",
+    "releaseGroups": "Release groups",
+    "song": "Song",
+    "songBy": "Song by",
+    "album": "Album",
+    "released": "Released",
+    "duration": "Duration",
+    "genres": "Genres",
+    "lyrics": "Lyrics",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "lyricsFrom": "Lyrics from"
+  }
+}

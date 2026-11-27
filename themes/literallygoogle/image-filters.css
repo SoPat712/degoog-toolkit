@@ -155,10 +155,24 @@ body:has(> #lg-image-filter-control) > .degoog-img-sidebar-overlay { display: no
 #results-page.lg-image-fab-filters #tools-bar,
 #results-page.lg-image-fab-filters .degoog-img-filter-toggle { display: none !important; }
 body:has(#img-lightbox.open) #lg-image-filter-control { visibility: hidden; pointer-events: none; }
+/* The preview is a bottom sheet below 1000px; the Filter button must not float over it. */
+@media (max-width: 999px) {
+    body:has(#media-preview-panel.open) #lg-image-filter-control { visibility: hidden; pointer-events: none; }
+}
 
 /* Desktop engine timings already live in the horizontal engine rail. */
 @media (min-width: 768px) {
     #lg-image-filter-control #image-engine-panel { display: none; }
+}
+
+/* On mobile the native rows are the fallback until the in-flow pill rail has
+   rendered at least one usable engine. */
+@media (max-width: 767px) {
+    body:has(#results-page.lg-media-engine-pills-ready)
+        #lg-image-filter-control
+        #image-engine-panel {
+        display: none !important;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

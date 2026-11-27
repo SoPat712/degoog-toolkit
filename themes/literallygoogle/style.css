@@ -1,18 +1,269 @@
-@import "4play.css";
+/* ── 4play status command ────────────────────────────────────────────── */
+#results-page #fourplay-status.fourplay-command {
+    gap: 1rem;
+    max-width: none;
+    width: 100%;
+    padding: 0.25rem 0 1.5rem;
+    box-sizing: border-box;
+}
+
+#results-page #fourplay-status .fourplay-header,
+#results-page #fourplay-status .fourplay-tile.degoog-panel,
+#results-page #fourplay-status .fourplay-session.degoog-panel,
+#results-page #fourplay-status .fourplay-hero.degoog-panel {
+    background: var(--bg-light);
+    border: 1px solid transparent;
+    border-radius: var(--theme-radius-lg);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+        0 1px 2px color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+#results-page #fourplay-status .fourplay-header {
+    position: relative;
+    overflow: hidden;
+    padding: 1rem 1.125rem;
+}
+
+#results-page #fourplay-status .fourplay-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background:
+        linear-gradient(
+            90deg,
+            #4285f4 0 25%,
+            #ea4335 25% 50%,
+            #fbbc05 50% 75%,
+            #34a853 75% 100%
+        );
+}
+
+#results-page #fourplay-status .fourplay-heading {
+    min-width: 0;
+}
+
+#results-page #fourplay-status .fourplay-logo {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--theme-radius-pill);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
+}
+
+#results-page #fourplay-status .fourplay-title {
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+#results-page #fourplay-status .fourplay-subtitle {
+    color: var(--text-secondary);
+}
+
+#results-page #fourplay-status .fourplay-actions {
+    gap: 0.5rem;
+}
+
+#results-page #fourplay-status .fourplay-conn,
+#results-page #fourplay-status .degoog-badge,
+#results-page #fourplay-status .fourplay-btn,
+#results-page #fourplay-status .degoog-icon-btn {
+    border-radius: var(--theme-radius-pill);
+}
+
+#results-page #fourplay-status .fourplay-conn {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.8rem;
+    background: var(--lg-settings-chip-btn-bg, var(--bg-hover));
+    border: 1px solid transparent;
+}
+
+#results-page #fourplay-status .fourplay-dot {
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
+}
+
+#results-page #fourplay-status .fourplay-refresh {
+    background: var(--lg-settings-chip-btn-bg, var(--bg-hover));
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+}
+
+#results-page #fourplay-status .fourplay-refresh:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+#results-page #fourplay-status .fourplay-btn {
+    min-height: 2.25rem;
+    border: 1px solid transparent;
+    background: var(--lg-settings-chip-btn-bg, var(--bg-hover));
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+#results-page #fourplay-status .fourplay-btn:hover {
+    background: var(--bg-hover);
+}
+
+#results-page #fourplay-status .fourplay-btn--firefox {
+    border-color: transparent;
+    background: var(--primary);
+    color: var(--white);
+}
+
+#results-page #fourplay-status .fourplay-btn--firefox:hover {
+    background: var(--primary-hover);
+    color: var(--white);
+}
+
+#results-page #fourplay-status .fourplay-btn--danger {
+    color: var(--danger);
+}
+
+#results-page #fourplay-status .fourplay-tiles.degoog-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+#results-page #fourplay-status .fourplay-tiles.degoog-grid > [class*="col-"] {
+    width: auto;
+    max-width: none;
+    padding: 0;
+}
+
+#results-page #fourplay-status .fourplay-tile.degoog-panel {
+    min-height: 7.25rem;
+    padding: 1rem;
+}
+
+#results-page #fourplay-status .fourplay-tile-label {
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+#results-page #fourplay-status .fourplay-tile-value {
+    font-size: 1.625rem;
+    font-weight: 500;
+}
+
+#results-page #fourplay-status .fourplay-section-head {
+    margin-top: 0.5rem;
+}
+
+#results-page #fourplay-status .fourplay-section-title {
+    font-weight: 500;
+}
+
+#results-page #fourplay-status .fourplay-session.degoog-panel {
+    min-height: 4.25rem;
+    padding: 0.85rem 1rem;
+}
+
+#results-page #fourplay-status .fourplay-session-state.degoog-badge,
+#results-page #fourplay-status .degoog-badge {
+    background: var(--lg-settings-chip-btn-bg, var(--bg-hover));
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+}
+
+#results-page #fourplay-status .fourplay-session-state[data-tone="success"] {
+    color: var(--success);
+}
+
+#results-page #fourplay-status .fourplay-session-state[data-tone="danger"] {
+    color: var(--danger);
+}
+
+#results-page #fourplay-status .fourplay-session-clear {
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+#results-page #fourplay-status .fourplay-session-clear:hover {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+}
+
+#results-page #fourplay-status .fourplay-hero.degoog-panel {
+    min-height: 16rem;
+    padding: 3rem 2rem;
+}
+
+#results-page #fourplay-status .fourplay-hero-icon {
+    color: var(--primary);
+}
+
+#results-page #fourplay-status .fourplay-footer {
+    justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+    #results-page #fourplay-status .fourplay-tiles.degoog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    #results-page #fourplay-status .fourplay-header,
+    #results-page #fourplay-status .fourplay-session.degoog-panel {
+        align-items: flex-start;
+    }
+
+    #results-page #fourplay-status .fourplay-actions {
+        width: 100%;
+    }
+
+    #results-page #fourplay-status .fourplay-tiles.degoog-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #results-page #fourplay-status .fourplay-session-state.degoog-badge {
+        order: 3;
+    }
+}
+
 /* LiterallyGoogle theme tokens */
+/* Non-Latin faces list only what the files contain, split by script, so a
+   page with Arabic (which Google Sans lacks) or Cyrillic text does not pull
+   the whole 430 KB fallback set. */
 @font-face {
-    font-family: "Google Sans";
-    src: url("fonts/google-sans/static/GoogleSans-Regular-Other.woff2")
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Regular-CyrillicGreek.woff2")
         format("woff2");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
-    unicode-range: U+0370-1CFF, U+1F00-1FFF, U+2300-259F, U+2600-FEFE,
-        U+FF00-10FFFF;
+    unicode-range: U+0374-03D7, U+0400-052F, U+1F00-1FFE;
 }
 
 @font-face {
-    font-family: "Google Sans";
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Regular-Indic.woff2")
+        format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0900-0DF4;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Regular-Misc.woff2")
+        format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0531-05F4, U+0E01-0E5B, U+0E81-0EDF, U+10D0-10FF,
+        U+1200-1399, U+1780-17F9, U+19E0-19FF, U+1C90-1CBF, U+2393, U+24BC,
+        U+2713-2715, U+275B-275E, U+2780-2792, U+2D80-2DDE, U+AB01-AB2E,
+        U+FB13-FB4F;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
     src: url("fonts/google-sans/static/GoogleSans-Regular.woff2")
         format("woff2");
     font-weight: 400;
@@ -23,18 +274,40 @@
 }
 
 @font-face {
-    font-family: "Google Sans";
-    src: url("fonts/google-sans/static/GoogleSans-Medium-Other.woff2")
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Medium-CyrillicGreek.woff2")
         format("woff2");
     font-weight: 500 700;
     font-style: normal;
     font-display: swap;
-    unicode-range: U+0370-1CFF, U+1F00-1FFF, U+2300-259F, U+2600-FEFE,
-        U+FF00-10FFFF;
+    unicode-range: U+0374-03D7, U+0400-052F, U+1F00-1FFE;
 }
 
 @font-face {
-    font-family: "Google Sans";
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Medium-Indic.woff2")
+        format("woff2");
+    font-weight: 500 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0900-0DF4;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
+    src: url("fonts/google-sans/static/GoogleSans-Medium-Misc.woff2")
+        format("woff2");
+    font-weight: 500 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0531-05F4, U+0E01-0E5B, U+0E81-0EDF, U+10D0-10FF,
+        U+1200-1399, U+1780-17F9, U+19E0-19FF, U+1C90-1CBF, U+2393, U+24BC,
+        U+2713-2715, U+275B-275E, U+2780-2792, U+2D80-2DDE, U+AB01-AB2E,
+        U+FB13-FB4F;
+}
+
+@font-face {
+    font-family: "LG Google Sans";
     src: url("fonts/google-sans/static/GoogleSans-Medium.woff2")
         format("woff2");
     font-weight: 500 700;
@@ -45,7 +318,16 @@
 }
 
 * {
-    font-family: "Google Sans", sans-serif;
+    font-family: "LG Google Sans", sans-serif;
+}
+
+/* Core sets its own "Google Sans" face (534 KB, font-display: block) on the
+   wordmark letters. The theme family has its own name so that face never
+   matches and never downloads; the wordmark has to be pointed at it too. */
+.logo span,
+.results-logo span,
+.logo-letter {
+    font-family: "LG Google Sans", sans-serif;
 }
 
 code,
@@ -60,8 +342,15 @@ var {
 :root {
     /* Results layout tokens */
     --literallygoogle-results-logo-size: clamp(1.875rem, 1.625rem + 1.1vw, 2.5rem);
-    --literallygoogle-results-content-inline-start: calc(
-        1.25rem + 0.75rem + 1rem + 3.35 * var(--literallygoogle-results-logo-size)
+    /* Logo, tabs and results share one left edge, as on Google's results page.
+       It grows with the viewport up to where the search bar used to start. */
+    --literallygoogle-results-content-inline-base: clamp(
+        1.25rem,
+        9vw,
+        calc(3rem + 3.35 * var(--literallygoogle-results-logo-size))
+    );
+    --literallygoogle-results-content-inline-start: var(
+        --literallygoogle-results-content-inline-base
     );
     --literallygoogle-results-content-inline-end: calc(
         1.25rem + var(--lg-scrollbar-gutter, 0.625rem)
@@ -88,6 +377,13 @@ var {
         var(--literallygoogle-results-sidebar-max) + var(--lg-sidebar-scrollbar-size)
     );
     --literallygoogle-results-column-gap: 2rem;
+    /* Page block (logo edge to sidebar end) at the widest columns. Resolved
+       here so centered mode ignores the runtime fluid column values. */
+    --literallygoogle-results-page-max: calc(
+        var(--literallygoogle-results-main-col-max)
+        + var(--literallygoogle-results-column-gap)
+        + var(--literallygoogle-results-sidebar-col)
+    );
     --literallygoogle-media-filter-width: 15rem;
     --literallygoogle-media-row-gap: 0.5rem;
     --literallygoogle-row-padding: 14px;
@@ -125,7 +421,7 @@ var {
     --border: #5f6368;
     --border-light: #444746;
     --text-primary: #e8eaed;
-    --text-secondary: #80868b;
+    --text-secondary: #9aa0a6;
     --text-link: #99c3ff;
     --text-link-visited: #c58af9;
     --text-cite: #bdc1c6;
@@ -152,6 +448,15 @@ var {
     --lg-settings-select-light-hover: #ced3da;
     --lg-settings-page-bg-light: #f0f4f9;
     --lg-settings-apps-pocket-bg: #e9eef6;
+}
+
+/* Mobile results containers already supply the inline gutter; Store plugins
+   that offset from this contract must not inherit the desktop logo rail. */
+@media (max-width: 767px) {
+    :root {
+        --degoog-results-content-inline-start: 0px;
+        --degoog-results-content-inline-end: 0px;
+    }
 }
 
 html[data-image-mode-desktop-layout="preview-left"],
@@ -244,7 +549,7 @@ html[data-image-mode-desktop-layout="fab-right"] {
     --border: #5f6368;
     --border-light: #444746;
     --text-primary: #e8eaed;
-    --text-secondary: #80868b;
+    --text-secondary: #9aa0a6;
     --text-link: #99c3ff;
     --text-link-visited: #c58af9;
     --text-cite: #bdc1c6;
@@ -289,7 +594,7 @@ html[data-image-mode-desktop-layout="fab-right"] {
 .search-bar {
     display: flex;
     align-items: center;
-    font-family: "Google Sans" !important;
+    font-family: "LG Google Sans" !important;
     font-weight: 100;
     height: var(--literallygoogle-search-shell-height);
 }
@@ -319,7 +624,7 @@ html[data-image-mode-desktop-layout="fab-right"] {
 .search-input {
     flex: 1;
     width: 100%;
-    font-family: "Google Sans" !important;
+    font-family: "LG Google Sans" !important;
     font-weight: 100;
     height: var(--literallygoogle-search-shell-height);
     background: transparent;
@@ -340,6 +645,63 @@ html[data-image-mode-desktop-layout="fab-right"] {
     height: 100%;
     display: flex;
     align-items: center;
+}
+
+/* Google-style clear (×). Core toggles an inline display on typing only, so
+   the theme keys visibility off the field itself (programmatic values too).
+   The home page's is a reset button, so it needs no script. */
+:is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn {
+    position: relative;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline-end: 0.25rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--theme-radius-pill);
+    background: transparent;
+    color: var(--search-bar-icon);
+    cursor: pointer;
+    transition: color 120ms ease, background-color 120ms ease;
+}
+
+:is(.results-search-bar, #search-bar-home):has(.search-input:placeholder-shown) :is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn {
+    display: none !important;
+}
+
+:is(.results-search-bar, #search-bar-home):has(.search-input:not(:placeholder-shown)) :is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn {
+    display: inline-flex !important;
+}
+
+:is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn:hover {
+    color: var(--text-primary);
+}
+
+:is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+:is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn > svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* Divider between the clear button and the image / action buttons. */
+:is(.results-search-bar:has(#search-bar-actions-results > *), #search-bar-home:has(#search-bar-actions-home > *)) :is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn {
+    margin-inline-end: 0.75rem;
+}
+
+:is(.results-search-bar:has(#search-bar-actions-results > *), #search-bar-home:has(#search-bar-actions-home > *)) :is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn::after {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    inset-inline-end: -0.5rem;
+    border-inline-start: 1px solid var(--border);
+    pointer-events: none;
 }
 
 .results-search-bar:has(.search-input:focus),
@@ -368,6 +730,24 @@ html[data-image-mode-desktop-layout="fab-right"] {
 [data-theme="light"] .results-search-bar:hover,
 [data-theme="light"] .search-bar:hover {
     box-shadow: var(--lg-search-shadow-hover);
+}
+
+/* The drop panel fills the bar's padding box. Remove the underlying chrome
+   during a drag so the panel starts at the bar's outer edge. */
+body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar) {
+    background: transparent;
+    border-width: 0;
+    box-shadow: none;
+    transition: none;
+}
+
+body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
+    > .degoog-search-image-zone-host {
+    z-index: 102;
+}
+
+:is(#search-bar-home, #results-search-bar) .degoog-search-image-dropzone {
+    border-radius: var(--theme-radius-search);
 }
 
 /* Merged bar + dropdown only when an AC pane is visibly open (explicit display
@@ -610,8 +990,73 @@ html[data-image-mode-desktop-layout="fab-right"] {
     background: var(--bg-light) !important;
 }
 
+/* Light mode: #f7f8fa cards nearly vanish on white, so give them Google's
+   hairline edge. Dark mode keeps its borderless cards. */
+[data-theme="light"] #results-page .results-slot-panel {
+    border-color: var(--border) !important;
+}
+
+[data-theme="light"] #results-page #results-sidebar :is(.sidebar-accordion-toggle, .sidebar-accordion-body) {
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) #results-page .results-slot-panel {
+        border-color: var(--border) !important;
+    }
+
+    :root:not([data-theme="dark"]) #results-page #results-sidebar :is(.sidebar-accordion-toggle, .sidebar-accordion-body) {
+        box-shadow: inset 0 0 0 1px var(--border);
+    }
+}
+
 .results-tab {
     font-weight: 500;
+}
+
+/* As on Google, the first tab label sits on the shared content edge and each
+   underline spans just its label. The hit area still fills the gap between
+   tabs, and the focus ring draws around that area. */
+#results-page #results-tabs .results-tab {
+    position: relative;
+    padding-inline: 0;
+    margin-inline: 1rem;
+}
+
+#results-page #results-tabs .lg-results-tabs__list > .results-tab:first-child {
+    margin-inline-start: 0;
+}
+
+#results-page #results-tabs .results-tab::after {
+    content: "";
+    position: absolute;
+    inset: 0 -1rem;
+    border-radius: var(--theme-radius-sm);
+}
+
+#results-page #results-tabs .results-tab:not(.active):not([aria-selected="true"]):focus-visible {
+    border-bottom-color: var(--text-secondary);
+}
+
+/* Touch keeps :hover after a tap, so only real pointers get the hover line. */
+@media (hover: hover) {
+    #results-page #results-tabs .results-tab:not(.active):not([aria-selected="true"]):hover {
+        border-bottom-color: var(--text-secondary);
+    }
+}
+
+/* After an image-only search core ignores other tabs until there is text. */
+#results-page #results-tabs .results-tab[aria-disabled="true"] {
+    cursor: default;
+}
+
+#results-page #results-tabs .results-tab:focus-visible {
+    outline: none;
+}
+
+#results-page #results-tabs .results-tab:focus-visible::after {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
 }
 
 
@@ -646,6 +1091,37 @@ html[data-image-mode-desktop-layout="fab-right"] {
     margin-top: 10px;
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+/* Keyboard focus (Tab or degoog's result-up/down shortcuts) rings the whole
+   result like Google instead of drawing the block link's column-wide box.
+   Only the focused row trades margin for padding, so nothing shifts. */
+#results-list a.result-title:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--theme-radius-xs);
+}
+
+@supports selector(:has(*)) {
+    #results-list a.result-title:focus-visible {
+        outline: none;
+    }
+
+    #results-list .result-item:has(a.result-title:focus-visible) {
+        --lg-result-focus-pad: 0.75rem;
+        margin-inline: calc(-1 * var(--lg-result-focus-pad));
+        padding-inline: var(--lg-result-focus-pad);
+        border-radius: var(--theme-radius-lg);
+        outline: 2px solid var(--primary);
+        outline-offset: -3px;
+        scroll-margin-block: 6rem;
+    }
+
+    @media (max-width: 767px) {
+        #results-list .result-item:has(a.result-title:focus-visible) {
+            --lg-result-focus-pad: 0.625rem;
+        }
+    }
 }
 
 .result-url-row {
@@ -884,6 +1360,30 @@ html[dir="rtl"] #image-filters-bar.open {
 #results-sidebar .sidebar-accordion.lg-sidebar-knowledge .wiki-thumb,
 #results-sidebar .sidebar-accordion.lg-sidebar-knowledge .kp-image {
     border-radius: var(--theme-radius-md);
+}
+
+/* A narrow sidebar (1024-1279px) leaves too little text beside a floated
+   picture: put the picture on top and keep the extract to about eight lines. */
+#results-sidebar .sidebar-accordion.lg-sidebar-knowledge > .sidebar-accordion-body {
+    container: lg-knowledge / inline-size;
+}
+
+@container lg-knowledge (max-width: 18rem) {
+    #results-sidebar .lg-sidebar-knowledge .wiki-thumb {
+        display: block;
+        float: none;
+        max-width: 100%;
+        max-height: 12rem;
+        margin: 0 0 0.75rem;
+    }
+
+    #results-sidebar .lg-sidebar-knowledge .wiki-extract {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 8;
+        line-clamp: 8;
+        overflow: hidden;
+    }
 }
 
 .sidebar-accordion-body {
@@ -1223,19 +1723,6 @@ html[dir="rtl"] #image-filters-bar.open {
     border-end-end-radius: var(--theme-radius-md);
 }
 
-body {
-    animation: fade 0.4s forwards;
-}
-
-@keyframes fade {
-    0% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    STICKY HEADER
    Desktop only — on mobile the header scrolls normally.
@@ -1267,16 +1754,40 @@ body {
         margin-block: 0;
         transform: none;
     }
+
+    /* Plugin styles arrive before plugin scripts. Apps Pocket's rule for the
+       gear inside its wrapper would drop an unwrapped gear onto a third header
+       row while the page loads, so the gear keeps core's corner until then. */
+    #results-page #results-header > #nav-settings-results {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+    }
 }
 
-/* Settings gear hover spin: cancel the small upward nudge. */
-:is(#nav-settings-top, #nav-settings-results) svg {
-    position: relative;
-    top: 0;
+/* Keep the gear's layout box and rotation center identical in every state. */
+:is(#nav-settings-top, #nav-settings-results) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
-:is(#nav-settings-top, #nav-settings-results):hover svg,
-:is(#nav-settings-top, #nav-settings-results):focus-visible svg {
-    top: 2px;
+:is(#nav-settings-top, #nav-settings-results) > svg {
+    display: block;
+    flex-shrink: 0;
+    transform-box: view-box;
+    transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(#nav-settings-top, #nav-settings-results):is(:hover, :focus-visible) > svg {
+        animation: lg-settings-spin 2s linear infinite;
+    }
+}
+
+@keyframes lg-settings-spin {
+    to {
+        transform: rotate(1turn);
+    }
 }
 
 @media (min-width: 768px) {
@@ -1314,6 +1825,7 @@ body {
         background-color: var(--bg);
         padding-top: 0.75rem;
         padding-bottom: 0.75rem;
+        padding-inline-start: var(--literallygoogle-results-content-inline-start);
     }
 
     #results-header.scrolled {
@@ -1393,14 +1905,6 @@ body {
         justify-self: stretch;
     }
 
-    html[dir="rtl"] #results-page #results-main {
-        grid-column: 2;
-    }
-
-    html[dir="rtl"] #sidebar-col {
-        grid-column: 1;
-    }
-
     #results-sidebar,
     #slot-above-sidebar,
     #slot-below-sidebar {
@@ -1425,11 +1929,6 @@ body {
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
             ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
             :has(#results-list .image-card),
             :has(#results-list .video-card)
         )
@@ -1448,11 +1947,6 @@ body {
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
             ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
             :has(#results-list .image-card),
             :has(#results-list .video-card)
         )
@@ -1468,13 +1962,7 @@ body {
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
             ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
-            :has(#results-list .image-card),
-            :has(#results-list .video-card)
+            :has(#results-list .image-card)
         )
         #sidebar-col {
         display: none;
@@ -1531,11 +2019,6 @@ body {
      * preview panel stays at 26.25rem. Images tab does not hit this in practice.
      */
     #results-page:is(
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
             :has(#results-list .video-card)
         )
         #results-layout {
@@ -1544,11 +2027,6 @@ body {
     }
 
     #results-page:is(
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
             :has(#results-list .video-card)
         )
         #results-main {
@@ -1558,11 +2036,6 @@ body {
     }
 
     #results-page:is(
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
             :has(#results-list .video-card)
         )
         #slot-above-results {
@@ -1623,6 +2096,891 @@ body {
     min-width: 0;
 }
 
+/* Related-search chips above the image grid (core shows no sidebar there). */
+#results-page .lg-image-related {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 0.25rem var(--lg-image-selection-ring, 0.375rem) 0.75rem;
+}
+
+#results-page .lg-image-related::-webkit-scrollbar {
+    display: none;
+}
+
+#results-page .lg-image-related-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding-block: 0;
+    padding-inline: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill);
+    background: var(--bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+#results-page .lg-image-related-chip--pending {
+    visibility: hidden;
+}
+
+#results-page .lg-image-related-chip > svg {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+#results-page .lg-image-related-chip:hover {
+    background: var(--bg-hover);
+}
+
+#results-page .lg-image-related-chip:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* The chips sit 12px from the tabs line and 12px from the grid, so the grid
+   drops its own top padding under them. */
+#results-page #lg-image-related + #results-list .image-grid {
+    padding-top: 0;
+}
+
+@media (max-width: 767px) {
+    #results-page .lg-image-related {
+        padding-inline: 0;
+        padding-top: 0.75rem;
+    }
+}
+
+/* Mice get edge arrows over the chips (a wheel cannot scroll them sideways),
+   with the chips fading out under an arrow, as on the tabs rail. */
+#results-page .lg-image-related-rail {
+    position: relative;
+}
+
+#results-page .lg-image-related-rail > .lg-media-engine-nav {
+    top: 1.375rem;
+}
+
+#results-page .lg-image-related {
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--lg-related-fade-start, 0px),
+        #000 calc(100% - var(--lg-related-fade-end, 0px)),
+        transparent
+    );
+}
+
+#results-page .lg-image-related:dir(rtl) {
+    mask-image: linear-gradient(
+        to left,
+        transparent,
+        #000 var(--lg-related-fade-start, 0px),
+        #000 calc(100% - var(--lg-related-fade-end, 0px)),
+        transparent
+    );
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #results-page .lg-image-related-rail > .lg-media-engine-nav:not(:disabled) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    #results-page .lg-image-related-rail:has(> .lg-media-engine-nav--prev:not(:disabled)) > .lg-image-related {
+        --lg-related-fade-start: 3rem;
+    }
+
+    #results-page .lg-image-related-rail:has(> .lg-media-engine-nav--next:not(:disabled)) > .lg-image-related {
+        --lg-related-fade-end: 3rem;
+    }
+}
+
+/* Popovers and phone sheets: More tabs, Sources, About this result. */
+:root,
+[data-theme="dark"] {
+    --lg-popover-bg: var(--bg-light);
+    --lg-popover-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --lg-accent: #8ab4f8;
+    --lg-accent-soft: #394457;
+    --lg-failed: #f28b82;
+    --lg-secure: #81c995;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme=dark]) {
+        --lg-popover-bg: var(--bg);
+        --lg-popover-shadow: 0 4px 16px rgba(60, 64, 67, 0.22), 0 1px 4px rgba(60, 64, 67, 0.16);
+        --lg-accent: #1a73e8;
+        --lg-accent-soft: #e8f0fe;
+        --lg-failed: #d93025;
+        --lg-secure: #188038;
+    }
+}
+
+[data-theme="light"] {
+    --lg-popover-bg: var(--bg);
+    --lg-popover-shadow: 0 4px 16px rgba(60, 64, 67, 0.22), 0 1px 4px rgba(60, 64, 67, 0.16);
+    --lg-accent: #1a73e8;
+    --lg-accent-soft: #e8f0fe;
+    --lg-failed: #d93025;
+    --lg-secure: #188038;
+}
+
+.lg-sheet-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+    background: var(--overlay-bg);
+}
+
+.lg-tabs-more-menu,
+.lg-image-sources-panel,
+#results-list .lg-result-about-panel {
+    box-sizing: border-box;
+    border: 0;
+    background: var(--lg-popover-bg);
+    box-shadow: var(--lg-popover-shadow);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    text-align: start;
+    outline: none;
+}
+
+.lg-tabs-more-menu[hidden],
+.lg-image-sources-panel[hidden],
+#results-list .lg-result-about-panel[hidden] {
+    display: none !important;
+}
+
+.lg-image-sources-panel.lg-sheet,
+#results-list .lg-result-about-panel.lg-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 300;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
+    animation: lg-sheet-in 220ms ease-out;
+}
+
+.lg-image-sources-panel.lg-sheet::before,
+#results-list .lg-result-about-panel.lg-sheet::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 2rem;
+    height: 0.25rem;
+    margin: -0.5rem auto 0.75rem;
+    border-radius: var(--theme-radius-pill);
+    background: var(--border);
+}
+
+@keyframes lg-sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lg-image-sources-panel.lg-sheet,
+    #results-list .lg-result-about-panel.lg-sheet {
+        animation: none;
+    }
+}
+
+/* Results tabs: the first four stay in the row, the rest fold under More. */
+#results-page #results-tabs .lg-results-tabs__list {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: inherit;
+}
+
+/* An active tab from the More list sits after the first four. */
+#results-page #results-tabs .results-tab.lg-tab-extra {
+    order: 1;
+}
+
+#results-page #results-tabs .results-tab.lg-tab-overflow {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+}
+
+#results-page #results-tabs .lg-tabs-more {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 12px 0;
+    margin-inline-start: 1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#results-page #results-tabs .lg-tabs-more[hidden] {
+    display: none;
+}
+
+#results-page #results-tabs .lg-tabs-more:focus-visible {
+    border-bottom-color: var(--text-secondary);
+}
+
+@media (hover: hover) {
+    #results-page #results-tabs .lg-tabs-more:hover {
+        border-bottom-color: var(--text-secondary);
+    }
+}
+
+#results-page #results-tabs .lg-tabs-more[aria-expanded="true"] {
+    color: var(--text-primary);
+}
+
+#results-page #results-tabs .lg-tabs-more:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--theme-radius-sm);
+}
+
+#results-page #results-tabs .lg-tabs-more svg,
+#results-page #results-tabs .lg-image-sources-pill svg {
+    flex: none;
+    transition: transform 120ms ease;
+}
+
+#results-page #results-tabs :is(.lg-tabs-more, .lg-image-sources-pill)[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.lg-tabs-more-menu {
+    position: absolute;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    min-width: 13.75rem;
+    padding: 0.5rem 0;
+    border-radius: var(--theme-radius-md);
+}
+
+.lg-tabs-more-item {
+    padding: 0.625rem 1.125rem;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.lg-tabs-more-item:is(:hover, :focus-visible) {
+    background: var(--bg-hover);
+    outline: none;
+}
+
+.lg-tabs-more-item[aria-disabled="true"] {
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+/* Images: one Sources pill in the tabs row instead of an engine pill rail. */
+#results-page.lg-media-engine-pills-ready[data-lg-search-type="images"] #results-meta {
+    display: none;
+}
+
+#results-page #results-tabs .lg-image-sources-pill {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    align-self: center;
+    gap: 0.5rem;
+    height: 2rem;
+    margin-inline-start: auto;
+    padding-inline: 0.875rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+#results-page #results-tabs .lg-image-sources-pill:hover {
+    background: var(--bg-hover);
+}
+
+#results-page #results-tabs .lg-image-sources-pill[aria-expanded="true"] {
+    border-color: var(--lg-accent);
+    background: var(--lg-accent-soft);
+}
+
+#results-page #results-tabs .lg-image-sources-pill:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.lg-image-sources-pill__failed {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--lg-failed);
+}
+
+.lg-image-sources-pill__failed[hidden] {
+    display: none;
+}
+
+.lg-image-sources-pill__failed::before,
+.lg-image-sources-dot::before {
+    content: "";
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--lg-failed);
+}
+
+.lg-image-sources-panel {
+    position: absolute;
+    z-index: 300;
+    width: min(23.75rem, calc(100vw - 1rem));
+    max-height: min(34rem, calc(100vh - 9rem));
+    overflow-y: auto;
+    padding: 1rem 0 0.75rem;
+    border-radius: var(--theme-radius-lg);
+}
+
+.lg-image-sources-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0 0.5rem 0.625rem 1.25rem;
+}
+
+.lg-image-sources-heading {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.lg-image-sources-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.lg-image-sources-status,
+.lg-image-sources-hint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+
+.lg-image-sources-hint:empty,
+.lg-image-sources-status:empty {
+    display: none;
+}
+
+.lg-image-sources-close,
+#results-list .lg-result-about-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-top: -0.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.lg-image-sources-close:hover,
+#results-list .lg-result-about-close:hover {
+    background: var(--bg-hover);
+}
+
+.lg-image-sources-close:focus-visible,
+#results-list .lg-result-about-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
+}
+
+.lg-image-sources-group,
+#results-list .lg-result-about-group {
+    margin: 0;
+    padding: 0.5rem 1.25rem 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.lg-image-sources-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1.25rem;
+}
+
+label.lg-image-sources-row {
+    cursor: pointer;
+}
+
+label.lg-image-sources-row:hover {
+    background: var(--bg-hover);
+}
+
+.lg-image-sources-check {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--lg-accent);
+}
+
+.lg-image-sources-check:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.lg-image-sources-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lg-image-sources-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.lg-image-sources-time {
+    flex: none;
+    width: 4rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.lg-image-sources-row--failed {
+    padding-block: 0.375rem;
+    padding-inline-end: 0.75rem;
+}
+
+.lg-image-sources-dot {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: 1rem;
+}
+
+.lg-image-sources-reason {
+    display: block;
+    color: var(--lg-failed);
+    font-size: 0.8125rem;
+}
+
+.lg-image-sources-retry {
+    flex: none;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill);
+    background: transparent;
+    color: var(--lg-accent);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.lg-image-sources-retry:hover {
+    background: var(--lg-accent-soft);
+}
+
+.lg-image-sources-retry:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.lg-image-sources-retry:disabled {
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: default;
+}
+
+.lg-image-sources-empty-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: 0.375rem;
+    padding: 0.625rem 1.25rem;
+    border: 0;
+    border-top: 1px solid var(--border-light);
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.lg-image-sources-empty-toggle:is(:hover, :focus-visible) {
+    background: var(--bg-hover);
+    outline: none;
+}
+
+.lg-image-sources-empty-toggle svg {
+    flex: none;
+    transition: transform 120ms ease;
+}
+
+.lg-image-sources-empty-toggle[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+}
+
+.lg-image-sources-empty-names {
+    display: block;
+    font-size: 0.8125rem;
+}
+
+.lg-image-sources-empty-list .lg-image-sources-row {
+    padding-inline-start: 3rem;
+    color: var(--text-secondary);
+}
+
+.lg-image-sources-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.5rem 1.25rem 0;
+}
+
+.lg-image-sources-settings {
+    color: var(--text-link);
+    text-decoration: none;
+}
+
+.lg-image-sources-settings:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+    #results-page #results-tabs .lg-image-sources-pill {
+        margin-inline-start: 0.5rem;
+    }
+}
+
+/* Result header: bold site, then a breadcrumb that ends on a whole segment
+   (later segments wrap onto a clipped second line). */
+#results-list .lg-result-site {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+#results-list .lg-result-site-name {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The ⋮ sits right after the URL, as on Google, so it stays in the same
+   place whether or not the result has a thumbnail. */
+#results-list .lg-result-site-line {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+#results-list .lg-result-site .result-cite {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: var(--text-snippet);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+#results-list .result-cite.lg-result-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    height: 1.3em;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: clip;
+}
+
+#results-list .lg-crumb {
+    white-space: nowrap;
+}
+
+#results-list .lg-crumb--origin {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#results-list .lg-crumb + .lg-crumb::before {
+    content: "›";
+    padding-inline: 0.3em;
+}
+
+#results-list .result-item.lg-about-ready .result-body > .result-engines {
+    display: none;
+}
+
+#results-list > .result-item.lg-about-open {
+    content-visibility: visible;
+    animation: none;
+}
+
+#results-list .lg-result-about {
+    position: relative;
+    flex: none;
+    /* Hang the 2rem button over the 1.3em URL line without making it taller;
+       core's .result-actions pushes itself to the row end. */
+    margin: -0.5rem 0;
+}
+
+#results-list .lg-result-about-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    opacity: 1;
+    cursor: pointer;
+}
+
+#results-list .lg-result-about-toggle:is(:hover, [aria-expanded="true"]) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+#results-list .lg-result-about-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
+}
+
+#results-list .lg-result-about-panel {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: auto;
+    left: auto;
+    inset-inline-start: 0;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    width: min(25rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 6rem);
+    min-width: 0;
+    overflow-y: auto;
+    padding: 1.25rem 0 0.5rem;
+    border-radius: var(--theme-radius-xl);
+}
+
+#results-list .lg-result-about-panel.lg-result-about-panel--end {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+#results-list .lg-result-about-panel.lg-result-about-panel--above {
+    top: auto;
+    bottom: calc(100% + 0.25rem);
+}
+
+#results-list .lg-result-about-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.75rem 0 1.5rem;
+}
+
+#results-list .lg-result-about-close {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0;
+}
+
+#results-list .lg-result-about-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+#results-list .lg-result-about-site {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.875rem 1.5rem 1rem;
+}
+
+#results-list .lg-result-about-favicon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--border-light);
+    color: #202124;
+    font-weight: 700;
+}
+
+#results-list .lg-result-about-favicon img {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: contain;
+}
+
+#results-list .lg-result-about-site-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+#results-list .lg-result-about-site-name {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+#results-list .lg-result-about-url {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+#results-list .lg-result-about-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.625rem 1rem;
+    align-items: center;
+    margin: 0;
+    padding: 0 1.5rem 0.875rem;
+}
+
+#results-list .lg-result-about-facts dt {
+    color: var(--text-secondary);
+}
+
+#results-list .lg-result-about-facts dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+}
+
+#results-list .lg-result-about-facts .result-engines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+}
+
+#results-list .lg-result-about-facts .result-engine-tag {
+    padding: 0.125rem 0.625rem;
+    border-color: var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+}
+
+#results-list .lg-result-about-secure svg {
+    color: var(--lg-secure);
+}
+
+#results-list .lg-result-about-insecure {
+    color: var(--lg-failed);
+}
+
+#results-list :is(.lg-result-about-links, .lg-result-about-instance) {
+    display: flex;
+    flex-direction: column;
+    padding: 0.375rem 0;
+    border-top: 1px solid var(--border-light);
+}
+
+#results-list .lg-result-about-panel :is(.lg-result-about-link, .lg-result-about-action) {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 0.6875rem 1.5rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#results-list .lg-result-about-panel :is(.lg-result-about-link, .lg-result-about-action):is(:hover, :focus-visible) {
+    background: var(--bg-hover);
+    outline: none;
+}
+
+#results-list .lg-result-about-panel :is(.lg-result-about-link, .lg-result-about-action) svg {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+#results-list .lg-result-about-group {
+    padding-inline: 1.5rem;
+}
+
 /*
  * Images / videos: shared horizontal gutter, left-aligned engine pills,
  * and image filter bar aligned with the grid (not logo-offset web padding).
@@ -1632,11 +2990,6 @@ body {
         :has(
             #results-tabs
                 .results-tab[data-type="images"][aria-selected="true"]
-        ),
-        :has(#results-tabs .results-tab[data-type="videos"].active),
-        :has(
-            #results-tabs
-                .results-tab[data-type="videos"][aria-selected="true"]
         ),
         :has(#results-list .image-card),
         :has(#results-list .video-card)
@@ -1649,11 +3002,6 @@ body {
         :has(
             #results-tabs
                 .results-tab[data-type="images"][aria-selected="true"]
-        ),
-        :has(#results-tabs .results-tab[data-type="videos"].active),
-        :has(
-            #results-tabs
-                .results-tab[data-type="videos"][aria-selected="true"]
         ),
         :has(#results-list .image-card),
         :has(#results-list .video-card)
@@ -1674,62 +3022,6 @@ body {
 #results-page:has(#results-list .skeleton-image-grid) #results-layout {
     padding-inline-start: var(--theme-media-inline-gutter);
     padding-inline-end: var(--theme-media-inline-gutter);
-}
-
-.lg-media-engine-pills {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    width: max-content;
-    min-width: 100%;
-    padding: 0;
-}
-
-.lg-media-engine-rail {
-    order: 1;
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 0;
-    position: relative;
-    z-index: 6;
-}
-
-.lg-media-engine-rail-placeholder {
-    flex: 1 1 auto;
-    min-width: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.lg-media-engine-rail-placeholder[hidden] {
-    display: none;
-}
-
-.lg-media-engine-rail.lg-media-engine-rail--stuck {
-    position: fixed;
-    top: var(--lg-engine-rail-top, 0px);
-    z-index: 119;
-    min-width: 0;
-    max-width: none;
-}
-
-.lg-media-engine-pills__scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    min-width: 0;
-    flex: 1 1 auto;
-    padding-inline-start: 0;
-    padding-inline-end: 1rem;
-}
-
-.lg-media-engine-pills__scroll::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
 }
 
 .lg-media-engine-nav {
@@ -1766,19 +3058,6 @@ body {
     inset-inline-end: 0.15rem;
 }
 
-.lg-media-engine-rail:hover .lg-media-engine-nav:not(:disabled),
-.lg-media-engine-rail:focus-within .lg-media-engine-nav:not(:disabled) {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-@media (hover: none) {
-    .lg-media-engine-rail .lg-media-engine-nav:not(:disabled) {
-        opacity: 1;
-        pointer-events: auto;
-    }
-}
-
 .lg-media-engine-nav:hover,
 .lg-media-engine-nav:focus-visible {
     color: var(--primary, #1a73e8);
@@ -1795,60 +3074,12 @@ body {
     pointer-events: none !important;
 }
 
-.lg-media-engine-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex: 0 0 auto;
-    min-width: 0;
-    padding: 0.45rem 0.8rem;
-    border: 1px solid var(--border-light);
-    border-radius: var(--theme-radius-pill);
-    background: var(--lg-sidebar-row-surface);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition:
-        background-color 140ms ease,
-        border-color 140ms ease,
-        box-shadow 140ms ease,
-        color 140ms ease;
-}
-
-.lg-media-engine-pill:hover {
-    background: var(--lg-row-hover-bg);
-    border-color: var(--border-light);
-    box-shadow: var(--lg-row-hover-shadow);
-}
-
-.lg-media-engine-pill.is-active {
-    background: var(--lg-selection-active-bg);
-    border-color: color-mix(in srgb, var(--lg-selection-accent) 42%, var(--border-light));
-    box-shadow: inset 0 0 0 1px var(--lg-selection-active-ring);
-}
-
-.lg-media-engine-pill__label {
-    font-size: 0.78rem;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.lg-media-engine-pill__meta {
-    font-size: 0.72rem;
-    white-space: nowrap;
-    color: var(--text-secondary);
-}
-
 @media (min-width: 768px) {
     #results-page:is(
             :has(#results-tabs .results-tab[data-type="images"].active),
             :has(
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
-            ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
             ),
             :has(#results-list .image-card),
             :has(#results-list .video-card)
@@ -1858,7 +3089,6 @@ body {
 
     #results-page:is(
             [data-lg-search-type="images"],
-            [data-lg-search-type="videos"],
             :has(#results-tabs .results-tab[data-type="images"].active),
             :has(
                 #results-tabs
@@ -1871,19 +3101,6 @@ body {
             :has(
                 #results-tabs
                     .results-tab[data-type="tab:engine:images"][aria-selected="true"]
-            ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
-            ),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="tab:engine:videos"].active
-            ),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="tab:engine:videos"][aria-selected="true"]
             ),
             :has(#results-list .image-card),
             :has(#results-list .video-card),
@@ -1909,11 +3126,6 @@ body {
             :has(
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
-            ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
             ),
             :has(#results-list .image-card),
             :has(#results-list .video-card)
@@ -1955,18 +3167,6 @@ body {
         #results-layout {
         gap: var(--literallygoogle-media-row-gap);
         min-width: 0;
-    }
-
-    #results-page:not([data-lg-search-type="images"])
-        .lg-media-engine-rail.lg-media-engine-rail--stuck,
-    #results-page:not(:has(#results-list .image-card))
-        .lg-media-engine-rail.lg-media-engine-rail--stuck {
-        position: static;
-        inset: auto;
-        padding: 0;
-        background: transparent;
-        backdrop-filter: none;
-        box-shadow: none;
     }
 
     #results-page:is(
@@ -2103,11 +3303,6 @@ body {
             :has(
                 #results-tabs
                     .results-tab[data-type="images"][aria-selected="true"]
-            ),
-            :has(#results-tabs .results-tab[data-type="videos"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="videos"][aria-selected="true"]
             ),
             :has(#results-list .image-card),
             :has(#results-list .video-card)
@@ -2326,59 +3521,6 @@ body {
         overflow: visible;
     }
 
-    /* Live column fold while the preview pane opens — shrink columns, then hide extras. */
-    #results-list .image-grid.lg-image-grid-fold {
-        --lg-col-min: 96px;
-    }
-
-    #results-page:has(#media-preview-panel.open) #results-list .image-grid.lg-image-grid-fold > .image-column {
-        flex: 1 1 0;
-        min-width: var(--lg-col-min, 96px);
-        max-width: 100%;
-        transition:
-            flex-basis 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            min-width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            max-width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            width 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            opacity 200ms ease;
-    }
-
-    #results-list .image-grid.lg-image-grid-fold > .image-column {
-        flex: 1 1 0;
-        min-width: var(--lg-col-min, 96px);
-        max-width: 100%;
-    }
-
-    #results-page:not(:has(#media-preview-panel.open))
-        #results-list
-        .image-grid.lg-image-grid-fold
-        > .image-column {
-        transition: none !important;
-    }
-
-    #results-list .image-grid.lg-image-grid-fold > .image-column.lg-image-col-hidden {
-        flex: 0 0 0 !important;
-        width: 0 !important;
-        min-width: 0 !important;
-        max-width: 0 !important;
-        margin: 0 !important;
-        overflow: hidden;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    #results-page:has(#media-preview-panel.open) #results-list .image-grid.lg-image-grid-fold .image-thumb-wrap,
-    #results-page:has(#media-preview-panel.open) #results-list .image-grid.lg-image-grid-fold .image-thumb {
-        transition: width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    #results-page:not(:has(#media-preview-panel.open))
-        #results-list
-        .image-grid.lg-image-grid-fold
-        :is(.image-thumb-wrap, .image-thumb) {
-        transition: none !important;
-    }
-
     #results-page .image-card.selected {
         outline: none;
         opacity: 1 !important;
@@ -2525,6 +3667,12 @@ body {
         );
         padding-inline-end: var(--literallygoogle-results-content-inline-end);
         gap: 1rem;
+        /* Lines stay readable: the column caps at the desktop main width. */
+        max-width: calc(
+            var(--literallygoogle-results-content-inline-start) +
+                var(--literallygoogle-results-main-col-max) +
+                var(--literallygoogle-results-content-inline-end)
+        );
     }
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
@@ -2541,7 +3689,6 @@ body {
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #sidebar-col {
-        order: -1;
         position: static;
         top: auto;
         align-self: stretch;
@@ -2550,10 +3697,41 @@ body {
     }
 }
 
+/* Single column (phones and tablets): the knowledge panel leads, followed by
+   Engine Performance and related searches, then the results. Sidebar slots
+   stay after the results. The wrappers drop their boxes so each panel takes
+   its own place in the column. */
+@media (max-width: 1023px) {
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        :is(#sidebar-col, #sidebar-col > .sticky, #results-sidebar) {
+        display: contents;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        :is(#slot-above-sidebar, #slot-below-sidebar, #results-sidebar > *) {
+        order: 1;
+        align-self: stretch;
+        width: auto;
+        max-width: none;
+        margin-block: 0 !important;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-sidebar > * {
+        order: -1;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-sidebar
+        > .lg-sidebar-knowledge {
+        order: -2;
+    }
+}
+
 /* Mobile results */
 @media (max-width: 767px) {
     #results-meta {
-        padding-inline: 0.75rem;
+        padding-inline: 1rem;
     }
 
     /* Never show the legacy scale(0.18) miniature sidebar on image search. */
@@ -2571,12 +3749,13 @@ body {
     }
 
 
+    /* One phone gutter: the search bar's 1rem, for every column block. */
     #results-layout {
         padding-block: 0;
-        padding-inline: 0.75rem;
+        padding-inline: 1rem;
     }
 
-    /* Mobile web: core puts sidebar first (order: -1). Normalize gaps only. */
+    /* Mobile web: normalize the stack gaps. */
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode) {
         --lg-stack-gap: 1rem;
     }
@@ -2623,17 +3802,17 @@ body {
         gap: 12px;
     }
 
-    #results-page:is(.lg-image-fab-filters, [data-lg-search-type="images"], [data-lg-search-type="videos"], :has(#results-tabs .results-tab[data-type="images"].active), :has(#results-tabs .results-tab[data-type="images"][aria-selected="true"]), :has(#results-tabs .results-tab[data-type="videos"].active), :has(#results-tabs .results-tab[data-type="videos"][aria-selected="true"])) #results-tabs #tools-bar {
+    #results-page:is(.lg-image-fab-filters, [data-lg-search-type="images"], :has(#results-tabs .results-tab[data-type="images"].active), :has(#results-tabs .results-tab[data-type="images"][aria-selected="true"])) #results-tabs #tools-bar {
         display: none !important;
     }
 
-    #results-page:is(.lg-image-fab-filters, [data-lg-search-type="images"], [data-lg-search-type="videos"], :has(#results-tabs .results-tab[data-type="images"].active), :has(#results-tabs .results-tab[data-type="images"][aria-selected="true"]), :has(#results-tabs .results-tab[data-type="videos"].active), :has(#results-tabs .results-tab[data-type="videos"][aria-selected="true"])) .degoog-img-filter-toggle {
+    #results-page:is(.lg-image-fab-filters, [data-lg-search-type="images"], :has(#results-tabs .results-tab[data-type="images"].active), :has(#results-tabs .results-tab[data-type="images"][aria-selected="true"])) .degoog-img-filter-toggle {
         display: none !important;
     }
 
     #results-page.lg-image-fab-filters #results-tabs {
         gap: 0.5rem;
-        padding-inline: 0.75rem;
+        padding-inline: 1rem;
     }
 
     #results-page.lg-image-fab-filters #results-meta {
@@ -2872,6 +4051,63 @@ body {
     display: none;
 }
 
+/* Cards in the above-results slot keep the glance box's 16px rhythm. */
+#results-main > #slot-above-results {
+    margin-block: 1rem;
+    gap: 1rem;
+}
+
+/* A tool card in the above-results slot (Time, Translate, Define, Speedtest)
+   is the answer itself, so it comes before the glance, as Google puts the tool
+   first. Blocks that fill in after the results ([data-slot-bare], such as Top
+   Stories and Image & Video Strips) keep degoog's order after the glance, so
+   the slot opens up and only the tool cards move. Flex drops margin
+   collapsing, so an empty glance takes no space. */
+#results-main:has(
+        > #slot-above-results
+            > .results-slot-panel
+            > .results-slot-panel-body
+            > :not([data-slot-bare], style, script, link)
+    ) {
+    display: flex;
+    flex-direction: column;
+}
+
+#results-main:has(
+        > #slot-above-results
+            > .results-slot-panel
+            > .results-slot-panel-body
+            > :not([data-slot-bare], style, script, link)
+    )
+    > #slot-above-results {
+    display: contents;
+}
+
+#results-main:has(
+        > #slot-above-results
+            > .results-slot-panel
+            > .results-slot-panel-body
+            > :not([data-slot-bare], style, script, link)
+    )
+    > #slot-above-results
+    > .results-slot-panel:has(
+        > .results-slot-panel-body
+            > :not([data-slot-bare], style, script, link)
+    ) {
+    order: -1;
+    margin-bottom: 1rem;
+}
+
+#results-main:has(
+        > #slot-above-results
+            > .results-slot-panel
+            > .results-slot-panel-body
+            > :not([data-slot-bare], style, script, link)
+    )
+    > #at-a-glance:empty {
+    display: none;
+}
+
 /* Native degoog owns slot rendering and lifecycle; LiterallyGoogle owns the
    page rail. Match the old full-width grid span exactly: the same logical
    start gutter as results, then main + column gap + sidebar. Core's generic
@@ -2905,7 +4141,43 @@ body {
     min-width: 0;
 }
 
+/* Centered mode (Settings → centered results): instead of core's 64.5rem
+   column, center the page block (logo, tabs, results and sidebar) once the
+   viewport is wider than the block plus its normal edge, like Google's centered
+   results page. The header's icons stay at the viewport's end. Every rail reads
+   the same start token, so internal alignment never changes. */
 @media (min-width: 768px) {
+    #results-page.centered-mode:not(:has(#results-layout.media-mode)):not(.lg-command-mode) {
+        --literallygoogle-results-content-inline-start: max(
+            var(--literallygoogle-results-content-inline-base),
+            calc((100vw - var(--literallygoogle-results-page-max)) / 2)
+        );
+        --degoog-results-content-inline-start: var(
+            --literallygoogle-results-content-inline-start
+        );
+    }
+
+    /* Core's centered fallback caps these rails at 64.5rem with auto margins. */
+    #results-page.centered-mode :is(#results-header, #results-tabs, #results-meta),
+    #results-page.centered-mode #results-tabs + #tools-panel {
+        max-width: none;
+        margin-inline: 0;
+    }
+
+    #results-page.centered-mode #results-header {
+        padding-inline: var(--literallygoogle-results-content-inline-start) 1.25rem;
+    }
+
+    #results-page.centered-mode :is(#results-tabs, #results-meta) {
+        padding-inline-start: var(--literallygoogle-results-content-inline-start);
+        padding-inline-end: var(--literallygoogle-results-content-inline-end);
+    }
+
+    #results-page.centered-mode #results-tabs + #tools-panel {
+        width: auto;
+        padding-inline: 0;
+    }
+
     /* Beat core's higher-specificity centered-mode fallback too; the theme's
        results grid remains the source of truth for both display modes. */
     #results-page.centered-mode #slot-full-width-above-results {
@@ -2923,7 +4195,7 @@ body {
 @media (max-width: 767px) {
     #slot-full-width-above-results {
         margin-block: 0 1rem;
-        padding-inline: 0.75rem;
+        padding-inline: 1rem;
     }
 
     #slot-full-width-above-results > .results-slot-panel-full-width {
@@ -2949,6 +4221,35 @@ body {
     box-sizing: border-box;
 }
 
+/* Blocks that fill in after the results (design.md) keep the normal
+   card and draw their own heading; while the [data-slot-bare] root is still
+   hidden its panel takes no space. */
+#results-page
+    :is(#slot-above-results, #slot-below-results)
+    > .results-slot-panel:has(> .results-slot-panel-body > [data-slot-bare])
+    > .results-slot-panel-title,
+#results-page
+    :is(#slot-above-results, #slot-below-results)
+    > .results-slot-panel:has(> .results-slot-panel-body > [data-slot-bare][hidden]),
+#results-page
+    :is(#slot-above-results, #slot-below-results):has(
+        > .results-slot-panel:only-child
+            > .results-slot-panel-body
+            > [data-slot-bare][hidden]
+    ) {
+    display: none !important;
+}
+
+#results-page
+    #at-a-glance:empty
+    + #slot-above-results:has(
+        > .results-slot-panel:first-child
+            > .results-slot-panel-body
+            > [data-slot-bare]
+    ) {
+    margin-top: 0;
+}
+
 /* Spell check: appended dynamically to #results-meta to sit side-by-side */
 #results-meta {
     box-sizing: border-box;
@@ -2970,8 +4271,8 @@ body {
     }
 }
 
-/* Primary results rail: tabs and Filter stay with the result content at every
-   width. The sidebar column is reserved for sidebar content. */
+/* Keep the tab row aligned with result content. On wide layouts the tabs may
+   use the space before Filter across both content columns. */
 @media (min-width: 768px) {
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-tabs {
@@ -3037,7 +4338,13 @@ body {
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-tabs:has(> #tools-bar:not([hidden]))
         > .lg-results-tabs-rail {
-        margin-inline-end: 0;
+        margin-inline-end: 6.5rem;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-tabs
+        > .lg-results-tabs-rail {
+        grid-column: 1 / -1;
     }
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
@@ -3072,7 +4379,7 @@ body {
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-meta
-        :is(.spell-check-notice, #lg-media-engine-pills) {
+        .spell-check-notice {
         min-width: 0;
         margin-inline-start: 0;
         margin-inline-end: 0;
@@ -3095,14 +4402,21 @@ body {
         #results-tabs {
         grid-template-columns: minmax(
             0,
-            calc(100% - var(--literallygoogle-results-content-inline-end))
+            min(
+                var(--literallygoogle-results-main-col-max),
+                calc(100% - var(--literallygoogle-results-content-inline-end))
+            )
         );
     }
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-meta {
-        width: calc(
-            100% - var(--literallygoogle-results-content-inline-end)
+        width: min(
+            calc(100% - var(--literallygoogle-results-content-inline-end)),
+            calc(
+                var(--literallygoogle-results-content-inline-start) +
+                    var(--literallygoogle-results-main-col-max)
+            )
         );
     }
 }
@@ -3136,7 +4450,7 @@ body {
 
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-meta
-        :is(.spell-check-notice, #lg-media-engine-pills) {
+        .spell-check-notice {
         grid-column: 1;
     }
 
@@ -3146,6 +4460,42 @@ body {
         grid-column: 2;
         justify-self: end;
         margin-inline: 0;
+    }
+
+    /* The results count sits in the tabs row, just before Filter: it is
+       lifted from the meta row into the row above it and kept clear of the
+       Filter button. The meta row keeps spell-check and engine chrome and
+       shrinks to its top padding without them. */
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-meta {
+        position: relative;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-meta
+        > .results-meta-stats {
+        position: absolute;
+        inset-inline-end: 5.75rem;
+        bottom: calc(100% + 1px);
+        z-index: 111;
+        display: flex;
+        align-items: center;
+        height: 2.75rem;
+        font-size: 0.8125rem;
+    }
+
+    /* Core hides Filter while the filters panel is pinned. */
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode):has(
+            #tools-bar[style*="none"]
+        )
+        #results-meta
+        > .results-meta-stats {
+        inset-inline-end: 0;
+    }
+
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-meta:not(:has(> :not(.results-meta-stats))) {
+        padding-block: 0.75rem 0;
     }
 }
 
@@ -3271,27 +4621,69 @@ body {
     inset-inline-end: 0;
 }
 
-/* Edge-aware arrows are a mobile-only affordance (skinny screens where the
-   tab list overflows). On desktop there is room and the rail is a passive
-   grid grouping — hide the nav buttons entirely. */
-@media (min-width: 768px) {
-    #results-page #results-tabs .lg-results-tabs-rail .lg-media-engine-nav {
-        display: none;
-    }
+/* Custom tabs can overflow at any width. Show the enabled edge controls
+   immediately; the shared disabled rule hides edges with nothing to reveal. */
+#results-page #results-tabs .lg-results-tabs-rail .lg-media-engine-nav:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 @media (max-width: 767px) {
-    #results-page #results-tabs .lg-results-tabs-rail:hover .lg-media-engine-nav:not(:disabled),
-    #results-page #results-tabs .lg-results-tabs-rail:focus-within .lg-media-engine-nav:not(:disabled) {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
     #results-tabs .lg-filters-wrap {
         position: relative;
         background: none;
         box-shadow: none;
     }
+
+    /* The first tab label starts on the results' left edge. */
+    #results-page #results-tabs {
+        padding-inline-start: 1rem;
+    }
+
+    /* As on wider screens, nothing may scroll the page sideways (a focused
+       field inside a card can otherwise pan to off-screen tab-rail content). */
+    #results-page {
+        overflow-x: clip;
+    }
+}
+
+/* Fade the rail under an enabled edge arrow so the arrow never sits on top of
+   a readable label, and keep a tapped item clear of the arrows. */
+#results-page #results-tabs .lg-results-tabs__scroll {
+    --lg-tabs-fade-start: 0px;
+    --lg-tabs-fade-end: 0px;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--lg-tabs-fade-start),
+        #000 calc(100% - var(--lg-tabs-fade-end)),
+        transparent
+    );
+    scroll-padding-inline: 2.5rem;
+}
+
+#results-page #results-tabs .lg-results-tabs__scroll:dir(rtl) {
+    mask-image: linear-gradient(
+        to left,
+        transparent,
+        #000 var(--lg-tabs-fade-start),
+        #000 calc(100% - var(--lg-tabs-fade-end)),
+        transparent
+    );
+}
+
+#results-page
+    #results-tabs
+    .lg-results-tabs-rail:has(> .lg-media-engine-nav--prev:not(:disabled))
+    > .lg-results-tabs__scroll {
+    --lg-tabs-fade-start: 3rem;
+}
+
+#results-page
+    #results-tabs
+    .lg-results-tabs-rail:has(> .lg-media-engine-nav--next:not(:disabled))
+    > .lg-results-tabs__scroll {
+    --lg-tabs-fade-end: 3rem;
 }
 
 /* Author `.tools-wrap { display: flex }` beats UA `[hidden]`; restore hidden semantics. */
@@ -3316,7 +4708,8 @@ body {
         :has(#results-list .command-result),
         :has(#results-list .command-help-table)
     ) {
-    --lg-command-content-gutter: clamp(1rem, 3vw, 2.5rem);
+    /* Phones: the web results' gutter. Wider screens use the content edge. */
+    --lg-command-content-gutter: 1rem;
 }
 
 #results-page:is(
@@ -3340,8 +4733,42 @@ body {
     justify-content: flex-start;
 }
 
-/* Command pages use the full layout width, not the narrow web-result column. */
+#results-page:is(
+        .lg-command-mode,
+        :has(#results-list .command-result),
+        :has(#results-list .command-help-table)
+    )
+    #results-meta
+    .results-meta-stats {
+    margin-inline-start: 0;
+    text-align: start;
+}
+
+/* Command pages start on the results' edge and use the main column's width,
+   as web results do; the command's name in the meta row sits at that start
+   rather than alone at the far end. */
 @media (min-width: 768px) {
+    #results-page:is(
+            .lg-command-mode,
+            :has(#results-list .command-result),
+            :has(#results-list .command-help-table)
+        )
+        :is(#results-meta, #results-layout) {
+        width: min(
+            100%,
+            calc(
+                var(--literallygoogle-results-content-inline-start) +
+                    var(--literallygoogle-results-main-col-max) +
+                    var(--literallygoogle-results-content-inline-end)
+            )
+        );
+        max-width: none;
+        margin-inline-start: 0;
+        margin-inline-end: auto;
+        padding-inline: var(--literallygoogle-results-content-inline-start)
+            var(--literallygoogle-results-content-inline-end);
+    }
+
     #results-page:is(
             .lg-command-mode,
             :has(#results-list .command-result),
@@ -3350,22 +4777,6 @@ body {
         #results-layout {
         display: grid;
         grid-template-columns: 1fr;
-        width: min(100%, var(--literallygoogle-results-layout-max));
-        max-width: none;
-        margin-inline-start: 0;
-        margin-inline-end: auto;
-    }
-
-    #results-page:is(
-            .lg-command-mode,
-            :has(#results-list .command-result),
-            :has(#results-list .command-help-table)
-        )
-        #results-meta {
-        width: min(100%, var(--literallygoogle-results-layout-max));
-        max-width: none;
-        margin-inline-start: 0;
-        margin-inline-end: auto;
     }
 
     #results-page:is(
@@ -3653,10 +5064,13 @@ body {
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-list .tools-option.active::after,
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu .tools-option.degoog-menu-item.active::after,
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-list .tools-option.degoog-menu-item.active::after {
-    content: "✓";
+    content: "";
     flex-shrink: 0;
-    font-size: 0.875rem;
-    color: var(--lg-selection-accent, #9ac1fd);
+    width: 0.875rem;
+    height: 0.875rem;
+    background-color: var(--lg-selection-accent, #9ac1fd);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z%27/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z%27/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu .tools-option.active:not(:has(.tools-lang-code))::after,
@@ -3787,7 +5201,6 @@ body {
     white-space: nowrap;
 }
 
-#results-meta #lg-media-engine-pills,
 #results-meta .spell-check-notice {
     margin-inline-end: auto;
 }
@@ -4242,8 +5655,42 @@ body {
 }
 
 #pagination {
+    container: lg-pagination / inline-size;
     margin: 2rem 0 0;
     padding: 0 0 0.25rem;
+}
+
+/* The loading placeholder takes the usual height of a glance answer at each
+   width, so the results below it barely move when the answer replaces it. */
+#results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
+    box-sizing: border-box;
+    height: 8.5rem;
+    overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+    #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
+        height: 9.5rem;
+    }
+}
+
+@media (max-width: 599px) {
+    #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
+        height: 11.5rem;
+    }
+}
+
+/* "About 0 results" adds nothing to the no-results message. */
+#results-page:has(#results-list > .no-results) .results-meta-stats {
+    display: none !important;
+}
+
+/* Single-column pages need room above the phone's home indicator. Desktop
+   ends at the content so the sticky sidebar is not lifted above a blank band. */
+@media (max-width: 1023px) {
+    #results-page {
+        padding-block-end: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 #pagination:empty {
@@ -4266,46 +5713,62 @@ body {
 }
 
 .lg-pager-wordmark {
-    --lg-pager-page-size: 1.4rem;
-    display: grid;
-    grid-template-columns: auto auto auto;
-    grid-template-rows: auto auto;
-    justify-content: center;
-    column-gap: 0;
-    row-gap: 0.05rem;
-    min-width: 0;
-    font-size: clamp(2rem, 5.5vw, 2.75rem);
-    font-weight: 500;
+    --lg-pager-page-size: 1.375rem;
+    --lg-pager-letter-height: 2.75rem;
+    --lg-pager-number-height: 2rem;
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    font-size: 2.25rem;
+    font-weight: 400;
     letter-spacing: 0;
     line-height: 1;
     white-space: nowrap;
     user-select: none;
 }
 
-/* Prev/next flank the degoooooooog letters (not the page numbers). */
 .lg-pager-letters-line {
-    display: flex;
-    grid-column: 1 / -1;
-    align-items: baseline;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: start;
     justify-content: center;
-    gap: 0.65rem;
+    gap: 0.25rem;
     max-width: 100%;
 }
 
+/* Letters and page numbers share the middle column, so every number sits
+   directly beneath its corresponding "o", including two- and three-digit pages. */
 .lg-pager-letters-core {
     display: grid;
     grid-template-columns: auto auto auto;
+    grid-template-rows: var(--lg-pager-letter-height) var(--lg-pager-number-height);
     align-items: baseline;
     column-gap: 0;
+    row-gap: 0.125rem;
+    /* The wordmark reads left to right in every locale. */
+    direction: ltr;
+    unicode-bidi: isolate;
 }
 
 .lg-pager-prefix,
 .lg-pager-suffix {
     display: flex;
+    grid-row: 1;
+}
+
+.lg-pager-prefix {
+    grid-column: 1;
+}
+
+.lg-pager-suffix {
+    grid-column: 3;
 }
 
 .lg-pager-o-track {
     display: grid;
+    grid-column: 2;
+    grid-row: 1;
     grid-template-columns: repeat(var(--lg-pager-page-count, 10), var(--lg-pager-page-size));
     justify-items: center;
 }
@@ -4401,11 +5864,10 @@ body {
     grid-column: 2;
     grid-row: 2;
     grid-template-columns: repeat(var(--lg-pager-page-count, 10), var(--lg-pager-page-size));
-    align-items: center;
+    align-items: stretch;
     justify-items: center;
-    justify-self: center;
-    min-height: 1.5rem;
-    width: 100%;
+    align-self: stretch;
+    min-width: 0;
 }
 
 .lg-pager-page,
@@ -4415,8 +5877,8 @@ body {
     border: 0;
     border-radius: var(--theme-radius-pill);
     font: inherit;
-    font-size: 0.88rem;
-    font-weight: 500;
+    font-size: 0.875rem;
+    font-weight: 400;
     line-height: 1;
     text-decoration: none;
     cursor: pointer;
@@ -4444,31 +5906,37 @@ body {
     text-decoration: none;
 }
 
-.lg-pager-letters-line > .lg-pager-control {
-    flex: 0 0 auto;
-    align-self: center;
-    margin-bottom: 0.12em;
+.lg-pager-page:focus-visible,
+.lg-pager-control:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
+/* Arrow centers share the letter row; labels share the page-number row. */
 .lg-pager-control {
     display: grid;
-    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--lg-pager-letter-height) var(--lg-pager-number-height);
+    align-items: center;
     justify-items: center;
-    gap: 0.15rem;
+    gap: 0.125rem;
+    width: 2rem;
     padding: 0;
 }
 
 .lg-pager-arrow {
     color: var(--text-link);
-    font-size: 1.9rem;
-    font-weight: 500;
-    line-height: 0.85;
+    font-family: Arial, sans-serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1;
 }
 
 .lg-pager-control--prev10 .lg-pager-arrow,
 .lg-pager-control--next10 .lg-pager-arrow {
-    font-size: 1.55rem;
-    letter-spacing: -0.18em;
+    font-size: 1.5rem;
+    letter-spacing: -0.15em;
+    padding-inline-end: 0.15em;
 }
 
 .lg-pager-control--prev10 .lg-pager-control-label,
@@ -4477,63 +5945,73 @@ body {
 }
 
 .lg-pager-control-label {
-    font-size: 0.88rem;
-    line-height: 1.15;
+    font-size: 0.8125rem;
+    line-height: 1.25;
 }
 
+/* A missing previous/next button must not leave an empty arrow-sized column. */
 .lg-pager-control--disabled {
+    display: none;
     visibility: hidden;
     pointer-events: none;
+}
+
+/* Use the results rail's width: desktop sidebars can also leave a narrow pager. */
+@container lg-pagination (max-width: 34rem) {
+    /* Keep the wordmark and navigation together. Show five nearby pages so
+       the numbers retain a 24px pitch even on a 320px phone. */
+    .lg-pager-wordmark {
+        --lg-pager-page-size: 1.5rem;
+        --lg-pager-letter-height: 2rem;
+        font-size: 1.5rem;
+    }
+
+    .lg-pager-o-track,
+    .lg-pager-pages {
+        display: flex;
+    }
+
+    :is(.lg-pager-o-track, .lg-pager-pages) > * {
+        display: none;
+        flex: 0 0 var(--lg-pager-page-size);
+        width: var(--lg-pager-page-size);
+        justify-content: center;
+    }
+
+    /* Apply the same window to letters and numbers, including the first and
+       last pages, so every visible number stays under its matching "o". */
+    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active),
+    :is(.lg-pager-o-track, .lg-pager-pages) > :has(+ :is(.lg-pager-o--active, .lg-pager-page--active)),
+    :is(.lg-pager-o-track, .lg-pager-pages) > :has(+ * + :is(.lg-pager-o--active, .lg-pager-page--active)),
+    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active) + *,
+    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active) + * + *,
+    :is(.lg-pager-o-track, .lg-pager-pages):has(> :is(.lg-pager-o--active, .lg-pager-page--active):nth-child(-n+2)) > :nth-child(-n+5),
+    :is(.lg-pager-o-track, .lg-pager-pages):has(> :is(.lg-pager-o--active, .lg-pager-page--active):nth-last-child(-n+2)) > :nth-last-child(-n+5) {
+        display: flex;
+    }
+
+    .lg-pager-control {
+        width: auto;
+        min-width: 2rem;
+    }
+
+    .lg-pager-control--prev10,
+    .lg-pager-control--next10 {
+        display: none;
+    }
+
+    .lg-pager-control-label {
+        font-size: 0.75rem;
+        max-width: 3rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 @media (max-width: 560px) {
     #pagination {
         margin-top: 1.5rem;
         padding-bottom: 0.25rem;
-    }
-
-    .lg-pager-letters-line {
-        gap: 0.4rem;
-    }
-
-    .lg-pager-wordmark {
-        --lg-pager-page-size: 1.18rem;
-        font-size: 2rem;
-    }
-
-    .lg-pager-pages {
-        overflow-x: auto;
-        max-width: 100%;
-        scrollbar-width: none;
-    }
-
-    .lg-pager-pages::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-@media (max-width: 400px) {
-    .lg-pager {
-        overflow: hidden;
-    }
-
-    .lg-pager-letters-line {
-        gap: 0.2rem;
-    }
-
-    .lg-pager-wordmark {
-        --lg-pager-page-size: 0.9rem;
-        max-width: 100%;
-        font-size: 1.6rem;
-    }
-
-    .lg-pager-arrow {
-        font-size: 1.55rem;
-    }
-
-    .lg-pager-control--prev10 .lg-pager-arrow,
-    .lg-pager-control--next10 .lg-pager-arrow {
-        font-size: 1.3rem;
     }
 }
 
@@ -4545,6 +6023,8 @@ body {
    ══════════════════════════════════════════════════════════════════════════ */
 
 .results-logo {
+    direction: ltr;
+    unicode-bidi: isolate;
     font-size: var(--literallygoogle-results-logo-size);
     font-weight: 500;
     letter-spacing: -1px;
@@ -4625,11 +6105,24 @@ body {
     position: relative;
     z-index: 2;
     opacity: 0;
-    transition: opacity 250ms ease-in-out;
+    transition: opacity 80ms ease;
 }
 
 #results-list .image-thumb-wrap.loaded img.image-thumb {
     opacity: 1;
+}
+
+/* Keep offscreen cards in the grid without laying out/painting their contents.
+   Native column heights remain measurable; selected cards keep their outer ring.
+   A card not drawn yet reserves the height of a 4:3 card in its column, so the
+   page height and scrollbar match the grid. */
+#results-list .image-column { contain: layout style; container-type: inline-size; }
+@supports (content-visibility: auto) {
+    #results-list .image-card {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto calc(75cqi + var(--lg-image-info-block, 3.875rem));
+    }
+    #results-list .image-card.selected { content-visibility: visible; }
 }
 
 #results-page #results-list .image-card {
@@ -4637,8 +6130,19 @@ body {
     border-radius: var(--theme-radius-md);
 }
 
+/* Engines send no image sizes, so every thumbnail reserves a 4:3 box. A card
+   whose picture arrives while it is below the viewport switches to the
+   picture's own shape (`lg-thumb-natural`, set in scripts/search.js); on
+   screen or above it, it keeps the box, so cards in view never move. */
 #results-page #results-list .image-thumb {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 50% 30%;
     border-radius: inherit;
+}
+
+#results-page #results-list .lg-thumb-natural .image-thumb {
+    aspect-ratio: auto;
 }
 
 #results-page #results-list .image-info {
@@ -4651,31 +6155,13 @@ body {
     padding: 0.4rem 0 0.35rem;
     background: transparent;
     opacity: 1;
+    visibility: visible;
     overflow: hidden;
     box-sizing: border-box;
 }
 
-#results-page #results-list .image-card.lg-img-loaded:hover .image-info {
-    opacity: 1;
-}
-
-#results-page #results-list .image-card:not(.lg-img-loaded) .image-info {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    max-height: 0;
-    padding: 0 !important;
-    margin: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-#results-page #results-list .image-card.lg-img-loaded .image-info {
-    opacity: 1 !important;
-    visibility: visible !important;
-    max-height: none;
-    transition: opacity 220ms ease;
-}
-
+/* Result text is available before the lazy thumbnail. Keep it readable while
+   the image loads, and reserve its space so loading does not move later cards. */
 #results-page #results-list .image-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -4695,6 +6181,8 @@ body {
     display: flex;
     align-items: center;
     gap: 0.28rem;
+    /* Room for the favicon, which appears after the text. */
+    min-height: 1rem;
     min-width: 0;
     max-width: 100%;
     color: var(--text-secondary);
@@ -4705,6 +6193,40 @@ body {
 
 #results-page #results-list .lg-image-meta-link {
     cursor: pointer;
+}
+
+/* Videos: YouTube thumbnails are 4:3 frames with letterbox bars. A 16:9 box
+   with cover crops the bars away. */
+#results-list .result-thumbnail-wrap.degoog-result--thumb--video {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+}
+
+#results-list .result-thumbnail-wrap.degoog-result--thumb--video img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Phones fit three narrow image columns: one title line and no source row
+   keep each card mostly picture. */
+@media (max-width: 479px) {
+    #results-list .image-card {
+        --lg-image-info-block: 1.75rem;
+    }
+
+    #results-page #results-list .image-card .image-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        line-clamp: 1;
+        -webkit-line-clamp: 1;
+        overflow: hidden;
+    }
+
+    #results-page #results-list .image-card .image-source-row {
+        display: none;
+    }
 }
 
 #results-page #results-list .lg-image-meta-link:visited {
@@ -4812,7 +6334,7 @@ body {
 .settings-page .degoog-btn--secondary:not(.ext-card-configure):not(.ext-card-apply) {
     background: var(--btn-bg) !important;
     border: 1px solid var(--border) !important;
-    color: var(--text-secondary) !important;
+    color: var(--btn-text) !important;
 }
 
 .settings-page .btn--secondary:not(.ext-card-configure):not(.ext-card-apply):hover,
@@ -4834,15 +6356,16 @@ body {
 }
 
 .settings-tab-select {
+    margin-top: 0.5rem;
     border-radius: var(--theme-radius-pill);
 }
 
-[data-theme="light"] .settings-page-body {
+[data-theme="light"] :is(.settings-page-body, .settings-page .filter-bar-wrap) {
     background: var(--lg-settings-page-bg-light);
 }
 
 @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) .settings-page-body {
+    :root:not([data-theme="dark"]) :is(.settings-page-body, .settings-page .filter-bar-wrap) {
         background: var(--lg-settings-page-bg-light);
     }
 }
@@ -5020,6 +6543,35 @@ body {
     border: none;
     padding: 0;
     margin: 0 0 2rem;
+}
+
+/* Server settings: each group's accordion sections form one stacked list, like
+   engine and plugin rows (2px seams, xl outer corners). */
+.settings-accordion-group > .settings-section.settings-accordion {
+    margin: 0 0 2px;
+    background: var(--lg-settings-row-bg);
+    border-radius: var(--theme-radius-xs);
+}
+
+.settings-accordion-group > .settings-section.settings-accordion:first-of-type {
+    border-start-start-radius: var(--theme-radius-xl);
+    border-start-end-radius: var(--theme-radius-xl);
+}
+
+.settings-accordion-group > .settings-section.settings-accordion:last-of-type {
+    margin-bottom: 0;
+    border-end-start-radius: var(--theme-radius-xl);
+    border-end-end-radius: var(--theme-radius-xl);
+}
+
+.settings-accordion-group .settings-accordion .settings-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
 }
 
 #settings-search-no-results {
@@ -5831,6 +7383,178 @@ select.settings-server-preset-select:hover,
     background: var(--bg-light);
 }
 
+/* Phones stack a row's actions under its text. A row whose only action is
+   the drag handle (built-ins such as Help) keeps it beside the text instead
+   of on an otherwise empty second line. */
+@media (max-width: 768px) {
+    .ext-card-main:has(> .ext-card-actions > .degoog-drag-handle:only-child) {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .ext-card-main > .ext-card-actions:has(> .degoog-drag-handle:only-child) {
+        width: auto;
+    }
+}
+
+/* Favicon shape picker: core fades unselected shapes to 35% and marks the
+   choice only by full opacity, which is hard to read (and faint in light
+   mode). Keep the shapes legible and ring the selected one. */
+.favicon-shape-options .favicon-shape-option {
+    border-radius: var(--theme-radius-md);
+    opacity: 0.7;
+}
+
+.favicon-shape-options .favicon-shape-option:is(:hover, :focus-visible) {
+    background: var(--bg-hover);
+    opacity: 1;
+}
+
+.favicon-shape-options .favicon-shape-option.is-active {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--primary);
+    opacity: 1;
+}
+
+/* Configure modals: core's × is a bare 13px glyph. Give it a full-size
+   round target with a hover fill. */
+.ext-modal .ext-modal-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border-radius: var(--theme-radius-pill);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ext-modal .ext-modal-close:hover {
+    background: var(--bg-hover);
+}
+
+.ext-modal .ext-modal-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
+}
+
+/* Rich suggestion rows (plugin autocomplete with a thumbnail) read like the
+   plain suggestions above and below them: same size, regular weight. */
+.ac-dropdown .degoog-ac-rich-title {
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.ac-dropdown .degoog-ac-rich-desc {
+    font-size: 0.8125rem;
+}
+
+/* Touch screens: small links and chips get a 24px hit area without changing
+   their size or the layout around them. */
+@media (pointer: coarse) {
+    :is(
+            #nav-settings-top,
+            #home-footer a,
+            .settings-page-back,
+            .engine-bang-chip,
+            .shortcut-reset,
+            #results-list .lg-image-meta-link--source
+        ) {
+        position: relative;
+    }
+
+    :is(
+            #nav-settings-top,
+            #home-footer a,
+            .settings-page-back,
+            .engine-bang-chip,
+            .shortcut-reset,
+            #results-list .lg-image-meta-link--source
+        )::before {
+        content: "";
+        position: absolute;
+        inset-block: min(0px, calc(50% - 12px));
+        inset-inline: min(0px, calc(50% - 12px));
+    }
+}
+
+/* Empty settings tabs (indexer off, no autocomplete providers): the note is
+   one settings row, not stray text on the page. */
+#indexer-content > #indexer-disabled-note,
+#autocomplete-content > .ext-group > p:only-child {
+    margin: 0;
+    padding: 17px;
+    border-radius: var(--theme-radius-xl);
+    background: var(--lg-settings-row-bg);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+/* Store "Show all N": a quiet pill instead of an underlined link. */
+.store-group-head .store-group-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: var(--theme-radius-pill);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.store-group-head .store-group-more:hover {
+    background: var(--bg-hover);
+}
+
+.store-group-head .store-group-more:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Store → Repositories: one full-width row per repository, filled like the
+   other settings rows; an open row's detail joins it as the row's lower half
+   and does not repeat the name. */
+.store-repo-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin-inline: 0;
+}
+
+.store-repo {
+    border-radius: var(--theme-radius-xl);
+    background: var(--lg-settings-row-bg);
+}
+
+.store-repo-main {
+    padding: 0.75rem 1rem;
+    border-radius: inherit;
+}
+
+.store-repo:hover,
+.store-repo--open {
+    background: var(--bg-hover);
+}
+
+.store-repo--open:has(+ .store-repo-detail) {
+    border-end-start-radius: var(--theme-radius-xs);
+    border-end-end-radius: var(--theme-radius-xs);
+}
+
+.store-repo-grid > .store-repo-detail {
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    border-start-start-radius: var(--theme-radius-xs);
+    border-start-end-radius: var(--theme-radius-xs);
+}
+
+.store-repo-grid > .store-repo-detail .store-repo-detail-name {
+    display: none;
+}
+
 .store-repo-img {
     border-radius: var(--theme-radius-pill);
 }
@@ -6002,13 +7726,7 @@ select.settings-server-preset-select:hover,
     pointer-events: none;
     transform: translateY(calc(100% + 1rem)) scale(0.985);
     transform-origin: center bottom;
-    transition:
-        transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        opacity 220ms ease,
-        visibility 0s linear 320ms,
-        box-shadow 220ms ease,
-        border-color 220ms ease,
-        background-color 220ms ease;
+    transition: transform 120ms ease, opacity 80ms ease;
 }
 
 #results-page:has(#results-layout.media-mode)
@@ -6029,10 +7747,41 @@ select.settings-server-preset-select:hover,
     transition: none;
 }
 
+/* Below 1000px a docked preview would leave the grid a few narrow columns, so
+   the preview stays a bottom sheet, as on phones. Core docks it from 768px,
+   so put back its sheet geometry in between. */
+@media (min-width: 768px) and (max-width: 999px) {
+    #results-page:has(#results-layout.media-mode) #media-preview-panel {
+        /* Sized for the sheet, not the docked panel's 30rem column. */
+        --mp2-panel-width: 100vw;
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 200;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: auto;
+        margin: 0;
+        border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
+        transform: translateY(calc(100% + 1rem)) scale(0.985);
+        transform-origin: center bottom;
+    }
+
+    #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
+        transform: translateY(0) scale(1);
+    }
+
+    #results-page:has(#results-layout.media-mode) #results-layout #results-main {
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+    }
+}
+
 /* Sticky preview sits below our sticky header (50px bar + 0.75rem pad × 2).
    Do not set `overflow-x: hidden` on `#results-layout` in video mode — it breaks
    sticky; clip the grid column on `#results-main` instead. */
-@media (min-width: 768px) {
+@media (min-width: 1000px) {
     #results-page:has(#results-layout.media-mode) #media-preview-panel {
         overflow: hidden !important;
         scrollbar-gutter: auto;
@@ -6068,17 +7817,7 @@ select.settings-server-preset-select:hover,
         transform: translateX(1.6rem) scale(0.975);
         transform-origin: right center;
         box-shadow: none;
-        transition:
-            flex-basis 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            width 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            max-width 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            min-width 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-            opacity 220ms ease,
-            visibility 0s linear 320ms,
-            box-shadow 220ms ease,
-            border-color 220ms ease,
-            background-color 220ms ease;
+        transition: transform 120ms ease, opacity 80ms ease;
     }
 
     html[dir="rtl"] #results-page:has(#results-layout.media-mode) #media-preview-panel {
@@ -6412,6 +8151,34 @@ button.mp2-item[hidden] {
     cursor: zoom-in;
 }
 
+#results-list .image-thumb-wrap.lg-thumb-error {
+    min-height: 6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#results-list .image-thumb-wrap.lg-thumb-error:not(.lg-thumb-natural) {
+    aspect-ratio: 4 / 3;
+}
+#results-list .lg-image-load-error {
+    padding: 1rem;
+    color: var(--text-secondary);
+    font-size: .75rem;
+    text-align: center;
+}
+
+#results-list .lg-thumb-error .image-thumb[hidden] {
+    display: none;
+}
+
+.media-preview-img-wrap.lg-preview-pending {
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+.media-preview-img-wrap.lg-preview-pending .media-preview-img { opacity: 0; }
+
 .media-preview-img {
     display: block;
     width: auto;
@@ -6691,9 +8458,7 @@ button.mp2-item[hidden] {
 #results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-body {
     opacity: 0;
     transform: translateY(0.7rem) scale(0.985);
-    transition:
-        opacity 200ms ease,
-        transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: none;
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar,
@@ -6703,11 +8468,11 @@ button.mp2-item[hidden] {
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar {
-    transition-delay: 50ms;
+    transition-delay: 0s;
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-body {
-    transition-delay: 90ms;
+    transition-delay: 0s;
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing {
@@ -6801,4 +8566,357 @@ button.mp2-item[hidden] {
 
 .trc-card {
     --trc-accent: var(--success);
+}
+
+/* Plugin contents share the native accordion shell; this theme owns its surface. */
+#results-page .theme-plugin-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible;
+}
+
+#results-page #results-sidebar .sidebar-accordion.theme-plugin-panel,
+#results-page .results-slot-panel-full-width .sidebar-accordion.theme-plugin-panel {
+    gap: 2px;
+}
+
+#results-page .theme-plugin-panel > .sidebar-accordion-toggle {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-primary);
+    text-align: start;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--lg-sidebar-row-surface);
+    border: 0;
+    border-radius: var(--theme-radius-lg);
+}
+
+#results-page .theme-plugin-panel > .sidebar-accordion-toggle > span {
+    min-width: 0;
+}
+
+#results-page .theme-plugin-panel > .sidebar-accordion-toggle > .accordion-chevron {
+    flex: 0 0 16px;
+    margin-inline-start: auto;
+    color: var(--text-primary);
+}
+
+#results-page .theme-plugin-panel > .sidebar-accordion-body > .theme-plugin-content {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#results-page .theme-plugin-panel.open > .sidebar-accordion-toggle,
+#results-page #results-sidebar .theme-plugin-panel.open > .sidebar-accordion-toggle {
+    border-end-start-radius: var(--theme-radius-xs);
+    border-end-end-radius: var(--theme-radius-xs);
+}
+
+#results-page .theme-plugin-panel > .sidebar-accordion-body {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 1rem 1.125rem;
+    background: var(--lg-sidebar-row-surface);
+    border: 0;
+    border-top: 0;
+    border-radius: var(--theme-radius-xs) var(--theme-radius-xs) var(--theme-radius-lg) var(--theme-radius-lg);
+}
+
+#results-page .theme-plugin-panel:not(.open) > .sidebar-accordion-body {
+    display: none !important;
+}
+
+#results-page .theme-plugin-panel.open > .sidebar-accordion-body {
+    display: block !important;
+}
+
+#results-page #results-sidebar .theme-plugin-panel.open > .sidebar-accordion-body {
+    border-start-start-radius: var(--theme-radius-xs) !important;
+    border-start-end-radius: var(--theme-radius-xs) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ERROR AND EASTER-EGG PAGES (404, 418 teapot, 403 gandalf, robots takeover)
+   Google's error-page layout: small logo, a short bold code line and a
+   illustration beside it. The art is degoog's own braille drawings, scaled
+   down to fit this layout.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.lg-error-page {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) auto;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem 4rem;
+    box-sizing: border-box;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 3rem 1.5rem;
+    color: var(--text-primary);
+    font-family: "LG Google Sans", sans-serif;
+}
+
+.lg-error-copy {
+    min-width: 0;
+}
+
+.lg-error-logo {
+    display: inline-flex;
+    margin-block-end: 1.5rem;
+    font-size: 2.5rem;
+    font-weight: 500;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.lg-error-headline {
+    margin: 0 0 0.75rem;
+    font-size: 1.375rem;
+    line-height: 1.4;
+}
+
+.lg-error-body {
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.lg-error-muted {
+    color: var(--text-secondary);
+}
+
+.lg-error-url {
+    margin: 0 0 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.lg-error-url:empty,
+.lg-error-dance:empty {
+    display: none;
+}
+
+.lg-error-dance {
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+}
+
+.lg-error-dance a {
+    color: var(--text-link);
+}
+
+.lg-error-art {
+    display: block;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: var(--theme-radius-xl);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.lg-error-art--static {
+    cursor: default;
+}
+
+.lg-error-art:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.lg-error-ascii {
+    /* Same font and spacing as degoog's own pages, only smaller. */
+    --lg-ascii-size: 6.5px;
+    margin: 0;
+    font-family: monospace;
+    font-size: var(--lg-ascii-size);
+    line-height: 1.5;
+    color: var(--text-primary);
+    white-space: pre;
+    user-select: none;
+}
+.lg-error-ascii--teapot {
+    --lg-ascii-size: 9px;
+}
+.lg-error-ascii--gandalf {
+    --lg-ascii-size: 7px;
+}
+
+.lg-error-art:not(.lg-error-art--static):hover {
+    transform: translateY(-2px);
+}
+
+.lg-error-art--wobble {
+    animation: lg-error-wobble 0.35s ease-in-out;
+}
+
+.lg-error-art--dancing {
+    animation: lg-error-dance 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes lg-error-wobble {
+    25% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+    75% { transform: rotate(-3deg); }
+}
+
+@keyframes lg-error-dance {
+    from { transform: rotate(-5deg) translateY(0); }
+    to { transform: rotate(5deg) translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lg-error-art,
+    .lg-error-art--wobble,
+    .lg-error-art--dancing {
+        animation: none;
+        transition: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .lg-error-page {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        justify-items: start;
+        gap: 1rem;
+        padding: 2rem 1rem;
+    }
+
+    .lg-error-art {
+        justify-self: center;
+    }
+
+    .lg-error-ascii {
+        font-size: calc(var(--lg-ascii-size) * 0.8);
+    }
+}
+
+/* Robots takeover: a results page the robots won, in the theme's chrome. */
+.lg-robots-page .lg-robots-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+}
+
+.lg-robots-logo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.125rem;
+    flex-shrink: 0;
+    font-family: "LG Google Sans", sans-serif;
+    font-size: var(--literallygoogle-results-logo-size, 2rem);
+    font-weight: 500;
+    letter-spacing: -1px;
+    text-decoration: none;
+}
+
+.lg-robots-bot {
+    margin-inline-end: 0.375rem;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 1rem;
+    color: var(--primary);
+    letter-spacing: 0;
+}
+
+.lg-robots-bar {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 43rem;
+    height: var(--literallygoogle-search-shell-height, 50px);
+    box-sizing: border-box;
+    padding-inline: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-search);
+    background: var(--search-bar-bg);
+    color: var(--search-bar-icon);
+}
+
+[data-theme="light"] .lg-robots-bar {
+    background: var(--bg);
+    box-shadow: var(--lg-search-shadow);
+}
+
+.lg-robots-bar input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    cursor: not-allowed;
+}
+
+.lg-robots-tabs {
+    display: flex;
+    padding-inline: var(--literallygoogle-results-content-inline-start);
+    border-bottom: 1px solid var(--border-light);
+}
+
+#results-page.lg-robots-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode) #results-meta {
+    display: block;
+    width: auto;
+    padding-block: 0.75rem;
+    padding-inline: var(--literallygoogle-results-content-inline-start)
+        var(--literallygoogle-results-content-inline-end);
+}
+
+#results-page.lg-robots-page #results-meta .results-meta-stats {
+    margin: 0;
+    white-space: normal;
+    text-align: start;
+}
+
+.lg-robots-tab {
+    padding: 0.75rem 1rem;
+    border-bottom: 3px solid var(--text-primary);
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 767px) {
+    .lg-robots-page .lg-robots-header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem 0.75rem 0;
+    }
+
+    .lg-robots-logo {
+        align-self: center;
+    }
+
+    .lg-robots-tabs {
+        padding-inline: 0.75rem;
+    }
+
+    #results-page.lg-robots-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode) #results-meta {
+        padding-inline: 0.75rem;
+    }
 }

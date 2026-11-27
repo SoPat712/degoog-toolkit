@@ -1,0 +1,17 @@
+{
+  "plugin-spell-check": {
+    "name": "Controllo ortografico",
+    "description": "Suggerisce correzioni per le ricerche con errori di ortografia usando Yandex Speller, senza rallentare la ricerca.",
+    "didYouMean": "Forse cercavi:",
+    "settings": {
+      "language": {
+        "label": "Lingua",
+        "description": "Codice lingua inviato a Yandex Speller (en, ru, uk)."
+      },
+      "timeBudgetMs": {
+        "label": "Tempo massimo di attesa (ms)",
+        "description": "Quanto il suggerimento attende Yandex una volta arrivati i risultati. Con 0 compare solo se Yandex ha già risposto."
+      }
+    }
+  }
+}

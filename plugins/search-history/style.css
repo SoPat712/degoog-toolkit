@@ -78,25 +78,10 @@
 
 .search-history-result__shell {
     box-sizing: border-box;
-    width: min(
-        calc(100% - var(--search-history-content-inline-start, 0px)),
-        var(
-            --degoog-results-rail-inline-size,
-            var(--literallygoogle-results-rail-inline-size, 42rem)
-        )
-    );
-    margin-inline-start: var(
-        --search-history-content-inline-start,
-        var(
-            --degoog-results-content-inline-start,
-            var(--literallygoogle-results-content-inline-start, 0px)
-        )
-    );
-    margin-inline-end: auto;
+    width: 100%;
 }
 
-/* Core centers generic command cards. History owns its rail and starts at the
-   same inline edge as the active search field instead. */
+/* Fill the command column the theme lays out. */
 .search-history-result.command-result {
     align-self: stretch;
     box-sizing: border-box;
@@ -106,12 +91,20 @@
     padding-inline: 0;
 }
 
+/* On phones the meta row above already spaces the card. */
+@media (max-width: 767px) {
+    .search-history-result.command-result {
+        padding-block-start: 0;
+    }
+}
+
+/* One header label line above the list. */
 .search-history-result__heading {
-    margin: 0 0 0.75rem;
-    color: var(--text-primary);
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.35;
+    margin: 0 0 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
 }
 
 .search-history-result__list {
@@ -144,7 +137,7 @@
     width: 1.125rem;
     height: 1.125rem;
     flex-shrink: 0;
-    color: var(--text-cite);
+    color: var(--text-secondary);
 }
 
 .search-history-result__clock svg {
@@ -156,7 +149,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -217,7 +210,7 @@
 
 .search-history-result__pager-status {
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     min-width: 0;
     text-align: center;
     flex: 1;
@@ -226,10 +219,10 @@
 .search-history-result__pager-btn {
     appearance: none;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--theme-radius-pill, 999px);
     padding: 0.45rem 0.9rem;
     background: var(--primary);
-    color: var(--white);
+    color: var(--bg);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 500;

@@ -15,6 +15,7 @@
   data-t-latency-label="{{ t:plugin-speedtest.latencyLabel }}"
   data-t-server-label="{{ t:plugin-speedtest.serverLabel }}"
   data-t-run-again="{{ t:plugin-speedtest.runAgain }}"
+  data-t-start="{{ t:plugin-speedtest.start }}"
   data-t-cancel="{{ t:plugin-speedtest.cancel }}"
   data-t-debug-details="{{ t:plugin-speedtest.debugDetails }}"
   data-t-run-to-capture="{{ t:plugin-speedtest.runToCapture }}"
@@ -38,6 +39,8 @@
   data-t-error-restart="{{ t:plugin-speedtest.errorRestart }}"
   data-t-error-start="{{ t:plugin-speedtest.errorStart }}"
 >
+  <div class="speedtest-card__title">{{ t:plugin-speedtest.name }}</div>
+
   <div class="speedtest-card__gauge-shell">
     <svg
       class="speedtest-card__gauge"
@@ -98,7 +101,7 @@
       <span>{{ t:plugin-speedtest.latencyLabel }}</span>
       <strong data-speedtest-latency>--</strong>
     </div>
-    <div class="speedtest-card__detail">
+    <div class="speedtest-card__detail" data-speedtest-server-detail hidden>
       <span>{{ t:plugin-speedtest.serverLabel }}</span>
       <strong data-speedtest-server>{{ t:plugin-speedtest.autoServer }}</strong>
     </div>
@@ -118,8 +121,8 @@
       <select class="speedtest-card__server-select" data-speedtest-server-select></select>
     </label>
     <div class="speedtest-card__button-group">
-      <button class="speedtest-card__action" type="button" data-speedtest-action>
-        {{ t:plugin-speedtest.runAgain }}
+      <button class="speedtest-card__action speedtest-card__action--start" type="button" data-speedtest-action>
+        {{ t:plugin-speedtest.start }}
       </button>
       <button
         class="speedtest-card__action speedtest-card__action--cancel"

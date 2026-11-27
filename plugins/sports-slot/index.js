@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createProviderJsonCache } from "./provider-cache.mjs";
 import {
   WORLD_CUP_2026,
   WORLD_CUP_TEAM_ENTITIES,
@@ -15,10 +17,25 @@ const BALLDONTLIE_BASE = {
   mlb: "https://api.balldontlie.io/mlb/v1",
 };
 const PLUGIN_NAME = "Sports";
-const PLUGIN_VERSION = "0.5.2";
+const PLUGIN_VERSION = "0.6.2";
 const ESPN_LIVE_REFRESH_MS = 10_000;
 
 const FALLBACK_STRINGS = {
+  "penaltiesFinished": "Pens finished {score}",
+  "teamWin": "{team} win {score}",
+  "currentScore": "Current: {score}",
+  "captain": "Captain",
+  "booked": "Booked",
+  "replaces": "replaces",
+  "home": "Home",
+  "away": "Away",
+  "roundOf": "Round {round} of {total}",
+  "kickPending": "Kick {number} pending",
+  "scored": "{player} scored",
+  "missed": "{player} missed",
+  "kick": "Kick",
+  "scheduled": "Scheduled",
+  "penalties": "Pens",
   sportsResults: "Sports",
   live: "Live",
   upcoming: "Upcoming",
@@ -33,6 +50,14 @@ const FALLBACK_STRINGS = {
   division: "Division",
   noStandings: "No standings were returned for that competition.",
   noFixtures: "No recent or upcoming fixtures were found.",
+  showMore: "Show more",
+  wonAbbr: "W",
+  drawnAbbr: "D",
+  lostAbbr: "L",
+  abbrWon: "Won",
+  abbrDrawn: "Drawn",
+  abbrLost: "Lost",
+  showLess: "Show less",
   refresh: "Refresh",
   playedAbbr: "P",
   goalDiffAbbr: "GD",
@@ -90,15 +115,41 @@ const PLUGIN_DESCRIPTION =
   "Shows live sports scores, schedules, and standings for soccer, NFL, NBA, and MLB above search results.";
 const BALLDONTLIE_FREE_REFRESH_MS = 12_000;
 const PROVIDER_TIMEOUT_MS = 10_000;
-const REFRESH_CACHE_MAX_ENTRIES = 100;
 const UPCOMING_ONLY_WINDOW_MS = 12 * 60 * 60 * 1000;
+const RECENT_FINAL_FOCUS_MS = 24 * 60 * 60 * 1000;
 const EMBEDDED_TIMESTAMP_PATTERN =
   /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?\b/g;
 
 const DEFAULT_SOCCER_COMPETITIONS = ["WC", "PL", "PD", "CL", "BL1", "SA", "FL1"];
-const MATCHUP_PATTERN = /(?:^|\s)(?:vs\.?|versus|v)(?:\s|$)/i;
+const MATCHUP_PATTERN = /(?:^|\s)(?:vs\.?|versus|v|x|against|contra|-)(?:\s|$)/i;
 const QUERY_CUE_PATTERN =
-  /\b(score|scores|scored|result|results|schedule|schedules|fixtures|fixture|game|games|match|matches|table|tables|standings|standing|rankings|ranking|bracket|knockout|groups?|group stage|today|tonight|tomorrow|live|next|latest|last|who won|world cup|fifa)\b/i;
+  /\b(score|scores|scored|result|results|schedule|schedules|fixtures|fixture|game|games|match|matches|table|tables|standings|standing|rankings|ranking|bracket|knockout|groups?|group stage|today|tonight|tomorrow|live|next|latest|last|who won|world cup|fifa)\b|\bdid\b.+\b(?:win|lose)\b/i;
+// Cues that name a sports intent outright. Temporal words ("today", "live",
+// "latest") are not enough for a team name that is also an ordinary word, a
+// city or a country: "heat wave today", "usa today", "iran latest news".
+const STRONG_QUERY_CUE_PATTERN =
+  /\b(score|scores|scored|result|results|schedule|schedules|fixtures|fixture|game|games|match|matches|table|tables|standings|standing|rankings|ranking|bracket|knockout|groups?|group stage|who won|world cup|fifa)\b|\bdid\b.+\b(?:win|lose)\b/i;
+// Championship names that are sports queries on their own.
+const CHAMPIONSHIP_QUERY_PATTERN =
+  /^(?:the )?(?:nba finals|super bowl|world series|stanley cup finals?|(?:nba|nfl|mlb|nhl|stanley cup) playoffs?)(?: \d{1,4}| [lxvi]+)?$/;
+// 2-3 letter aliases that are distinctive on their own. Every other short
+// code ("was", "new", "as", "mil", "liv", "ind") needs a sport or league word
+// next to it, or a matchup, before it can stand for a team.
+const DISTINCTIVE_SHORT_ALIASES = new Set(["psg", "bvb", "lfc", "usa"]);
+// Words that may surround a single-word team, city or country name without
+// changing what the query is about ("did the lakers win", "celtics last night").
+const ENTITY_FILLER_WORDS = new Set([
+  "what", "whats", "was", "is", "are", "did", "does", "do", "how", "when",
+  "where", "who", "the", "a", "an", "of", "in", "on", "at", "to", "for",
+  "and", "vs", "versus", "v", "against", "night", "yesterday", "today",
+  "tonight", "tomorrow", "this", "week", "weekend", "season", "now",
+  "current", "win", "won", "lose", "lost", "beat", "play", "plays",
+  "playing", "final", "finals", "playoff", "playoffs", "series",
+  "highlights", "stats", "roster", "lineup", "lineups", "squad", "team",
+  "national", "men", "mens", "women", "womens", "preview", "recap", "box",
+  "boxscore", "time", "start", "kickoff", "tv", "channel", "watch",
+  "stream", "streaming",
+]);
 const SETUP_LINKS = {
   soccer: "https://www.football-data.org/client/register",
   balldontlie: "https://app.balldontlie.io",
@@ -1103,16 +1154,11 @@ let debugMode = false;
 let pluginRouteBase = "";
 let pluginFetch = (...args) => fetch(...args);
 
-const cache = {
-  nbaTeams: null,
-  nflTeams: null,
-  mlbTeams: null,
-  soccerTeamsByCompetition: new Map(),
-};
-const refreshCache = new Map();
 const LOGO_CACHE_NAMESPACE = "ext:sports-slot:logos";
 const LOGO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 let logoCache = null;
+const providerTrace = new AsyncLocalStorage();
+let providerJsonCache = createProviderJsonCache({ cache: null, load: fetchUncachedJson });
 
 function createExtensionCache(ctx, namespace, ttlMs) {
   if (typeof ctx?.useCache === "function") {
@@ -1147,10 +1193,11 @@ function decodeLogoCacheEntry(entry) {
 }
 
 let localeBanks = { en: FALLBACK_STRINGS };
-let requestLocale = "en";
+const localeContext = new AsyncLocalStorage();
+const currentLocale = () => localeContext.getStore() || "en";
 
 function normalizeRequestLocale(value = "en") {
-  const requested = String(value || "en").trim() || "en";
+  const requested = String(value || "en").split(",")[0].split(";")[0].trim() || "en";
   try {
     return Intl.getCanonicalLocales(requested)[0] || "en";
   } catch {
@@ -1158,21 +1205,19 @@ function normalizeRequestLocale(value = "en") {
   }
 }
 
-function setTranslationLocale(context) {
-  requestLocale = normalizeRequestLocale(
-    context?.locale || context?.acceptLanguage || context?.i18n || "en",
-  );
+function contextLocale(context) {
+  return normalizeRequestLocale(context?.locale || context?.lang || context?.acceptLanguage || context?.i18n || "en");
 }
 
 function lookupLocaleString(key) {
-  const tag = requestLocale.toLowerCase();
+  const tag = currentLocale().toLowerCase();
   const base = tag.split("-")[0];
   const bank =
     localeBanks[tag] ||
     localeBanks[base] ||
     localeBanks.en ||
     {};
-  return bank[key] || "";
+  return bank[key] || localeBanks.en?.[key] || "";
 }
 
 function initRuntime(ctx) {
@@ -1190,10 +1235,15 @@ function initRuntime(ctx) {
     pluginFetch = (...args) => ctx.fetch(...args);
   }
   logoCache = createExtensionCache(ctx, LOGO_CACHE_NAMESPACE, LOGO_CACHE_TTL_MS);
+  const fetcher = pluginFetch;
+  providerJsonCache = createProviderJsonCache({
+    cache: createExtensionCache(ctx, "ext:sports-slot:providers", ESPN_LIVE_REFRESH_MS),
+    load: (url, options) => fetchUncachedJson(url, options, fetcher),
+  });
 
   if (typeof ctx?.readFile === "function") {
     return Promise.all(
-      ["en", "es", "fr"].map(async (lang) => {
+      ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"].map(async (lang) => {
         try {
           const raw = await ctx.readFile(`locales/${lang}.json`);
           const parsed = JSON.parse(raw);
@@ -1482,17 +1532,44 @@ function extractEspnCountryLogoSlug(crestUrl = "") {
   return match?.[1] || "";
 }
 
+// The logo route is a server-side fetch, so it only ever proxies the image
+// hosts this plugin itself links crests from: ESPN team logos and
+// football-data.org crests (logo route) and ESPN jersey renders (jersey).
+const LOGO_REMOTE_HOST_PATTERN = /^(?:a[1-4]?\.espncdn\.com|crests\.football-data\.org)$/i;
+const JERSEY_REMOTE_HOST_PATTERN = /^stitcher\.espn\.com$/i;
+const LOGO_KEY_PATTERN = /^[a-z0-9_-]{1,12}$/;
+const MAX_REMOTE_IMAGE_BYTES = 2 * 1024 * 1024;
+
+function toAllowedImageUrl(value, hostPattern = LOGO_REMOTE_HOST_PATTERN) {
+  let url;
+  try {
+    url = new URL(String(value ?? "").trim());
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+  if (url.username || url.password || url.port) return "";
+  if (!hostPattern.test(url.hostname)) return "";
+  url.protocol = "https:";
+  url.hash = "";
+  return url.href;
+}
+
 function resolveSoccerLogoRemoteUrl(abbreviation, crestUrl = "") {
-  if (crestUrl && /^https?:\/\//i.test(crestUrl)) {
-    return crestUrl;
+  const crest = String(crestUrl ?? "").trim();
+  if (crest && /^https?:\/\//i.test(crest)) {
+    return toAllowedImageUrl(crest);
   }
 
+  // Only national sides fall back to a country flag; a club abbreviation
+  // such as "MAN" must never resolve to a country ("MAN" is the Isle of Man).
   const upper = String(abbreviation ?? "").toUpperCase();
-  const slug =
-    extractEspnCountryLogoSlug(crestUrl) ||
+  const slug = (
+    extractEspnCountryLogoSlug(crest) ||
     SOCCER_COUNTRY_LOGO_SLUGS[upper] ||
-    upper.toLowerCase();
-  if (!slug) return "";
+    ""
+  ).toLowerCase();
+  if (!LOGO_KEY_PATTERN.test(slug)) return "";
   return `https://a.espncdn.com/i/teamlogos/countries/500/${slug}.png`;
 }
 
@@ -1502,8 +1579,10 @@ function getRemoteLogoUrlForTeam(sport, abbreviation, crestUrl = "") {
   }
   if (crestUrl) return crestUrl;
   const key = getEspnLogoKey(sport, abbreviation);
-  if (!key) return "";
-  return `https://a.espncdn.com/i/teamlogos/${sport}/500/${key}.png`;
+  if (!LOGO_KEY_PATTERN.test(key)) return "";
+  // ESPN files NHL logos under "nhl", not the plugin's "hockey" sport key.
+  const logoSport = sport === "hockey" ? "nhl" : sport;
+  return `https://a.espncdn.com/i/teamlogos/${logoSport}/500/${key}.png`;
 }
 
 function getJerseyImageUrl(jerseyHref = "") {
@@ -1515,16 +1594,26 @@ function getJerseyImageUrl(jerseyHref = "") {
   return `${pluginRouteBase}/logo?${params.toString()}`;
 }
 
-function getLogoUrlForTeam(sport, abbreviation, crestUrl = "") {
+function getEspnSoccerCrestUrl(espnTeamId = "") {
+  const id = String(espnTeamId ?? "").trim();
+  return /^\d{1,8}$/.test(id)
+    ? `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`
+    : "";
+}
+
+function getLogoUrlForTeam(sport, abbreviation, crestUrl = "", espnTeamId = "") {
   const abbr = String(abbreviation ?? "").toUpperCase();
   if (sport === "nba" || sport === "nfl" || sport === "mlb" || sport === "hockey" || sport === "soccer") {
-    if (!abbr && !crestUrl) return "";
+    if (!abbr && !crestUrl && !(sport === "soccer" && espnTeamId)) return "";
     const params = new URLSearchParams({
       sport,
       abbr: abbr || "TEAM",
     });
-    if (crestUrl && sport === "soccer") {
-      params.set("crest", crestUrl);
+    const allowedCrest = sport === "soccer"
+      ? toAllowedImageUrl(crestUrl) || getEspnSoccerCrestUrl(espnTeamId)
+      : "";
+    if (allowedCrest) {
+      params.set("crest", allowedCrest);
     }
     return `${pluginRouteBase}/logo?${params.toString()}`;
   }
@@ -1605,7 +1694,7 @@ function formatDisplayTime(dateLike) {
   const date = new Date(dateLike);
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleString("en-US", {
+  return date.toLocaleString(currentLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -1618,7 +1707,7 @@ function formatShortDate(dateLike) {
   const date = new Date(dateLike);
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(currentLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -1629,11 +1718,11 @@ function formatCompactDateTime(dateLike) {
   const date = new Date(dateLike);
   if (Number.isNaN(date.getTime())) return "";
 
-  const day = date.toLocaleDateString("en-US", {
+  const day = date.toLocaleDateString(currentLocale(), {
     month: "short",
     day: "numeric",
   });
-  const time = date.toLocaleTimeString("en-US", {
+  const time = date.toLocaleTimeString(currentLocale(), {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -1641,7 +1730,44 @@ function formatCompactDateTime(dateLike) {
   return `${day} • ${time}`;
 }
 
+// Game times are rendered as <time datetime> instants so script.js can
+// re-format them in the viewer's own timezone; the server-formatted text
+// (server timezone) stays as the no-JS fallback.
+const LOCAL_TIME_FORMATTERS = {
+  display: formatDisplayTime,
+  short: formatShortDate,
+  compact: formatCompactDateTime,
+};
 
+function renderLocalTime(dateLike, style, fallbackText = "") {
+  const date = new Date(dateLike);
+  if (Number.isNaN(date.getTime()) || !LOCAL_TIME_FORMATTERS[style]) {
+    return escapeHtml(fallbackText);
+  }
+  const text = fallbackText || LOCAL_TIME_FORMATTERS[style](date);
+  return `<time class="sports-slot__local-time" datetime="${escapeHtml(
+    date.toISOString(),
+  )}" data-sports-time="${style}">${escapeHtml(text)}</time>`;
+}
+
+// Escapes a status label, upgrading it to a local-time element when it is
+// the server-side rendering of the game's own start time or an ISO stamp.
+function renderGameStatusText(statusText, game = null) {
+  const raw = String(statusText ?? "");
+  const label = ui(formatMaybeTimestamp(raw));
+  const sortDate = Number(game?.sortDate || 0);
+  if (game?.state === "scheduled" && sortDate > 0) {
+    for (const [style, format] of Object.entries(LOCAL_TIME_FORMATTERS)) {
+      if (raw && raw === format(sortDate)) {
+        return renderLocalTime(sortDate, style, label);
+      }
+    }
+  }
+  if (isIsoLikeTimestamp(raw.trim())) {
+    return renderLocalTime(raw.trim(), "compact", label);
+  }
+  return escapeHtml(label);
+}
 
 function formatMaybeTimestamp(value) {
   const text = String(value ?? "").trim();
@@ -1696,6 +1822,13 @@ function formatNflPeriodLabel(game) {
   return period === 5 ? "OT" : `${period - 4}OT`;
 }
 
+// BALLDONTLIE's MLB games give the current inning as period, without the
+// half, so live cards read "5th Inning".
+function formatMlbPeriodLabel(game) {
+  const period = Number(game?.period ?? 0);
+  return Number.isInteger(period) && period > 0 ? `${ordinal(period)} Inning` : "";
+}
+
 function parseConfiguredCompetitions(rawValue) {
   const configured = String(rawValue ?? "")
     .split(",")
@@ -1709,11 +1842,10 @@ function parseConfiguredCompetitions(rawValue) {
   return valid.length ? valid : [...DEFAULT_SOCCER_COMPETITIONS];
 }
 
+// A bare "x"/"v"/"vs" is not a cue by itself: matchups that resolve to two
+// teams return early in parseQuery, and "germany x" is not a sports query.
 function hasSportsCue(normalizedQuery) {
-  return (
-    QUERY_CUE_PATTERN.test(normalizedQuery) ||
-    MATCHUP_PATTERN.test(normalizedQuery)
-  );
+  return QUERY_CUE_PATTERN.test(normalizedQuery);
 }
 
 function detectIntent(normalizedQuery) {
@@ -1796,6 +1928,7 @@ function resolveEntity(queryText, preferredSport) {
   if (!normalized) return null;
 
   let best = null;
+  const reverseMatches = new Set();
 
   for (const entity of KNOWN_ENTITIES) {
     if (preferredSport && entity.sport !== preferredSport) continue;
@@ -1810,19 +1943,68 @@ function resolveEntity(queryText, preferredSport) {
 
       if (!exact && !contains && !reverseContains) continue;
 
+      const matchType = exact ? "exact" : contains ? "contains" : "reverse";
+      if (matchType === "reverse") {
+        reverseMatches.add(`${entity.sport}:${entity.canonicalName}`);
+      }
       const base = exact ? 220 : contains ? 140 : 90;
       const score = base + normalizedAlias.length;
       if (!best || score > best.score) {
-        best = { ...entity, score };
+        best = { ...entity, score, matchedAlias: normalizedAlias, matchType };
       }
     }
   }
 
+  if (best?.matchType === "reverse") {
+    best.ambiguous = reverseMatches.size > 1;
+  }
   return best;
 }
 
+function getEntityLeftoverWords(entityText, entity) {
+  const aliasWords = new Set(String(entity?.matchedAlias ?? "").split(" "));
+  return normalizeText(entityText)
+    .split(" ")
+    .filter(
+      (word) =>
+        word &&
+        !aliasWords.has(word) &&
+        !ENTITY_FILLER_WORDS.has(word) &&
+        !/^\d+$/.test(word),
+    );
+}
+
+// Whether a resolved team is a confident reading of the text it came from.
+// Multi-word names ("los angeles lakers", "real madrid") keep the lenient
+// rule; short codes, single-word nicknames, cities and countries are also
+// everyday words ("was", "heat", "usa"), so they need clearer evidence.
+function isConfidentEntityMatch(
+  entity,
+  entityText,
+  { sportCue = false, strongCue = false, matchup = false } = {},
+) {
+  if (!entity) return false;
+  const alias = entity.matchedAlias || "";
+  if (entity.matchType === "reverse") {
+    // Partial names ("golden state") must be multi-word and unambiguous;
+    // "of" or "new york" alone name no single team.
+    const words = normalizeText(entityText).split(" ").filter(Boolean);
+    if (words.length < 2 || entity.ambiguous) return false;
+  }
+  if (alias.length <= 3 && !DISTINCTIVE_SHORT_ALIASES.has(alias)) {
+    return entity.matchType === "exact" && (sportCue || matchup);
+  }
+  const isWeakAlias =
+    entity.matchType === "reverse" ||
+    !alias.includes(" ") ||
+    isWorldCupEntity(entity);
+  if (!isWeakAlias) return true;
+  if (getEntityLeftoverWords(entityText, entity).length) return false;
+  return matchup || sportCue || strongCue;
+}
+
 function splitMatchup(query) {
-  const match = query.match(/^(.*?)\s+(?:vs\.?|versus|v)\s+(.*)$/i);
+  const match = query.match(/^(.*?)\s+(?:vs\.?|versus|v|x|against|contra|-)\s+(.*)$/i);
   if (!match) return null;
 
   return {
@@ -1840,8 +2022,13 @@ function isWorldCupEntity(entity) {
 }
 
 function resolveWorldCupTeamFromQuery(queryText) {
-  const entity = resolveEntity(cleanupEntityText(queryText), "soccer");
-  return isWorldCupEntity(entity) ? entity : null;
+  const entityText = cleanupEntityText(queryText);
+  const entity = resolveEntity(entityText, "soccer");
+  // The World Cup itself is the cue, so only the leftover-word check applies.
+  return isWorldCupEntity(entity) &&
+    isConfidentEntityMatch(entity, entityText, { sportCue: true })
+    ? entity
+    : null;
 }
 
 function parseQuery(rawQuery) {
@@ -1850,24 +2037,40 @@ function parseQuery(rawQuery) {
 
   const normalized = normalizeText(query);
   const worldCupMentioned = isWorldCupQuery(normalized);
+  // Rugby, cricket or hockey world cups are not the FIFA tournament this card
+  // covers, and "FIFA 24/25" is EA's video game: stay silent for both.
+  if (/\bworld cup\b/.test(normalized) && !worldCupMentioned) return null;
+  if (/\bfifa \d{2}\b/.test(normalized)) return null;
   const worldCupGroup = resolveWorldCupGroupFromQuery(normalized);
   const worldCupTeam = resolveWorldCupTeamFromQuery(query);
   const sportHint = detectSportHint(normalized);
   const fallbackFootballHint =
     /\bfootball\b/.test(normalized) && !worldCupMentioned ? "nfl" : null;
-  const intent = detectIntent(normalized);
+  const sportCue = Boolean(sportHint || fallbackFootballHint);
+  const strongCue = STRONG_QUERY_CUE_PATTERN.test(normalized);
+  // "matchup" only applies to the two-team kinds returned below.
+  const detectedIntent = detectIntent(normalized);
+  const intent = detectedIntent === "matchup" ? "score" : detectedIntent;
   const competition = resolveCompetition(normalized);
   const isBareSport = /^(soccer|football|nba|nfl|mlb|hockey|nhl|basketball|baseball)$/i.test(normalized);
-  const cues = hasSportsCue(normalized) || isBareSport;
+  const isBareCompetition = Boolean(competition && competition.score >= 200);
+  const isChampionship = CHAMPIONSHIP_QUERY_PATTERN.test(normalized);
+  const cues =
+    hasSportsCue(normalized) || isBareSport || isBareCompetition || isChampionship;
 
   const matchup = splitMatchup(query);
   if (matchup) {
-    const left = resolveEntity(cleanupEntityText(matchup.left), sportHint);
-    const right = resolveEntity(
-      cleanupEntityText(matchup.right),
-      left?.sport ?? sportHint,
-    );
-    if (left && right && left.sport === right.sport) {
+    const leftText = cleanupEntityText(matchup.left);
+    const rightText = cleanupEntityText(matchup.right);
+    const left = resolveEntity(leftText, sportHint);
+    const right = resolveEntity(rightText, left?.sport ?? sportHint);
+    if (
+      left &&
+      right &&
+      left.sport === right.sport &&
+      isConfidentEntityMatch(left, leftText, { matchup: true }) &&
+      isConfidentEntityMatch(right, rightText, { matchup: true })
+    ) {
       if (isWorldCupEntity(left) || isWorldCupEntity(right)) {
         return {
           kind: "worldCupMatchup",
@@ -1899,6 +2102,10 @@ function parseQuery(rawQuery) {
         query,
       };
     }
+
+    // A matchup naming a team we cannot pair ("lakers vs yankees",
+    // "ind vs aus", "heat vs cold") is not a question this card answers.
+    if (left || right) return null;
   }
 
   if (worldCupMentioned || competition?.code === WORLD_CUP_2026.code) {
@@ -1915,8 +2122,13 @@ function parseQuery(rawQuery) {
     };
   }
 
-  const entity = resolveEntity(cleanupEntityText(query), sportHint);
-  if (entity && (cues || sportHint)) {
+  const entityText = cleanupEntityText(query);
+  const entity = resolveEntity(entityText, sportHint);
+  if (
+    entity &&
+    (cues || sportHint) &&
+    isConfidentEntityMatch(entity, entityText, { sportCue, strongCue })
+  ) {
     if (isWorldCupEntity(entity)) {
       return {
         kind: "worldCupTeam",
@@ -2000,12 +2212,12 @@ function renderSetupCard(provider, message, details, sportOverride) {
       : [
           {
             label: "Next step",
-            value: `Add your ${providerName} API key in Settings → Plugins.`,
+            value: t(provider === "soccer" ? "addApiKeySoccer" : "addApiKeyBalldontlie"),
           },
         ],
     footer: `<a class="glance-link sports-slot__link" href="${escapeHtml(
       link,
-    )}" target="_blank" rel="noreferrer">Get an API key</a>`,
+    )}" target="_blank" rel="noreferrer">${escapeHtml(t("label_get_an_api_key"))}</a>`,
   });
 }
 
@@ -2020,12 +2232,22 @@ function renderUnsupportedCard(sport, title, message) {
   });
 }
 
+function renderProviderErrorNotice(message) {
+  return `
+    <div class="sports-slot sports-slot--notice" data-theme-panel-title="${escapeHtml(
+      t("sportsResults"),
+    )}" data-sports-debug="true">
+      <p class="sports-slot__notice">${escapeHtml(t("providerFailed"))}${
+        message ? ` (${escapeHtml(message)})` : ""
+      }</p>
+    </div>
+  `;
+}
+
 function renderEmptyCard(sport, title, message, note) {
   return renderCard({
     sport,
     eyebrow: "Sports",
-    badge: "No data",
-    badgeTone: "scheduled",
     title,
     subtitle: message,
     footer: note
@@ -2048,8 +2270,10 @@ function renderTeamMark(brand, teamName, fallbackAbbreviation) {
       )}" alt="" loading="lazy" decoding="async" width="56" height="56" referrerpolicy="no-referrer" />`
     : "";
 
+  const failedClass = imageHtml ? "" : " sports-slot__team-mark--logo-failed";
+
   return `
-    <span class="sports-slot__team-mark"${colorStyle}>
+    <span class="sports-slot__team-mark${failedClass}"${colorStyle}>
       ${imageHtml}
       <span class="sports-slot__team-mark-fallback">${escapeHtml(
         abbreviation,
@@ -2075,7 +2299,7 @@ function renderLiveIndicator(text, { clock = false, game = null, refreshable = f
       : "";
 
   const liveStatusInner = `
-      <span class="sports-slot__live-status-text">${escapeHtml(text)}</span>
+      <span class="sports-slot__live-status-text">${escapeHtml(ui(text))}</span>
       <span class="sports-slot__live-track" aria-hidden="true">
         <span class="sports-slot__live-bar"></span>
       </span>`;
@@ -2106,9 +2330,10 @@ function renderLiveBadge(label, game = null, refreshable = false) {
 }
 
 function renderProviderFooter(providerLabel, providerUrl, extraText = "") {
-  const debugSuffix = ` <span class="sports-slot__footer-debug">• v${escapeHtml(
-    PLUGIN_VERSION,
-  )}${debugMode ? " debug" : ""}</span>`;
+  // The version is a troubleshooting detail, so only debug mode shows it.
+  const debugSuffix = debugMode
+    ? ` <span class="sports-slot__footer-debug">• v${escapeHtml(PLUGIN_VERSION)} debug</span>`
+    : "";
 
   return `
     <div class="sports-slot__footer-meta">
@@ -2216,7 +2441,7 @@ function renderFocusStatRow(stat) {
       <span class="sports-slot__stat-val sports-slot__stat-val--away">${escapeHtml(
         awayDisp,
       )}</span>
-      <span class="sports-slot__stat-label">${escapeHtml(label)}</span>
+      <span class="sports-slot__stat-label">${escapeHtml(ui(label))}</span>
     </div>
   `;
 }
@@ -2227,7 +2452,7 @@ function renderToolbar(model) {
       ? renderLiveBadge(model.badge, model.focusGame, model.refreshable)
       : `<span class="sports-slot__badge sports-slot__badge--${escapeHtml(
           model.badgeTone || "scheduled",
-        )}">${escapeHtml(model.badge)}</span>`
+        )}">${escapeHtml(ui(model.badge))}</span>`
     : "";
 
   return `
@@ -2235,7 +2460,7 @@ function renderToolbar(model) {
       <div class="sports-slot__toolbar-copy">
         ${
           model.eyebrow
-            ? `<span class="sports-slot__kicker">${escapeHtml(model.eyebrow)}</span>`
+            ? `<span class="sports-slot__kicker">${escapeHtml(ui(model.eyebrow))}</span>`
             : ""
         }
         ${
@@ -2265,11 +2490,14 @@ function renderSlotRootAttrs(model) {
 
   return `
       class="sports-slot sports-slot--${escapeHtml(model.sport)} sports-slot--full-width"
+      data-theme-panel-title="${escapeHtml(t("sportsResults"))}"
       data-sports-query="${escapeHtml(model.query || "")}"
+      data-sports-lang="${escapeHtml(currentLocale())}"
       data-sports-provider="${escapeHtml(model.provider || "")}"
       data-sports-sport="${escapeHtml(model.sport || "")}"
       data-sports-version="${escapeHtml(PLUGIN_VERSION)}"
       data-refresh-ms="${escapeHtml(model.refreshMinIntervalMs || "")}"
+      data-refresh-after-ms="${remainingProviderRefreshMs() || ""}"
       data-sports-default-event-id="${escapeHtml(model.defaultFocusGameId || model.focusGame?.id || "")}"
       data-sports-focus-event-id="${escapeHtml(model.focusGame?.id || "")}"
       ${model.refreshable ? 'data-refreshable="true"' : ""}
@@ -2300,15 +2528,21 @@ function renderFocusScoreboard(
     statusText = "After pens";
   }
 
+  // Server-timezone guess; script.js re-checks "today" in the viewer's zone.
   const isToday =
     game.sortDate &&
     new Date(game.sortDate).toDateString() === new Date().toDateString();
-  const metaLeft = `${game.competitionLabel || ""}${isToday ? " • Today" : ""}`;
-  const metaRight = formatMaybeTimestamp(statusText);
+  const todayHtml = game.sortDate
+    ? `<span class="sports-slot__today-label" data-sports-today="${escapeHtml(
+        new Date(game.sortDate).toISOString(),
+      )}"${isToday ? "" : " hidden"}> • ${escapeHtml(t("label_today"))}</span>`
+    : "";
+  const metaLeftHtml = `${escapeHtml(game.competitionLabel || "")}${todayHtml}`;
+  const metaRight = ui(formatMaybeTimestamp(statusText));
   const statusHtml =
     game.state === "live"
       ? renderLiveIndicator(metaRight, { clock: true, game, refreshable })
-      : escapeHtml(metaRight);
+      : renderGameStatusText(statusText, game);
 
   const subLabelHtml = game.subLabel
     ? `<div class="sports-slot__scoreboard-sublabel">${escapeHtml(game.subLabel)}</div>`
@@ -2323,7 +2557,7 @@ function renderFocusScoreboard(
       game.state,
     )}">
       <div class="sports-slot__scoreboard-header">
-        <span class="sports-slot__scoreboard-header-meta">${escapeHtml(metaLeft)}</span>
+        <span class="sports-slot__scoreboard-header-meta">${metaLeftHtml}</span>
         <span class="sports-slot__scoreboard-header-status${
           game.state === "live" ? " sports-slot__scoreboard-header-status--live" : ""
         }">${statusHtml}</span>
@@ -2364,10 +2598,12 @@ function renderMiniGameCard(game, options = {}) {
       : "";
 
   let statusText = game.status;
+  let statusHtml = "";
   if (game.state === "scheduled") {
     const date = new Date(game.sortDate || game.date || game.datetime);
     if (!Number.isNaN(date.getTime())) {
       statusText = formatShortDate(date);
+      statusHtml = renderLocalTime(date, "short", statusText);
     } else {
       statusText = String(game.status).split(/ • |, /)[0];
     }
@@ -2383,10 +2619,10 @@ function renderMiniGameCard(game, options = {}) {
       game.state === "scheduled" ? " sports-slot__mini-game--scheduled" : ""
     }${selectableClass}${focusClass}"${browseAttrs}>
       <div class="sports-slot__mini-game-top">
-        <span class="sports-slot__mini-game-label">${escapeHtml(game.label || "Game")}</span>
+        <span class="sports-slot__mini-game-label">${escapeHtml(ui(game.label || "Game"))}</span>
         <span class="sports-slot__mini-game-status sports-slot__mini-game-status--${escapeHtml(
           toStatusTone(game.state),
-        )}">${escapeHtml(formatMaybeTimestamp(statusText))}</span>
+        )}">${statusHtml || renderGameStatusText(statusText, game)}</span>
       </div>
       <div class="sports-slot__mini-game-score">
         <span class="sports-slot__mini-game-matchup">
@@ -2407,6 +2643,24 @@ function renderMiniGameCard(game, options = {}) {
   `;
 }
 
+// Long team schedules stay scannable: phones show three tiles and wider
+// cards six, with a pill to reveal the rest (the caps live in style.css).
+const MINI_GAMES_PHONE_LIMIT = 3;
+const MINI_GAMES_DESKTOP_LIMIT = 6;
+
+function renderMiniGamesGrid(gamesHtml, count) {
+  if (count <= MINI_GAMES_PHONE_LIMIT) {
+    return `<div class="sports-slot__mini-games sports-slot__mini-games--grid">${gamesHtml}</div>`;
+  }
+  const manyAttr = count > MINI_GAMES_DESKTOP_LIMIT ? " data-sports-many" : "";
+  return `
+    <div class="sports-slot__mini-games sports-slot__mini-games--grid" data-sports-capped${manyAttr}>${gamesHtml}</div>
+    <button type="button" class="sports-slot__games-more" data-sports-games-more aria-expanded="false" data-more="${escapeHtml(
+      t("showMore"),
+    )}" data-less="${escapeHtml(t("showLess"))}">${escapeHtml(t("showMore"))}</button>
+  `;
+}
+
 function renderGamesSectionHead(title, model) {
   const showLatest =
     model.defaultFocusGameId &&
@@ -2415,18 +2669,90 @@ function renderGamesSectionHead(title, model) {
 
   return `
     <div class="sports-slot__games-head">
-      <h4 class="sports-slot__section-label">${escapeHtml(title)}</h4>
+      <h4 class="sports-slot__section-label">${escapeHtml(ui(title))}</h4>
       ${
         showLatest
-          ? `<button type="button" class="sports-slot__latest-btn" data-sports-latest>Latest</button>`
+          ? `<button type="button" class="sports-slot__latest-btn" data-sports-latest>${escapeHtml(t("label_latest"))}</button>`
           : ""
       }
     </div>
   `;
 }
 
+// Soccer tables read P/W/D/L/GD/Pts; the US leagues read record, PCT and GB.
+// Columns a provider leaves empty for every row are dropped, and narrow cards
+// keep only the essentials so club names stay readable.
+function getStandingsColumns(sport, rows) {
+  const columns = sport === "soccer"
+    ? [
+        { key: "played", label: t("playedAbbr"), title: t("abbrGp") },
+        { key: "wins", label: t("wonAbbr"), title: t("abbrWon"), wide: true },
+        { key: "ties", label: t("drawnAbbr"), title: t("abbrDrawn"), wide: true },
+        { key: "losses", label: t("lostAbbr"), title: t("abbrLost"), wide: true },
+        { key: "goalDiff", label: t("goalDiffAbbr"), title: t("abbrGd") },
+        { key: "points", label: t("pointsAbbr"), title: t("abbrPts") },
+      ]
+    : [
+        { key: "record", label: t("label_record"), width: "3.25rem" },
+        { key: "pct", label: "PCT" },
+        { key: "gb", label: "GB" },
+      ];
+  return columns.filter((column) =>
+    rows.some((row) => String(row[column.key] ?? "").trim()),
+  );
+}
+
+function renderStandingsTableRows(rows, sport) {
+  const tableRows = rows.map((row) => ({
+    ...row,
+    record: row.record || [row.wins, row.losses, row.ties].filter(Boolean).join("-"),
+  }));
+  const columns = getStandingsColumns(sport, tableRows);
+  // ESPN leaves the rank out for some leagues; its column goes with it.
+  const ranked = tableRows.some((row) => String(row.position ?? "").trim());
+  const track = (rank, list) =>
+    [ranked ? rank : "", "minmax(0, 1fr)", ...list.map((column) => column.width || "2.25rem")]
+      .join(" ").trim();
+  const cell = (column, content) =>
+    `<span${column.wide ? ' class="sports-slot__table-wide"' : ""}>${content}</span>`;
+  // Narrow cards switch to ESPN's short names ("Man Utd", "Bucks").
+  const teamName = (row) =>
+    row.shortTeam && row.shortTeam !== row.team
+      ? `<span class="sports-slot__table-wide">${escapeHtml(row.team)}</span><span class="sports-slot__table-short">${escapeHtml(row.shortTeam)}</span>`
+      : `<span>${escapeHtml(row.team)}</span>`;
+  return `
+    <div class="sports-slot__table" style="--sports-table-cols:${track("2rem", columns)};--sports-table-cols-narrow:${track(
+      "1.5rem",
+      columns.filter((column) => !column.wide),
+    )}">
+      <div class="sports-slot__table-row sports-slot__table-row--head">
+        ${ranked ? "<span>#</span>" : ""}
+        <span>${escapeHtml(t("team"))}</span>
+        ${columns
+          .map((column) =>
+            cell(column, column.title ? renderAbbr(column.label, column.title) : escapeHtml(column.label)),
+          )
+          .join("")}
+      </div>
+      ${tableRows
+        .map(
+          (row) => `
+        <div class="sports-slot__table-row${row.highlight ? " sports-slot__table-row--highlight" : ""}">
+          ${ranked ? `<span>${escapeHtml(row.position)}</span>` : ""}
+          <span class="sports-slot__table-team">
+            <img src="${escapeHtml(row.logoUrl)}" alt="" />
+            ${teamName(row)}
+          </span>
+          ${columns.map((column) => cell(column, escapeHtml(row[column.key] || "—"))).join("")}
+        </div>`,
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 function renderAbbr(shortLabel, titleText) {
-  return `<abbr class="sports-slot__abbr" title="${escapeHtml(titleText)}">${escapeHtml(shortLabel)}</abbr>`;
+  return `<abbr class="sports-slot__abbr" title="${escapeHtml(ui(titleText))}">${escapeHtml(shortLabel)}</abbr>`;
 }
 
 function renderSoccerGroupTableHead() {
@@ -2494,7 +2820,7 @@ function renderMatchFactsStrip(facts) {
         .map(
           (fact) => `
             <div class="sports-slot__match-fact">
-              <span class="sports-slot__match-fact-label">${escapeHtml(fact.label)}</span>
+              <span class="sports-slot__match-fact-label">${escapeHtml(ui(fact.label))}</span>
               <span class="sports-slot__match-fact-value">${escapeHtml(fact.value)}</span>
             </div>
           `,
@@ -2523,11 +2849,11 @@ function renderPenaltyShootout(shootout, game) {
   return `
     <section class="sports-slot__penalties${
       shootout.active ? " sports-slot__penalties--live" : ""
-    }" aria-label="Penalty shootout">
+    }" aria-label="${escapeHtml(t("label_penalty_shootout"))}">
       <div class="sports-slot__penalties-head">
         <div>
-          <div class="sports-slot__penalties-kicker">Penalty shootout</div>
-          <div class="sports-slot__penalties-status">${escapeHtml(statusLabel)}</div>
+          <div class="sports-slot__penalties-kicker">${escapeHtml(t("label_penalty_shootout"))}</div>
+          <div class="sports-slot__penalties-status">${escapeHtml(ui(statusLabel))}</div>
         </div>
         ${
           shootout.summaryText
@@ -2539,7 +2865,7 @@ function renderPenaltyShootout(shootout, game) {
       ${renderPenaltyShootoutRow("away", shootout, game, visibleShots)}
       ${
         suddenDeathActive
-          ? `<div class="sports-slot__penalties-note">SD markers appear after the first five kicks.</div>`
+          ? `<div class="sports-slot__penalties-note">${escapeHtml(t("label_sd_markers_appear_after_the_first_five_kicks"))}</div>`
           : ""
       }
     </section>
@@ -2570,11 +2896,11 @@ function renderPenaltyShootoutRow(side, shootout, game, visibleShots) {
       : "";
     const key = shot?.id || `${side}-pending-${index + 1}`;
     const label = shot
-      ? `${shot.player || "Kick"} ${shot.didScore ? "scored" : "missed"}`
-      : `Kick ${index + 1} pending`;
+      ? phrase(shot.didScore ? "scored" : "missed", { player: shot.player || t("kick") })
+      : phrase("kickPending", { number: index + 1 });
     return `<span class="sports-slot__penalty-shot${segmentClass}${stateClass}${latestClass}" data-penalty-shot-key="${escapeHtml(
       `${side}:${key}`,
-    )}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">
+    )}" title="${escapeHtml(ui(label))}" aria-label="${escapeHtml(ui(label))}">
       <span class="sports-slot__penalty-shot-core"></span>
     </span>`;
   }).join("");
@@ -3024,15 +3350,15 @@ function getPenaltySummaryText(shootout, focusGame) {
   if (!shootout) return "";
   if (shootout.complete) {
     if (shootout.homeTotal === shootout.awayTotal) {
-      return `Pens finished ${shootout.homeTotal}-${shootout.awayTotal}`;
+      return phrase("penaltiesFinished", { score: `${shootout.homeTotal}-${shootout.awayTotal}` });
     }
     const winner =
       shootout.homeTotal > shootout.awayTotal
-        ? focusGame?.homeTeam || "Home"
-        : focusGame?.awayTeam || "Away";
-    return `${winner} win ${shootout.homeTotal}-${shootout.awayTotal}`;
+        ? focusGame?.homeTeam || t("home")
+        : focusGame?.awayTeam || t("away");
+    return phrase("teamWin", { team: winner, score: `${shootout.homeTotal}-${shootout.awayTotal}` });
   }
-  return `Current: ${shootout.homeTotal}-${shootout.awayTotal}`;
+  return phrase("currentScore", { score: `${shootout.homeTotal}-${shootout.awayTotal}` });
 }
 
 function extractPenaltyShootout(summaryData, focusGame) {
@@ -3206,7 +3532,7 @@ function renderTimelineScoreBar(focusGame, _sport = "soccer") {
     ? `<div class="sports-slot__timeline-scorebar-penalties${
         focusGame.penaltyShootout.active ? " sports-slot__timeline-scorebar-penalties--live" : ""
       }">
-        <span class="sports-slot__timeline-scorebar-penalties-label">Pens</span>
+        <span class="sports-slot__timeline-scorebar-penalties-label">${escapeHtml(t("penalties"))}</span>
         <span class="sports-slot__timeline-scorebar-penalties-score">${escapeHtml(
           `${focusGame.penaltyShootout.homeTotal}-${focusGame.penaltyShootout.awayTotal}`,
         )}</span>
@@ -3214,7 +3540,7 @@ function renderTimelineScoreBar(focusGame, _sport = "soccer") {
     : "";
 
   return `
-    <div class="sports-slot__timeline-scorebar" aria-label="Match score">
+    <div class="sports-slot__timeline-scorebar" aria-label="${escapeHtml(t("label_match_score"))}">
       <div class="sports-slot__timeline-scorebar-team sports-slot__timeline-scorebar-team--home">
         ${renderTeamMark(focusGame.homeBrand, focusGame.homeTeam, focusGame.homeAbbr)}
         <span class="sports-slot__timeline-scorebar-abbr">${escapeHtml(
@@ -3246,7 +3572,7 @@ function renderTimelineScoreBar(focusGame, _sport = "soccer") {
 function renderTimelineEventCard(event, tone) {
   const assistHtml = event.assist
     ? `<span class="sports-slot__timeline-assist">${
-        event.substitution ? "↳ replaces " : "↳ "
+        event.substitution ? `↳ ${escapeHtml(t("replaces"))} ` : "↳ "
       }${escapeHtml(event.assist)}</span>`
     : "";
   const detailHtml =
@@ -3266,7 +3592,7 @@ function renderTimelineEventCard(event, tone) {
       : null;
   const scoreHtml = scoreMeta
     ? `<span class="sports-slot__timeline-score-pill" title="${escapeHtml(
-        scoreMeta.title,
+        ui(scoreMeta.title),
       )}">${escapeHtml(scoreMeta.label)}</span>`
     : "";
 
@@ -3326,7 +3652,7 @@ function renderTimelinePanel(timeline, focusGame = null, sport = "soccer") {
                     class="sports-slot__timeline-event sports-slot__timeline-event--period"
                     data-timeline-key="${eventKey}"
                   >
-                    <div class="sports-slot__timeline-period-pill">${escapeHtml(event.text || event.type)}</div>
+                    <div class="sports-slot__timeline-period-pill">${escapeHtml(ui(event.text || event.type))}</div>
                   </article>
                 `;
               }
@@ -3411,20 +3737,20 @@ function renderLineupPlayer(player, team, coords) {
     player.name,
     `number ${playerNumber}`,
     player.isGoalkeeper ? "goalkeeper" : null,
-    player.isCaptain ? "captain" : null,
-    player.card ? "booked" : null,
+    player.isCaptain ? t("captain") : null,
+    player.card ? t("booked") : null,
   ].filter(Boolean).join(", ");
 
   const tooltipParts = [
     player.fullName || player.name,
     `No. ${playerNumber} · ${player.position || ""}`,
   ];
-  if (player.isCaptain) tooltipParts.push("Captain");
+  if (player.isCaptain) tooltipParts.push(t("captain"));
   if (player.card === "yellow") tooltipParts.push("Yellow Card");
   if (player.card === "red") tooltipParts.push("Red Card");
   if (player.subbedOut) tooltipParts.push("Subbed Out");
   if (player.subbedIn) tooltipParts.push("Subbed In");
-  const tooltipText = tooltipParts.join("\n");
+  const tooltipText = tooltipParts.map(ui).join("\n");
 
   const imageHtml = playerImage
     ? `<img class="sports-slot__pitch-player-image" src="${escapeHtml(playerImage)}" alt="" loading="lazy">`
@@ -3538,7 +3864,7 @@ function renderLineupPanel(lineups, sport = "soccer") {
 
       const startersHtml = starters.length
         ? `<div class="sports-slot__lineup-section">
-            <h5 class="sports-slot__lineup-section-title">Starters</h5>
+            <h5 class="sports-slot__lineup-section-title">${escapeHtml(t("starters"))}</h5>
             <div class="sports-slot__lineup-player-list">
               ${starters.map(renderPlayerRow).join("")}
             </div>
@@ -3547,7 +3873,7 @@ function renderLineupPanel(lineups, sport = "soccer") {
 
       const subsHtml = subs.length
         ? `<div class="sports-slot__lineup-section">
-            <h5 class="sports-slot__lineup-section-title">Bench / Reserves</h5>
+            <h5 class="sports-slot__lineup-section-title">${escapeHtml(t("label_bench_reserves"))}</h5>
             <div class="sports-slot__lineup-player-list">
               ${subs.map(renderPlayerRow).join("")}
             </div>
@@ -3603,7 +3929,7 @@ function renderLineupPanel(lineups, sport = "soccer") {
     <div class="sports-slot__tab-panel" data-panel="lineup" style="display: none;">
       <section class="sports-slot__lineup">
         <div class="sports-slot__pitch-wrap">
-          <div class="sports-slot__pitch" aria-label="Match lineup" style="${pitchStyle}">
+          <div class="sports-slot__pitch" aria-label="${escapeHtml(t("label_match_lineup"))}" style="${pitchStyle}">
             ${renderPitchTeamBar(homeTeam, "home")}
             <div class="sports-slot__pitch-surface"></div>
             <div class="sports-slot__pitch-center-circle"></div>
@@ -3664,7 +3990,11 @@ function renderHeadToHeadPanel(headToHead) {
           .map(
             (match) => `
               <li class="sports-slot__h2h-item">
-                <span class="sports-slot__h2h-date">${escapeHtml(match.dateLabel || "")}</span>
+                <span class="sports-slot__h2h-date">${
+                  match.date
+                    ? renderLocalTime(match.date, "display", match.dateLabel || "")
+                    : escapeHtml(match.dateLabel || "")
+                }</span>
                 <span class="sports-slot__h2h-matchup">${escapeHtml(match.label || "")}</span>
                 <strong class="sports-slot__h2h-score">${escapeHtml(match.score || "")}</strong>
                 ${
@@ -3687,7 +4017,7 @@ function renderCard(model) {
     .map(
       (fact) => `
         <div class="sports-slot__fact">
-          <span class="sports-slot__fact-label">${escapeHtml(fact.label)}</span>
+          <span class="sports-slot__fact-label">${escapeHtml(ui(fact.label))}</span>
           <span class="sports-slot__fact-value">${escapeHtml(fact.value)}</span>
         </div>
       `,
@@ -3796,7 +4126,7 @@ function renderCard(model) {
               (stat) => `
                 <div class="sports-slot__stat-row">
                   <strong>${escapeHtml(stat.home ?? "")}</strong>
-                  <span>${escapeHtml(stat.label)}</span>
+                  <span>${escapeHtml(ui(stat.label))}</span>
                   <strong>${escapeHtml(stat.away ?? "")}</strong>
                 </div>
               `,
@@ -3840,7 +4170,7 @@ function renderCard(model) {
         <h4 class="sports-slot__section-label">${escapeHtml(
           model.gamesTitle || t("recentAndNext"),
         )}</h4>
-        <div class="sports-slot__mini-games sports-slot__mini-games--grid">${gamesHtml}</div>
+        ${renderMiniGamesGrid(gamesHtml, (model.games ?? []).length)}
       </section>
     `
     : "";
@@ -3856,7 +4186,9 @@ function renderCard(model) {
       ${renderSlotRootAttrs(model)}
     >
       ${renderToolbar(model)}
-      <div class="sports-slot__body">
+      ${
+        scoreboardHtml || factsHtml || secondaryHtml
+          ? `<div class="sports-slot__body">
         <div class="${splitClass}">
           ${
             scoreboardHtml || factsHtml
@@ -3872,7 +4204,9 @@ function renderCard(model) {
               : ""
           }
         </div>
-      </div>
+      </div>`
+          : ""
+      }
       ${model.footer ? `<div class="sports-slot__footer">${model.footer}</div>` : ""}
     </div>
   `;
@@ -3889,11 +4223,51 @@ function _balldontlieHeaders() {
 }
 
 async function fetchJson(url, options = {}) {
-  const response = await fetchWithTimeout(url, options);
-  if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`);
+  const result = await providerJsonCache.get(url, options);
+  const trace = providerTrace.getStore();
+  if (trace && result.ttlMs > 0 && result.ttlMs <= BALLDONTLIE_FREE_REFRESH_MS) {
+    trace.expiresAt = Math.min(trace.expiresAt, result.expiresAt);
   }
-  return response.json();
+  return result.data;
+}
+
+// ESPN answers 403 to Bun's default User-Agent, so every provider request
+// names itself. Caller headers win, compared case-insensitively.
+const PROVIDER_USER_AGENT = "Mozilla/5.0 (compatible; degoog-sports)";
+
+function withProviderHeaders(options = {}, accept = "application/json") {
+  const source = options.headers;
+  const headers = {};
+  if (source && typeof source.forEach === "function" && !Array.isArray(source)) {
+    source.forEach((value, name) => { headers[name] = value; });
+  } else if (Array.isArray(source)) {
+    for (const [name, value] of source) headers[name] = value;
+  } else if (source && typeof source === "object") {
+    Object.assign(headers, source);
+  }
+  const present = new Set(Object.keys(headers).map((name) => name.toLowerCase()));
+  if (!present.has("user-agent")) headers["User-Agent"] = PROVIDER_USER_AGENT;
+  if (!present.has("accept")) headers.Accept = accept;
+  return { ...options, headers };
+}
+
+async function fetchUncachedJson(url, options = {}, fetcher = pluginFetch) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  try {
+    const response = await fetcher(url, {
+      ...withProviderHeaders(options),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const data = await response.json();
+    if (data?.error || (Array.isArray(data?.errors) && data.errors.length)) {
+      throw new Error("Sports provider returned an error");
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = PROVIDER_TIMEOUT_MS) {
@@ -3904,19 +4278,11 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = PROVIDER_TIMEOUT_
     : null;
   try {
     return await pluginFetch(url, {
-      ...options,
+      ...withProviderHeaders(options, "*/*"),
       ...(controller ? { signal: controller.signal } : {}),
     });
   } finally {
     if (timeout) clearTimeout(timeout);
-  }
-}
-
-function setRefreshCache(key, value) {
-  refreshCache.delete(key);
-  refreshCache.set(key, value);
-  while (refreshCache.size > REFRESH_CACHE_MAX_ENTRIES) {
-    refreshCache.delete(refreshCache.keys().next().value);
   }
 }
 
@@ -3925,16 +4291,11 @@ async function getBalldontlieTeams(sport) {
     throw new Error("Missing BALLDONTLIE API key");
   }
 
-  const cacheKey =
-    sport === "nba" ? "nbaTeams" : sport === "nfl" ? "nflTeams" : "mlbTeams";
-  if (cache[cacheKey]) return cache[cacheKey];
-
   const data = await fetchJson(`${BALLDONTLIE_BASE[sport]}/teams`, {
     headers: _balldontlieHeaders(),
   });
 
-  cache[cacheKey] = Array.isArray(data?.data) ? data.data : [];
-  return cache[cacheKey];
+  return Array.isArray(data?.data) ? data.data : [];
 }
 
 function findBalldontlieTeam(entity, teams) {
@@ -3974,10 +4335,6 @@ async function getSoccerCompetitionTeams(competitionCode) {
     throw new Error("Missing football-data.org API key");
   }
 
-  if (cache.soccerTeamsByCompetition.has(competitionCode)) {
-    return cache.soccerTeamsByCompetition.get(competitionCode);
-  }
-
   const data = await fetchJson(
     `${FOOTBALL_DATA_BASE}/competitions/${competitionCode}/teams`,
     {
@@ -3985,18 +4342,15 @@ async function getSoccerCompetitionTeams(competitionCode) {
     },
   );
 
-  const teams = Array.isArray(data?.teams) ? data.teams : [];
-  cache.soccerTeamsByCompetition.set(competitionCode, teams);
-  return teams;
+  return Array.isArray(data?.teams) ? data.teams : [];
 }
 
 function scoreSoccerTeamMatch(entity, apiTeam) {
+  // Only the searched team's names: comparing the API team with its own
+  // names gave every team a perfect score, so the longest name always won.
   const aliases = [
     entity.canonicalName,
     ...(entity.aliases ?? []),
-    apiTeam?.name,
-    apiTeam?.shortName,
-    apiTeam?.tla,
   ].filter(Boolean);
 
   const apiVariants = [
@@ -4088,9 +4442,11 @@ async function fetchSoccerStandings(competitionCode) {
 function normalizeSoccerMatch(match) {
   const utcDate = match?.utcDate ? new Date(match.utcDate) : null;
   const status = String(match?.status ?? "");
-  const state = /IN_PLAY|LIVE|PAUSED/.test(status)
+  // football-data.org v4 statuses: extra time and shootouts are still live,
+  // and an awarded result is final.
+  const state = /IN_PLAY|LIVE|PAUSED|EXTRA_TIME|PENALTY_SHOOTOUT/.test(status)
     ? "live"
-    : /FINISHED/.test(status)
+    : /FINISHED|AWARDED/.test(status)
       ? "final"
       : /POSTPONED|SUSPENDED|CANCELLED/.test(status)
         ? "warning"
@@ -4151,6 +4507,26 @@ function normalizeSoccerMatch(match) {
 }
 
 
+// BALLDONTLIE documents status_state as the lifecycle field on every sport;
+// MLB's status also carries ESPN-style codes such as STATUS_FINAL. Anything
+// else (delayed, unknown, missing) falls back to each sport's heuristics.
+const BALLDONTLIE_STATES = new Map([
+  ["scheduled", "scheduled"],
+  ["in_progress", "live"],
+  ["final", "final"],
+  ["postponed", "warning"],
+  ["canceled", "warning"],
+  ["cancelled", "warning"],
+  ["suspended", "warning"],
+  ["abandoned", "warning"],
+]);
+
+function balldontlieState(game) {
+  const lifecycle = String(game?.status_state ?? "").toLowerCase();
+  const code = /^STATUS_(\w+)$/i.exec(String(game?.status ?? ""))?.[1]?.toLowerCase();
+  return BALLDONTLIE_STATES.get(lifecycle) || BALLDONTLIE_STATES.get(code) || null;
+}
+
 function normalizeNbaGame(game) {
   const date = new Date(game?.datetime ?? game?.date);
   const status = String(game?.status ?? "");
@@ -4180,13 +4556,13 @@ function normalizeNbaGame(game) {
       .trim() || "";
   const livePrefix =
     status && !/^live$/i.test(status) ? status : formatNbaPeriodLabel(game);
-  const state = game?.postponed
+  const state = balldontlieState(game) || (game?.postponed
     ? "warning"
     : final
       ? "final"
       : scheduled
         ? "scheduled"
-        : "live";
+        : "live");
 
   return {
     state,
@@ -4241,13 +4617,13 @@ function normalizeNflGame(game) {
     !warning &&
     !final &&
     (/scheduled/i.test(status) || date.getTime() > Date.now());
-  const state = warning
+  const state = balldontlieState(game) || (warning
     ? "warning"
     : final
       ? "final"
       : scheduled
         ? "scheduled"
-        : "live";
+        : "live");
 
   const awayTeam =
     game?.visitor_team?.full_name || game?.visitor_team?.name || "Away";
@@ -4307,42 +4683,54 @@ function normalizeMlbGame(game) {
     formatMaybeTimestamp(game?.date) ||
     formatMaybeTimestamp(status) ||
     "Scheduled";
-  const warning = /postponed|suspended|cancelled/i.test(status);
-  const final = /^Final/i.test(status);
-  const scheduled =
-    !warning &&
-    !final &&
-    (status.toLowerCase() === "scheduled" ||
-      isIsoLikeTimestamp(status) ||
-      date.getTime() > Date.now());
+  // A finished game reports status "STATUS_FINAL", which the text checks
+  // below would read as live.
+  const lifecycle = balldontlieState(game);
+  const warning = lifecycle
+    ? lifecycle === "warning"
+    : /postponed|suspended|cancelled/i.test(status);
+  const final = lifecycle ? lifecycle === "final" : /^Final/i.test(status);
+  const scheduled = lifecycle
+    ? lifecycle === "scheduled"
+    : !warning &&
+      !final &&
+      (status.toLowerCase() === "scheduled" ||
+        isIsoLikeTimestamp(status) ||
+        date.getTime() > Date.now());
+  // MLB games name the visitors away_team and carry runs in *_team_data;
+  // the NBA/NFL-style visitor_team and *_team_score remain the fallback.
+  const away = game?.away_team || game?.visitor_team;
   const awayTeam =
-    game?.visitor_team?.full_name ||
-    game?.visitor_team?.display_name ||
-    game?.visitor_team?.name ||
+    away?.full_name ||
+    away?.display_name ||
+    game?.away_team_name ||
+    away?.name ||
     "Away";
   const homeTeam =
     game?.home_team?.full_name ||
     game?.home_team?.display_name ||
+    game?.home_team_name ||
     game?.home_team?.name ||
     "Home";
   const awayAbbr =
-    game?.visitor_team?.abbreviation || getFallbackAbbreviation(awayTeam);
+    away?.abbreviation || getFallbackAbbreviation(awayTeam);
   const homeAbbr =
     game?.home_team?.abbreviation || getFallbackAbbreviation(homeTeam);
 
-  const rawTime = String(game?.time || "").trim();
+  // display_clock is the documented clock (always 0:00 in baseball); the
+  // inning_state/inning_half/time fields are older fallbacks.
+  const rawTime = String(game?.display_clock || game?.time || "").trim();
   const isTimeZero = rawTime === "0:00" || rawTime === "00:00";
   const time = isTimeZero ? "" : rawTime;
 
   const inningState = String(game?.inning_state || "").trim();
   const inningHalf = String(game?.inning_half || "").trim();
 
-  let inningText = "";
-  if (inningState && inningHalf) {
-    inningText = `${inningHalf} ${inningState}`;
-  } else {
-    inningText = inningState || inningHalf || time;
-  }
+  const inningText =
+    formatMlbPeriodLabel(game) ||
+    (inningState && inningHalf
+      ? `${inningHalf} ${inningState}`
+      : inningState || inningHalf || time);
 
   return {
     state: warning
@@ -4374,8 +4762,8 @@ function normalizeMlbGame(game) {
       abbreviation: homeAbbr,
       teamName: homeTeam,
     }),
-    awayScore: game?.visitor_team_score ?? "—",
-    homeScore: game?.home_team_score ?? "—",
+    awayScore: game?.away_team_data?.runs ?? game?.visitor_team_score ?? "—",
+    homeScore: game?.home_team_data?.runs ?? game?.home_team_score ?? "—",
     meta: [
       formatShortDate(date),
       game?.postseason ? "Postseason" : "Regular season",
@@ -4386,7 +4774,7 @@ function normalizeMlbGame(game) {
   };
 }
 
-function pickFocusAndExtras(normalizedGames) {
+function pickFocusAndExtras(normalizedGames, { intent = "", now = Date.now() } = {}) {
   const sorted = [...normalizedGames].sort(
     (left, right) => left.sortDate - right.sortDate,
   );
@@ -4398,9 +4786,10 @@ function pickFocusAndExtras(normalizedGames) {
   const nextUpcoming = upcoming[0] ?? null;
   const showRecent =
     !nextUpcoming ||
-    nextUpcoming.sortDate - Date.now() > UPCOMING_ONLY_WINDOW_MS;
+    nextUpcoming.sortDate - now > UPCOMING_ONLY_WINDOW_MS;
 
-  const focus = live[0] ?? upcoming[0] ?? recent[0] ?? null;
+  // Live first, then a recent final for score queries, then the next game.
+  const focus = pickEspnAutoFocusGame(sorted, { intent, now });
   const extras = [];
   const extraCandidates = [
     ...live.slice(1),
@@ -4496,10 +4885,135 @@ function buildStandingsModel(competitionName, standings, highlightTeamName) {
   };
 }
 
+const UI_LABEL_KEYS = {
+  "Setup required": "label_setup_required",
+  "Next step": "label_next_step",
+  "Get an API key": "label_get_an_api_key",
+  "Free-tier limit": "label_free_tier_limit",
+  "No data": "label_no_data",
+  "Latest": "label_latest",
+  "Today": "label_today",
+  "Full-time": "label_full_time",
+  "After pens": "label_after_pens",
+  "Penalty shootout": "label_penalty_shootout",
+  "SD markers appear after the first five kicks.": "label_sd_markers_appear_after_the_first_five_kicks",
+  "Won in sudden death": "label_won_in_sudden_death",
+  "Shootout complete": "label_shootout_complete",
+  "Sudden death next": "label_sudden_death_next",
+  "Sudden death": "label_sudden_death",
+  "Match score": "label_match_score",
+  "Penalty score after this kick": "label_penalty_score_after_this_kick",
+  "Score after this event": "label_score_after_this_event",
+  "Yellow Card": "label_yellow_card",
+  "Red Card": "label_red_card",
+  "Subbed Out": "label_subbed_out",
+  "Subbed In": "label_subbed_in",
+  "Bench / Reserves": "label_bench_reserves",
+  "Match lineup": "label_match_lineup",
+  "Group stage": "label_group_stage",
+  "Match stats": "label_match_stats",
+  "Round of 32 path": "label_round_of_32_path",
+  "Record": "label_record",
+  "No matches scheduled yet": "label_no_matches_scheduled_yet",
+  "Attendance": "label_attendance",
+  "Referee": "label_referee",
+  "Broadcast": "label_broadcast",
+  "Weather": "label_weather",
+  "Game": "label_game",
+  "Matches": "label_matches",
+  "Stats": "label_stats",
+  "Groups": "label_groups",
+  "Bracket": "label_bracket",
+  "Quarter": "label_quarter",
+  "Semi": "label_semi",
+  "Matchup Results": "label_matchup_results",
+  "Team Summary": "label_team_summary",
+  "League Summary": "label_league_summary",
+  "Schedule & Results": "label_schedule_results",
+  "Tournament Matches": "label_tournament_matches",
+  "Recent & Upcoming": "label_recent_upcoming",
+  "First half": "label_first_half",
+  "Second half": "label_second_half",
+  "Full time": "label_full_time",
+  "Lineups announced": "label_lineups_announced",
+  "Penalty shootout complete": "label_penalty_shootout_complete",
+  "Postseason": "label_postseason",
+  "Regular season": "label_regular_season",
+  "Possession": "label_possession",
+  "Shots": "label_shots",
+  "Shots on goal": "label_shots_on_goal",
+  "Corner kicks": "label_corner_kicks",
+  "Total passes": "label_total_passes",
+  "Passing accuracy": "label_passing_accuracy",
+  "Offsides": "label_offsides",
+  "Fouls": "label_fouls",
+  "Yellow cards": "label_yellow_cards",
+  "Red cards": "label_red_cards",
+  "Shot accuracy": "label_shot_accuracy",
+  "Saves": "label_saves",
+  "Accurate passes": "label_accurate_passes",
+  "Blocked shots": "label_blocked_shots",
+  "Crosses": "label_crosses",
+  "Accurate crosses": "label_accurate_crosses",
+  "Long balls": "label_long_balls",
+  "Accurate long balls": "label_accurate_long_balls",
+  "Tackles won": "label_tackles_won",
+  "Total tackles": "label_total_tackles",
+  "Interceptions": "label_interceptions",
+  "Clearances": "label_clearances",
+  "Penalty goals": "label_penalty_goals",
+  "Field Goal %": "label_field_goal",
+  "3-Point %": "label_3_point",
+  "Free Throw %": "label_free_throw",
+  "Rebounds": "label_rebounds",
+  "Assists": "label_assists",
+  "Steals": "label_steals",
+  "Blocks": "label_blocks",
+  "Turnovers": "label_turnovers",
+  "Fast Break Points": "label_fast_break_points",
+  "Points in Paint": "label_points_in_paint",
+  "First Downs": "label_first_downs",
+  "3rd Down Eff": "label_3rd_down_eff",
+  "4th Down Eff": "label_4th_down_eff",
+  "Total Yards": "label_total_yards",
+  "Rushing Yards": "label_rushing_yards",
+  "Passing Yards": "label_passing_yards",
+  "Sacks-Yards Lost": "label_sacks_yards_lost",
+  "Penalties-Yards": "label_penalties_yards",
+  "Possession Time": "label_possession_time",
+  "Runs": "label_runs",
+  "Hits": "label_hits",
+  "Errors": "label_errors",
+  "Home Runs": "label_home_runs",
+  "Strikeouts": "label_strikeouts",
+  "Walks": "label_walks",
+  "Left on Base": "label_left_on_base",
+  "Power Play Goals": "label_power_play_goals",
+  "Penalty Minutes": "label_penalty_minutes",
+  "Faceoff Win %": "label_faceoff_win",
+  "Giveaways": "label_giveaways",
+  "Takeaways": "label_takeaways",
+  "Sports": "sportsResults",
+  "Standings": "standings",
+  "Team": "team",
+  "Starters": "starters",
+  "Live": "live",
+  "Final": "final",
+  "Upcoming": "upcoming"
+};
+const UI_LABEL_FALLBACKS = Object.fromEntries(Object.entries(UI_LABEL_KEYS).map(([text, key]) => [key, text]));
+function phrase(key, values) { return t(key).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match); }
+function ui(value) {
+  if (value === "Scheduled") return t("scheduled");
+  const round = /^Round (\d+) of (\d+)$/.exec(value);
+  if (round) return phrase("roundOf", { round: round[1], total: round[2] });
+  return UI_LABEL_KEYS[value] ? t(UI_LABEL_KEYS[value]) : value;
+}
+
 function t(key) {
   const resolved = lookupLocaleString(key);
   if (resolved) return resolved;
-  return FALLBACK_STRINGS[key] || key;
+  return FALLBACK_STRINGS[key] || UI_LABEL_FALLBACKS[key] || key;
 }
 
 async function handleSoccerQuery(parsedQuery, _context) {
@@ -4559,7 +5073,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       },
     );
     const normalizedGames = matches.map(normalizeSoccerMatch);
-    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames);
+    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames, { intent: parsed.intent });
 
     if (!focus) {
       return renderEmptyCard(
@@ -4629,7 +5143,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       limit: 8,
     });
     const normalizedGames = matches.map(normalizeSoccerMatch);
-    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames);
+    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames, { intent: parsed.intent });
     const facts = [
       { label: t("team"), value: apiTeam.shortName || apiTeam.name },
       {
@@ -4703,7 +5217,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       limit: 20,
     });
 
-    const headToHead = matches.find((match) => {
+    const meetings = matches.filter((match) => {
       const homeName = normalizeSoccerName(match?.homeTeam?.name ?? "");
       const awayName = normalizeSoccerName(match?.awayTeam?.name ?? "");
       const leftName = normalizeSoccerName(leftTeam.name ?? "");
@@ -4713,6 +5227,11 @@ async function handleSoccerQuery(parsedQuery, _context) {
         (homeName === rightName && awayName === leftName)
       );
     });
+    // The window holds up to four months of meetings: pick the live one, a
+    // recent result or the next one, as ESPN does, not simply the earliest.
+    const normalizedMeetings = meetings.map(normalizeSoccerMatch);
+    const picked = pickEspnAutoFocusGame(normalizedMeetings, { intent: parsed.intent });
+    const headToHead = meetings[Math.max(0, normalizedMeetings.indexOf(picked))];
 
     if (!headToHead) {
       return renderEmptyCard(
@@ -4817,7 +5336,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
           ? normalizeNflGame
           : normalizeMlbGame;
     const normalizedGames = games.map(normalizeGame);
-    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames);
+    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames, { intent: parsed.intent });
 
     if (!focus) {
       return renderEmptyCard(
@@ -4905,7 +5424,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
           ? normalizeNflGame
           : normalizeMlbGame;
     const normalizedGames = games.map(normalizeGame);
-    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames);
+    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames, { intent: parsed.intent });
 
     if (!focus) {
       return renderEmptyCard(
@@ -4987,7 +5506,8 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
 
     const games = await fetchBalldontlieGames(sport, params);
     const directGames = games.filter((game) => {
-      const ids = [game?.home_team?.id, game?.visitor_team?.id];
+      // MLB calls the visitors away_team.
+      const ids = [game?.home_team?.id, (game?.visitor_team ?? game?.away_team)?.id];
       return ids.includes(leftTeam.id) && ids.includes(rightTeam.id);
     });
 
@@ -4998,7 +5518,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
           ? normalizeNflGame
           : normalizeMlbGame;
     const normalizedGames = directGames.map(normalizeGame);
-    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames);
+    const { focus, extras, gamesTitle } = pickFocusAndExtras(normalizedGames, { intent: parsed.intent });
 
     if (!focus) {
       return renderEmptyCard(
@@ -5092,14 +5612,24 @@ const sharedSettingsSchema = [
   },
 ];
 
+// degoog's settings modal saves toggles as the strings "true" / "false";
+// older saves and tests may still hand over real booleans.
+function parseToggleSetting(value, fallback) {
+  if (value === true || value === false) return value;
+  const text = String(value ?? "").trim().toLowerCase();
+  if (text === "true") return true;
+  if (text === "false") return false;
+  return fallback;
+}
+
 function configureSharedSettings(settings = {}) {
-  useEspnApi = settings.useEspnApi !== false;
+  useEspnApi = parseToggleSetting(settings.useEspnApi, true);
   footballDataApiKey = String(settings.footballDataApiKey ?? "").trim();
   balldontlieApiKey = String(settings.balldontlieApiKey ?? "").trim();
   preferredSoccerCompetitions = parseConfiguredCompetitions(
     settings.soccerCompetitions,
   );
-  debugMode = Boolean(settings.debugMode);
+  debugMode = parseToggleSetting(settings.debugMode, false);
 }
 
 const ESPN_SOCCER_LEAGUES = {
@@ -6466,6 +6996,7 @@ function extractHeadToHead(summaryData) {
   return (summaryData?.headToHeadGames || []).flatMap((block) =>
     (block.events || []).map((event) => ({
       dateLabel: event.gameDate ? formatDisplayTime(new Date(event.gameDate)) : "",
+      date: event.gameDate || "",
       label: [
         block.team?.abbreviation || block.team?.displayName,
         event.atVs,
@@ -6567,7 +7098,7 @@ function buildEspnExtrasList(events, focusGameId, limitOrOptions = 24) {
   return picked.map((event) => mapEspnExtraGame(event));
 }
 
-function pickEspnAutoFocusGame(events = []) {
+function pickEspnAutoFocusGame(events = [], { intent = "", now = Date.now() } = {}) {
   const liveGames = events.filter((event) => event.state === "live");
   const upcomingGames = events
     .filter((event) => event.state === "scheduled")
@@ -6575,6 +7106,18 @@ function pickEspnAutoFocusGame(events = []) {
   const completedGames = events
     .filter((event) => event.state === "final")
     .sort((a, b) => b.sortDate - a.sortDate);
+
+  // "lakers score" the morning after a game wants that result, not a
+  // tip-off two days away; schedule queries still lead with the next game.
+  // Matchups use the shorter window findMatchInEvents applies on ESPN. The
+  // football-data.org and BALLDONTLIE fallbacks share this rule.
+  const latestFinal = completedGames[0];
+  const finalAge = latestFinal?.sortDate ? now - latestFinal.sortDate : Infinity;
+  const recentWindow =
+    intent === "score" ? RECENT_FINAL_FOCUS_MS : intent === "matchup" ? UPCOMING_ONLY_WINDOW_MS : -1;
+  if (finalAge >= 0 && finalAge <= recentWindow) {
+    return liveGames[0] || latestFinal;
+  }
 
   return liveGames[0] || upcomingGames[0] || completedGames[0] || null;
 }
@@ -6586,7 +7129,7 @@ function getSportsBrowseOptions(context = {}) {
 }
 
 function resolveEspnFocusSelection(events = [], options = {}) {
-  const autoFocusGame = pickEspnAutoFocusGame(events);
+  const autoFocusGame = pickEspnAutoFocusGame(events, options);
   const defaultFocusGameId = options.defaultEventId || autoFocusGame?.id || "";
 
   if (!options.focusEventId) {
@@ -6604,13 +7147,6 @@ function resolveEspnFocusSelection(events = [], options = {}) {
   return { focusGame, defaultFocusGameId, autoFocusGame };
 }
 
-function getRefreshCacheKey(query, focusEventId = "", defaultEventId = "") {
-  const base = normalizeText(query);
-  if (focusEventId) return `${base}|event:${focusEventId}`;
-  if (defaultEventId) return `${base}|default:${defaultEventId}`;
-  return base;
-}
-
 function mapEspnExtraGame(event) {
   return {
     id: event.id ? String(event.id) : "",
@@ -6622,6 +7158,7 @@ function mapEspnExtraGame(event) {
           : "Recent",
     state: event.state,
     status: event.status,
+    sortDate: event.sortDate || 0,
     awayTeam: event.awayTeam,
     homeTeam: event.homeTeam,
     awayAbbr: event.awayAbbr,
@@ -6632,7 +7169,9 @@ function mapEspnExtraGame(event) {
       event.state === "scheduled"
         ? ""
         : `${event.homeScore} - ${event.awayScore}`,
-    meta: [event.subLabel, event.meta, event.competitionLabel]
+    // Schedule tiles all share the card's league, so only a stage name is
+    // worth repeating on each one.
+    meta: [event.subLabel, event.meta, event.competitionStage]
       .filter(Boolean)
       .join(" • "),
   };
@@ -6646,7 +7185,27 @@ function normalizeEspnScoreValue(score) {
   return value == null || value === "" ? "—" : String(value);
 }
 
-function normalizeEspnEvent(event, sport) {
+// ESPN tags ordinary fixtures with a "Standard" competition type; only a
+// real stage name (playoffs, knockout rounds) is worth showing over the league.
+function getEspnCompetitionStage(event) {
+  const type = event?.competitions?.[0]?.type || {};
+  const isStandard = [type.slug, type.type, type.text].some(
+    (value) => String(value ?? "").trim().toLowerCase() === "standard",
+  );
+  return isStandard ? "" : String(type.text ?? "").trim();
+}
+
+function getEspnCompetitionLabel(event, sport, leagueName = "") {
+  const eventLeague = typeof event?.league === "object" ? event.league?.name : "";
+  return (
+    getEspnCompetitionStage(event) ||
+    eventLeague ||
+    leagueName ||
+    getSportDisplayName(sport)
+  );
+}
+
+function normalizeEspnEvent(event, sport, leagueName = "") {
   const comp = event?.competitions?.[0];
   const date = new Date(event?.date || comp?.date || "");
   const statusType = comp?.status?.type || {};
@@ -6672,8 +7231,9 @@ function normalizeEspnEvent(event, sport) {
   const homeAbbr = homeCompetitor?.team?.abbreviation || getFallbackAbbreviation(homeTeam);
   const awayAbbr = awayCompetitor?.team?.abbreviation || getFallbackAbbreviation(awayTeam);
 
-  const homeLogo = homeCompetitor?.team?.logos?.[0]?.href || "";
-  const awayLogo = awayCompetitor?.team?.logos?.[0]?.href || "";
+  // Scoreboard teams carry a single "logo"; summary and team payloads use "logos".
+  const homeLogo = homeCompetitor?.team?.logos?.[0]?.href || homeCompetitor?.team?.logo || "";
+  const awayLogo = awayCompetitor?.team?.logos?.[0]?.href || awayCompetitor?.team?.logo || "";
 
   const homeColor = homeCompetitor?.team?.color ? `#${homeCompetitor.team.color}` : "";
   const awayColor = awayCompetitor?.team?.color ? `#${awayCompetitor.team.color}` : "";
@@ -6685,12 +7245,12 @@ function normalizeEspnEvent(event, sport) {
   const homeBrand = {
     abbreviation: homeAbbr,
     color: homeColor || getBrandColorForTeam(sport, homeAbbr),
-    logoUrl: getLogoUrlForTeam(sport, homeAbbr, homeLogo),
+    logoUrl: getLogoUrlForTeam(sport, homeAbbr, homeLogo, homeCompetitor?.team?.id),
   };
   const awayBrand = {
     abbreviation: awayAbbr,
     color: awayColor || getBrandColorForTeam(sport, awayAbbr),
-    logoUrl: getLogoUrlForTeam(sport, awayAbbr, awayLogo),
+    logoUrl: getLogoUrlForTeam(sport, awayAbbr, awayLogo, awayCompetitor?.team?.id),
   };
 
   let subLabel = comp?.notes?.[0]?.text || "";
@@ -6710,7 +7270,8 @@ function normalizeEspnEvent(event, sport) {
   return {
     id: event.id,
     state,
-    competitionLabel: comp?.type?.text || (sport === "soccer" ? "Soccer" : sport.toUpperCase()),
+    competitionLabel: getEspnCompetitionLabel(event, sport, leagueName),
+    competitionStage: getEspnCompetitionStage(event),
     status: state === "scheduled"
       ? (sport === "mlb" ? "Live!" : formatDisplayTime(date))
       : state === "live"
@@ -6752,7 +7313,7 @@ function normalizeEspnEvent(event, sport) {
   };
 }
 
-function normalizeEspnStandings(standingsData) {
+function normalizeEspnStandings(standingsData, sport) {
   const children = standingsData?.children || [];
   return children.map(child => {
     const title = child.name || child.abbreviation || "Table";
@@ -6762,27 +7323,29 @@ function normalizeEspnStandings(standingsData) {
       return {
         teamId: entry.team?.id || "",
         team: entry.team?.displayName || entry.team?.name || "",
+        shortTeam: entry.team?.shortDisplayName || "",
         abbreviation: entry.team?.abbreviation || "",
         logoUrl: getLogoUrlForTeam(
-          "soccer",
+          sport,
           entry.team?.abbreviation || "",
-          entry.team?.logos?.[0]?.href || "",
+          entry.team?.logos?.[0]?.href || entry.team?.logo || "",
+          entry.team?.id,
         ),
-        position: String(stats.find(s => s.name === "rank")?.value || stats.find(s => s.type === "rank")?.value || ""),
-        played: String(stats.find(s => s.name === "gamesPlayed")?.value || ""),
-        wins: String(stats.find(s => s.name === "wins")?.value || ""),
-        losses: String(stats.find(s => s.name === "losses")?.value || ""),
-        ties: String(stats.find(s => s.name === "ties")?.value || ""),
-        goalDiff: String(stats.find(s => s.name === "pointDifferential")?.displayValue || stats.find(s => s.name === "pointDifferential")?.value || ""),
-        points: String(stats.find(s => s.name === "points")?.value || ""),
+        position: String(stats.find(s => s.name === "rank")?.value ?? stats.find(s => s.type === "rank")?.value ?? ""),
+        played: String(stats.find(s => s.name === "gamesPlayed")?.value ?? ""),
+        wins: String(stats.find(s => s.name === "wins")?.value ?? ""),
+        losses: String(stats.find(s => s.name === "losses")?.value ?? ""),
+        ties: String(stats.find(s => s.name === "ties")?.value ?? ""),
+        goalDiff: String(stats.find(s => s.name === "pointDifferential")?.displayValue ?? stats.find(s => s.name === "pointDifferential")?.value ?? ""),
+        points: String(stats.find(s => s.name === "points")?.value ?? ""),
         pointsFor: String(
-          stats.find(s => s.name === "pointsFor")?.displayValue ||
-            stats.find(s => s.name === "pointsFor")?.value ||
+          stats.find(s => s.name === "pointsFor")?.displayValue ??
+            stats.find(s => s.name === "pointsFor")?.value ??
             "",
         ),
         pointsAgainst: String(
-          stats.find(s => s.name === "pointsAgainst")?.displayValue ||
-            stats.find(s => s.name === "pointsAgainst")?.value ||
+          stats.find(s => s.name === "pointsAgainst")?.displayValue ??
+            stats.find(s => s.name === "pointsAgainst")?.value ??
             "",
         ),
         pct: String(stats.find(s => s.name === "winPercent")?.displayValue || ""),
@@ -6820,7 +7383,7 @@ function findMatchInEvents(events, leftName, rightName) {
   const leftClean = normalizeSoccerName(leftName);
   const rightClean = normalizeSoccerName(rightName);
 
-  return events.find(e => {
+  const matching = events.filter(e => {
     const comp = e.competitions?.[0];
     if (!comp?.competitors) return false;
     const team1 = normalizeSoccerName(comp.competitors[0]?.team?.displayName || comp.competitors[0]?.team?.name || "");
@@ -6830,6 +7393,16 @@ function findMatchInEvents(events, leftName, rightName) {
       (team1 === rightClean && team2 === leftClean)
     );
   });
+  const live = matching.find((item) => item.competitions?.[0]?.status?.type?.state === "in");
+  if (live) return live;
+  const latest = matching.filter((item) => item.competitions?.[0]?.status?.type?.state === "post")
+    .sort((left, right) => Date.parse(right.date) - Date.parse(left.date))[0];
+  const elapsed = latest ? Date.now() - Date.parse(latest.date) : Infinity;
+  if (elapsed >= 0 && elapsed <= UPCOMING_ONLY_WINDOW_MS) return latest;
+  const next = matching.filter((item) => item.competitions?.[0]?.status?.type?.state === "pre")
+    .sort((left, right) => Date.parse(left.date) - Date.parse(right.date));
+  if (next.length) return next[0];
+  return matching.sort((left, right) => Date.parse(right.date) - Date.parse(left.date))[0];
 }
 
 function parseEspnStats(boxscore, awayAbbr, homeAbbr, sport = "soccer") {
@@ -6906,7 +7479,9 @@ function buildEspnTabs({
   return tabs;
 }
 
-async function loadEspnFocusEnrichment(sport, league, focusGame) {
+// `sport`/`league` address ESPN's API ("basketball"/"nba"); `dataSport` is
+// the plugin's own key ("nba") that stat, timeline and lineup parsers use.
+async function loadEspnFocusEnrichment(sport, league, focusGame, dataSport = sport) {
   if (!focusGame?.id) {
     return {
       teamStats: [],
@@ -6920,7 +7495,7 @@ async function loadEspnFocusEnrichment(sport, league, focusGame) {
 
   try {
     const summaryData = await fetchEspnSummary(sport, league, focusGame.id);
-    return buildEspnSummaryEnrichment(summaryData, focusGame, sport);
+    return buildEspnSummaryEnrichment(summaryData, focusGame, dataSport);
   } catch {
     return {
       teamStats: [],
@@ -6949,7 +7524,7 @@ function renderEspnCard(model) {
   const tabsHeaders = tabsList
     .map((tab, idx) => {
       const activeClass = idx === 0 ? "sports-slot__tab--active" : "";
-      return `<button type="button" class="sports-slot__tab ${activeClass}" data-tab="${tab.id}">${tab.label}</button>`;
+      return `<button type="button" class="sports-slot__tab ${activeClass}" data-tab="${tab.id}">${escapeHtml(ui(tab.label))}</button>`;
     })
     .join("");
 
@@ -7026,14 +7601,14 @@ function renderEspnCard(model) {
           gamesHtml
             ? `<div class="sports-slot__split-pane sports-slot__split-pane--games">
                 ${renderGamesSectionHead(model.gamesTitle || "Matches", model)}
-                <div class="sports-slot__mini-games sports-slot__mini-games--grid">${gamesHtml}</div>
+                ${renderMiniGamesGrid(gamesHtml, (model.games ?? []).length)}
               </div>`
             : ""
         }
       </div>
       ${
         hasNoGames
-          ? `<div class="sports-slot__empty-stage">No recent or upcoming games were found.</div>`
+          ? `<div class="sports-slot__empty-stage">${escapeHtml(t("noFixtures"))}</div>`
           : ""
       }
     </div>
@@ -7056,35 +7631,7 @@ function renderEspnCard(model) {
               (table) => `
                 <section class="sports-slot__pane sports-slot__pane--standings">
                   <h4 class="sports-slot__section-label">${escapeHtml(table.title)}</h4>
-                  <div class="sports-slot__table">
-                    <div class="sports-slot__table-row sports-slot__table-row--head">
-                      <span>#</span>
-                      <span>Team</span>
-                      <span>Record</span>
-                      <span>PCT</span>
-                      <span>GB</span>
-                    </div>
-                    ${table.rows
-                      .map(
-                        (row) => `
-                          <div class="sports-slot__table-row ${
-                            row.highlight ? "sports-slot__table-row--highlight" : ""
-                          }">
-                            <span>${escapeHtml(row.position)}</span>
-                            <span class="sports-slot__table-team">
-                              <img src="${escapeHtml(row.logoUrl)}" alt="" />
-                              <span>${escapeHtml(row.team)}</span>
-                            </span>
-                            <span>${escapeHtml(
-                              row.record || `${row.wins}-${row.losses}-${row.ties}`,
-                            )}</span>
-                            <span>${escapeHtml(row.pct || "—")}</span>
-                            <span>${escapeHtml(row.gb || "—")}</span>
-                          </div>
-                        `,
-                      )
-                      .join("")}
-                  </div>
+                  ${renderStandingsTableRows(table.rows, model.sport)}
                 </section>
               `,
             )
@@ -7120,7 +7667,7 @@ function renderEspnCard(model) {
             </div>
             <div class="sports-slot__group-table">
               <div class="sports-slot__group-row sports-slot__group-row--head">
-                <span>Team</span>
+                <span>${escapeHtml(t("team"))}</span>
                 <span>${renderAbbr("GP", t("abbrGp"))}</span>
                 <span>${renderAbbr("GD", t("abbrGd"))}</span>
                 <span>${renderAbbr("Pts", t("abbrPts"))}</span>
@@ -7198,7 +7745,7 @@ function renderEspnCard(model) {
           .join("");
 
         if (!matchesHtml) {
-          matchesHtml = `<div class="sports-slot__empty-stage">No matches scheduled yet</div>`;
+          matchesHtml = `<div class="sports-slot__empty-stage">${escapeHtml(t("label_no_matches_scheduled_yet"))}</div>`;
         }
 
         return `
@@ -7245,21 +7792,24 @@ async function handleEspnQuery(parsed, context) {
   const espnInfo = getEspnSportAndLeague(parsed);
   if (!espnInfo) return null;
   const { sport, league } = espnInfo;
+  let standingsError = null;
   const standingsPromise = fetchEspnStandings(sport, league)
-    .then(normalizeEspnStandings)
-    .catch(() => []);
+    .then((data) => normalizeEspnStandings(data, parsed.sport))
+    .catch((error) => { standingsError = error; return []; });
 
   const title = parsed.competition?.name || (parsed.sport === "soccer" ? "Soccer" : parsed.sport.toUpperCase());
 
-  // 1. MATCHUP INTENT
-  if (parsed.intent === "matchup") {
+  // 1. MATCHUP INTENT (only when both sides resolved to teams)
+  if (parsed.intent === "matchup" && parsed.left && parsed.right) {
     let scoreboardData = null;
+    let lookupError = null;
     try {
       const isWC = league === "fifa.world";
       // World Cup: fetch all games
       const dates = isWC ? "20260611-20260719" : null;
       scoreboardData = await fetchEspnScoreboard(sport, league, dates);
-    } catch {
+    } catch (error) {
+      lookupError = error;
       scoreboardData = { events: [] };
     }
 
@@ -7269,26 +7819,32 @@ async function handleEspnQuery(parsed, context) {
     if (!matchEvent) {
       try {
         const standings = await standingsPromise;
-        const leftId = findEspnTeamId(parsed.left ? parsed : { team: parsed.left }, standings);
+        const leftId = findEspnTeamId({ team: parsed.left }, standings);
         if (leftId) {
           const scheduleData = await fetchEspnTeamSchedule(sport, league, leftId);
           matchEvent = findMatchInEvents(scheduleData?.events || [], parsed.left.canonicalName, parsed.right.canonicalName);
         }
-      } catch {
+      } catch (error) {
+        lookupError = error;
       }
     }
 
     if (!matchEvent) {
+      if (lookupError || standingsError) throw lookupError || standingsError;
       return renderEmptyCard(
         parsed.sport,
         `${parsed.left.canonicalName} vs ${parsed.right.canonicalName}`,
-        "No recent or upcoming match was found."
+        t("noRecentMatches")
       );
     }
 
-    const focusGame = normalizeEspnEvent(matchEvent, parsed.sport);
+    const focusGame = normalizeEspnEvent(
+      matchEvent,
+      parsed.sport,
+      scoreboardData?.leagues?.[0]?.name,
+    );
     const [enrichment, allStandings] = await Promise.all([
-      loadEspnFocusEnrichment(sport, league, focusGame),
+      loadEspnFocusEnrichment(sport, league, focusGame, parsed.sport),
       standingsPromise,
     ]);
     const standings = allStandings.filter(child => {
@@ -7343,15 +7899,15 @@ async function handleEspnQuery(parsed, context) {
     const teamId = findEspnTeamId(parsed, allStandings);
 
     if (!teamId) {
-      return renderEmptyCard(parsed.sport, parsed.team.canonicalName, "Team not found in current competition.");
+      if (standingsError) throw standingsError;
+      return renderEmptyCard(parsed.sport, parsed.team.canonicalName, t("teamNotFound"));
     }
 
-    let scheduleData = null;
-    try {
-      scheduleData = await fetchEspnTeamSchedule(sport, league, teamId);
-    } catch {
-      scheduleData = { events: [] };
-    }
+    const scheduleData = await fetchEspnTeamSchedule(sport, league, teamId)
+      .catch((error) => {
+        if (parsed.intent === "standings" && allStandings.length) return { events: [] };
+        throw error;
+      });
 
     const events = (scheduleData?.events || []).map((event) =>
       normalizeEspnEvent(event, parsed.sport),
@@ -7359,10 +7915,10 @@ async function handleEspnQuery(parsed, context) {
     const browse = getSportsBrowseOptions(context);
     const { focusGame, defaultFocusGameId } = resolveEspnFocusSelection(
       events,
-      browse,
+      { ...browse, intent: parsed.intent },
     );
     const enrichment = focusGame
-      ? await loadEspnFocusEnrichment(sport, league, focusGame)
+      ? await loadEspnFocusEnrichment(sport, league, focusGame, parsed.sport)
       : {
           teamStats: [],
           timeline: [],
@@ -7425,23 +7981,25 @@ async function handleEspnQuery(parsed, context) {
   // 3. TOURNAMENT / LEAGUE INTENT
   const isWC = league === "fifa.world";
   let scoreboardData = null;
+  let scoreboardError = null;
   try {
     const dates = isWC ? "20260611-20260719" : null;
     scoreboardData = await fetchEspnScoreboard(sport, league, dates);
-  } catch {
+  } catch (error) {
+    scoreboardError = error;
     scoreboardData = { events: [] };
   }
 
   const events = (scoreboardData?.events || []).map((event) =>
-    normalizeEspnEvent(event, parsed.sport),
+    normalizeEspnEvent(event, parsed.sport, scoreboardData?.leagues?.[0]?.name),
   );
   const browse = getSportsBrowseOptions(context);
   const { focusGame, defaultFocusGameId } = resolveEspnFocusSelection(
     events,
-    browse,
+    { ...browse, intent: parsed.intent },
   );
   const enrichmentPromise = focusGame
-    ? loadEspnFocusEnrichment(sport, league, focusGame)
+    ? loadEspnFocusEnrichment(sport, league, focusGame, parsed.sport)
     : {
         teamStats: [],
         timeline: [],
@@ -7460,6 +8018,8 @@ async function handleEspnQuery(parsed, context) {
     enrichmentPromise,
     standingsPromise,
   ]);
+  if (parsed.intent === "standings" && standingsError) throw standingsError;
+  if (scoreboardError && !(parsed.intent === "standings" && allStandings.length)) throw scoreboardError;
   const bracket = isWC ? buildEspnWorldCupBracket(scoreboardData?.events || []) : null;
 
   const tabs = buildEspnTabs({
@@ -7504,8 +8064,19 @@ async function handleEspnQuery(parsed, context) {
   });
 }
 
-async function executeSportsQuery(query, context) {
-  setTranslationLocale(context);
+function remainingProviderRefreshMs() {
+  const expiresAt = providerTrace.getStore()?.expiresAt;
+  return Number.isFinite(expiresAt) ? Math.max(1000, expiresAt - Date.now()) : 0;
+}
+
+function executeSportsQuery(query, context) {
+  return localeContext.run(contextLocale(context), () => providerTrace.run({ expiresAt: Infinity }, async () => {
+    const result = await executeSportsQueryInLocale(query, context);
+    return { ...result, retryAfterMs: remainingProviderRefreshMs() };
+  }));
+}
+
+async function executeSportsQueryInLocale(query, context) {
   const parsed = parseQuery(query);
   if (!parsed) return { html: "" };
 
@@ -7522,6 +8093,10 @@ async function executeSportsQuery(query, context) {
       if (debugMode) {
         console.warn("ESPN API request failed, trying fallback APIs:", err);
       }
+      const hasFallback = parsed.sport === "soccer"
+        ? Boolean(footballDataApiKey)
+        : isBalldontlieSport(parsed.sport) && Boolean(balldontlieApiKey);
+      if (!hasFallback) throw err;
     }
   }
 
@@ -7564,43 +8139,26 @@ async function handleRefreshRoute(request) {
   const defaultEventId = String(url.searchParams.get("defaultEventId") ?? "").trim();
   const refreshContext = {
     ...(request.context || {}),
+    locale: normalizeRequestLocale(url.searchParams.get("lang") || request.context?.locale || request.context?.lang || "en"),
     sportsFocusEventId: focusEventId || undefined,
     sportsDefaultEventId: defaultEventId || undefined,
   };
 
   const parsed = parseQuery(query);
-  const key = getRefreshCacheKey(query, focusEventId, defaultEventId);
-  const now = Date.now();
   const minIntervalMs =
     useEspnApi || (parsed && isBalldontlieSport(parsed.sport))
       ? useEspnApi
         ? ESPN_LIVE_REFRESH_MS
         : BALLDONTLIE_FREE_REFRESH_MS
       : 0;
-  const cached = refreshCache.get(key);
-
-  if (cached && minIntervalMs && now - cached.fetchedAt < minIntervalMs) {
-    return jsonResponse({
-      html: cached.html,
-      cached: true,
-      retryAfterMs: minIntervalMs - (now - cached.fetchedAt),
-      fetchedAt: cached.fetchedAt,
-    });
-  }
-
   try {
     const result = await executeSportsQuery(query, refreshContext);
     const html = result.html || "";
     const fetchedAt = Date.now();
-    setRefreshCache(key, {
-      html,
-      fetchedAt,
-    });
-
     return jsonResponse({
       html,
       cached: false,
-      retryAfterMs: minIntervalMs,
+      retryAfterMs: result.retryAfterMs ? Math.min(minIntervalMs || Infinity, result.retryAfterMs) : minIntervalMs,
       fetchedAt,
     });
   } catch (error) {
@@ -7611,6 +8169,74 @@ async function handleRefreshRoute(request) {
       },
       500,
     );
+  }
+}
+
+function normalizeImageContentType(value) {
+  const type = String(value ?? "").split(";")[0].trim().toLowerCase();
+  return /^image\/[a-z0-9.+-]+$/.test(type) ? type : "";
+}
+
+function notFoundResponse() {
+  return new Response("Not found", {
+    status: 404,
+    headers: { "X-Content-Type-Options": "nosniff" },
+  });
+}
+
+function imageResponse(bytes, contentType) {
+  const headers = {
+    "Content-Type": contentType,
+    "Cache-Control": "public, max-age=86400",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (contentType === "image/svg+xml") {
+    // SVG can carry script; render it inert if it is ever opened directly.
+    headers["Content-Security-Policy"] =
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+  }
+  return new Response(bytes.slice(), { status: 200, headers });
+}
+
+async function proxyRemoteImage(remoteUrl, accept) {
+  // The cache key is the exact allowlisted URL that is fetched, so a request
+  // can never store bytes under a key another team or crest reads.
+  const cacheKey = `image:${remoteUrl}`;
+  const cached = decodeLogoCacheEntry(await cacheGet(logoCache, cacheKey));
+  const cachedType = normalizeImageContentType(cached?.contentType);
+  if (cached && cachedType) {
+    return imageResponse(cached.bytes, cachedType);
+  }
+
+  try {
+    const response = await fetchWithTimeout(remoteUrl, {
+      headers: { Accept: accept },
+      redirect: "manual",
+    });
+    if (!response.ok) return notFoundResponse();
+
+    const contentType = normalizeImageContentType(
+      response.headers.get("content-type"),
+    );
+    const declaredLength = Number(response.headers.get("content-length") || 0);
+    if (!contentType || declaredLength > MAX_REMOTE_IMAGE_BYTES) {
+      return notFoundResponse();
+    }
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > MAX_REMOTE_IMAGE_BYTES) {
+      return notFoundResponse();
+    }
+    await cacheSet(
+      logoCache,
+      cacheKey,
+      encodeLogoCacheEntry(bytes, contentType),
+      LOGO_CACHE_TTL_MS,
+    );
+
+    return imageResponse(bytes, contentType);
+  } catch {
+    return notFoundResponse();
   }
 }
 
@@ -7626,115 +8252,32 @@ async function handleLogoRoute(request) {
   const jerseySrc = String(url.searchParams.get("src") ?? "").trim();
 
   if (sport === "jersey") {
-    if (!jerseySrc || !/^https:\/\/stitcher\.espn\.com\//i.test(jerseySrc)) {
-      return new Response("Not found", { status: 404 });
-    }
-
-    const cacheKey = `jersey:${jerseySrc}`;
-    const cached = decodeLogoCacheEntry(await cacheGet(logoCache, cacheKey));
-    if (cached) {
-      return new Response(cached.bytes.slice(), {
-        status: 200,
-        headers: {
-          "Content-Type": cached.contentType,
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    }
-
-    try {
-      const response = await fetchWithTimeout(jerseySrc, {
-        headers: {
-          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        },
-      });
-      if (!response.ok) {
-        return new Response("Not found", { status: 404 });
-      }
-
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      const contentType = response.headers.get("content-type") || "image/png";
-      await cacheSet(
-        logoCache,
-        cacheKey,
-        encodeLogoCacheEntry(bytes, contentType),
-        LOGO_CACHE_TTL_MS,
-      );
-
-      return new Response(bytes.slice(), {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    } catch {
-      return new Response("Not found", { status: 404 });
-    }
+    const remoteUrl = toAllowedImageUrl(jerseySrc, JERSEY_REMOTE_HOST_PATTERN);
+    if (!remoteUrl) return notFoundResponse();
+    return proxyRemoteImage(
+      remoteUrl,
+      "image/avif,image/webp,image/apng,image/*;q=0.8",
+    );
   }
 
-  if (!["nba", "nfl", "mlb", "soccer"].includes(sport) || (!abbreviation && !crest)) {
-    return new Response("Not found", { status: 404 });
+  if (
+    !["nba", "nfl", "mlb", "hockey", "soccer"].includes(sport) ||
+    (!abbreviation && !crest)
+  ) {
+    return notFoundResponse();
   }
 
-  const crestSlug = extractEspnCountryLogoSlug(crest);
-  const cacheKey =
-    sport === "soccer"
-      ? `soccer:${abbreviation}:${crestSlug || crest || "none"}`
-      : `${sport}:${abbreviation}`;
-  const cached = decodeLogoCacheEntry(await cacheGet(logoCache, cacheKey));
-  if (cached) {
-    return new Response(cached.bytes.slice(), {
-      status: 200,
-      headers: {
-        "Content-Type": cached.contentType,
-        "Cache-Control": "public, max-age=86400",
-      },
-    });
-  }
-
-  const remoteUrl =
+  const remoteUrl = toAllowedImageUrl(
     sport === "soccer"
       ? resolveSoccerLogoRemoteUrl(abbreviation, crest)
-      : getRemoteLogoUrlForTeam(sport, abbreviation);
-  if (!remoteUrl) {
-    return new Response("Not found", { status: 404 });
-  }
+      : getRemoteLogoUrlForTeam(sport, abbreviation),
+  );
+  if (!remoteUrl) return notFoundResponse();
 
-  try {
-    const response = await fetchWithTimeout(
-      remoteUrl,
-      {
-        headers: {
-          Accept:
-            "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
-        },
-      },
-    );
-
-    if (!response.ok) {
-      return new Response("Not found", { status: 404 });
-    }
-
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const contentType = response.headers.get("content-type") || "image/png";
-    await cacheSet(
-      logoCache,
-      cacheKey,
-      encodeLogoCacheEntry(bytes, contentType),
-      LOGO_CACHE_TTL_MS,
-    );
-
-    return new Response(bytes.slice(), {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=86400",
-      },
-    });
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
+  return proxyRemoteImage(
+    remoteUrl,
+    "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.8",
+  );
 }
 
 export const routes = [
@@ -7769,22 +8312,18 @@ export const slot = {
     return Boolean(parseQuery(query));
   },
   async execute(query, context) {
+    return localeContext.run(contextLocale(context), async () => {
     try {
       return await executeSportsQuery(query, context);
     } catch (error) {
-      const parsed = parseQuery(query);
+      // A failed provider is not something a searcher can act on, so the
+      // slot stays out of the way unless debug mode asks for the reason.
+      if (!debugMode) return { title: "", html: "" };
       const message =
         error instanceof Error ? error.message : "Unknown provider error";
-      return {
-        title: "",
-        html: renderEmptyCard(
-          parsed?.sport || "soccer",
-          PLUGIN_NAME,
-          t("providerFailed"),
-          message,
-        ),
-      };
+      return { title: "", html: renderProviderErrorNotice(message) };
     }
+    });
   },
 };
 
@@ -7820,6 +8359,14 @@ export const timelineTestHelpers = {
 
 export const sportsDataTestHelpers = {
   normalizeEspnScoreValue,
+  normalizeEspnStandings,
+  normalizeEspnEvent,
+  parseQuery,
+  pickEspnAutoFocusGame,
+  getLogoUrlForTeam,
+  configureSharedSettings,
+  isDebugMode: () => debugMode,
+  isEspnEnabled: () => useEspnApi,
 };
 
 export default slot;

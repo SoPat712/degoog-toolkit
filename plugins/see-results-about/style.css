@@ -1,0 +1,168 @@
+/* See results about: one slim toolbar line, Google style. A one-line label,
+   then compact meaning chips. On wide rows only the chips that fully fit show
+   (the rest wrap onto a hidden second line); narrow containers swipe. In the
+   native full-width slot it keeps to the results rail. */
+/* Wrapping only takes effect where the label asks for its own line (narrow
+   containers below): the chips' zero flex-basis keeps wide rows on one line. */
+.sra-card {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  max-width: var(--degoog-results-rail-inline-size, 652px);
+  min-width: 0;
+  box-sizing: border-box;
+  color: var(--text-primary);
+}
+
+/* Full-width panels arrive in whatever order their requests finish, so the
+   chips put themselves first wherever the container stacks as a column. */
+.results-slot-panel-full-width:has(> .sra-card) {
+  order: -2;
+}
+
+.sra-card .sra-heading {
+  flex: none;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.sra-card .sra-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* One 44px line. Chips that do not fit wrap below it and stay hidden, so the
+   row never scrolls and never shows half a chip. */
+.sra-card .sra-chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  height: 2.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.sra-card .sra-item {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sra-card .sra-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 220px;
+  height: 2.75rem;
+  box-sizing: border-box;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--theme-radius-md, 12px);
+  background: var(--bg-light);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+/* A regular slot panel already uses the light surface. */
+.results-slot-panel .sra-card .sra-chip {
+  background: var(--bg);
+}
+
+.sra-card .sra-chip:hover {
+  background: var(--bg-hover);
+}
+
+/* Drawn inside the chip, so the row's clipping never hides it. */
+.sra-card .sra-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.sra-card .sra-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--theme-radius-sm, 8px);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  object-fit: cover;
+}
+
+.sra-card .sra-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sra-card .sra-name,
+.sra-card .sra-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sra-card .sra-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+
+.sra-card .sra-type {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Phones and the sidebar: the label above a swipeable row with no
+   scrollbar. */
+@container (max-width: 520px) {
+  .sra-card .sra-heading {
+    flex-basis: 100%;
+  }
+
+  .sra-card .sra-chips {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    height: auto;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .sra-card .sra-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sra-card .sra-item {
+    max-width: 82%;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sra-card .sra-chip {
+    transition: none;
+  }
+}

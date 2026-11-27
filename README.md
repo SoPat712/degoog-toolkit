@@ -23,6 +23,22 @@ Before I started this repository, I forked it from https://github.com/SiaoZeng/d
 
 Click a theme to expand screenshots.
 
+Both themes show image-engine filters in a swipeable row on mobile. Engine
+failure reasons remain visible in those controls, including timeouts and blocks.
+
+Toolkit knowledge panels use the same full-width collapse headers and chevrons
+as Engine Performance in both themes. Their controls stay independently usable,
+and a manual open or closed choice survives streamed panel replacement.
+
+Blocks that fill in after the results, such as Top Stories and Image & Video
+Strips, sit in the theme's normal card after the At a glance box in both
+themes, even when a tool card such as Time moves ahead of the glance. A block
+that is still loading takes no space.
+
+On wide screens both themes show the results count ("About N results") in the
+tabs row just before Filter, as Google does with Tools, so nothing floats above
+the results.
+
 <details>
 <summary><strong>LiterallyGoogle</strong> — Google-like results styling with a sticky header and native full-width above-results plugin slots</summary>
 
@@ -46,6 +62,24 @@ Click a theme to expand screenshots.
 Click a plugin name to expand screenshots and previews.
 
 <details>
+<summary><strong>Engine Quality Dashboard</strong> — Admin-only reliability, latency, failures, and result counts with shared server-side history</summary>
+
+Open with `!eq`. The dashboard and JSON export require your existing
+degoog admin login. It records live engine calls separately from cache hits,
+with hourly activity, failure categories, average/estimated p95 response times,
+empty-result counts, search-type filters, and sortable engine rows.
+Use **Clear history** to reset all stored periods and types after confirming;
+new engine calls continue recording.
+
+History is stored privately on the server, survives restarts, and defaults to
+48-hour retention. Search queries, result URLs, IP addresses, and raw error text
+are never stored. See [setup and metric definitions](plugins/engine-quality-dashboard/README.txt).
+
+![Engine Quality Dashboard with example data](plugins/engine-quality-dashboard/screenshots/1.png)
+
+</details>
+
+<details>
 <summary><strong>Weather</strong> — Interactive charts, 7-day forecast, sunrise/sunset arc, and configurable units</summary>
 
 ![Weather plugin](plugins/weather-slot/screenshots/1.png)
@@ -64,9 +98,20 @@ Click a plugin name to expand screenshots and previews.
 </details>
 
 <details>
-<summary><strong>Unit Converter</strong> — Fuzzy natural unit conversion (`25.4oz to ml`, `!unit 100c f`)</summary>
+<summary><strong>Unit Converter</strong> — Natural unit conversion, decimal/binary storage, data rates, quick comparison tiles, and a remembered compact view</summary>
+
+Try `25.4oz to ml`, `15 gb to mb`, `15 GiB to MiB`, or `100 Mbps to MB/s`.
+Lowercase storage shorthand (`gb`, `mb`) means bytes; explicit `Gb`/`Mb` means bits.
+Decimal GB/MB use powers of 1000; binary GiB/MiB use powers of 1024.
+Click a comparison tile to choose that target unit, or collapse the card to an equation; the browser remembers your compact-view preference.
+Click anywhere in the header outside the category picker to collapse or expand the card.
+The native category picker groups measurements into everyday, time and motion, computing, electricity and energy, and science and engineering sections.
 
 ![Unit Converter](plugins/unit-slot/screenshots/1.png)
+
+![Decimal and binary storage comparisons](plugins/unit-slot/screenshots/2.png)
+
+![Data-rate conversion](plugins/unit-slot/screenshots/3.png)
 
 </details>
 
@@ -94,6 +139,13 @@ Click a plugin name to expand screenshots and previews.
 ![Dictionary](plugins/define-slot/screenshots/1.png)
 
 ![Dictionary detail](plugins/define-slot/screenshots/2.png)
+
+Configure **Definition source** to use Free Dictionary API or Wiktionary for
+English meanings. Wiktionary definitions are attributed on the card and avoid
+depending on Dictionary API when that service blocks your server. Dedicated
+pronunciation and origin requests continue using Free Dictionary API; its
+availability is still required for those features. Synonyms and antonyms come
+from Power Thesaurus and never substitute silently for a missing definition.
 
 </details>
 
@@ -158,10 +210,18 @@ do not qualify. MusicBrainz must confirm the same song and artist before these
 new matches render. Conflicting artists are left alone. No streaming-service
 API keys or extra requests to those services are needed.
 
+Song cards include lyrics from [LRCLIB](https://lrclib.net/): the first few
+lines with **Show more**, loaded after the card appears so the card never waits
+for them. `mirrors lyrics`, `lyrics to bohemian rhapsody`, or `hello by adele
+lyrics` open the lyrics on a song card. When the query names no artist, matching
+lyric-site results or a clearly dominant LRCLIB artist must identify it, and
+MusicBrainz must still confirm the song; ambiguous titles are left alone. Lyrics
+are looked up by title, artist, album, and duration, and cached for a week.
+
 </details>
 
 <details>
-<summary><strong>Books / ISBN</strong> — Covers, editions, subjects, and library links from Open Library</summary>
+<summary><strong>Books / ISBN</strong> — Rich book details and author collections from Hardcover or Open Library</summary>
 
 ![Books / ISBN](plugins/books/screenshots/1.png)
 
@@ -174,14 +234,104 @@ and author against Open Library, including translated editions, before showing
 metadata. Books now waits for search results; unmatched ordinary searches make
 no book API request. The existing explicit title, author, and ISBN queries still work.
 
+Book cards include ratings, page counts, a collapsible synopsis, and links to
+Goodreads, StoryGraph, and libraries when metadata is available. `books by frank
+herbert` shows a scrollable collection of the author's works, filtering duplicate
+titles, study guides, and box sets. Reading links distinguish free public scans
+from borrowing; restricted scans are not advertised as generally readable.
+
+For **Hardcover**, add your API token in Settings → Plugins → Books / ISBN →
+Configure. Get it from [Hardcover account settings](https://hardcover.app/account/api).
+The token stays on the server. Hardcover adds series, moods, reader counts, and
+collapsed content warnings. Missing results, invalid tokens, rate limits, and
+provider failures fall back to Open Library with an explanatory note. Without a
+token, Open Library continues to work. Hardcover requests are cached and guarded
+at 30 per minute and 4,500 per UTC day per server process.
+
+The only Hardcover permission needed is `read:catalog:search` (included in
+`read:catalog`). Personal tokens start with `hc_pat_`; supported OAuth access
+tokens and legacy JWTs also work. Malformed entries never reach Hardcover.
+A 401 rejection stops further requests until you save the plugin settings again;
+403 permission failures are retried after a minute so edited permissions can take
+effect. Saving settings, even with the same token, also clears the old rejection.
+Error notes distinguish invalid credentials, missing permissions, and other refusals.
+
+These improvements were inspired by
+[degoog-bao-home](https://codeberg.org/caiocdcs/degoog-bao-home).
+
 </details>
 
 <details>
-<summary><strong>Papers / DOI</strong> — Scholarly metadata, citation copying, and publication status from Crossref</summary>
+<summary><strong>See results about</strong> — Google-style chips for the other meanings of ambiguous searches, from Wikipedia</summary>
 
-![Papers / DOI](plugins/papers/screenshots/1.png)
+![See results about](plugins/see-results-about/screenshots/1.png)
 
-Try `doi 10.1038/nature12373` or an explicit title query such as `paper attention is all you need`. Copy APA, BibTeX, or RIS citations directly from the card. It defaults to full width and can be moved to the knowledge panel in Settings → Plugins.
+Try `brave`, `mercury`, `python`, `jaguar`, `apple`, or `avatar`. Each chip
+shows a thumbnail, the name, and a short type, and runs a refined search such
+as `Brave 2012 film`. Chips only appear for searches of one to four words
+without bangs, search operators, or question wording. The search must match a
+Wikipedia disambiguation page, and at least two of its meanings must be widely
+read. When Wikipedia already gives the plain title to one dominant meaning,
+such as `taylor swift`, no chips are shown.
+
+Data comes from the Wikipedia API with no key. The Wikipedia language follows
+degoog's language (English, German, Spanish, French, Italian, Portuguese,
+Russian, Ukrainian, Chinese, Japanese, Dutch, or Polish) and otherwise falls
+back to English. Meanings are ranked by their last 30 days of pageviews.
+Lookups are cached for a week, thumbnails go through degoog's image proxy, and
+the chips load separately, so they never hold up search results. Like Google,
+the chips sit in one slim line at the top of the results, lined up with the
+results column (degoog 0.24 or newer); on wide screens only the chips that fully
+fit are shown, and phones swipe through them. The chips can be moved into a
+panel above or below the results, or above the sidebar, in Settings → Plugins.
+
+</details>
+
+<details>
+<summary><strong>Top Stories</strong> — Google's Top stories block for newsworthy searches, from your own news engines</summary>
+
+![Top Stories](plugins/top-stories/screenshots/1.png)
+
+Try `nasa`, `ukraine`, `stock market`, `election results`, or anything with
+`news` in it. A featured story with a large picture sits beside a short list of
+headlines, with **More news** opening the News tab for the same search. Stories
+come from your instance's own news search, so it needs at least one news engine
+(for example Bing News, Brave News, or SearXNG News). Thumbnails and publisher
+icons arrive through degoog's image and favicon proxies, so your browser never
+contacts a news site.
+
+The block appears only when at least three stories are fresh (48 hours by
+default) and most of the topic's news is recent, so evergreen searches such as
+`python` or everyday words such as `coffee` stay quiet. A question such as
+`is outlook down` shows stories when nearly all of its news is fresh or the
+headlines that ask it are, so `is coffee bad for you` and `what is inflation`
+stay quiet too. Bangs, URLs, maths, conversions, how-to questions, and searches
+other toolkit cards own never run a news search. The news search starts once the web results are on screen, so it
+never holds them up. Choose **Only searches that mention news** in Settings →
+Plugins to look only when a search says news, headlines, breaking, or latest.
+The block sits in a card after the At a glance box, with the sidebar beside it.
+It can also be moved to the full-width row (capped to the results column) or
+below the results.
+
+</details>
+
+<details>
+<summary><strong>Image & Video Strips</strong> — Google-style Images and Videos rows for searches that ask for them</summary>
+
+![Image & Video Strips](plugins/media-strips/screenshots/1.png)
+
+Try `cat pictures`, `mountain wallpaper`, `eiffel tower photos`, `how to tie a
+tie`, `dune trailer`, or `python tutorial`. Each strip is a scrolling row from
+your instance's own image or video engines, under the same heading and divider
+as Top Stories, with **View all** opening the Images or Videos tab. Tool and
+technical searches such as `photo editor`, `docker image`, `video card`, or
+`code review` stay quiet. In Settings → Plugins each strip can follow the
+search (the default), show on every web search, or stay off; each visible strip
+runs one extra search. The strips load after the web results are on screen,
+thumbnails go through degoog's image proxy, and a repeat or re-rendered search
+reuses the strips it already found. Like Top Stories, the strips sit in a card
+after the At a glance box and can be moved to the full-width row or below the
+results.
 
 </details>
 
@@ -291,6 +441,15 @@ Holiday lookups are bounded to 1970–2080, and some source tables cover fewer y
 </details>
 
 <details>
+<summary><strong>Solitaire</strong> — Klondike with drag and drop, tap-to-move, and undo</summary>
+
+![Solitaire](plugins/solitaire/screenshots/1.png)
+
+Triggers on `solitaire`, `play solitaire`, and `klondike`. Tap a card to move it to its best pile, double-tap to send it to a foundation, or drag it. Draw 1 is the default; switch to draw 3 on the card or in Settings → Plugins.
+
+</details>
+
+<details>
 <summary><strong>Periodic Table</strong> — Interactive periodic table of elements with search, group highlighting, temperature-state simulator, and detail modals</summary>
 
 ![Periodic Table](plugins/periodic-table/screenshots/1.png)
@@ -300,11 +459,83 @@ Triggers on `periodic table`, `periodic table of elements`, `!periodic`, `!eleme
 </details>
 
 <details>
-<summary><strong>Sports</strong> — Live scores, schedules, and standings (API keys required)</summary>
+<summary><strong>Sports</strong> — Live scores, schedules, and standings from ESPN, with optional backups</summary>
 
 ![Sports](plugins/sports-slot/screenshots/1.png)
 
-Example queries: `arsenal vs chelsea`, `lakers vs warriors`, `premier league standings`. Configure **football-data.org** and **BALLDONTLIE** keys in Settings → Plugins.
+Example queries: `cowboys vs eagles`, `arsenal vs chelsea`, `lakers against celtics`,
+`brazil x argentina`, and `premier league standings`. ESPN works without an API
+key. Optional **football-data.org** and **BALLDONTLIE** keys in Settings → Plugins
+provide backups when ESPN is unavailable.
+
+Matchups use the live game, a just-finished meeting, or the next scheduled meeting
+between both teams. If the game is absent from the main scoreboard, the plugin
+checks the team's schedule. Connectors include `vs`, `v`, `against`, `x`, `contra`,
+and a spaced hyphen. Standings use the correct sport's logos and preserve zeroes.
+
+Provider responses use degoog's `useCache` helper, shared across replicas when
+Valkey is configured, with the legacy `createCache` fallback on older versions.
+Completed game summaries and completed scoreboards for a fixed past date range
+stay cached for seven days, so repeated historical lookups can reuse the same
+data days later. Team catalogs also stay cached for seven days. Standings and
+non-live scoreboards or schedules cache for up to 15 minutes; upcoming schedules
+expire by kickoff. Live scores use 10 seconds for ESPN and football-data.org,
+or 12 seconds for BALLDONTLIE. API credentials are hashed into cache keys,
+failed requests are not cached, and identical concurrent requests share one
+fetch within the server process. Cards render separately for each language and
+selected match; live refresh uses the data's remaining cache lifetime.
+
+</details>
+
+<details>
+<summary><strong>Package Tracking</strong> — Carrier and tracking links for UPS, USPS, FedEx, DHL Express, Amazon, and international mail, fully offline</summary>
+
+![Package Tracking](plugins/package-tracking/screenshots/1.png)
+
+Paste a tracking number alone or after `track`/`tracking`: `1Z5R89390357567127`,
+`track 9400 1112 0620 6406 2607 87`, `fedex 986578788855`, `dhl 3318810025`,
+`RB123456785GB`, or `TBA123456789012`. Each format is confirmed by the carrier's
+own check digit (UPS mod 10, USPS/GS1 mod 10 with 420+ZIP prefixes, FedEx
+Express mod 11 and Ground mod 10, DHL Express mod 7, UPU S10 for international
+mail), so similar lengths resolve to the right carrier. The card shows the
+carrier, the number formatted for reading, a copy button, a **Track on** pill for
+the carrier's official page, and a 17TRACK link. Numbers that several carriers
+issue, such as 92-prefixed IMpb labels used by USPS, FedEx Ground Economy, and
+UPS, list each carrier.
+
+To avoid false positives, ten-digit DHL waybills need the word `dhl`, `awb`, or
+`waybill` (they look like phone numbers), 12-digit numbers that are also UPC
+barcodes need `track`, and repeated or counting digits never match. No request
+leaves the server and no API key is needed.
+
+</details>
+
+<details>
+<summary><strong>Nutrition</strong> — Nutrition facts, servings, and daily values from USDA FoodData Central</summary>
+
+![Nutrition](plugins/nutrition/screenshots/1.png)
+
+Try `calories in a banana`, `banana nutrition`, `protein in eggs`,
+`nutrition facts avocado`, `calories in 2 eggs`, or `calories in 100g of rice`.
+Only nutrition phrasing triggers it, and the card appears only when USDA has a
+generic food (Foundation, SR Legacy, or Survey/FNDDS; never Branded) whose
+description names exactly that food: `egg` matches "Egg, whole, raw", not
+"Duck egg" or "Egg roll". The serving selector offers 100 g and USDA's standard
+portions; macros show FDA % Daily Values, with key vitamins and minerals beside them.
+
+The nutrient a query names is highlighted: `magnesium in eggs`, `vit c in oranges`,
+`vitamin b-12 in salmon`, or `bananas potassium content`. Names cover the macros,
+cholesterol, sodium, and vitamins and minerals such as zinc, folate, vitamin E,
+vitamin K, selenium, and the B vitamins. When the card does not normally list
+that nutrient, its row is added if USDA has it for the food; otherwise the card
+shows without a highlight.
+
+Add a free api.data.gov key in Settings → Plugins → Nutrition → Configure
+([sign up](https://fdc.nal.usda.gov/api-key-signup)). Without one the plugin
+uses USDA's shared `DEMO_KEY`, limited to about 10 requests per hour and 50 per
+day per server IP. Each food costs one search request (plus one detail request
+when the match has no portions), and matches are cached for a week, misses for
+a day. A rate limit pauses requests for 15 minutes. The key stays on the server.
 
 </details>
 
@@ -312,11 +543,11 @@ Example queries: `arsenal vs chelsea`, `lakers vs warriors`, `premier league sta
 
 **Speedtest** exposes:
 
-- `!speed` as the primary trigger, avoiding degoog core's built-in `!speedtest` collision
-- Natural-language phrases like `run a speedtest`, `speed test`, `speedtest`, `internet speed test`, `test my internet`, and `how fast is my internet` — Speedtest defaults its per-command **Natural language** toggle on for fresh installs. Trailing-keyword phrases like `"my internet speed test"` do **not** trigger because degoog's natural-language matcher is prefix-anchored; front-load the keyword.
+- `!speed` as the primary trigger, with `!speedtest`, `!speed-test`, `!networkspeed`, and `!internetspeed` as aliases
+- An at-a-glance card for ordinary searches like `speed test`, `run a speedtest`, `internet speed test`, `test my internet`, and `how fast is my internet`
+- The test starts when you press **Start test**, so a search never opens large downloads on its own
 
-> **Heads up — conflict with degoog's built-in `!speedtest`:**
-> degoog core ships its own `!speedtest` command. This Store plugin uses `!speed` so it can still register while the built-in exists. Natural-language phrases such as `run a speedtest` route to this plugin when this command's Natural language setting is enabled.
+> **Built-in `!speedtest`:** degoog ships its own `speedtest` command and reserves that trigger even when the built-in is disabled, so this plugin registers as `!speed`. Its `speedtest` alias still routes `!speedtest` here, with the built-in enabled or disabled.
 
 ### Color Translator details
 
@@ -349,8 +580,10 @@ It parses the bill, tip percentage, and split count directly from the query, and
 
 ## Included Engines
 
-This repo includes Mwmbl, icon search, and SearXNG integrations:
+This repo includes OpenAlex, NeoSearch, Mwmbl, icon search, and SearXNG integrations:
 
+- **OpenAlex** — scholarly research search with `!openalex`, on the Scientific publications tab
+- **NeoSearch** — web results from [Neosearch](https://neosearch.org/) with `!neo`
 - **Mwmbl** — independent web search with `!mw`
 - **selfh.st Icons** — search the selfh.st icon collection with `!si`
 - **SearXNG** — web/general results
@@ -359,10 +592,72 @@ This repo includes Mwmbl, icon search, and SearXNG integrations:
 - **SearXNG News** — news
 - **SearXNG File** — files
 
+OpenAlex searches titles, abstracts, keywords and available full text through the
+[OpenAlex API](https://help.openalex.org/api/searching/). Results show authors,
+publication dates, venues, citation counts, abstracts when available, and an
+explicit label for retracted works. DOI queries such as `!openalex 10.1038/nature12373`
+perform an exact DOI lookup. The engine replaces this collection's Papers / DOI
+card; citation-copy controls are no longer included.
+
+In **Settings → Engines → OpenAlex → Configure**, choose results per page,
+relevance/newest/most-cited sorting, open-access-only results, and whether to
+prefer available open-access links. Its optional API key is stored as a secret
+and sent as an Authorization header. Anonymous search works within OpenAlex's
+keyless allowance; a verified key increases that allowance. HTTP and usage-limit
+failures are reported instead of being shown as ordinary empty searches.
+
+Use degoog's normal **Timeout (ms)** setting. OpenAlex adds no internal deadline,
+request-timeout parameter, retries, or private result cache. Basic pagination
+covers the first 10,000 matches; date filters use UTC publication dates, with
+the hour filter covering today because OpenAlex records publication dates
+without a time of day. Language selection does not restrict the research corpus.
+
+Removing an item from the Store listing does not uninstall old copies. Existing
+users should uninstall **Papers / DOI** in Settings → Plugins if it is still
+installed; updating this repository alone does not remove it from their server.
+
 Mwmbl uses degoog's **Settings → Engines → Mwmbl → Configure → Timeout (ms)**.
 Leave it blank to use degoog's default. The engine has no hardcoded timeout or
 automatic retry.
 Use a direct transport to avoid spending the deadline on browser startup.
+
+Mwmbl's **Search mode** can use its native index through the provider's live
+results page (`native`), or the full JSON search API (`api`, the default).
+Native mode omits the API's optional live Wikipedia enrichment, which can stall
+an otherwise fast index lookup. It can therefore return fewer results on some
+queries. Both modes report provider and parsing failures and use the same
+configured engine deadline.
+
+SearXNG Videos includes optional [server-side Vimeo, YouTube, and Brave adapters](engines/searxng-videos/searxng/INSTALL.txt).
+Vimeo and YouTube request compact responses while retaining the upstream
+parsers and pagination. Brave supports the provider's function-wrapped result
+data and reuses SearXNG's video mapping without executing provider JavaScript.
+Install them on your SearXNG host; adding the Store engine alone does not
+activate them. The official SearXNG files remain unchanged.
+
+The Images and Videos connectors validate the result payload and report empty responses
+with provider failures as errors. They keep valid partial results and record
+failed providers in the server log without logging the search query. Degoog's
+current successful-result contract has no field for those provider warnings in
+its performance row.
+
+Images uses degoog's **Timeout (ms)** setting and normal request cancellation.
+The connector adds no separate deadline or per-query collection limit. SearXNG's
+own provider timeouts remain controlled by its server settings.
+
+NeoSearch needs no API key. With **Fetch**, it flattens Neosearch's grouped results
+into one deduplicated list and stops reading once those results arrive. With
+**4play**, Auto mode reads the rendered results page instead, letting Firefox
+handle the website's required search token. Browser mode returns the active lens
+and uses Neosearch's region setting in that browser; the engine's **Search region**
+setting applies only to API mode. Fetch is faster, while browser mode includes
+page loading. Both support one page; date and safe-search filters are not
+available. Use degoog's **Timeout (ms)** for the deadline. There is no built-in
+timeout or automatic retry in the engine.
+The public service currently advertises a **100-search daily limit**, so bang-only
+use is a good starting point. Uncached searches can be slower because Neosearch
+processes results with AI. This connector uses the website's search interface,
+which can change; it is not an independent index or a guaranteed public API.
 
 Qwant and Yahoo are no longer listed in this Store. Our live tests found
 unreadable responses or verification challenges with Qwant, challenges and
@@ -408,7 +703,7 @@ search:
     - json
 ```
 
-For the Sports plugin, users also need their own API keys:
+The Sports plugin uses ESPN without a key. Optional backup providers need user-supplied keys:
 
 - [football-data.org](https://www.football-data.org/client/register)
 - [BALLDONTLIE](https://app.balldontlie.io)
@@ -432,3 +727,7 @@ This syntax-checks JavaScript and runs tests only from `engines/`, `plugins/`, a
 ```bash
 npm run test:bun
 ```
+
+## Plugin languages
+
+Plugins target English, German, Spanish, French, Italian, Portuguese, Russian, Ukrainian, and Chinese. See [the translation guide](docs/plugin-translations.md) for catalog conventions, fallback behavior, and validation.
