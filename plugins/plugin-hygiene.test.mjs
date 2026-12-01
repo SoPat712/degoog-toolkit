@@ -388,7 +388,9 @@ test("live responsive regressions remain covered", async () => {
 
   assert.match(colorCss, /@container \(max-width: 680px\)[\s\S]*?grid-template-columns:\s*1fr/);
   assert.match(snakeCss, /\.snake-game-wrap\s*\{[^}]*width:\s*100%/);
-  assert.match(tmdbCss, /@container tmdb-movie-hero \(max-width: 719px\)/);
+  // Narrow heroes stack the trailer under the poster; wider ones move it beside.
+  assert.match(tmdbCss, /\.tmdb-feature--trailer \.tmdb-feature-grid\s*\{[^}]*"trailer trailer"/);
+  assert.match(tmdbCss, /@container tmdb-feature \(min-width: 600px\)/);
   assert.match(tmdbCss, /@container \(min-width: 720px\)/);
   assert.match(weatherScript, /chartTitle\.textContent = meta\.label/);
   assert.match(weatherScript, /chartSub\.textContent = meta\.sub/);

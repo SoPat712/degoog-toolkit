@@ -1091,87 +1091,28 @@ const _buildTrailerLink = (video, movieTitle, ctx) => {
 
 
 
-const _buildImageCombo = (poster, bd1, bd2, ctx) => {
-  const posterClean = (poster && String(poster).trim()) || "";
-  const bdList = [bd1, bd2]
-    .map((b) => (b && String(b).trim()) || "")
-    .filter(Boolean);
-  const imgs = posterClean ? [posterClean, ...bdList] : [...bdList];
-
-  const imgHtml = (src, cls) => {
-    if (!src || !String(src).trim()) return "";
-    return (
-      `<img src="${_esc(src)}" alt="" loading="lazy" ` +
-      `class="tmdb-combo-img ${cls}" data-tmdb-modal-src="${_esc(src)}" ` +
-      `data-tmdb-image-fallback="combo" role="button" tabindex="0" ` +
-      `aria-label="${_esc(t("viewImage", ctx))}">`
-    );
-  };
-
-  const wrapTile = (inner) =>
-    inner ? `<div class="tmdb-combo-tile-wrap">${inner}</div>` : "";
-
-  if (imgs.length === 0) {
-    return (
-      `<div class="tmdb-img-combo tmdb-img-combo--empty">` +
-      `<div class="tmdb-combo-placeholder"></div>` +
-      `</div>`
-    );
-  }
-
-  const n = imgs.length;
-
-  if (n === 1) {
-    return (
-      `<div class="tmdb-img-combo tmdb-img-combo--single" data-tmdb-img-count="1">` +
-      imgHtml(imgs[0], "tmdb-combo-poster") +
-      `</div>`
-    );
-  }
-
-  if (n === 2) {
-    const posterFirst = posterClean ? " tmdb-img-combo--poster-first" : "";
-    return (
-      `<div class="tmdb-img-combo tmdb-img-combo--double${posterFirst}" data-tmdb-img-count="2">` +
-      wrapTile(imgHtml(imgs[0], "tmdb-combo-poster")) +
-      wrapTile(imgHtml(imgs[1], "tmdb-combo-backdrop")) +
-      `</div>`
-    );
-  }
-
-  if (n === 3 && posterClean) {
-    const sideImgs = imgs
-      .slice(1)
-      .map((b) => wrapTile(imgHtml(b, "tmdb-combo-backdrop")))
-      .join("");
-    return (
-      `<div class="tmdb-img-combo tmdb-img-combo--triple tmdb-img-combo--poster-first" data-tmdb-img-count="3">` +
-      `<div class="tmdb-img-main">${imgHtml(posterClean, "tmdb-combo-poster")}</div>` +
-      `<div class="tmdb-img-side">${sideImgs}</div>` +
-      `</div>`
-    );
-  }
-
-  if (n === 3) {
-    return (
-      `<div class="tmdb-img-combo tmdb-img-combo--triple tmdb-img-combo--triple-no-poster" data-tmdb-img-count="3">` +
-      imgs
-        .map((s, i) =>
-          wrapTile(
-            imgHtml(s, i === 0 ? "tmdb-combo-poster" : "tmdb-combo-backdrop"),
-          ),
-        )
-        .join("") +
-      `</div>`
-    );
-  }
-
+/** The poster at its own 2:3 shape; opens the image viewer when clicked. */
+const _buildPoster = (src, title, ctx) => {
+  const clean = (src && String(src).trim()) || "";
+  if (!clean) return `<div class="tmdb-combo-placeholder" aria-hidden="true"></div>`;
   return (
-    `<div class="tmdb-img-combo tmdb-img-combo--single" data-tmdb-img-count="1">` +
-    imgHtml(imgs[0], "tmdb-combo-poster") +
-    `</div>`
+    `<img src="${_esc(clean)}" alt="${_esc(title || "")}" decoding="async" ` +
+    `data-tmdb-modal-src="${_esc(clean)}" data-tmdb-image-fallback="combo" ` +
+    `role="button" tabindex="0" aria-label="${_esc(t("viewImage", ctx))}">`
   );
 };
+
+/** Film and TV hero: poster, then an optional trailer, the ratings and facts
+ * (`infoHtml`) and the plot. style.css arranges them by the room available. */
+const _buildFeature = ({ posterHtml, trailerHtml = "", infoHtml = "", plotHtml = "" }) =>
+  `<div class="tmdb-feature${trailerHtml ? " tmdb-feature--trailer" : ""}">` +
+  `<div class="tmdb-feature-grid">` +
+  `<div class="tmdb-feature-poster">${posterHtml}</div>` +
+  (trailerHtml ? `<div class="tmdb-feature-trailer">${trailerHtml}</div>` : "") +
+  (infoHtml ? `<div class="tmdb-feature-info">${infoHtml}</div>` : "") +
+  plotHtml +
+  `</div>` +
+  `</div>`;
 
 const _formatCastCountLabel = (n, context) => `${n} ${n === 1 ? t("person", context) : t("people", context)}`;
 
@@ -1902,7 +1843,7 @@ const _renderMovie = (
     "w500",
     ctx,
   );
-  const imageCombo = _buildImageCombo(poster, "", "", ctx);
+  const posterHtml = _buildPoster(poster, details.title || details.name || "", ctx);
 
   const directors = (credits?.crew || [])
     .filter((c) => c.job === "Director")
@@ -1962,20 +1903,12 @@ const _renderMovie = (
     details.title || details.name || "",
     ctx,
   );
-  const heroInfoInner = createdByHtml + ratingsHtml + movieFactsHtml + plotHtml;
-
-  const heroMain = trailerEmbed
-    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-with-trailer">` +
-      `<div class="tmdb-hero-media">${imageCombo}</div>` +
-      `<div class="tmdb-hero-side">` +
-      `<div class="tmdb-hero-trailer">${trailerEmbed}</div>` +
-      `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
-      `</div>` +
-      `</div>`
-    : `<div class="tmdb-hero tmdb-hero--movie">` +
-      `<div class="tmdb-hero-media">${imageCombo}</div>` +
-      `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
-      `</div>`;
+  const heroMain = _buildFeature({
+    posterHtml,
+    trailerHtml: trailerEmbed,
+    infoHtml: createdByHtml + ratingsHtml + movieFactsHtml,
+    plotHtml,
+  });
 
   const castSection = _buildCastSection(credits?.cast || [], ctx);
 
@@ -2048,15 +1981,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     "w500",
     ctx,
   );
-  const backdrops = (images?.backdrops || [])
-    .slice(0, 2)
-    .map((b) => _imgUrl(b.file_path, "w780", ctx));
-  const imageCombo = _buildImageCombo(
-    poster,
-    backdrops[0] || "",
-    backdrops[1] || "",
-    ctx,
-  );
+  const posterHtml = _buildPoster(poster, details.name || "", ctx);
 
   const createdByNames = (details.created_by || [])
     .map((c) => c.name)
@@ -2126,16 +2051,11 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
       ? `<aside class="tmdb-tv-rail">` + seasonsAccordion + `</aside>`
       : "";
 
-  const tvHeroBlock =
-    `<div class="tmdb-hero">` +
-    `<div class="tmdb-hero-media">${imageCombo}</div>` +
-    `<div class="tmdb-hero-info">` +
-    createdByHtml +
-    ratingsHtml +
-    tvFactsHtml +
-    plotHtml +
-    `</div>` +
-    `</div>`;
+  const tvHeroBlock = _buildFeature({
+    posterHtml,
+    infoHtml: createdByHtml + ratingsHtml + tvFactsHtml,
+    plotHtml,
+  });
 
   const tvMainStacked =
     `<div class="tmdb-tv-main">` + tvHeroBlock + castSection + `</div>`;
