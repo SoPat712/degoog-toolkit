@@ -24,6 +24,10 @@ test("TV episode rail runs from the title line to the end of the hero, beside th
   assert.match(rail, /grid-row:\s*1 \/ -1;/);
   // No trailing hero margin, so the rail ends with the plot rather than below it.
   assert.match(rule(`${band} .tmdb-hero,\n    ${band} .tmdb-hero-info > :last-child`), /margin-bottom:\s*0;/);
+  // A short season's episodes grow to fill the column, up to a cap.
+  const episode = rule(`${band} .tmdb-episodes-list > .tmdb-episode`);
+  assert.match(episode, /flex:\s*1 0 auto;/);
+  assert.match(episode, /max-height:\s*9rem;/);
 });
 
 test("long TMDB titles wrap without hiding the title picker or year", () => {
@@ -42,6 +46,7 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
   const { load } = await import("cheerio");
   const { routes, slot } = await import("./index.js");
   const videos = { results: [] };
+  let show = {};
   const images = { posters: [], backdrops: [{ file_path: "/titled.jpg", iso_639_1: "en" }, { file_path: "/clean.jpg", iso_639_1: null }] };
   slot.configure({ apiKey: "test-key" });
   await slot.init({
@@ -53,7 +58,7 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
       if (path.endsWith("/videos")) return Response.json(videos);
       if (path.endsWith("/images")) return Response.json(images);
       if (path === "/3/movie/7") return Response.json({ id: 7, title: "Film", release_date: "2019-01-01", poster_path: "/p.jpg", overview: "Plot." });
-      if (path === "/3/tv/8") return Response.json({ id: 8, name: "Show", first_air_date: "2019-01-01", poster_path: "/p.jpg", overview: "Plot.", seasons: [] });
+      if (path === "/3/tv/8") return Response.json({ id: 8, name: "Show", first_air_date: "2019-01-01", poster_path: "/p.jpg", overview: "Plot.", seasons: [], ...show });
       return Response.json({ cast: [], crew: [] });
     },
   });
@@ -68,10 +73,9 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
   assert.match(backdrop.attr("src"), /clean\.jpg/);
   assert.equal($(".tmdb-hero-info .tmdb-plot").text(), "Plot.");
 
-  // The year follows the title, before the picker arrow.
-  const button = $(".tmdb-header .tmdb-title-link");
-  assert.equal(button.find(".tmdb-title-text > .tmdb-year").text(), "(2019)");
-  assert.ok(button.html().indexOf("tmdb-year") < button.html().indexOf("tmdb-title-picker-icon"));
+  // The title is just the name and arrow; the year leads the grey line underneath.
+  assert.equal($(".tmdb-header .tmdb-title-text").text(), "Film");
+  assert.match($(".tmdb-header .tmdb-subtitle").text(), /^2019\b/);
 
   // A trailer wins over the backdrop.
   videos.results = [{ site: "YouTube", key: "AbCdEf123_-", type: "Trailer", iso_639_1: "en" }];
@@ -87,12 +91,26 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
   assert.equal($(".tmdb-hero--movie > .tmdb-hero-info").length, 1);
   assert.match(rule(".tmdb-hero.tmdb-hero--movie:not(.tmdb-hero--movie-split)"), /grid-template-columns:\s*clamp\(/);
 
-  // TV keeps the poster and backdrop collage.
-  images.backdrops = [{ file_path: "/b1.jpg" }, { file_path: "/b2.jpg" }];
+  // TV keeps the poster and backdrop collage, preferring backdrops without a title logo.
+  images.backdrops = [{ file_path: "/logo.jpg", iso_639_1: "en" }, { file_path: "/b1.jpg", iso_639_1: null }, { file_path: "/b2.jpg" }];
   $ = await render("tv", 8);
   assert.equal($(".tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo--triple").length, 1);
-  assert.equal(button.length, 1);
-  assert.equal($(".tmdb-header .tmdb-title-text > .tmdb-year").text(), "(2019)");
+  const collage = $(".tmdb-panel--tv .tmdb-img-combo").html();
+  assert.match(collage, /b1\.jpg/);
+  assert.match(collage, /b2\.jpg/);
+  assert.doesNotMatch(collage, /logo\.jpg/);
+
+  // TV shows the years it ran: a closed range once it ends, open while it runs.
+  assert.equal($(".tmdb-header .tmdb-title-text").text(), "Show");
+  assert.equal($(".tmdb-header .tmdb-subtitle").text(), "2019");
+  const subtitleFor = async (fields) => {
+    show = fields;
+    return (await render("tv", 8))(".tmdb-header .tmdb-subtitle").text();
+  };
+  assert.equal(await subtitleFor({ status: "Ended", last_air_date: "2024-05-13" }), "2019–2024 · Ended");
+  assert.equal(await subtitleFor({ status: "Canceled", last_air_date: "2019-12-01" }), "2019 · Canceled");
+  assert.equal(await subtitleFor({ status: "Returning Series", last_air_date: "2026-11-01" }), "2019– · Returning Series");
+  show = {};
 
   // Only TV gets the tall collage; a lone film poster is never forced to a banner height.
   assert.doesNotMatch(css, /tmdb-hero--movie:not\([^)]*\)\s+\.tmdb-hero-media\s+\.tmdb-img-combo/);

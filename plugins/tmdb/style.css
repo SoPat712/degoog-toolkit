@@ -277,12 +277,6 @@
     color: var(--text-primary);
 }
 
-.tmdb-year {
-    font-weight: 400;
-    color: var(--text-secondary);
-    font-size: 1.125rem;
-}
-
 .tmdb-title-text {
     font-weight: inherit;
     color: inherit;
@@ -296,17 +290,6 @@
     row-gap: 0.2rem;
 }
 
-/* The year runs on from the title's last word, before the arrow, and wraps
-   with that word rather than alone. */
-.tmdb-title-link .tmdb-year {
-    margin-inline-start: 0.3em;
-    white-space: nowrap;
-}
-
-/* Match title text color (not global link blue); h3 is 500 — keep secondary line normal weight. */
-.tmdb-title .tmdb-year {
-    font-weight: 400;
-}
 
 .tmdb-plot {
     margin: 0 0 0.75rem;
@@ -2067,6 +2050,17 @@
     .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-episodes-list {
         flex: 1 1 0;
         min-height: 0;
+    }
+
+    /* A short season spreads its episodes down to the end of the plot instead
+       of stopping early. The cap keeps two- or three-episode seasons sensible. */
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-episodes-list > .tmdb-episode {
+        flex: 1 0 auto;
+        max-height: 9rem;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-episode-flow {
+        flex: 1 1 auto;
     }
 }
 

@@ -1924,6 +1924,7 @@ const _renderMovie = (
   const genres = (details.genres || []).map((g) => g.name).join(", ");
   const runtime = _formatRuntime(details.runtime, ctx);
   const subtitleParts = [
+    (details.release_date || "").slice(0, 4),
     genres,
     runtime,
     directors ? `${t("directedBy", ctx)} ${directors}` : "",
@@ -1999,9 +2000,7 @@ const _renderMovie = (
 
   const labelText = `${title}${year ? ` (${year})` : ""}`;
   const titleButton = _buildTitleButton(
-    `<span class="tmdb-title-text">${title}` +
-      (year ? `<span class="tmdb-year">(${year})</span>` : "") +
-      `</span>`,
+    `<span class="tmdb-title-text">${title}</span>`,
     details.title || details.name || "",
     [
       {
@@ -2056,6 +2055,18 @@ const _renderMovie = (
   );
 };
 
+// "2008–2013" once a show has ended, "2022–" while it is still running,
+// otherwise just the year it started.
+const _airYears = (details) => {
+  const first = (details?.first_air_date || "").slice(0, 4);
+  if (!first) return "";
+  const last = (details?.last_air_date || "").slice(0, 4);
+  if (/^(Ended|Canceled)$/.test(details?.status || "")) {
+    return last && last !== first ? `${first}\u2013${last}` : first;
+  }
+  return details?.status === "Returning Series" ? `${first}\u2013` : first;
+};
+
 const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, ctx) => {
   const name = _esc(details.name || "");
   const year = _esc((details.first_air_date || "").slice(0, 4));
@@ -2067,7 +2078,12 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     "w500",
     ctx,
   );
-  const backdrops = (images?.backdrops || [])
+  // Textless backdrops first: the collage crops them, and a cropped title logo reads badly.
+  const allBackdrops = images?.backdrops || [];
+  const backdrops = [
+    ...allBackdrops.filter((b) => !b.iso_639_1),
+    ...allBackdrops.filter((b) => b.iso_639_1),
+  ]
     .slice(0, 2)
     .map((b) => _imgUrl(b.file_path, "w780", ctx));
   const imageCombo = _buildImageCombo(
@@ -2090,7 +2106,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     seasons = `${details.number_of_seasons} ${label.toLowerCase()}`;
   }
   const status = details.status || "";
-  const subtitleParts = [genres, seasons, status].filter(Boolean);
+  const subtitleParts = [_airYears(details), genres, seasons, status].filter(Boolean);
   const subtitleHtml = subtitleParts.length
     ? `<div class="tmdb-subtitle">${_esc(subtitleParts.join(" \u00b7 "))}</div>`
     : "";
@@ -2161,9 +2177,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
 
   const tvMainHeroOnly = `<div class="tmdb-tv-main">` + tvHeroBlock + `</div>`;
   const titleButton = _buildTitleButton(
-    `<span class="tmdb-title-text">${name}` +
-      (year ? `<span class="tmdb-year">(${year})</span>` : "") +
-      `</span>`,
+    `<span class="tmdb-title-text">${name}</span>`,
     details.name || "",
     [
       {
