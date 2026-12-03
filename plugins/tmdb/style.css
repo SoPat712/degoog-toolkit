@@ -1955,7 +1955,7 @@
     }
 }
 /* TV body: column wrapper when an episode rail exists (band + cast below).
-   Wide containers: `.tmdb-tv-band--with-head` is a grid (title row, then hero | episodes rail). */
+   Wide containers: `.tmdb-tv-band--with-head` is a grid (title over hero | episodes rail). */
 .tmdb-tv-body {
     display: flex;
     flex-direction: column;
@@ -1977,7 +1977,7 @@
     min-width: 0;
 }
 
-/* The title has its own row above the hero and episode rail. */
+/* The title sits above the hero, beside the top of the episode rail. */
 .tmdb-tv-band--with-head > .tmdb-tv-band-head .tmdb-header {
     margin-bottom: 0.5rem;
 }
@@ -1988,8 +1988,10 @@
     min-width: 0;
 }
 
-/* Wide panel: full-width title first, then hero left and episode rail right.
-   Keep the rail out of the title row so long titles and the year stay visible. */
+/* Wide panel: title over the hero on the left; the episode rail fills the right
+   column from the title down to the end of the plot, so neither leaves a gap.
+   The title stays in its own column, so long titles wrap instead of running
+   under the rail. */
 @container tmdb-result (min-width: 560px) {
     .tmdb-panel--tv .tmdb-tv-band--with-head {
         display: grid;
@@ -2002,7 +2004,7 @@
     }
 
     .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-band-head {
-        grid-column: 1 / -1;
+        grid-column: 1;
         grid-row: 1;
         min-width: 0;
     }
@@ -2013,9 +2015,15 @@
         min-width: 0;
     }
 
+    /* End the band at the last line of the plot, so the rail ends there too. */
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-hero,
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-hero-info > :last-child {
+        margin-bottom: 0;
+    }
+
     .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail {
         grid-column: 2;
-        grid-row: 2;
+        grid-row: 1 / -1;
         /* Fill the grid track: a fixed max-width left empty space to the right of the rail
            (misaligned vs cast / full-width content below). Column width is already capped by fr. */
         min-width: min(100%, 240px);

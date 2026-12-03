@@ -10,18 +10,20 @@ const rule = (selector) => {
   return body;
 };
 
-test("TV title and episode rail occupy separate grid rows", () => {
+test("TV episode rail runs from the title line to the end of the hero, beside the title", () => {
   const band = ".tmdb-panel--tv .tmdb-tv-band--with-head";
   const head = rule(`${band} .tmdb-tv-band-head`);
   const main = rule(`${band} .tmdb-tv-main`);
   const rail = rule(`${band} .tmdb-tv-rail`);
-  assert.match(head, /grid-column:\s*1 \/ -1;/);
+  // The title keeps its own column, so a long title wraps instead of running under the rail.
+  assert.match(head, /grid-column:\s*1;/);
   assert.match(head, /grid-row:\s*1;/);
   assert.match(main, /grid-column:\s*1;/);
   assert.match(main, /grid-row:\s*2;/);
   assert.match(rail, /grid-column:\s*2;/);
-  assert.match(rail, /grid-row:\s*2;/);
-  assert.doesNotMatch(css, /grid-row:\s*1 \/ span 2;/);
+  assert.match(rail, /grid-row:\s*1 \/ -1;/);
+  // No trailing hero margin, so the rail ends with the plot rather than below it.
+  assert.match(rule(`${band} .tmdb-hero,\n    ${band} .tmdb-hero-info > :last-child`), /margin-bottom:\s*0;/);
 });
 
 test("long TMDB titles wrap without hiding the title picker or year", () => {
