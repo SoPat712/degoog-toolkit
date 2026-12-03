@@ -36,10 +36,11 @@ test("long TMDB titles wrap without hiding the title picker or year", () => {
   assert.match(rule(".tmdb-title-picker-icon"), /flex:\s*0 0 auto;/);
 });
 
-test("film and TV heroes share one layout and the poster keeps its shape (#19)", async () => {
+test("films without a trailer show a backdrop beside the poster, and TV keeps its collage (#19)", async () => {
   const { load } = await import("cheerio");
   const { routes, slot } = await import("./index.js");
   const videos = { results: [] };
+  const images = { posters: [], backdrops: [{ file_path: "/titled.jpg", iso_639_1: "en" }, { file_path: "/clean.jpg", iso_639_1: null }] };
   slot.configure({ apiKey: "test-key" });
   await slot.init({
     apiBase: "/api/plugin/test-tmdb",
@@ -48,31 +49,55 @@ test("film and TV heroes share one layout and the poster keeps its shape (#19)",
     fetch: async (url) => {
       const path = new URL(url).pathname;
       if (path.endsWith("/videos")) return Response.json(videos);
-      if (path === "/3/movie/7") return Response.json({ id: 7, title: "Film", poster_path: "/p.jpg", overview: "Plot." });
-      if (path === "/3/tv/8") return Response.json({ id: 8, name: "Show", poster_path: "/p.jpg", overview: "Plot.", seasons: [] });
-      return Response.json({ cast: [], crew: [], posters: [], backdrops: [{ file_path: "/b.jpg" }] });
+      if (path.endsWith("/images")) return Response.json(images);
+      if (path === "/3/movie/7") return Response.json({ id: 7, title: "Film", release_date: "2019-01-01", poster_path: "/p.jpg", overview: "Plot." });
+      if (path === "/3/tv/8") return Response.json({ id: 8, name: "Show", first_air_date: "2019-01-01", poster_path: "/p.jpg", overview: "Plot.", seasons: [] });
+      return Response.json({ cast: [], crew: [] });
     },
   });
   const render = async (type, id) => load((await (await routes.find((r) => r.path === type)
     .handler(new Request(`https://degoog.test/api/plugin/test-tmdb/${type}?id=${id}`))).json()).html);
 
-  for (const $ of [await render("movie", 7), await render("tv", 8)]) {
-    assert.equal($(".tmdb-feature").length, 1);
-    assert.equal($(".tmdb-feature-poster > img[data-tmdb-modal-src]").length, 1, "one poster, still opens the viewer");
-    assert.equal($(".tmdb-feature-trailer").length, 0);
-    assert.equal($(".tmdb-feature-grid > .tmdb-plot").text(), "Plot.");
-    assert.doesNotMatch($.html(), /b\.jpg/, "backdrops are not cropped into a collage");
-  }
-  videos.results = [{ site: "YouTube", key: "AbCdEf123_-", type: "Trailer", iso_639_1: "en" }];
-  const withTrailer = await render("movie", 7);
-  assert.equal(withTrailer(".tmdb-feature.tmdb-feature--trailer .tmdb-feature-trailer .tmdb-trailer-link").length, 1);
+  // No trailer: a textless backdrop stands in for it, so the poster never stretches.
+  let $ = await render("movie", 7);
+  assert.equal($(".tmdb-hero--movie-split .tmdb-hero-media .tmdb-img-combo--single").length, 1);
+  const backdrop = $(".tmdb-hero--movie-split .tmdb-hero-trailer .tmdb-hero-backdrop > img[data-tmdb-modal-src]");
+  assert.equal(backdrop.length, 1);
+  assert.match(backdrop.attr("src"), /clean\.jpg/);
+  assert.equal($(".tmdb-hero-info .tmdb-plot").text(), "Plot.");
 
-  const poster = rule(".tmdb-feature-poster > img,\n.tmdb-feature-poster > .tmdb-combo-placeholder");
-  assert.match(poster, /aspect-ratio:\s*2 \/ 3;/);
-  assert.match(poster, /height:\s*auto;/);
-  // The old collage and its per-layout overrides are gone for good.
-  assert.doesNotMatch(css, /tmdb-hero|tmdb-img-combo|tmdb-combo-img/);
-  // Columns follow the hero's own width, not the window or the whole card.
-  assert.match(css, /container:\s*tmdb-feature \/ inline-size;/);
-  assert.match(css, /@container tmdb-feature \(min-width: 600px\)/);
+  // The year follows the title, before the picker arrow.
+  const button = $(".tmdb-header .tmdb-title-link");
+  assert.equal(button.find(".tmdb-title-text > .tmdb-year").text(), "(2019)");
+  assert.ok(button.html().indexOf("tmdb-year") < button.html().indexOf("tmdb-title-picker-icon"));
+
+  // A trailer wins over the backdrop.
+  videos.results = [{ site: "YouTube", key: "AbCdEf123_-", type: "Trailer", iso_639_1: "en" }];
+  $ = await render("movie", 7);
+  assert.equal($(".tmdb-hero--movie-split .tmdb-hero-trailer .tmdb-trailer-link").length, 1);
+  assert.equal($(".tmdb-hero-backdrop").length, 0);
+
+  // Neither: the poster sits beside the details instead of filling the card.
+  videos.results = [];
+  images.backdrops = [];
+  $ = await render("movie", 7);
+  assert.equal($(".tmdb-hero--movie-split").length, 0);
+  assert.equal($(".tmdb-hero--movie > .tmdb-hero-info").length, 1);
+  assert.match(rule(".tmdb-hero.tmdb-hero--movie:not(.tmdb-hero--movie-split)"), /grid-template-columns:\s*clamp\(/);
+
+  // TV keeps the poster and backdrop collage.
+  images.backdrops = [{ file_path: "/b1.jpg" }, { file_path: "/b2.jpg" }];
+  $ = await render("tv", 8);
+  assert.equal($(".tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo--triple").length, 1);
+  assert.equal(button.length, 1);
+  assert.equal($(".tmdb-header .tmdb-title-text > .tmdb-year").text(), "(2019)");
+
+  // Only TV gets the tall collage; a lone film poster is never forced to a banner height.
+  assert.doesNotMatch(css, /tmdb-hero--movie:not\([^)]*\)\s+\.tmdb-hero-media\s+\.tmdb-img-combo/);
+  assert.equal(css.match(/\.tmdb-panel--tv \.tmdb-hero-media \.tmdb-img-combo \{/g)?.length, 3);
+  // Narrow films put poster and trailer in one row; wide ones restore the side column.
+  assert.match(css, /\.tmdb-hero--movie-split \.tmdb-hero-side \{\s*display:\s*contents;/);
+  assert.match(css, /\.tmdb-hero--movie-split \.tmdb-hero-side \{\s*display:\s*flex;/);
+  // Fact tiles only go four across when the details column is wide enough.
+  assert.match(css, /@container tmdb-hero-info \(min-width: 520px\)/);
 });

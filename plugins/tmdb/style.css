@@ -41,7 +41,84 @@
     max-width: 100%;
 }
 
-/* Poster stand-in when a poster is missing or fails to load. */
+/* ── Image Combo (movie / TV): 1 large poster + 2 stacked backdrops ───────── */
+
+.tmdb-img-combo {
+    min-width: 0;
+    gap: 2px;
+    background: var(--bg-hover);
+    margin-bottom: 0;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.tmdb-img-main {
+    height: 100%;
+}
+
+.tmdb-img-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    height: 100%;
+}
+
+.tmdb-img-side > .tmdb-combo-tile-wrap,
+.tmdb-img-side > .tmdb-combo-img,
+.tmdb-img-side > .tmdb-combo-placeholder {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+}
+
+.tmdb-combo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: var(--bg-light);
+    cursor: pointer;
+    transition: transform 0.25s ease;
+    overflow: hidden;
+    transform-origin: center center;
+    backface-visibility: hidden;
+}
+
+/* Per-tile clip (esp. quad columns): some engines don’t clip transformed <img> on the
+   inner horizontal gutter; the wrapper is the reliable overflow box. */
+.tmdb-combo-tile-wrap {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+}
+
+.tmdb-combo-tile-wrap > .tmdb-combo-img {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Hover zoom stays inside each tile (clips black gutters + outer rounded frame). */
+.tmdb-img-combo .tmdb-combo-img:hover {
+    transform: scale(1.08);
+}
+
+/* Ensure overflow hidden clips the zoomed image */
+.tmdb-img-main,
+.tmdb-img-side,
+.tmdb-person-photo {
+    overflow: hidden;
+}
+
 .tmdb-combo-placeholder {
     width: 100%;
     height: 100%;
@@ -56,6 +133,139 @@
     background: var(--bg-light);
     grid-template-columns: repeat(2, 1fr);
 }
+
+/* ── Adaptive image layouts ────────────────────────────────────────────────── */
+
+/* Single image: full width of the combo frame.
+   Posters are portrait — do not force 16:9 or cover (that clips tops/sides). */
+.tmdb-img-combo.tmdb-img-combo--single {
+    display: block;
+    grid-template-columns: none;
+}
+
+.tmdb-img-combo--single > .tmdb-combo-img:not(.tmdb-combo-poster) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.tmdb-img-combo--single > .tmdb-combo-img.tmdb-combo-poster {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: unset;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Two images: side by side */
+.tmdb-img-combo.tmdb-img-combo--double {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+}
+
+.tmdb-img-combo--double > .tmdb-combo-tile-wrap {
+    aspect-ratio: 1;
+    min-height: 0;
+}
+
+/* Poster + backdrop: poster column sizes itself to the poster's natural aspect ratio at
+   the collage height — no forced width. Backdrops take the remaining space. */
+.tmdb-img-combo.tmdb-img-combo--double.tmdb-img-combo--poster-first {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.tmdb-img-combo--double.tmdb-img-combo--poster-first > .tmdb-combo-tile-wrap {
+    aspect-ratio: unset;
+    align-self: stretch;
+}
+
+/* Triple layout: one row, two equal columns — poster | stacked backdrops.
+   (Do not use a 2-row grid with main spanning both rows and side in row 1 only;
+    that collapses the side cell height and smushes images.) */
+.tmdb-img-combo.tmdb-img-combo--triple {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    align-items: stretch;
+    gap: 2px;
+    min-height: 0;
+}
+
+.tmdb-img-combo.tmdb-img-combo--triple.tmdb-img-combo--poster-first {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.tmdb-img-combo--triple > .tmdb-img-main {
+    min-height: 0;
+    height: 100%;
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.tmdb-img-combo--triple > .tmdb-img-side {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Poster-leading hero column: poster drives its own width from intrinsic aspect ratio. */
+.tmdb-img-combo--poster-first > .tmdb-img-main,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.tmdb-img-combo--poster-first > .tmdb-img-main > .tmdb-combo-img,
+.tmdb-img-combo--poster-first > .tmdb-img-main > .tmdb-combo-placeholder,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child
+    > .tmdb-combo-img,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child
+    > .tmdb-combo-placeholder {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    object-position: center top;
+    display: block;
+}
+
+/* Three stills only (no poster in the assembled set) */
+.tmdb-img-combo.tmdb-img-combo--triple-no-poster {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+}
+
+.tmdb-img-combo--triple-no-poster > .tmdb-combo-tile-wrap {
+    min-height: 0;
+}
+
+.tmdb-img-combo--triple-no-poster > .tmdb-combo-tile-wrap > .tmdb-combo-img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+}
+
+/* Empty state */
+.tmdb-img-combo.tmdb-img-combo--empty {
+    display: block;
+}
+
+/* Medium container (>=640px): side-by-side layout. */
 
 /* ── Info block ───────────────────────────────────────────────────────────── */
 
@@ -86,8 +296,11 @@
     row-gap: 0.2rem;
 }
 
-.tmdb-title-link + .tmdb-year {
-    margin-left: 0.35rem;
+/* The year runs on from the title's last word, before the arrow, and wraps
+   with that word rather than alone. */
+.tmdb-title-link .tmdb-year {
+    margin-inline-start: 0.3em;
+    white-space: nowrap;
 }
 
 /* Match title text color (not global link blue); h3 is 500 — keep secondary line normal weight. */
@@ -102,8 +315,6 @@
     color: var(--tmdb-muted);
 }
 
-/* Two columns by default; the hero's info column switches to one or four
-   by its own width (see FEATURE), so the four facts never leave an orphan. */
 .tmdb-entity-facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -116,6 +327,12 @@
     padding: 8px 12px;
     border-radius: var(--tmdb-radius);
     background: var(--tmdb-surface);
+}
+
+.tmdb-entity-fact:nth-child(odd) {
+}
+
+.tmdb-entity-fact:nth-child(n + 3) {
 }
 
 .tmdb-entity-fact dt {
@@ -146,6 +363,18 @@
     white-space: nowrap;
 }
 
+@container tmdb-result (min-width: 760px) {
+    .tmdb-entity-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+}
+
+    .tmdb-entity-fact:nth-child(n) {
+    }
+
+    .tmdb-entity-fact:last-child {
+    }
+}
 
 /*
  * TMDB strings are overwhelmingly Latin/LTR. On `dir=rtl` pages, without isolation the
@@ -1226,7 +1455,112 @@
     margin-top: 0.35rem;
 }
 
-/* The film and TV hero lives in the FEATURE section at the end of this file. */
+/* Hero: stacked by default; movies with a trailer use a two-column band on wide containers. */
+.tmdb-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    min-width: 0;
+}
+
+/* Hero media: the image combo fills the hero column */
+.tmdb-hero-media {
+    min-width: 0;
+    width: 100%;
+}
+
+.tmdb-hero-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tmdb-hero-trailer {
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-side {
+    gap: 0.45rem;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-trailer {
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-info {
+    flex: 0 0 auto;
+    gap: 0.45rem;
+    min-height: 0;
+}
+
+.tmdb-hero.tmdb-hero--movie-split {
+    margin-bottom: 0.65rem;
+}
+
+.tmdb-hero--movie-split + .tmdb-section {
+    margin-top: 0;
+}
+
+.tmdb-hero-media .tmdb-img-combo {
+    height: 280px;
+    width: 100%;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    aspect-ratio: unset;
+    min-height: 260px;
+}
+
+/* Movie hero poster-only: frame wraps image (overrides fixed 280px on .tmdb-hero-media .tmdb-img-combo). */
+.tmdb-hero--movie .tmdb-hero-media .tmdb-img-combo.tmdb-img-combo--single {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    background: var(--bg-light);
+}
+
+/* Movie + trailer: side column stacks trailer + copy; poster column height is intrinsic. */
+.tmdb-hero--movie-split .tmdb-hero-media {
+    display: flex;
+    min-height: 0;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-media .tmdb-img-combo {
+    flex: 1 1 auto;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: unset;
+}
+
+/* Single poster: don't stretch to trailer column — combo hugs intrinsic poster height */
+.tmdb-hero--movie-split
+    .tmdb-hero-media
+    .tmdb-img-combo.tmdb-img-combo--single {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    height: auto;
+    min-height: 0;
+}
+
+/* Hero info: optional “Created by”, then ratings, then overview (director stays in `.tmdb-subtitle` on movies). */
+.tmdb-hero-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+}
 
 .tmdb-created-by {
     font-size: 0.9rem;
@@ -1253,6 +1587,68 @@
     border: 0;
     flex: 1 1 auto;
     min-height: 0;
+}
+
+/* Narrow split hero: the poster and the trailer (or backdrop) share one row at
+   the same height, with the details underneath. Columns run 3:8 because a 2:3
+   poster and a 16:9 frame are that far apart in width at equal height. The wide
+   layout further down puts them back into poster | side columns. */
+.tmdb-hero.tmdb-hero--movie-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+    align-items: start;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-side {
+    display: contents;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-info {
+    grid-column: 1 / -1;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-trailer {
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+.tmdb-hero--movie-split .tmdb-trailer {
+    height: auto;
+}
+
+.tmdb-hero--movie-split .tmdb-trailer-frame {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    width: 100%;
+}
+
+/* A film with neither trailer nor backdrop: poster beside its details. */
+.tmdb-hero.tmdb-hero--movie:not(.tmdb-hero--movie-split) {
+    grid-template-columns: clamp(110px, 26%, 240px) minmax(0, 1fr);
+    align-items: start;
+}
+
+.tmdb-hero-backdrop > .tmdb-trailer-frame {
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+.tmdb-hero-backdrop > .tmdb-combo-placeholder {
+    aspect-ratio: 16 / 9;
+}
+
+/* Fact tiles go four across only when the details column has room for them. */
+.tmdb-hero-info {
+    container: tmdb-hero-info / inline-size;
+}
+
+.tmdb-hero-info .tmdb-entity-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container tmdb-hero-info (min-width: 520px) {
+    .tmdb-hero-info .tmdb-entity-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 /* Ratings display */
@@ -1482,12 +1878,80 @@
     white-space: nowrap;
 }
 
-/* Wide panels use the larger title. */
+/* Movies with a trailer or backdrop: poster column | media + copy.
+   Gate on BOTH viewport and the slot inline size (`.tmdb-result` container).
+   Viewport-only `@media` was forcing this layout while the above-results slot
+   stayed narrow, stretching collage / cast / episodes past the panel in themes
+   without LiterallyGoogle’s full-width slot shell. */
+@media (min-width: 640px) {
+    @container (min-width: 720px) {
+        .tmdb-hero.tmdb-hero--movie-split {
+            grid-template-columns: minmax(220px, min(40%, 340px)) minmax(0, 1fr);
+            align-items: stretch;
+            column-gap: 1rem;
+        }
+
+        /* Avoid forcing a tall poster column when the still is shorter than the trailer rail */
+        .tmdb-hero--movie-split .tmdb-hero-media {
+            min-height: 0;
+        }
+
+        /* Side column must not exceed the poster height — overflow hidden clips the rest */
+        .tmdb-hero--movie-split .tmdb-hero-side {
+            display: flex;
+            align-self: stretch;
+            overflow: hidden;
+        }
+
+        .tmdb-hero--movie-split .tmdb-hero-trailer {
+            flex: 1 1 0;
+            overflow: hidden;
+        }
+
+        /* Two-column mode only: let trailer fill the capped side column height. */
+        .tmdb-hero--movie-split .tmdb-trailer {
+            height: 100%;
+        }
+
+        .tmdb-hero--movie-split .tmdb-trailer-frame {
+            aspect-ratio: unset;
+            height: 100%;
+            width: 100%;
+        }
+    }
+}
+
+/* TV: taller stacked collage on wide containers. */
 @container (min-width: 720px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        height: 400px;
+        min-height: 320px;
+    }
+
     .tmdb-header .tmdb-title {
         font-size: 2.5rem;
         font-weight: 400;
         line-height: 1.1;
+}
+}
+
+@container (min-width: 900px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        height: 488px;
+        min-height: 400px;
+    }
+
+    .tmdb-header .tmdb-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+        line-height: 1.1;
+}
+}
+
+@container (min-width: 1100px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        height: 568px;
+        min-height: 440px;
     }
 }
 /* TV body: column wrapper when an episode rail exists (band + cast below).
@@ -1645,7 +2109,7 @@
         gap: 0.55rem;
     }
 
-    .tmdb-panel--tv .tmdb-feature {
+    .tmdb-panel--tv .tmdb-hero {
         margin-bottom: 0.65rem;
     }
 
@@ -1938,6 +2402,7 @@
 }
 
 /* Shared card styling for every theme. */
+.tmdb-result .tmdb-img-combo,
 .tmdb-result .tmdb-combo-placeholder,
 .tmdb-result .tmdb-trailer,
 .tmdb-result .tmdb-trailer-frame,
@@ -1980,13 +2445,6 @@
     .tmdb-panel
     .tmdb-title-link:focus-visible {
     color: var(--text-primary) !important;
-}
-
-.tmdb-result
-    .tmdb-panel
-    .tmdb-title-link
-    + .tmdb-year {
-    margin-left: 0.35rem;
 }
 
 /* ── Material person profile ───────────────────────────────────────────────── */
@@ -2466,128 +2924,4 @@
     color: var(--text-link);
     background: transparent;
     cursor: pointer;
-}
-
-/* ══ FEATURE: film and TV hero ═══════════════════════════════════════════════
-   One layout with optional pieces: the poster always keeps its own shape on
-   the left; the trailer (films only, when TMDB has one), the ratings and facts,
-   and the plot fill the rest. The hero is its own container, so it adapts to
-   the room it actually has (full-width slot, results column or beside the TV
-   episode rail) rather than to the window. */
-.tmdb-feature {
-    container: tmdb-feature / inline-size;
-    min-width: 0;
-    margin-bottom: 1.25rem;
-}
-
-.tmdb-feature-grid {
-    display: grid;
-    grid-template-columns: clamp(96px, 30cqi, 150px) minmax(0, 1fr);
-    grid-template-areas:
-        "poster info"
-        "plot plot";
-    gap: 0.75rem 1rem;
-    align-items: start;
-}
-
-.tmdb-feature--trailer .tmdb-feature-grid {
-    grid-template-areas:
-        "poster info"
-        "trailer trailer"
-        "plot plot";
-}
-
-.tmdb-feature-poster {
-    grid-area: poster;
-    min-width: 0;
-}
-
-.tmdb-feature-poster > img,
-.tmdb-feature-poster > .tmdb-combo-placeholder {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: var(--tmdb-radius);
-    background: var(--bg-light);
-}
-
-.tmdb-feature-poster > img {
-    cursor: zoom-in;
-}
-
-.tmdb-feature-poster > img:focus-visible {
-    outline: 2px solid var(--tmdb-focus);
-    outline-offset: 2px;
-}
-
-.tmdb-feature-trailer {
-    grid-area: trailer;
-    min-width: 0;
-}
-
-.tmdb-feature-info {
-    grid-area: info;
-    container: tmdb-feature-info / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    min-width: 0;
-}
-
-@container tmdb-feature-info (max-width: 279px) {
-    .tmdb-feature-info .tmdb-entity-facts {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@container tmdb-feature-info (min-width: 600px) {
-    .tmdb-feature-info .tmdb-entity-facts {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-.tmdb-feature-grid > .tmdb-plot {
-    grid-area: plot;
-    margin: 0;
-}
-
-/* Room for a real poster column: everything else stacks beside it. */
-@container tmdb-feature (min-width: 600px) {
-    .tmdb-feature-grid {
-        grid-template-columns: clamp(170px, 26cqi, 260px) minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-            "poster info"
-            "poster plot";
-        column-gap: 1.25rem;
-    }
-
-    .tmdb-feature--trailer .tmdb-feature-grid {
-        grid-template-rows: auto auto 1fr;
-        grid-template-areas:
-            "poster trailer"
-            "poster info"
-            "poster plot";
-    }
-
-    .tmdb-feature-trailer {
-        max-width: 560px;
-    }
-}
-
-/* Wide enough for the trailer and the facts side by side. */
-@container tmdb-feature (min-width: 900px) {
-    .tmdb-feature--trailer .tmdb-feature-grid {
-        grid-template-columns: clamp(170px, 24cqi, 260px) minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-            "poster trailer info"
-            "poster plot plot";
-    }
-
-    .tmdb-feature-trailer {
-        max-width: none;
-    }
 }
