@@ -27,7 +27,17 @@ test("explicit keywords skip everyday compounds, verbs and topics", () => {
     ["new order discography", "artist", "new order"], ["album in rainbows", "release-group", "in rainbows"],
     ["album a night at the opera", "release-group", "a night at the opera"], ["song my way", "recording", "my way"],
     ["what a wonderful world song", "recording", "what a wonderful world"],
+    ["folklore album", "release-group", "folklore"],
   ]) assert.deepEqual(parseMusicQuery(query), { kind, term }, query);
+});
+
+test("\"<artist> albums\" asks for that artist's albums, not albums named after them", () => {
+  // "adele albums" used to list singles titled "Adele" by other artists, mostly without covers.
+  assert.deepEqual(parseMusicQuery("adele albums"), { kind: "artist", term: "adele", exactArtist: true });
+  assert.deepEqual(parseMusicQuery("Taylor Swift albums?"), { kind: "artist", term: "Taylor Swift", exactArtist: true });
+  for (const query of ["photo albums", "wedding albums", "rock albums", "best albums", "new albums", "2024 albums"]) {
+    assert.equal(parseMusicQuery(query), null, query);
+  }
 });
 
 test("rejected explicit queries never contact MusicBrainz", async () => {

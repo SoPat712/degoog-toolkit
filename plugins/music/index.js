@@ -106,7 +106,9 @@ const TRAILING_PATTERNS = [
   { kind: "artist", pattern: /^(.+?)\s+discography\s*[?!.,;:]*$/i },
   // "taylor swift songs" asks for an artist's work, so it only shows that exact artist.
   { kind: "artist", pattern: /^(.+?)\s+songs\s*[?!.,;:]*$/i, exactArtist: true },
-  { kind: "release-group", pattern: /^(.+?)\s+albums?\s*[?!.,;:]*$/i, compounds: ALBUM_COMPOUNDS },
+  // "adele albums" means that artist's albums, like "adele songs"; "folklore album" names one.
+  { kind: "artist", pattern: /^(.+?)\s+albums\s*[?!.,;:]*$/i, compounds: ALBUM_COMPOUNDS, exactArtist: true },
+  { kind: "release-group", pattern: /^(.+?)\s+album\s*[?!.,;:]*$/i, compounds: ALBUM_COMPOUNDS },
   { kind: "release-group", pattern: /^(.+?)\s+records?\s*[?!.,;:]*$/i, compounds: RECORD_COMPOUNDS },
   { kind: "recording", pattern: /^(.+?)\s+tracks?\s*[?!.,;:]*$/i, compounds: TRACK_COMPOUNDS },
   { kind: "recording", pattern: /^(.+?)\s+song\s*[?!.,;:]*$/i },
