@@ -40,6 +40,8 @@ const knowledgeFixtures = [
   ["tic-tac-toe", "ttt-card", "name"], ["stopwatch", "timer-widget", "name"],
   ["time", "time-result", "name"], ["music", "music-card", "name"],
   ["undecideds", "undecideds-slot", "name"], ["until", "until-card", "name"],
+  ["nutrition", "nutr-card", "name"], ["package-tracking", "pkgtrack-card", "name"],
+  ["solitaire", "sol-card", "name"],
 ];
 // Keep coverage in step with actual Store extensions advertising this position.
 const advertised = [];
@@ -145,7 +147,8 @@ try {
         assert.ok(Math.abs(geometry.iconInset - geometry.paddingRight) <= 2, `${theme}/${width}: ${JSON.stringify(geometry)}`);
         assert.equal(geometry.iconColor, geometry.color);
         const wasOpen = await toggle.getAttribute("aria-expanded") === "true";
-        assert.equal(wasOpen, width >= 1024);
+        // Toolkit cards are the answer itself, so they start open on phones too (2822b008).
+        assert.equal(wasOpen, true, `${theme}/${width}/${await panel.getAttribute("class")}: starts open`);
         await toggle.click({ position: { x: 8, y: 8 } });
         assert.equal(await toggle.getAttribute("aria-expanded"), String(!wasOpen));
         if (width < 1024) await toggle.tap();
@@ -214,5 +217,5 @@ try {
       await page.close();
     }
   }
-  console.log(`PASS: all 17 knowledge extensions, native typography/padding/height/hover/chevrons, full-width pointer and keyboard collapse, independent controls, light/dark panes, streamed replacement state, unit exclusion, and desktop/mobile widths in both themes (${coreStyles.source}).`);
+  console.log(`PASS: all ${knowledgeFixtures.length} knowledge extensions, native typography/padding/height/hover/chevrons, full-width pointer and keyboard collapse, independent controls, light/dark panes, streamed replacement state, unit exclusion, and desktop/mobile widths in both themes (${coreStyles.source}).`);
 } finally { await browser.close(); }

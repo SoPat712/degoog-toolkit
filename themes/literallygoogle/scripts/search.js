@@ -4931,6 +4931,9 @@ onReady(() => {
         [".music-card", "music", "name", "Music / Discography"],
         [".undecideds-slot", "undecideds", "name", "Decision tools"],
         [".until-card", "until", "name", "Countdown board"],
+        [".nutr-card", "nutrition", "name", "Nutrition"],
+        [".pkgtrack-card", "package-tracking", "name", "Package Tracking"],
+        [".sol-card", "solitaire", "name", "Solitaire"],
     ];
     const pluginPanelOverrides = new Map();
     let lastIsDesktop = null;
