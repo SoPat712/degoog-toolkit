@@ -413,8 +413,21 @@ function buildSearchUrl(parsed) {
       : `${field}:${musicBrainzPhrase(term)}`;
   url.searchParams.set("query", query);
   url.searchParams.set("fmt", "json");
-  url.searchParams.set("limit", kind === "artist" ? "5" : "8");
+  url.searchParams.set("limit", kind === "artist" ? "5" : kind === "release-group" ? String(ALBUM_CANDIDATES) : "8");
   return url.toString();
+}
+
+// MusicBrainz scores every album with the exact title the same (419 are called
+// "Folklore"), so the card asks for many and ranks them itself.
+const ALBUM_CANDIDATES = 100;
+const ALBUMS_SHOWN = 8;
+
+/** Best match first; among equal matches, the album with the most editions. */
+function rankReleaseGroups(payload) {
+  const groups = Array.isArray(payload?.["release-groups"]) ? payload["release-groups"] : [];
+  const ranked = [...groups].sort((a, b) =>
+    (Number(b?.score) || 0) - (Number(a?.score) || 0) || (Number(b?.count) || 0) - (Number(a?.count) || 0));
+  return { ...payload, "release-groups": ranked.slice(0, ALBUMS_SHOWN) };
 }
 
 // Artist search results carry no release groups, so browse them by MBID.
@@ -468,7 +481,7 @@ function fetchMusicBrainz(fetcher, url, deadline = Infinity) {
   return request;
 }
 
-async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity } = {}) {
+async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity, select = (payload) => payload } = {}) {
   const cached = await cacheGet(musicCache, key);
   if (cached) return cached;
   let response = await fetchMusicBrainz(fetcher, url, deadline);
@@ -476,8 +489,9 @@ async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, dead
     response = await fetchMusicBrainz(fetcher, url, deadline);
   }
   if (!response?.ok) return null;
-  const payload = await response.json();
-  if (!payload || typeof payload !== "object") return null;
+  const raw = await response.json();
+  if (!raw || typeof raw !== "object") return null;
+  const payload = select(raw);
   await cacheSet(musicCache, key, payload, ttlMs);
   return payload;
 }
@@ -868,7 +882,10 @@ export const slot = {
     try {
       if (parsed.lyrics) return await renderLyricsQuery(parsed, context, doFetch, deadline);
       const key = musicBrainzKey(parsed);
-      const payload = await cachedMusicBrainz(doFetch, key, buildSearchUrl(parsed), { deadline });
+      const payload = await cachedMusicBrainz(doFetch, key, buildSearchUrl(parsed), {
+        deadline,
+        ...(parsed.kind === "release-group" ? { select: rankReleaseGroups } : {}),
+      });
       if (!payload) return { title: "", html: "" };
       const groups = parsed.kind === "artist"
         ? await artistDiscography(selectArtist(payload, parsed), doFetch, deadline)
