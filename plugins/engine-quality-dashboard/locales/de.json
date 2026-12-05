@@ -14,7 +14,7 @@
     "clearError": "Der Verlauf konnte nicht gelöscht werden. Aktualisieren und erneut versuchen.",
     "checking": "Deine Administratorsitzung wird geprüft…",
     "adminRequired": "Administratorzugriff erforderlich",
-    "signIn": "Melde dich in den Administratoreinstellungen dieser Instanz an, kehre dann zurück und aktualisiere die Seite.",
+    "signIn": "Melde dich in den Administratoreinstellungen dieser Instanz an, kehre dann zurück und aktualisiere die Seite. Hat diese Instanz kein Administratorpasswort, aktiviere „Ohne Administratorpasswort öffnen“ in den Einstellungen dieses Dashboards.",
     "openAdmin": "Administratoreinstellungen öffnen",
     "historyPeriod": "Verlaufszeitraum",
     "searchType": "Suchtyp",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Standardzeitraum"
       },
+      "allowWithoutPassword": {
+        "label": "Ohne Administratorpasswort öffnen",
+        "description": "Nur für Instanzen mit DEGOOG_DANGEROUSLY_NO_PASSWORD, deren Administratorbereich ohnehin offen ist. Jeder, der die Instanz erreicht, kann diese Statistiken dann ansehen, herunterladen und löschen. Eine Instanz mit Passwort erfordert weiterhin eine Administratoranmeldung."
+      },
       "dashboardHelp": {
         "label": "Dashboard öffnen",
-        "description": "Suche nach !eq, um es zu öffnen. Für das Anzeigen und Herunterladen des Verlaufs ist immer eine angemeldete Administratorsitzung erforderlich."
+        "description": "Suche nach !eq, um es zu öffnen. Für das Anzeigen, Herunterladen und Löschen des Verlaufs ist eine angemeldete Administratorsitzung erforderlich, außer die Instanz hat kein Administratorpasswort und die Option oben ist aktiviert."
       }
     }
   }

@@ -14,7 +14,7 @@
     "clearError": "Não foi possível limpar o histórico. Atualize e tente novamente.",
     "checking": "Verificando sua sessão de administrador…",
     "adminRequired": "Acesso de administrador necessário",
-    "signIn": "Entre nas configurações de administração desta instância, volte aqui e atualize a página.",
+    "signIn": "Entre nas configurações de administração desta instância, volte aqui e atualize a página. Se esta instância não tiver senha de administrador, ative “Abrir sem senha de administrador” nas configurações deste painel.",
     "openAdmin": "Abrir configurações de administração",
     "historyPeriod": "Período do histórico",
     "searchType": "Tipo de busca",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Período padrão"
       },
+      "allowWithoutPassword": {
+        "label": "Abrir sem senha de administrador",
+        "description": "Somente para instâncias executadas com DEGOOG_DANGEROUSLY_NO_PASSWORD, cuja administração já está aberta. Qualquer pessoa que acesse a instância poderá ver, baixar e limpar estas estatísticas. Uma instância com senha continua exigindo login de administrador."
+      },
       "dashboardHelp": {
         "label": "Abrir painel",
-        "description": "Busque !eq para abrir. A visualização e o download do histórico sempre exigem uma sessão de administrador autenticada."
+        "description": "Busque !eq para abrir. Ver, baixar e limpar o histórico exigem uma sessão de administrador autenticada, a menos que a instância não tenha senha de administrador e a opção acima esteja ativada."
       }
     }
   }

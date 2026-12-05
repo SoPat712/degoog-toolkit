@@ -14,7 +14,7 @@
     "clearError": "No se pudo borrar el historial. Actualiza e inténtalo de nuevo.",
     "checking": "Comprobando tu sesión de administrador…",
     "adminRequired": "Se requiere acceso de administrador",
-    "signIn": "Inicia sesión en la configuración de administración de esta instancia, vuelve aquí y actualiza la página.",
+    "signIn": "Inicia sesión en la configuración de administración de esta instancia, vuelve aquí y actualiza la página. Si esta instancia no tiene contraseña de administrador, activa «Abrir sin contraseña de administrador» en la configuración de este panel.",
     "openAdmin": "Abrir configuración de administración",
     "historyPeriod": "Periodo del historial",
     "searchType": "Tipo de búsqueda",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Periodo predeterminado"
       },
+      "allowWithoutPassword": {
+        "label": "Abrir sin contraseña de administrador",
+        "description": "Solo para instancias que usan DEGOOG_DANGEROUSLY_NO_PASSWORD, cuya administración ya está abierta. Cualquiera que pueda acceder a la instancia podrá ver, descargar y borrar estas estadísticas. Una instancia con contraseña sigue exigiendo iniciar sesión como administrador."
+      },
       "dashboardHelp": {
         "label": "Abrir panel",
-        "description": "Busca !eq para abrirlo. Para ver y descargar el historial siempre es necesario haber iniciado una sesión de administrador."
+        "description": "Busca !eq para abrirlo. Para ver, descargar y borrar el historial es necesario haber iniciado una sesión de administrador, salvo que la instancia no tenga contraseña de administrador y la opción anterior esté activada."
       }
     }
   }

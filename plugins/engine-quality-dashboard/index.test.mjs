@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, stat, mkdir, symlink, rm, rename } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { load } from "cheerio";
 import { createStore, sharedStore, HOUR, LATENCY_EDGES } from "./store.js";
@@ -31,6 +32,21 @@ test("requires an existing admin session and never contacts auth without credent
   for (const result of [{ required: true, valid: false }, { required: false, valid: true }, { valid: true }, null]) {
     assert.equal(await authorize(request({ "x-settings-token": "test-session" }), { fetcher: async () => authResult(result) }), 401);
   }
+});
+
+test("without a session, only an opted-in instance with no admin password is let in (#23)", async () => {
+  const seen = [];
+  const answer = result => async (url, init) => { seen.push(init.headers); return authResult(result); };
+  const open = { allowWithoutPassword: true };
+  assert.equal(await authorize(request(), { ...open, fetcher: answer({ required: false, valid: true, dangerouslyNoPassword: true }) }), 200);
+  assert.deepEqual(seen.at(-1), { Accept: "application/json" });
+  for (const result of [{ required: true, valid: false }, { required: true, valid: false, error: "auth-misconfigured" }, { valid: true }, { required: false }, null]) {
+    assert.equal(await authorize(request(), { ...open, fetcher: answer(result) }), 401, JSON.stringify(result));
+  }
+  assert.equal(await authorize(request({ "x-settings-token": "test-session" }), { ...open, fetcher: answer({ required: true, valid: true }) }), 200);
+  assert.equal(await authorize(request({ "sec-fetch-site": "cross-site" }), { ...open, fetcher: answer({ required: false, valid: true }) }), 403);
+  assert.equal(await authorize(request(), { ...open, fetcher: async () => { throw new Error("down"); } }), 503);
+  assert.equal(await authorize(request({ "x-settings-token": "test-session" }), { fetcher: answer({ required: false, valid: true }) }), 401);
 });
 
 test("validates through canonical loopback auth, forwarding only native credentials", async () => {
@@ -416,4 +432,48 @@ test("localized labels preserve interactive controls and required dashboard elem
   assert.equal($(".eq-dashboard__toolbar-controls [data-eq-live]").length, 1);
   assert.equal($("[data-eq-plot] [data-eq-chart]").length, 1);
   assert.equal($("[data-eq-plot] [data-eq-tooltip][role='tooltip'][hidden]").length, 1);
+});
+
+test("the dashboard routes follow the open-instance option end to end (#23)", async t => {
+  let answer = { required: false, valid: true, dangerouslyNoPassword: true };
+  const seen = [];
+  const server = createServer((incoming, response) => {
+    seen.push({ path: incoming.url, headers: incoming.headers });
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify(answer));
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = await mkdtemp(join(tmpdir(), "engine-quality-open-"));
+  const previous = { port: process.env.DEGOOG_PORT, prefix: process.env.DEGOOG_BASE_URL, data: process.env.DEGOOG_DATA_DIR };
+  process.env.DEGOOG_PORT = String(server.address().port);
+  delete process.env.DEGOOG_BASE_URL;
+  process.env.DEGOOG_DATA_DIR = base;
+  t.after(async () => {
+    command.configure({});
+    for (const [key, value] of [["DEGOOG_PORT", previous.port], ["DEGOOG_BASE_URL", previous.prefix], ["DEGOOG_DATA_DIR", previous.data]]) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    await new Promise(resolve => server.close(resolve));
+    await rm(base, { recursive: true, force: true });
+  });
+  await command.init({ apiBase: "/api/plugin/store-installed-id", template: "" });
+  const handler = path => routes.find(route => route.path === path).handler;
+
+  command.configure({ allowWithoutPassword: "false" });
+  assert.equal((await handler("snapshot")(request())).status, 401);
+  assert.equal(seen.length, 0, "a closed dashboard never asks core without a session");
+
+  command.configure({ allowWithoutPassword: "true" });
+  assert.equal((await handler("snapshot")(request())).status, 200);
+  assert.equal((await handler("export")(request({}, "export"))).status, 200);
+  assert.equal(seen.at(-1).path, "/api/settings/auth");
+  assert.equal(seen.at(-1).headers["x-settings-token"], undefined);
+  assert.equal(seen.at(-1).headers.cookie, undefined);
+  assert.notEqual((await handler("clear")(clearRequest())).status, 401);
+  assert.equal((await handler("clear")(clearRequest({ headers: { Origin: "https://elsewhere.example" } }))).status, 403);
+  assert.equal((await handler("snapshot")(request({ "sec-fetch-site": "cross-site" }))).status, 403);
+
+  // A password (or a public instance without one) makes core answer required: true.
+  answer = { required: true, valid: false };
+  assert.equal((await handler("snapshot")(request())).status, 401);
 });

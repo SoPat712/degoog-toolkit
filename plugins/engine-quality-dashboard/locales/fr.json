@@ -14,7 +14,7 @@
     "clearError": "Impossible d’effacer l’historique. Actualisez et réessayez.",
     "checking": "Vérification de votre session administrateur…",
     "adminRequired": "Accès administrateur requis",
-    "signIn": "Connectez-vous aux paramètres d’administration de cette instance, puis revenez ici et actualisez la page.",
+    "signIn": "Connectez-vous aux paramètres d’administration de cette instance, puis revenez ici et actualisez la page. Si cette instance n’a pas de mot de passe administrateur, activez « Ouvrir sans mot de passe administrateur » dans les paramètres de ce tableau de bord.",
     "openAdmin": "Ouvrir les paramètres d’administration",
     "historyPeriod": "Période de l’historique",
     "searchType": "Type de recherche",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Période par défaut"
       },
+      "allowWithoutPassword": {
+        "label": "Ouvrir sans mot de passe administrateur",
+        "description": "Uniquement pour les instances lancées avec DEGOOG_DANGEROUSLY_NO_PASSWORD, dont l’administration est déjà ouverte. Toute personne pouvant accéder à l’instance pourra alors consulter, télécharger et effacer ces statistiques. Une instance protégée par mot de passe exige toujours une connexion administrateur."
+      },
       "dashboardHelp": {
         "label": "Ouvrir le tableau de bord",
-        "description": "Recherchez !eq pour l’ouvrir. La consultation et le téléchargement de l’historique nécessitent toujours une session administrateur connectée."
+        "description": "Recherchez !eq pour l’ouvrir. La consultation, le téléchargement et l’effacement de l’historique nécessitent une session administrateur connectée, sauf si l’instance n’a pas de mot de passe administrateur et que l’option ci-dessus est activée."
       }
     }
   }

@@ -14,7 +14,7 @@
     "clearError": "Impossibile cancellare la cronologia. Aggiorna e riprova.",
     "checking": "Verifica della sessione amministratore…",
     "adminRequired": "Accesso amministratore richiesto",
-    "signIn": "Accedi alle impostazioni di amministrazione di questa istanza, poi torna qui e aggiorna la pagina.",
+    "signIn": "Accedi alle impostazioni di amministrazione di questa istanza, poi torna qui e aggiorna la pagina. Se questa istanza non ha una password di amministrazione, attiva «Apri senza password di amministrazione» nelle impostazioni di questa dashboard.",
     "openAdmin": "Apri impostazioni di amministrazione",
     "historyPeriod": "Periodo della cronologia",
     "searchType": "Tipo di ricerca",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Periodo predefinito"
       },
+      "allowWithoutPassword": {
+        "label": "Apri senza password di amministrazione",
+        "description": "Solo per le istanze avviate con DEGOOG_DANGEROUSLY_NO_PASSWORD, la cui area di amministrazione è già aperta. Chiunque raggiunga l’istanza potrà visualizzare, scaricare e cancellare queste statistiche. Un’istanza con password richiede comunque l’accesso come amministratore."
+      },
       "dashboardHelp": {
         "label": "Apri pannello",
-        "description": "Cerca !eq per aprirlo. Per visualizzare e scaricare la cronologia è sempre necessaria una sessione amministratore autenticata."
+        "description": "Cerca !eq per aprirlo. Per visualizzare, scaricare e cancellare la cronologia è necessaria una sessione amministratore autenticata, a meno che l’istanza non abbia una password di amministrazione e l’opzione qui sopra sia attiva."
       }
     }
   }

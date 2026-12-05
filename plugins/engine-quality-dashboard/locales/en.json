@@ -14,7 +14,7 @@
     "clearError": "History could not be cleared. Refresh and try again.",
     "checking": "Checking your admin session…",
     "adminRequired": "Admin access required",
-    "signIn": "Sign in to this instance’s admin settings, then return and refresh.",
+    "signIn": "Sign in to this instance’s admin settings, then return and refresh. If this instance has no admin password, turn on “Open without an admin password” in this dashboard’s settings.",
     "openAdmin": "Open admin settings",
     "historyPeriod": "History period",
     "searchType": "Search type",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "Default period"
       },
+      "allowWithoutPassword": {
+        "label": "Open without an admin password",
+        "description": "Only for instances run with DEGOOG_DANGEROUSLY_NO_PASSWORD, whose admin area is already open. Anyone who can reach the instance can then view, download and clear these statistics. An instance with a password still requires an admin login."
+      },
       "dashboardHelp": {
         "label": "Open dashboard",
-        "description": "Search !eq to open. Viewing and downloading history always require a logged-in admin session."
+        "description": "Search !eq to open. Viewing, downloading and clearing history require a logged-in admin session, unless the instance has no admin password and the option above is on."
       }
     }
   }
