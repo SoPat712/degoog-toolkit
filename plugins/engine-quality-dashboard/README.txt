@@ -36,7 +36,9 @@ Settings
 --------
 The dashboard command owns the one Configure form. Record engine statistics
 pauses/resumes collection without deleting history. Retention defaults to 48
-hours and is capped at 336 hours. Default period controls the opening view.
+hours and is capped at 336 hours; history is only pruned once the saved
+retention is known, so a restart keeps everything inside it. Default period
+controls the opening view.
 The companion Engine quality recorder is a passive interceptor with no separate
 Configure form. It never rewrites a query, changes settings, or runs searches.
 

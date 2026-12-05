@@ -283,6 +283,26 @@ test("engine IDs and search types are distinct; type filtering and retention sta
   assert.equal(JSON.parse(await readFile(store.file, "utf8")).entries[0].buckets.length, 1);
 });
 
+test("a restart keeps history past 48 hours when retention allows it (#23)", async t => {
+  // Core awaits init() (which loads the file) before configure() sets retention,
+  // so loading must not prune with the 48-hour default.
+  let clock = Date.UTC(2026, 11, 1, 12, 5);
+  const { store, directory } = await fixture(t, { now: () => clock });
+  store.configure({ retentionHours: "168" });
+  store.record(run());
+  await store.flush();
+  clock += 100 * HOUR;
+  const restarted = createStore({ directory, now: () => clock, flushMs: 60_000 });
+  t.after(() => restarted.close());
+  await restarted.load();
+  restarted.configure({ retentionHours: "168" });
+  assert.equal(restarted.snapshot({ window: "7d" }).summary.live, 1);
+  assert.equal(restarted.snapshot({ window: "7d" }).windowClamped, false);
+  restarted.record(run());
+  await restarted.flush();
+  assert.equal(JSON.parse(await readFile(restarted.file, "utf8")).entries[0].buckets.length, 2);
+});
+
 test("corrupt and symlinked history is preserved and pauses collection", async t => {
   const base = await mkdtemp(join(tmpdir(), "engine-quality-invalid-"));
   t.after(() => rm(base, { recursive: true, force: true }));
