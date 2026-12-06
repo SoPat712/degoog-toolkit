@@ -388,7 +388,8 @@ test("live responsive regressions remain covered", async () => {
 
   assert.match(colorCss, /@container \(max-width: 680px\)[\s\S]*?grid-template-columns:\s*1fr/);
   assert.match(snakeCss, /\.snake-game-wrap\s*\{[^}]*width:\s*100%/);
-  assert.match(tmdbCss, /@container tmdb-movie-hero \(max-width: 719px\)/);
+  // Narrow film heroes keep the poster and trailer in one row, never a full-width poster.
+  assert.match(tmdbCss, /\.tmdb-hero\.tmdb-hero--movie-split\s*\{[^}]*minmax\(0, 3fr\) minmax\(0, 8fr\)/);
   assert.match(tmdbCss, /@container \(min-width: 720px\)/);
   assert.match(weatherScript, /chartTitle\.textContent = meta\.label/);
   assert.match(weatherScript, /chartSub\.textContent = meta\.sub/);

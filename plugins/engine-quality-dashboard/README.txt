@@ -14,12 +14,21 @@ on loopback for every request, following the official 4play dashboard pattern.
 Cookies and the native x-settings-token header are supported. Session secrets
 are never read from disk, retained by this extension, or put in URLs.
 
-There is no public/open access option. Cross-site browser requests are rejected.
-Missing/expired sessions receive 401; auth service failures receive 503 and no
-statistics. An explicitly passwordless instance is also denied: this dashboard
-requires an actual admin login. Its public command output is an empty UI shell;
-statistics are fetched only through protected routes. No external services,
-third-party scripts, browser telemetry uploads, or metrics-ingestion routes exist.
+Cross-site browser requests are rejected. Missing/expired sessions receive 401;
+auth service failures receive 503 and no statistics. Its public command output is
+an empty UI shell; statistics are fetched only through protected routes. No
+external services, third-party scripts, browser telemetry uploads, or
+metrics-ingestion routes exist.
+
+Instances without an admin password: degoog started with
+DEGOOG_DANGEROUSLY_NO_PASSWORD leaves its whole admin area open, so there is no
+session to check. The dashboard stays locked there unless "Open without an admin
+password" is turned on in its settings (off by default). With it on, anyone who
+can reach the instance can view, download and clear the statistics, as they can
+already change every setting. The option only applies while degoog itself reports
+that no login is required: an instance with a password or a login plugin still
+requires an admin session, and a public instance (DEGOOG_PUBLIC_INSTANCE) without
+a password stays locked.
 
 Clear history
 -------------
@@ -36,7 +45,10 @@ Settings
 --------
 The dashboard command owns the one Configure form. Record engine statistics
 pauses/resumes collection without deleting history. Retention defaults to 48
-hours and is capped at 336 hours. Default period controls the opening view.
+hours and is capped at 336 hours; history is only pruned once the saved
+retention is known, so a restart keeps everything inside it. Default period
+controls the opening view. Open without an admin password is described under
+Access.
 The companion Engine quality recorder is a passive interceptor with no separate
 Configure form. It never rewrites a query, changes settings, or runs searches.
 

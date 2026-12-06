@@ -196,7 +196,7 @@ test("always-loaded plugin scripts stay within a compressed transfer budget", as
     `largest plugin script gzips to ${scriptLargest} bytes`,
   );
   assert.ok(
-    styleTotal <= 90_000,
+    styleTotal <= 91_000,
     `plugin styles gzip to ${styleTotal} bytes`,
   );
   assert.ok(

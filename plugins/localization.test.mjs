@@ -14,6 +14,27 @@ function flatten(value, prefix = '') {
   assert.ok(value && typeof value === 'object' && !Array.isArray(value), `Invalid translation at ${prefix}`);
   return Object.assign({}, ...Object.entries(value).map(([key, child]) => flatten(child, prefix ? `${prefix}.${key}` : key)));
 }
+// A plural map (an object whose keys are all plural forms, "other" included)
+// holds only the forms its language uses, so it is checked against that
+// language's plural rules instead of English's keys.
+const PLURAL_FORM = /^(.+)\.(zero|one|two|few|many|other)$/;
+function splitPlurals(catalog) {
+  const children = {};
+  for (const key of Object.keys(catalog)) {
+    const parent = key.slice(0, key.lastIndexOf('.'));
+    (children[parent] ||= []).push(key.slice(parent.length + 1));
+  }
+  const isPlural = parent => children[parent]?.includes('other') &&
+    children[parent].every(child => /^(zero|one|two|few|many|other)$/.test(child));
+  const plain = [];
+  const plurals = {};
+  for (const key of Object.keys(catalog)) {
+    const match = key.match(PLURAL_FORM);
+    if (match && isPlural(match[1])) (plurals[match[1]] ||= []).push(match[2]);
+    else plain.push(key);
+  }
+  return { plain: plain.sort(), plurals };
+}
 function placeholders(value) {
   return [...new Set([...value.matchAll(/(?<!\{)\{([A-Za-z][\w]*)\}(?!\})/g)].map(match => match[1]))].sort();
 }
@@ -29,11 +50,19 @@ for (const folder of manifest.completedPlugins) {
       return [language, flatten(content[namespace])];
     })));
     const english = catalogs[manifest.fallback];
+    const englishKeys = splitPlurals(english);
     for (const [language, catalog] of Object.entries(catalogs)) {
-      assert.deepEqual(Object.keys(catalog).sort(), Object.keys(english).sort(), `${folder}/${language}: keys`);
+      const { plain, plurals } = splitPlurals(catalog);
+      assert.deepEqual(plain, englishKeys.plain, `${folder}/${language}: keys`);
+      assert.deepEqual(Object.keys(plurals).sort(), Object.keys(englishKeys.plurals).sort(), `${folder}/${language}: plural keys`);
+      const forms = [...new Intl.PluralRules(language).resolvedOptions().pluralCategories].sort();
+      for (const [key, categories] of Object.entries(plurals)) {
+        assert.deepEqual(categories.sort(), forms, `${folder}/${language}/${key}: plural forms`);
+      }
       for (const [key, value] of Object.entries(catalog)) {
         assert.ok(value.trim(), `${folder}/${language}/${key}: empty`);
-        assert.deepEqual(placeholders(value), placeholders(english[key]), `${folder}/${language}/${key}: placeholders`);
+        const reference = english[key] ?? english[key.replace(PLURAL_FORM, '$1.other')];
+        assert.deepEqual(placeholders(value), placeholders(reference), `${folder}/${language}/${key}: placeholders`);
       }
     }
     const module = await import(new URL('index.js', base));

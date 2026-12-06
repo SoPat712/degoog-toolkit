@@ -188,7 +188,7 @@ try {
     await page.mouse.move(0, 0);
   }
   await load();
-  await expectResult("15,000.00");
+  await expectResult("15,000");
   assert.equal(await page.locator(".uxs-body").evaluate(pane => {
     return getComputedStyle(pane).backgroundColor === getComputedStyle(document.querySelector("#native-pane-reference")).backgroundColor;
   }), true, "converter pane must remain visible inside the theme's transparent knowledge wrapper");
@@ -259,7 +259,7 @@ try {
   await page.locator("#uxs-amount").fill("30");
   await page.locator("#uxs-copy-result").click();
   assert.equal(await page.evaluate(() => window.copiedValue), "30000", "copy must use the final calculation during animation");
-  await expectResult("30,000.00");
+  await expectResult("30,000");
   await page.locator('[data-unit="GiB"]').focus();
   await page.keyboard.press("Enter");
   await expectResult("27.9397");
@@ -267,7 +267,7 @@ try {
   assert.equal(await page.locator('[data-unit="GiB"]').evaluate(node => node === document.activeElement), true);
   await page.locator("#uxs-from-select").selectOption("GiB");
   await page.locator("#uxs-to-select").selectOption("MiB");
-  await expectResult("30,720.00");
+  await expectResult("30,720");
   await page.locator("#uxs-category-select").selectOption("dataRate");
   await page.mouse.move(0, 0);
   const categoryPill = await page.locator(".uxs-category-wrap").evaluate(node => {
@@ -296,14 +296,14 @@ try {
   assert.ok(categoryPill.labelSpace >= categoryPill.labelWidth - 0.5, `category label must fit inside its pill: ${JSON.stringify(categoryPill)}`);
   assert.ok(Math.abs((await headerGeometry()).rightInset - 16) <= 1);
   await page.locator("#uxs-amount").fill("100");
-  await expectResult("12.5000");
+  await expectResult("12.5");
   assert.equal(await page.locator('[data-unit="MB/s"] .uxs-quick-value').textContent(), "12.5");
   await page.locator("#uxs-swap").click();
-  await expectResult("800.0000");
+  await expectResult("800");
   await page.locator("#uxs-from-select").selectOption("GiB/s");
   await page.locator("#uxs-to-select").selectOption("MiB/s");
   await page.locator("#uxs-amount").fill("1");
-  await expectResult("1,024.00");
+  await expectResult("1,024");
   await page.locator("#uxs-from-select").selectOption("b/s");
   await page.locator("#uxs-to-select").selectOption("GB/s");
   await expectResult("1.25e-10");
@@ -312,7 +312,7 @@ try {
   assert.equal(await page.locator(".uxs-quick-tile").count(), 0);
   assert.equal(await page.locator("#uxs-copy-result").isDisabled(), true);
   await page.locator("#uxs-amount").fill("0");
-  await expectResult("0.000000");
+  await expectResult("0");
   assert.equal(await page.locator("#uxs-copy-result").isDisabled(), false);
 
   await load();
@@ -412,7 +412,7 @@ try {
 
   for (const language of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
     await load("1 GiB/s to MiB/s", language);
-    await expectResult("1,024.00");
+    await expectResult("1,024");
     assert.doesNotMatch(await page.locator(".uxs-main").textContent(), /undefined|\{\{|NaN/);
     assert.ok((await page.locator(".uxs-toggle").getAttribute("aria-label")).length > 0);
     assert.equal(await page.locator("#uxs-category-select optgroup").evaluateAll(groups => {
@@ -440,7 +440,7 @@ try {
   assert.equal(await page.locator(".uxs-body").isHidden(), true);
   await clickToggle();
   await page.locator("#uxs-amount").fill("20");
-  await expectResult("20,000.00");
+  await expectResult("20,000");
   const touchPage = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   touchPage.setDefaultTimeout(8000);
   touchPage.on("pageerror", error => errors.push(error.message));

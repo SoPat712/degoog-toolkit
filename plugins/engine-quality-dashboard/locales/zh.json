@@ -14,7 +14,7 @@
     "clearError": "无法清空历史记录。请刷新后重试。",
     "checking": "正在验证你的管理员会话…",
     "adminRequired": "需要管理员权限",
-    "signIn": "请登录此实例的管理设置，然后返回此处并刷新。",
+    "signIn": "请登录此实例的管理设置，然后返回此处并刷新。如果此实例没有管理员密码，请在此面板的设置中开启“无需管理员密码即可打开”。",
     "openAdmin": "打开管理设置",
     "historyPeriod": "历史记录时段",
     "searchType": "搜索类型",
@@ -89,9 +89,13 @@
       "defaultWindow": {
         "label": "默认时段"
       },
+      "allowWithoutPassword": {
+        "label": "无需管理员密码即可打开",
+        "description": "仅适用于使用 DEGOOG_DANGEROUSLY_NO_PASSWORD 运行、管理区域本就开放的实例。开启后，任何能访问该实例的人都可以查看、下载和清除这些统计数据。设置了密码的实例仍需管理员登录。"
+      },
       "dashboardHelp": {
         "label": "打开面板",
-        "description": "搜索 !eq 即可打开面板。查看和下载历史记录始终需要已登录的管理员会话。"
+        "description": "搜索 !eq 即可打开面板。查看、下载和清除历史记录需要已登录的管理员会话，除非实例没有管理员密码且已开启上面的选项。"
       }
     }
   }

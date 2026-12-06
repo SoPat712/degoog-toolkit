@@ -1011,13 +1011,26 @@ const _seerrLookup = async (mediaType, tmdbId, ctx, signal) => {
   }
 };
 
-/** Best YouTube clip for the hero card (TMDB `/videos` result item). */
-const _pickTrailerVideo = (videos) => {
+/** Languages to ask TMDB for trailers in, best first: the viewer's, English,
+ * then the film's own; "null" adds clips TMDB lists without a language. */
+const _trailerLanguages = (ctx, originalLanguage) => [
+  ...new Set(
+    [String(contentLanguage(ctx) || "").split("-")[0], "en", originalLanguage]
+      .map((code) => String(code || "").trim().toLowerCase())
+      .filter((code) => /^[a-z]{2,3}$/.test(code)),
+  ),
+  "null",
+];
+
+/** Best YouTube clip for the hero card (TMDB `/videos` result item). A real
+ * trailer or teaser always beats a clip; among those the viewer's language
+ * wins, then English, then any other. */
+const _pickTrailerVideo = (videos, languages = []) => {
   const list = Array.isArray(videos?.results) ? videos.results : [];
   if (!list.length) return null;
   const youtube = list.filter((v) => v && v.site === "YouTube" && v.key);
   if (!youtube.length) return null;
-  const rank = (v) => {
+  const kind = (v) => {
     const type = String(v.type || "").toLowerCase();
     const name = String(v.name || "").toLowerCase();
     if (type === "trailer" && v.official) return 0;
@@ -1026,8 +1039,16 @@ const _pickTrailerVideo = (videos) => {
     if (name.includes("trailer")) return 3;
     return 4;
   };
-  youtube.sort((a, b) => rank(a) - rank(b));
-  return youtube[0];
+  const language = (v) => {
+    const index = languages.indexOf(String(v.iso_639_1 || "").toLowerCase());
+    return index < 0 ? languages.length : index;
+  };
+  const rank = (v) => [kind(v) === 4 ? 1 : 0, language(v), kind(v)];
+  const compare = (a, b) => {
+    const [ra, rb] = [rank(a), rank(b)];
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+  };
+  return [...youtube].sort(compare)[0];
 };
 
 const _youtubeKey = (key) => {
@@ -1062,6 +1083,19 @@ const _buildTrailerLink = (video, movieTitle, ctx) => {
     thumbHtml +
     `<span style="position:absolute;inset:auto 0 0 0;padding:0.65rem 0.8rem;background:linear-gradient(180deg, transparent, rgba(0,0,0,0.72));color:white;font-weight:700;">${_esc(t("watchTrailer", ctx))} &#8599;</span>` +
     `</a>` +
+    `</div>`
+  );
+};
+
+// Sits where a trailer would, so it shares the trailer's frame and sizing.
+const _buildHeroBackdrop = (src, ctx) => {
+  const clean = (src && String(src).trim()) || "";
+  if (!clean) return "";
+  return (
+    `<div class="tmdb-trailer tmdb-hero-backdrop">` +
+    `<img class="tmdb-trailer-frame" src="${_esc(clean)}" alt="" loading="lazy" ` +
+    `data-tmdb-modal-src="${_esc(clean)}" data-tmdb-image-fallback="combo" ` +
+    `role="button" tabindex="0" aria-label="${_esc(t("viewImage", ctx))}">` +
     `</div>`
   );
 };
@@ -1890,6 +1924,7 @@ const _renderMovie = (
   const genres = (details.genres || []).map((g) => g.name).join(", ");
   const runtime = _formatRuntime(details.runtime, ctx);
   const subtitleParts = [
+    (details.release_date || "").slice(0, 4),
     genres,
     runtime,
     directors ? `${t("directedBy", ctx)} ${directors}` : "",
@@ -1942,12 +1977,17 @@ const _renderMovie = (
     ctx,
   );
   const heroInfoInner = createdByHtml + ratingsHtml + movieFactsHtml + plotHtml;
+  // Without a trailer, a backdrop takes its place beside the poster.
+  const backdrops = images?.backdrops || [];
+  const backdrop = (backdrops.find((b) => !b.iso_639_1) || backdrops[0])?.file_path;
+  const sideMedia =
+    trailerEmbed || _buildHeroBackdrop(backdrop ? _imgUrl(backdrop, "w780", ctx) : "", ctx);
 
-  const heroMain = trailerEmbed
-    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-with-trailer">` +
+  const heroMain = sideMedia
+    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-split">` +
       `<div class="tmdb-hero-media">${imageCombo}</div>` +
       `<div class="tmdb-hero-side">` +
-      `<div class="tmdb-hero-trailer">${trailerEmbed}</div>` +
+      `<div class="tmdb-hero-trailer">${sideMedia}</div>` +
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>` +
       `</div>`
@@ -2004,7 +2044,6 @@ const _renderMovie = (
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
     titleButton +
-    (year ? `<span class="tmdb-year">(${year})</span>` : "") +
     `</h3>` +
     `</div>` +
     subtitleHtml +
@@ -2014,6 +2053,18 @@ const _renderMovie = (
     castSection +
     `</div>`
   );
+};
+
+// "2008–2013" once a show has ended, "2022–" while it is still running,
+// otherwise just the year it started.
+const _airYears = (details) => {
+  const first = (details?.first_air_date || "").slice(0, 4);
+  if (!first) return "";
+  const last = (details?.last_air_date || "").slice(0, 4);
+  if (/^(Ended|Canceled)$/.test(details?.status || "")) {
+    return last && last !== first ? `${first}\u2013${last}` : first;
+  }
+  return details?.status === "Returning Series" ? `${first}\u2013` : first;
 };
 
 const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, ctx) => {
@@ -2027,7 +2078,12 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     "w500",
     ctx,
   );
-  const backdrops = (images?.backdrops || [])
+  // Textless backdrops first: the collage crops them, and a cropped title logo reads badly.
+  const allBackdrops = images?.backdrops || [];
+  const backdrops = [
+    ...allBackdrops.filter((b) => !b.iso_639_1),
+    ...allBackdrops.filter((b) => b.iso_639_1),
+  ]
     .slice(0, 2)
     .map((b) => _imgUrl(b.file_path, "w780", ctx));
   const imageCombo = _buildImageCombo(
@@ -2050,7 +2106,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     seasons = `${details.number_of_seasons} ${label.toLowerCase()}`;
   }
   const status = details.status || "";
-  const subtitleParts = [genres, seasons, status].filter(Boolean);
+  const subtitleParts = [_airYears(details), genres, seasons, status].filter(Boolean);
   const subtitleHtml = subtitleParts.length
     ? `<div class="tmdb-subtitle">${_esc(subtitleParts.join(" \u00b7 "))}</div>`
     : "";
@@ -2158,7 +2214,6 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
     titleButton +
-    (year ? `<span class="tmdb-year">(${year})</span>` : "") +
     `</h3>` +
     `</div>` +
     subtitleHtml +
@@ -2204,7 +2259,7 @@ const _buildMoviePanel = async (id, ctx) => {
       ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
       : Promise.resolve(null),
     _tmdb(`movie/${id}/external_ids`, ctx),
-    _tmdb(`movie/${id}/videos`, ctx),
+    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
     seerrUrl && seerrApiKey
       ? _withTimeout((signal) => _seerrLookup("movie", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for movie/${id} at ${seerrUrl}`)
       : Promise.resolve(null),
@@ -2245,7 +2300,7 @@ const _buildMoviePanel = async (id, ctx) => {
       images,
       jellyfinItem,
       omdbRatings,
-      _pickTrailerVideo(videos),
+      _pickTrailerVideo(videos, _trailerLanguages(ctx, details.original_language)),
       imdbId,
       ctx,
     ),

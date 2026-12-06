@@ -15,14 +15,14 @@
       "path": "themes/literallygoogle",
       "name": "LiterallyGoogle",
       "description": "A Google-like theme with a sticky header and native full-width above-results plugin slots.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "3.12.4",
+      "version": "3.12.5",
       "minDegoogVersion": "0.24.0"
     },
     {
       "path": "themes/literallyapple",
       "name": "LiterallyApple",
       "description": "Apple-inspired liquid glass theme with translucent materials, capsule search, and native full-width plugin slots.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.10.1",
+      "version": "1.10.2",
       "minDegoogVersion": "0.24.0"
     }
   ],
@@ -31,7 +31,7 @@
       "path": "plugins/engine-quality-dashboard",
       "name": "Engine Quality Dashboard",
       "description": "Admin-only engine reliability, speed, failures and result counts, with shared server-side history.",
-      "version": "1.1.5",
+      "version": "1.2.0",
       "minDegoogVersion": "0.26.0",
       "type": "command"
     },
@@ -54,7 +54,7 @@
       "path": "plugins/unit-slot",
       "name": "Unit Converter",
       "description": "Unit conversion with decimal/binary storage, data rates, quick comparisons, and a remembered compact view. Supports natural queries like '25.4oz toml'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.5.9",
+      "version": "1.5.10",
       "type": "slot"
     },
     {
@@ -99,7 +99,7 @@
       "path": "plugins/tmdb",
       "name": "TMDB",
       "description": "Shows rich movie, TV, and actor panels with compact rating logos, combined Rotten Tomatoes scores, and an available-service launcher.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "2.10.4",
+      "version": "2.11.3",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -107,7 +107,7 @@
       "path": "plugins/music",
       "name": "Music / Discography",
       "description": "MusicBrainz artist, album, and song cards with cover art, listening links and LRCLIB lyrics. Try 'mirrors lyrics'. Matching Spotify, Apple Music, and SoundCloud track results can also trigger song cards.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.7.0",
+      "version": "1.7.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },

@@ -64,11 +64,14 @@ function validBucket(b) {
 export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = {}) {
   const file = join(directory, "history.json");
   const entries = new Map();
-  let retentionHours = 48, startedAt = now(), savedAt = null, loaded = false, loadPromise;
+  // Core loads history in init() and only then calls configure() with the saved
+  // retention, so nothing is pruned until that setting has arrived (#23).
+  let retentionHours = 48, configured = false, startedAt = now(), savedAt = null, loaded = false, loadPromise;
   let storageError = null, revision = 0, savedRevision = 0, dropped = 0, timer = null, saving = null, clearing = null;
   const keyFor = (id, type) => JSON.stringify([id, type]);
 
   function prune() {
+    if (!configured) return;
     const cutoff = Math.floor((now() - retentionHours * HOUR) / HOUR) * HOUR;
     for (const [key, entry] of entries) {
       for (const at of entry.buckets.keys()) if (at < cutoff) { entry.buckets.delete(at); revision++; }
@@ -127,6 +130,7 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
   function configure(settings = {}) {
     const hours = Number(settings.retentionHours);
     retentionHours = Number.isFinite(hours) && hours >= 1 ? Math.min(336, Math.floor(hours)) : 48;
+    configured = true;
     prune(); schedule();
   }
 

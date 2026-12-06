@@ -17,20 +17,24 @@ export function basePath(value = process.env.DEGOOG_BASE_URL || "") {
   return path;
 }
 
-export async function authorize(request, { fetcher = fetch, port = process.env.DEGOOG_PORT, prefix = process.env.DEGOOG_BASE_URL } = {}) {
+export async function authorize(request, { fetcher = fetch, port = process.env.DEGOOG_PORT, prefix = process.env.DEGOOG_BASE_URL, allowWithoutPassword = false } = {}) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return 403;
   const headers = sessionHeaders(request);
-  if (!headers) return 401;
+  if (!headers && !allowWithoutPassword) return 401;
   const n = Number(port || 4444);
   if (!Number.isInteger(n) || n < 1 || n > 65535) return 503;
   try {
     // Never forward an admin session to a request-controlled host or redirect.
     const response = await fetcher(`http://127.0.0.1:${n}${basePath(prefix)}/api/settings/auth`, {
-      headers, redirect: "error", signal: AbortSignal.timeout(3000),
+      headers: headers || { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(3000),
     });
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return 503;
     const result = await response.json();
-    return result?.required === true && result.valid === true ? 200 : 401;
+    if (result?.required === true && result.valid === true) return 200;
+    // Core answers required: false only when the instance has no settings password
+    // and no login plugin (DEGOOG_DANGEROUSLY_NO_PASSWORD), so its whole admin area
+    // is already open. A public instance without a password still answers required: true.
+    return allowWithoutPassword && result?.required === false && result.valid === true ? 200 : 401;
   } catch { return 503; }
 }
 

@@ -6,6 +6,8 @@ let template = "", apiBase = "", store, initialized;
 let catalogs = {};
 let defaultWindow = "24h";
 let recording = false, recorderActive = false;
+let allowWithoutPassword = false;
+const guard = request => authorize(request, { allowWithoutPassword });
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
 async function init(ctx) {
@@ -25,10 +27,11 @@ async function init(ctx) {
 function configure(settings = {}) {
   defaultWindow = Object.hasOwn(WINDOWS, settings.defaultWindow) ? settings.defaultWindow : "24h";
   recording = settings.disabled !== "true" && settings.recordingEnabled !== "false";
+  allowWithoutPassword = settings.allowWithoutPassword === "true";
   store?.configure(settings);
 }
 
-export function createDataHandler(getStore, check = authorize, download = false) {
+export function createDataHandler(getStore, check = guard, download = false) {
   return async request => {
     const status = await check(request);
     if (status !== 200) return jsonResponse({ error: status === 503 ? "Admin session verification is unavailable. Try again shortly." : "Sign in to admin settings to view engine statistics." }, status);
@@ -73,7 +76,7 @@ async function clearRequestBody(request) {
   return null;
 }
 
-export function createClearHandler(getStore, check = authorize) {
+export function createClearHandler(getStore, check = guard) {
   return async request => {
     let status;
     try { status = await check(request); } catch { status = 503; }
@@ -98,7 +101,8 @@ const metadata = {
     { key: "recordingEnabled", label: "Record engine statistics", type: "toggle", default: "true", description: "Pause collection without deleting the history already saved." },
     { key: "retentionHours", label: "History retention (hours)", type: "number", default: "48", description: "Keep hourly statistics for 1–336 hours. Statistics are stored on the server; queries and result URLs are never recorded." },
     { key: "defaultWindow", label: "Default period", type: "select", default: "24h", options: Object.keys(WINDOWS) },
-    { key: "dashboardHelp", label: "Open dashboard", type: "info", description: "Search !eq to open. Viewing and downloading history always require a logged-in admin session." },
+    { key: "allowWithoutPassword", label: "Open without an admin password", type: "toggle", default: "false", description: "Only for instances run with DEGOOG_DANGEROUSLY_NO_PASSWORD, whose admin area is already open. Anyone who can reach the instance can then view, download and clear these statistics. An instance with a password still requires an admin login." },
+    { key: "dashboardHelp", label: "Open dashboard", type: "info", description: "Search !eq to open. Viewing, downloading and clearing history require a logged-in admin session, unless the instance has no admin password and the option above is on." },
   ],
 };
 
@@ -123,6 +127,6 @@ export const command = {
 
 export const routes = [
   { method: "get", path: "snapshot", rateLimit: true, handler: createDataHandler(() => store) },
-  { method: "get", path: "export", rateLimit: true, handler: createDataHandler(() => store, authorize, true) },
+  { method: "get", path: "export", rateLimit: true, handler: createDataHandler(() => store, guard, true) },
   { method: "post", path: "clear", rateLimit: true, handler: createClearHandler(() => store) },
 ];

@@ -1,0 +1,91 @@
+# Working on degoog-toolkit
+
+Guidance for anyone, human or coding assistant, changing this repository. `README.md` lists what the collection
+ships. The official degoog developer docs (https://degoog-org.github.io/docs/developer.html) define the extension
+contract and win wherever this file disagrees with them.
+
+## Local notes first
+
+If `docs/notes/AGENTS.md` exists on your machine, read it before anything else: it holds the maintainer's local
+working notes and takes precedence over this file. The folder isn't part of the repository.
+
+## What this repository is
+
+A degoog Store repository, not a degoog app. An instance adds this repository's Git URL in Settings → Store, reads
+the root `package.json` and offers only the items listed there. Item folders ship exactly as they are; there is no
+build step.
+
+- `main` is the stable channel and `develop` the beta channel (instances run with `DEGOOG_BETA_STORE=1`). A push
+  to `develop` reaches beta users the next time they update, so treat every push as a release.
+- degoog keeps a shallow clone and refreshes it with a forced fetch and hard reset. Never rewrite or force-push
+  `main` or `develop`.
+
+## Build and test
+
+- A current Node (the suite runs on Node 24) or Bun. Run `npm install` once; the only dependency is cheerio, for
+  HTML assertions in tests.
+- `npm test` runs `scripts/verify-repository.mjs`: it syntax-checks every engine, plugin and theme script, then
+  runs every `*.test.mjs`. `npm run test:bun` runs the tests under Bun, which degoog itself uses.
+- One item: `node --test plugins/<folder>/*.test.mjs`. Run the smallest set that proves a change, then the full
+  suite once.
+- Browser checks (`scripts/check-*-browser.mjs`) render panels in Chromium with Playwright. They import
+  `playwright`, or the module path in `PLAYWRIGHT_MODULE`, and read degoog's own styles from a checkout of
+  https://github.com/degoog-org/degoog at `source/degoog`. `DEGOOG_CORE_CSS` can point them at a stylesheet saved
+  from a running instance instead.
+- `scripts/build-holiday-vendor.mjs` rebuilds Until's vendored holiday data; its header lists the exact steps.
+
+## Layout
+
+- `package.json`: Store metadata. Every item has `path`, `name`, a short card-style `description` and `version`;
+  plugins also have `type`, and `minDegoogVersion` where an item needs a newer degoog.
+- `plugins/<folder>/`: `index.js` (the entry), plus optional `template.html`, `style.css`, `script.js`,
+  `author.json`, `locales/<lang>.json` and `screenshots/` (the first image is the Store card). Tests sit beside the
+  code as `*.test.mjs`; checks that span plugins live in `plugins/*.test.mjs`.
+- `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings).
+- `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
+  `themes/literallygoogle/design.md` holds the results-layout contract.
+- `scripts/`: the verifier, browser checks and vendor builders.
+- `docs/plugin-translations.md`: the translation rules. `.gitignore` ignores the rest of `docs/`; a new public doc
+  is listed there by name.
+- `examples/` and `source/` are local reference checkouts, ignored by git. Read them; don't edit them.
+
+## Code conventions
+
+- Bump the item's `version` in the root `package.json` with every change: patch for fixes, minor for features.
+  Instances only see an update when the version changes.
+- Each item's `author.json` is `{ "name": "SoPat712", "url": "https://github.com/SoPat712" }`.
+- Declare `isClientExposed` on every exported capability. Send external images through `signProxyUrl()` and
+  favicons through `signFaviconUrl()`, so the browser only ever talks to the instance.
+- One Configure form per plugin: put `settingsSchema` on one capability and let the others share its `configure`.
+- Never hard-code the installed folder name, because Store installs use generated IDs: use `ctx.apiBase` or
+  `ctx.routeUrl()` on the server and `__PLUGIN_ID__` in `script.js`.
+- Keep triggers conservative: a missed niche query is better than a card on an unrelated search. Without a
+  confident match, or when an upstream API fails, return `{ html: "" }` or a short error card.
+- Plugin routes are public. Put `rateLimit: true` on routes that call upstream services, and check degoog's own
+  settings session before serving admin data (see `plugins/engine-quality-dashboard/auth.js`).
+- Scope CSS under the plugin's own class or `[data-slot="<id>"]`, and use degoog's CSS variables rather than fixed
+  colors. A `full-width-above-results` slot gets only width and padding from degoog and draws its own card.
+- Every Store plugin ships all nine languages (en, de, es, fr, it, pt, ru, uk, zh); `plugins/localization.test.mjs`
+  checks the keys match.
+- `plugins/speedtest` keeps `speed` as its trigger and `speedtest` as an alias, because degoog's built-in
+  `!speedtest` claims that trigger first.
+- Comments explain why the code is the way it is. Keep them about the code: no names, conversation dates or chat
+  references.
+
+## Machine-specific settings
+
+Nothing tied to one machine or person lives in the repository. API keys and server addresses are plugin settings
+that each instance enters in Settings; never give them defaults in code. The browser checks read
+`PLAYWRIGHT_MODULE`, `DEGOOG_CORE_CSS`, `UNIT_THEME` and `UNIT_SCREENSHOT_DIR` from the environment.
+
+## Commits and privacy
+
+- Conventional Commits (`fix(music): …`, `feat(tmdb): …`), one concern per commit, with a body saying what changed
+  for users and why. Never amend a pushed commit.
+- Work lands on `develop`. `main` only moves by merging `develop` when the maintainer releases.
+- Before pushing, run `git fetch` and `git merge-base --is-ancestor origin/<branch> HEAD`; stop if it fails.
+- `Fixes #N` only closes an issue once the commit reaches `main`; use `Refs: #N` on `develop`.
+- No assistant attribution or co-author trailers.
+- Never commit personal information: API keys or tokens (not even as defaults), server hostnames, home-network
+  addresses, device names, account IDs, or paths that contain a username. Use `example.com`, `example.test` and
+  obviously fake keys in tests.

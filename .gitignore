@@ -1,4 +1,8 @@
 examples
 /*.md
 !/README.md
+!/AGENTS.md
+!/CLAUDE.md
 source
+/docs/*
+!/docs/plugin-translations.md

@@ -2509,7 +2509,10 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
     var key = Array.from(code).map(function (character) { return character.codePointAt(0).toString(16); }).join("_");
     var category = new Intl.PluralRules(document.documentElement.lang || "en").select(value);
     var desc = convert().describe(code);
-    return translateLabel("units." + key + "." + category, category === "one" ? desc.singular : desc.plural);
+    // Each language lists only the plural forms it uses; a browser whose plural
+    // data names another form still gets this language's general form.
+    return translateLabel("units." + key + "." + category, null) ||
+      translateLabel("units." + key + ".other", category === "one" ? desc.singular : desc.plural);
   }
   function escapeLabel(value) {
     return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

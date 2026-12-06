@@ -27,7 +27,44 @@ test("explicit keywords skip everyday compounds, verbs and topics", () => {
     ["new order discography", "artist", "new order"], ["album in rainbows", "release-group", "in rainbows"],
     ["album a night at the opera", "release-group", "a night at the opera"], ["song my way", "recording", "my way"],
     ["what a wonderful world song", "recording", "what a wonderful world"],
+    ["folklore album", "release-group", "folklore"],
   ]) assert.deepEqual(parseMusicQuery(query), { kind, term }, query);
+});
+
+test("\"<artist> albums\" asks for that artist's albums, not albums named after them", () => {
+  // "adele albums" used to list singles titled "Adele" by other artists, mostly without covers.
+  assert.deepEqual(parseMusicQuery("adele albums"), { kind: "artist", term: "adele", exactArtist: true });
+  assert.deepEqual(parseMusicQuery("Taylor Swift albums?"), { kind: "artist", term: "Taylor Swift", exactArtist: true });
+  for (const query of ["photo albums", "wedding albums", "rock albums", "best albums", "new albums", "2024 albums"]) {
+    assert.equal(parseMusicQuery(query), null, query);
+  }
+});
+
+test("an album search puts the best-known exact match first and caches only the albums shown", async () => {
+  // MusicBrainz scores all 419 albums called "Folklore" 100; Taylor Swift's was 43rd.
+  const cache = memoryCache();
+  const stored = [];
+  slot.init({ useCache: () => ({ get: cache.get, set: async (key, value) => { stored.push(value); await cache.set(key, value); } }) });
+  const requests = [];
+  const candidates = [
+    ...Array.from({ length: 12 }, (_, i) => ({ ...group(i + 1, "Folklore", "Album", "2006"), score: 100, count: 1 })),
+    { ...group(40, "Pale Folklore", "Album", "1999"), score: 88, count: 8 },
+    { ...group(43, "folklore", "Album", "2020-07-24"), score: 100, count: 87 },
+    { ...group(44, "Folklore", "Album", "2003-11-23"), score: 100, count: 9 },
+  ];
+  const rendered = await slot.execute("folklore album", {
+    results: [],
+    fetch: async (input) => { requests.push(new URL(input)); return Response.json({ count: 419, "release-groups": candidates }); },
+  });
+  assert.equal(requests[0].searchParams.get("limit"), "100");
+  const titles = [...rendered.html.matchAll(/music-release-title"[^>]*>([^<]+)</g)].map((match) => match[1]);
+  assert.equal(titles.length, 8);
+  assert.deepEqual(titles.slice(0, 3), ["folklore", "Folklore", "Folklore"]);
+  const firstLink = rendered.html.match(/class="music-release-title" href="([^"]+)"/)?.[1];
+  assert.equal(firstLink, `https://musicbrainz.org/release-group/${group(43).id}`);
+  assert.equal(titles.includes("Pale Folklore"), false, "a weaker match never outranks an exact one");
+  assert.equal(stored[0]["release-groups"].length, 8);
+  slot.init({});
 });
 
 test("rejected explicit queries never contact MusicBrainz", async () => {
