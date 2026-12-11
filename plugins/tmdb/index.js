@@ -165,7 +165,7 @@ const IMDB_NAME_PATTERN = /imdb\.com\/name\/(nm\d+)/;
 const ALLOCINE_FILM_PATTERN =
   /allocine\.fr\/film\/fichefilm[^?]*\?.*?cfilm=(\d+)|allocine\.fr\/film\/fichefilm_gen_cfilm=(\d+)/;
 const ALLOCINE_SERIES_PATTERN =
-  /allocine\.fr\/series\/ficheerie[^?]*\?.*?cserie=(\d+)|allocine\.fr\/series\/ficheerie_gen_cserie=(\d+)/;
+  /allocine\.fr\/series\/ficheserie[^?]*\?.*?cserie=(\d+)|allocine\.fr\/series\/ficheserie_gen_cserie=(\d+)/;
 const ALLOCINE_PERSON_PATTERN = /allocine\.fr\/personne\//;
 
 // ── Natural Language Activation ───────────────────────────────────────────────

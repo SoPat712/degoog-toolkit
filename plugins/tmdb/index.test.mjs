@@ -269,3 +269,17 @@ test("Jellyfin items without provider ids need the exact title and year", async 
   items = [...items, { Id: "dune-2021", Name: "Dune", ProductionYear: 2021 }];
   assert.match(await html(), /details\?id=dune-2021/);
 });
+
+test("AlloCiné series links are detected", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      return { results: [{ id: 1396, media_type: "tv", name: "Breaking Bad", popularity: 300 }] };
+    }
+    if (url.pathname === "/3/tv/1396") return { id: 1396, name: "Breaking Bad", first_air_date: "2008-01-20" };
+    return {};
+  };
+  assert.equal(
+    await render("breaking bad", [{ url: "https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html" }]),
+    "Breaking Bad",
+  );
+});
