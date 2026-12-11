@@ -170,14 +170,16 @@ const ALLOCINE_PERSON_PATTERN = /allocine\.fr\/personne\//;
 
 // ── Natural Language Activation ───────────────────────────────────────────────
 // Media-intent keywords boost confidence when the query also looks like a title.
+// The French forms cover AlloCiné-style searches ("le bureau des légendes
+// série"). Letter lookarounds replace \b, which ends a word at an accent.
 const MEDIA_KEYWORDS =
-  /\b(movies?|films?|series|cast|actors?|actress(?:es)?|directors?|seasons?|episodes?|trailers?|anime|tv\s+(?:shows?|series)|imdb|tmdb|screenplay|box\s?office|filmography|remake|sequels?|prequels?|dubbed|subbed|soundtrack)\b/i;
+  /(?<![\p{L}\p{N}_])(movies?|films?|series|séries?|cast|actors?|actress(?:es)?|directors?|seasons?|saisons?|[eé]pisodes?|trailers?|bandes?[-\s]annonces?|anime|tv\s+(?:shows?|series)|imdb|tmdb|screenplay|box\s?office|filmography|remake|sequels?|prequels?|dubbed|subbed|soundtrack)(?![\p{L}\p{N}_])/iu;
 // Words that read as media intent only next to one of the keywords above
 // ("watch dune movie"); alone they are everyday words ("dog show", "apple
 // watch", "product review", "smart tv").
 const WEAK_MEDIA_KEYWORDS =
   /\b(shows?|watch|reviews?|ratings?|streaming|tv|netflix|hulu|manga|ost)\b/i;
-const MEDIA_KEYWORDS_ALL = new RegExp(MEDIA_KEYWORDS.source, "gi");
+const MEDIA_KEYWORDS_ALL = new RegExp(MEDIA_KEYWORDS.source, "giu");
 const WEAK_MEDIA_KEYWORDS_ALL = new RegExp(WEAK_MEDIA_KEYWORDS.source, "gi");
 
 // Natural query of the form "<title> cast" → treat as a cast lookup for <title>.

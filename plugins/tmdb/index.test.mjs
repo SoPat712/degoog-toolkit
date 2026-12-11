@@ -270,6 +270,25 @@ test("Jellyfin items without provider ids need the exact title and year", async 
   assert.match(await html(), /details\?id=dune-2021/);
 });
 
+test("French media keywords count as media intent", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      const results = {
+        "le bureau des legendes": [],
+        "le bureau des légendes": [{ id: 64439, media_type: "tv", name: "Le Bureau des Légendes", popularity: 30 }],
+      }[url.searchParams.get("query")];
+      return { results: results || [] };
+    }
+    if (url.pathname === "/3/tv/64439") return { id: 64439, name: "Le Bureau des Légendes", first_air_date: "2015-04-27" };
+    return {};
+  };
+  assert.equal(await render("le bureau des légendes série"), "Le Bureau des Légendes");
+  assert.equal(searches.at(-1), "le bureau des légendes", "the accented keyword is stripped");
+  assert.equal(await render("le bureau des légendes saison 2"), null, "a season number is not part of the title");
+  assert.equal(await render("serie a"), null, "unaccented singular serie is not media intent");
+  assert.deepEqual(searches.filter((query) => query === "serie a"), []);
+});
+
 test("AlloCiné series links are detected", async () => {
   tmdb = (url) => {
     if (url.pathname === "/3/search/multi") {
