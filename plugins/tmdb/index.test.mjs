@@ -289,6 +289,48 @@ test("French media keywords count as media intent", async () => {
   assert.deepEqual(searches.filter((query) => query === "serie a"), []);
 });
 
+test("a TMDB language override still finds titles typed in the interface language", async () => {
+  await setup({ language: "en-US" });
+  const languages = [];
+  tmdb = (url) => {
+    const language = url.searchParams.get("language");
+    if (url.pathname === "/3/search/multi") {
+      languages.push(language);
+      const query = url.searchParams.get("query");
+      if (query === "intouchables") {
+        return { results: [{ id: 77338, media_type: "movie", title: "The Intouchables", original_title: "Intouchables", popularity: 40 }] };
+      }
+      if (query === "les dents de la mer") {
+        const title = language === "fr" ? "Les Dents de la mer" : "Jaws";
+        return { results: [{ id: 578, media_type: "movie", title, original_title: "Jaws", popularity: 40 }] };
+      }
+      return { results: [] };
+    }
+    const movie = url.pathname.match(/^\/3\/movie\/(\d+)$/);
+    if (movie) return movieDetails(Number(movie[1]), movie[1] === "578" ? "Jaws" : "The Intouchables");
+    return {};
+  };
+  const renderFrench = async (query) => {
+    const out = await slot.execute(query, { locale: "fr", results: [] });
+    return out.html ? titleOf(out.html) : null;
+  };
+
+  // The original title matches without a second search.
+  assert.equal(await renderFrench("intouchables film"), "The Intouchables");
+  assert.deepEqual(languages, ["en-US"]);
+
+  // A translated title needs the interface language; the panel stays in English.
+  languages.length = 0;
+  assert.equal(await renderFrench("les dents de la mer film"), "Jaws");
+  assert.deepEqual(languages, ["en-US", "fr"]);
+
+  // Without an override there is nothing to retry.
+  await setup();
+  languages.length = 0;
+  assert.equal(await render("unknown film"), null);
+  assert.equal(searches.length, 1);
+});
+
 test("AlloCiné series links are detected", async () => {
   tmdb = (url) => {
     if (url.pathname === "/3/search/multi") {

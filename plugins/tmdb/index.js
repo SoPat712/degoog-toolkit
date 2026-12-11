@@ -236,10 +236,14 @@ const _titleSimilarity = (query, title) => {
 // `terms` is one search term or several spellings of it; the best one counts.
 const _isConfidentMatch = (terms, result, mediaIntent) => {
   if (!result) return false;
-  const title = result.title || result.name;
+  // The original title counts too: with a TMDB language override, "le bureau
+  // des légendes" comes back titled "The Bureau".
+  const titles = [result.title || result.name, result.original_title || result.original_name].filter(Boolean);
   const sim = Math.max(
     0,
-    ...(Array.isArray(terms) ? terms : [terms]).map((term) => _titleSimilarity(term, title)),
+    ...(Array.isArray(terms) ? terms : [terms]).flatMap((term) =>
+      titles.map((title) => _titleSimilarity(term, title)),
+    ),
   );
   const pop = Number(result.popularity) || 0;
   const votes = Number(result.vote_count) || 0;
@@ -839,12 +843,24 @@ const _resolveFromQuery = async (query, ctx) => {
   const searchTerm = _stripMediaKeywords(term) || term;
   const matchTerms = [searchTerm, _stripStrongMediaKeywords(term)].filter(Boolean);
   const mediaIntent = _hasMediaIntent(query);
+  const path = `search/multi?query=${encodeURIComponent(searchTerm)}`;
 
+  // TMDB returns titles in the language it is asked for. People search in
+  // the interface language, so when a TMDB language override differs, a miss
+  // is retried there ("les dents de la mer" is only Jaws's French title).
   try {
-    const multi = await _tmdb(
-      `search/multi?query=${encodeURIComponent(searchTerm)}`,
-      ctx,
-    );
+    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent);
+    if (found) return found;
+    const interfaceLanguage = _localeTag(ctx);
+    if (interfaceLanguage.toLowerCase() === contentLanguage(ctx).toLowerCase()) return null;
+    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent);
+  } catch {
+    return null;
+  }
+};
+
+const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
+  try {
     const results = (multi?.results || []).filter(
       (r) =>
         r &&
