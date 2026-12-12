@@ -252,7 +252,9 @@ test("live BALLDONTLIE MLB cards show the inning from period, with older inning 
   const html = (await slot.execute("yankees score", {})).html;
   assert.equal(focusOf(html), "live 2-1");
   assert.match(html, /5th Inning/);
-  assert.doesNotMatch(html, /0:00/, "the baseball clock is always zero");
+  // Only visible text counts: the card's data-sports-today timestamp holds
+  // the current time, which contains "0:00" at the top of every ten minutes.
+  assert.doesNotMatch(html, />[^<]*\b0:00\b[^<]*</, "the baseball clock is always zero");
 
   const { period: _period, display_clock: _clock, ...legacy } = live;
   useBalldontlie(teams, [{ ...legacy, inning_half: "Top", inning_state: "5th" }]);
