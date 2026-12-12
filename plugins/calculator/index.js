@@ -366,6 +366,9 @@ function isObviousExpression(rawExpression, analysis) {
   const normalized = analysis.normalized;
 
   if (DATE_LIKE_RE.test(original)) return false;
+  // A lone number, signed or with a percent sign ("-1", "100%"), has nothing
+  // to calculate: the card would only repeat it.
+  if (/^[+-]?\s*[\d.,]+\s*(?:%|per\s?cent)?$/i.test(original)) return false;
   if (FUNCTION_CALL_RE.test(original) || FUNCTION_CALL_RE.test(normalized)) return true;
   if (analysis.hasX) {
     return /(?:^|[^a-z])x(?:[^a-z]|$)/i.test(original) &&

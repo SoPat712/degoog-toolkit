@@ -126,6 +126,12 @@ test("a bare division that cannot be a date, season or code is calculated", asyn
   }
 });
 
+test("a lone number with a sign or percent sign is not a calculation", () => {
+  for (const query of ["-1", "+3", "100%", "50%", "-5%", "200 percent", "1,000", "3.14"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+});
+
 test("recognizes percent-of, root, times, and trailing equals queries", async () => {
   assert.equal(await resultOf("10% of 200"), "20");
   assert.equal(await resultOf("√16"), "4");
@@ -143,7 +149,8 @@ test("adding or subtracting a percent scales the left operand", async () => {
   assert.equal(await resultOf("50 + 100 - 10%"), "135");
   assert.equal(await resultOf("(100 - 10%) * 2"), "180");
   assert.equal(await resultOf("100 - 10% - 10%"), "81");
-  assert.equal(await resultOf("-10%"), "-0.1");
+  // Nothing on the left to scale: a lone percent is just its fraction.
+  assert.equal(await resultOf("calc -10%"), "-0.1");
   assert.equal(await resultOf("2*-10%"), "-0.2");
 });
 
