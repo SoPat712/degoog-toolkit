@@ -132,6 +132,18 @@ test("a lone number with a sign or percent sign is not a calculation", () => {
   }
 });
 
+test("percent, squared, cubed and square root of are read as maths words", async () => {
+  assert.equal(await resultOf("what is 10 percent of 50"), "5");
+  assert.equal(await resultOf("20 percent of 150"), "30");
+  assert.equal(await resultOf("3 squared"), "9");
+  assert.equal(await resultOf("(1+2) squared"), "9");
+  assert.equal(await resultOf("2 cubed"), "8");
+  assert.equal(await resultOf("square root of 49"), "7");
+  for (const query of ["mind squared", "squared up", "square root of", "1 percent club"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+});
+
 test("recognizes percent-of, root, times, and trailing equals queries", async () => {
   assert.equal(await resultOf("10% of 200"), "20");
   assert.equal(await resultOf("√16"), "4");
@@ -186,12 +198,17 @@ test("browser normalizer matches the server for notation and percent rules", asy
     ["100 - 10%", 90],
     ["50 + 100 - 10%", 135],
     ["10% of 200", 20],
+    ["10 percent of 50", 5],
+    ["3 squared", 9],
+    ["2 cubed", 8],
     ["2 x 3", 6],
   ];
   for (const [input, expected] of cases) {
     const value = evaluate(context.normalizeExpression(input));
     assert.ok(Math.abs(value - expected) < 1e-9, `${input}: ${value}`);
   }
+  // This bare parser registers no functions, so compare the rewrite itself.
+  assert.equal(context.normalizeExpression("square root of 49"), "sqrt(49)");
 });
 
 test("client retries failed runtime downloads and drives the active calculator", async () => {
