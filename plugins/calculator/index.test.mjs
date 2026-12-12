@@ -117,6 +117,15 @@ test("knowledge panel stays quiet for dates, brands, and bare 'what is' question
   assert.equal(await resultOf("calc 9/11"), "0.8181818182");
 });
 
+test("a bare division that cannot be a date, season or code is calculated", async () => {
+  assert.equal(await resultOf("197/24"), "8.2083333333");
+  assert.equal(await resultOf("100/7"), "14.2857142857");
+  assert.equal(await resultOf("13/24"), "0.5416666667");
+  for (const query of ["12/31", "31/12", "5/6", "50/50", "2024/25", "1999/2000", "197-24"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+});
+
 test("recognizes percent-of, root, times, and trailing equals queries", async () => {
   assert.equal(await resultOf("10% of 200"), "20");
   assert.equal(await resultOf("√16"), "4");

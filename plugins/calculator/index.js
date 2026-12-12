@@ -186,10 +186,18 @@ function applyRelativePercent(expr) {
 function isAmbiguousNumberPair(expression) {
   const match = String(expression || "").trim().match(BARE_NUMBER_PAIR_RE);
   if (!match) return false;
-  // Proper fractions with everyday denominators ("1/2", "3/4") stay math.
+  // Hyphenated pairs are ranges, scores and codes ("1-800", "3-2").
+  if (match[2] !== "/") return true;
   const left = Number(match[1]);
   const right = Number(match[3]);
-  return !(match[2] === "/" && left < right && COMMON_DENOMINATORS.has(right));
+  // Proper fractions with everyday denominators ("1/2", "3/4") stay math.
+  if (left < right && COMMON_DENOMINATORS.has(right)) return false;
+  // Only a pair that could be a date, a season or a phrase stays quiet:
+  // month and day either way round ("9/11", "24/7"), a repeated number
+  // ("20/20", "50/50") or a year first ("2024/25"). "197/24" is division.
+  const couldBeDate = left <= 31 && right <= 31 && Math.min(left, right) <= 12;
+  const yearFirst = left >= 1900 && left <= 2099;
+  return couldBeDate || left === right || yearFirst;
 }
 
 function stripEquationPrefix(expr) {
