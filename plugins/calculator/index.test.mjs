@@ -96,19 +96,8 @@ test("scientific notation is not read as the constant e", async () => {
   assert.equal(await resultOf("e^2"), "7.3890560989");
 });
 
-test("knowledge panel stays quiet for dates, brands, and bare 'what is' questions", async () => {
-  for (const query of [
-    "what is 1984",
-    "what is x",
-    "what is sin",
-    "what is pi",
-    "9/11",
-    "7/11",
-    "24/7",
-    "20/20",
-    "1-800",
-    "what is 9/11",
-  ]) {
+test("bare 'what is' questions without an operator stay quiet", async () => {
+  for (const query of ["what is 1984", "what is x", "what is sin", "what is pi"]) {
     assert.equal(slot.trigger(query), false, query);
   }
   assert.equal(await resultOf("what is 2+2"), "4");
@@ -117,11 +106,23 @@ test("knowledge panel stays quiet for dates, brands, and bare 'what is' question
   assert.equal(await resultOf("calc 9/11"), "0.8181818182");
 });
 
-test("a bare division that cannot be a date, season or code is calculated", async () => {
+test("every bare pair of numbers with an operator is calculated", async () => {
+  // Other panels may also show for "9/11" or "24/7"; the calculator answers
+  // the arithmetic alongside them rather than guessing which one was meant.
   assert.equal(await resultOf("197/24"), "8.2083333333");
-  assert.equal(await resultOf("100/7"), "14.2857142857");
-  assert.equal(await resultOf("13/24"), "0.5416666667");
-  for (const query of ["12/31", "31/12", "5/6", "50/50", "2024/25", "1999/2000", "197-24"]) {
+  assert.equal(await resultOf("22/7"), "3.1428571429");
+  assert.equal(await resultOf("9/11"), "0.8181818182");
+  assert.equal(await resultOf("24/7"), "3.4285714286");
+  assert.equal(await resultOf("10-3"), "7");
+  assert.equal(await resultOf("12x12"), "144");
+  assert.equal(await resultOf("12X12"), "144");
+  assert.equal(await resultOf("12 x 12"), "144");
+  // A full date has nothing to calculate.
+  for (const query of ["1/2/2024", "12-25-2024", "2024-12-25"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  // Words make it something else.
+  for (const query of ["4x4 truck", "2x4 lumber", "3x3 rubiks cube", "x264"]) {
     assert.equal(slot.trigger(query), false, query);
   }
 });
@@ -202,6 +203,7 @@ test("browser normalizer matches the server for notation and percent rules", asy
     ["3 squared", 9],
     ["2 cubed", 8],
     ["2 x 3", 6],
+    ["12x12", 144],
   ];
   for (const [input, expected] of cases) {
     const value = evaluate(context.normalizeExpression(input));

@@ -21,10 +21,6 @@ const EXPLICIT_CALC_RE =
   /^(?:(?:calc|calculator|calculate|compute)\b|what(?:'s|s|\s+is)\b)\s*(?::|=)?\s*(.*)$/i;
 const EXPLICIT_GRAPH_RE = /^(?:graph|plot)\b\s*(?::|=)?\s*(.+)$/i;
 const DATE_LIKE_RE = /^\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}$/;
-// "9/11", "7/11", "24/7", "20/20", "1-800": a bare unspaced pair of small
-// integers is more often a date, brand, or code than arithmetic.
-const BARE_NUMBER_PAIR_RE = /^(\d{1,4})([-/])(\d{1,4})$/;
-const COMMON_DENOMINATORS = new Set([2, 3, 4, 5, 8, 10, 16, 32, 64, 100]);
 const BARE_FUNCTION_RE = /\b(sqrt|log|ln)\s+(\d+(?:\.\d+)?|pi\b|e\b)/gi;
 const SAFE_CHARS_RE = /^[0-9a-zA-Z_\s,+\-*/^().!%]+$/;
 const ALLOWED_SYMBOLS = new Set(["x", "pi", "e", "ans", "factorial"]);
@@ -126,7 +122,9 @@ function normalizeExpression(input) {
     expr = expr.replace(/(\d),(\d{3}\b)/g, "$1$2");
   }
 
-  expr = expr.replace(/(\d)\s+x\s+(?=\d)/gi, "$1 * ");
+  // "12x12" and "12 x 12" multiply. Other panels can show for the same
+  // search ("4x4"); the calculator still answers the arithmetic.
+  expr = expr.replace(/(\d)\s*x\s*(?=\d)/gi, "$1 * ");
   expr = expr.replace(/\u221a\s*\(/g, "sqrt(");
   expr = expr.replace(
     /\u221a\s*(\d+(?:\.\d+)?|\b(?:x|pi|e|ans)\b)/gi,
@@ -185,23 +183,6 @@ function applyRelativePercent(expr) {
     re.lastIndex = prefix.length + replacement.length;
   }
   return result;
-}
-
-function isAmbiguousNumberPair(expression) {
-  const match = String(expression || "").trim().match(BARE_NUMBER_PAIR_RE);
-  if (!match) return false;
-  // Hyphenated pairs are ranges, scores and codes ("1-800", "3-2").
-  if (match[2] !== "/") return true;
-  const left = Number(match[1]);
-  const right = Number(match[3]);
-  // Proper fractions with everyday denominators ("1/2", "3/4") stay math.
-  if (left < right && COMMON_DENOMINATORS.has(right)) return false;
-  // Only a pair that could be a date, a season or a phrase stays quiet:
-  // month and day either way round ("9/11", "24/7"), a repeated number
-  // ("20/20", "50/50") or a year first ("2024/25"). "197/24" is division.
-  const couldBeDate = left <= 31 && right <= 31 && Math.min(left, right) <= 12;
-  const yearFirst = left >= 1900 && left <= 2099;
-  return couldBeDate || left === right || yearFirst;
 }
 
 function stripEquationPrefix(expr) {
@@ -390,7 +371,6 @@ function shouldTrigger(query) {
 
   const intent = getIntent(q);
   if (!intent.expression.trim()) return intent.explicit && /^(?:calc|calculator)$/i.test(q);
-  if (!intent.explicit && isAmbiguousNumberPair(intent.expression)) return false;
 
   try {
     const graphSeries = splitGraphExpressions(intent.expression);

@@ -253,7 +253,7 @@
       expr = expr.replace(/(\d),(\d{3}\b)/g, "$1$2");
     }
 
-    expr = expr.replace(/(\d)\s+x\s+(?=\d)/gi, "$1 * ");
+    expr = expr.replace(/(\d)\s*x\s*(?=\d)/gi, "$1 * ");
     expr = expr.replace(/\u221a\s*\(/g, "sqrt(");
     expr = expr.replace(
       /\u221a\s*(\d+(?:\.\d+)?|\b(?:x|pi|e|ans)\b)/gi,
