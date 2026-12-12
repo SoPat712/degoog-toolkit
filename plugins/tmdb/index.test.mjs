@@ -38,10 +38,10 @@ async function setup(settings = {}, { cache = false } = {}) {
   calls = [];
   tmdb = () => ({});
   other = () => new Response("not found", { status: 404 });
-  const fetch = async (address) => {
+  const fetch = async (address, init) => {
     const url = new URL(String(address));
     calls.push(url);
-    if (url.hostname !== "api.themoviedb.org") return other(url);
+    if (url.hostname !== "api.themoviedb.org") return other(url, init);
     if (url.pathname === "/3/search/multi") searches.push(url.searchParams.get("query"));
     return Response.json(tmdb(url));
   };
@@ -343,4 +343,24 @@ test("AlloCiné series links are detected", async () => {
     await render("breaking bad", [{ url: "https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html" }]),
     "Breaking Bad",
   );
+});
+
+test("Jellyfin requests carry the Authorization header newer servers require", async () => {
+  await setup({ jellyfinUrl: "http://jellyfin.test:8096", jellyfinApiKey: "jf-key" });
+  tmdb = (url) => (/^\/3\/movie\/\d+$/.test(url.pathname) ? movieDetails(438631, "Dune") : {});
+  const seen = [];
+  // Newer Jellyfin servers answer 401 unless the token is in the Authorization header.
+  other = (url, init) => {
+    const headers = new Headers(init?.headers);
+    seen.push(headers);
+    if (headers.get("authorization") !== 'MediaBrowser Token="jf-key"') return new Response("", { status: 401 });
+    return Response.json({ Items: [{ Id: "dune-2021", Name: "Dune", ProviderIds: { Tmdb: "438631" } }] });
+  };
+  const { html } = await slot.execute("dune", {
+    locale: "en-US",
+    results: [{ url: "https://www.themoviedb.org/movie/438631-dune" }],
+  });
+  assert.match(html, /details\?id=dune-2021/);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].get("x-emby-token"), "jf-key", "older servers still get the token header");
 });

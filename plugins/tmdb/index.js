@@ -942,7 +942,13 @@ const _jellyfinSearch = async ({ mediaType, tmdbId, title, year }, ctx, signal) 
       `?SearchTerm=${encodeURIComponent(title)}` +
       `&Recursive=true&Limit=20&IncludeItemTypes=${itemType}&Fields=ProviderIds,ProductionYear`;
     const res = await fetchFn(url, {
-      headers: { "X-MediaBrowser-Token": jellyfinApiKey },
+      // Newer Jellyfin servers only accept the Authorization header; older
+      // servers still read the token header, so both go out, as in degoog's
+      // own Jellyfin plugin.
+      headers: {
+        Authorization: `MediaBrowser Token="${jellyfinApiKey}"`,
+        "X-Emby-Token": jellyfinApiKey,
+      },
       signal,
     });
     if (!res.ok) {
