@@ -78,10 +78,6 @@
       "unknown": "Anderer Fehler"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "Suchmaschinenstatistiken aufzeichnen",
-        "description": "Pausiere die Erfassung, ohne den bereits gespeicherten Verlauf zu löschen."
-      },
       "retentionHours": {
         "label": "Aufbewahrungsdauer des Verlaufs (Stunden)",
         "description": "Stündliche Statistiken für 1–336 Stunden aufbewahren. Die Statistiken werden auf dem Server gespeichert; Suchanfragen und Ergebnis-URLs werden nie aufgezeichnet."

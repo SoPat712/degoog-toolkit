@@ -78,10 +78,6 @@
       "unknown": "其他错误"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "记录搜索引擎统计数据",
-        "description": "暂停收集数据，保留已保存的历史记录。"
-      },
       "retentionHours": {
         "label": "历史记录保留时间（小时）",
         "description": "保留 1–336 小时的每小时统计数据。统计数据存储在服务器上，绝不记录搜索词和结果 URL。"

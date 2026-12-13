@@ -78,10 +78,6 @@
       "unknown": "Autre erreur"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "Enregistrer les statistiques des moteurs",
-        "description": "Mettez la collecte en pause sans supprimer l’historique déjà enregistré."
-      },
       "retentionHours": {
         "label": "Conservation de l’historique (heures)",
         "description": "Conservez les statistiques horaires pendant 1–336 heures. Les statistiques sont stockées sur le serveur ; les recherches et les URL des résultats ne sont jamais enregistrées."

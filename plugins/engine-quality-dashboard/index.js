@@ -5,7 +5,7 @@ import { authorize, basePath, jsonResponse } from "./auth.js";
 let template = "", apiBase = "", store, initialized;
 let catalogs = {};
 let defaultWindow = "24h";
-let recording = false, recorderActive = false;
+let dashboardActive = false, recorderActive = false;
 let allowWithoutPassword = false;
 const guard = request => authorize(request, { allowWithoutPassword });
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -26,7 +26,7 @@ async function init(ctx) {
 
 function configure(settings = {}) {
   defaultWindow = Object.hasOwn(WINDOWS, settings.defaultWindow) ? settings.defaultWindow : "24h";
-  recording = settings.disabled !== "true" && settings.recordingEnabled !== "false";
+  dashboardActive = settings.disabled !== "true";
   allowWithoutPassword = settings.allowWithoutPassword === "true";
   store?.configure(settings);
 }
@@ -41,7 +41,7 @@ export function createDataHandler(getStore, check = guard, download = false) {
     const window = params.get("window") || "24h", type = params.get("type") || "all";
     if (!Object.hasOwn(WINDOWS, window) || type.length > 64 || /[\u0000-\u001f]/.test(type)) return jsonResponse({ error: "Invalid history filter." }, 400);
     await current.flush();
-    return jsonResponse({ ...current.snapshot({ window, type }), recording: recording && recorderActive }, 200, download ? { "Content-Disposition": 'attachment; filename="engine-quality.json"' } : {});
+    return jsonResponse({ ...current.snapshot({ window, type }), recording: dashboardActive && recorderActive }, 200, download ? { "Content-Disposition": 'attachment; filename="engine-quality.json"' } : {});
   };
 }
 
@@ -98,7 +98,6 @@ const metadata = {
   name: "Engine quality dashboard",
   description: "Admin-only engine reliability, response times and result counts, with shared server-side history.",
   settingsSchema: [
-    { key: "recordingEnabled", label: "Record engine statistics", type: "toggle", default: "true", description: "Pause collection without deleting the history already saved." },
     { key: "retentionHours", label: "History retention (hours)", type: "number", default: "48", description: "Keep hourly statistics for 1–336 hours. Statistics are stored on the server; queries and result URLs are never recorded." },
     { key: "defaultWindow", label: "Default period", type: "select", default: "24h", options: Object.keys(WINDOWS) },
     { key: "allowWithoutPassword", label: "Open without an admin password", type: "toggle", default: "false", description: "Only for instances run with DEGOOG_DANGEROUSLY_NO_PASSWORD, whose admin area is already open. Anyone who can reach the instance can then view, download and clear these statistics. An instance with a password still requires an admin login." },
@@ -106,12 +105,19 @@ const metadata = {
   ],
 };
 
+// degoog lists this hook as its own row and only gives a row an on/off switch
+// when it has a setting, so the info field is what makes that switch appear.
+// The switch is the one way to pause recording; saved history stays.
 export const interceptor = {
   name: "Engine quality recorder", isClientExposed: false, priority: -100,
+  description: "Records how each search engine performs for the Engine quality dashboard (!eq). Turn it off to stop recording; saved history stays.",
+  settingsSchema: [
+    { key: "recorderHelp", label: "What it records", type: "info", description: "For each search: which engines answered, how long they took, failures and result counts. Queries and result URLs are never recorded. Retention and the default period are set on the Engine quality dashboard row." },
+  ],
   async init(ctx) { await init(ctx); recorderActive = true; },
   configure(settings = {}) { recorderActive = settings.disabled !== "true"; },
   async intercept(query) { return { query }; },
-  observe(report) { if (recording && recorderActive) store?.record(report); },
+  observe(report) { if (dashboardActive && recorderActive) store?.record(report); },
 };
 
 export const command = {

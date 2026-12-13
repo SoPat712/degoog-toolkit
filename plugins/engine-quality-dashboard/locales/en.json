@@ -78,10 +78,6 @@
       "unknown": "Other error"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "Record engine statistics",
-        "description": "Pause collection without deleting the history already saved."
-      },
       "retentionHours": {
         "label": "History retention (hours)",
         "description": "Keep hourly statistics for 1–336 hours. Statistics are stored on the server; queries and result URLs are never recorded."

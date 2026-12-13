@@ -78,10 +78,6 @@
       "unknown": "Outro erro"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "Registrar estatísticas dos motores",
-        "description": "Pause a coleta sem excluir o histórico já salvo."
-      },
       "retentionHours": {
         "label": "Retenção do histórico (horas)",
         "description": "Mantenha estatísticas por hora por 1–336 horas. As estatísticas são armazenadas no servidor; as consultas e as URLs dos resultados nunca são registradas."
