@@ -3,6 +3,10 @@
     "name": "Speedtest",
     "description": "Test della velocità Internet con scelta del server, latenza, download iniziale e indicatore circolare.",
     "settings": {
+      "enableMlab": {
+        "label": "Offri i server M-Lab",
+        "description": "Aggiunge all'elenco il server M-Lab più vicino. M-Lab pubblica ogni test, incluso l'indirizzo IP di chi lo esegue, come dati di ricerca aperti."
+      },
       "debugMode": {
         "label": "Modalità debug",
         "description": "Mostra dettagli diagnostici sul comportamento dei server e sui risultati delle misurazioni."
@@ -53,6 +57,11 @@
     "measuringLatency": "Misurazione latenza ({done}/{total})…",
     "downloadTimed": "Misurazione download ({time})…",
     "uploadTimed": "Misurazione upload ({time})…",
-    "noRespondingServers": "Nessun server di test ha risposto."
+    "noRespondingServers": "Nessun server di test ha risposto.",
+    "msLatency": "ms di latenza",
+    "cloudflareServer": "Cloudflare (più vicino)",
+    "mlabServer": "M-Lab (più vicino)",
+    "mlabNotice": "M-Lab pubblica ogni test come dati aperti, incluso il tuo indirizzo IP.",
+    "locatingMlab": "Ricerca del server M-Lab più vicino…"
   }
 }

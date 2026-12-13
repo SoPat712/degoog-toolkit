@@ -65,9 +65,15 @@ async function loadRuntime(lang) {
       requestAnimationFrame: (callback) => calls.frames.push(callback),
       cancelAnimationFrame: () => {},
     },
-    document: { readyState: "loading", addEventListener() {}, querySelector() { return null; } },
+    document: {
+      readyState: "loading",
+      visibilityState: "visible",
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector() { return null; },
+    },
   });
-  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard };\n  if (document.readyState === "loading")'), context);
+  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS };\n  if (document.readyState === "loading")'), context);
   return { check: context.check, data, calls, HTMLElement };
 }
 
@@ -82,21 +88,81 @@ function fakeButton() {
   };
 }
 
-test("Speedtest runtime start and running states use the page translation", async () => {
+test("Speedtest shows one translated action at a time", async () => {
   for (const lang of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
     const { check, data } = await loadRuntime(lang);
-    assert.equal(check.initialState().status, data.readyToMeasure);
+    assert.equal(check.initialState().status, "");
     const button = fakeButton();
-    const card = { querySelector: (selector) => selector === "[data-speedtest-action]" ? button : null };
+    const cancel = fakeButton();
+    const card = {
+      querySelector: (selector) => ({
+        "[data-speedtest-action]": button,
+        "[data-speedtest-cancel]": cancel,
+      })[selector] ?? null,
+    };
     check.updateButton(card, check.initialState());
     assert.equal(button.textContent, data.start);
+    assert.equal(button.hidden, false);
+    assert.equal(cancel.hidden, true);
     assert.ok(button.classes.has("speedtest-card__action--start"));
     check.updateButton(card, { running: true });
-    assert.equal(button.textContent, data.running);
-    assert.ok(!button.classes.has("speedtest-card__action--start"));
+    assert.equal(button.hidden, true);
+    assert.equal(cancel.hidden, false);
     check.updateButton(card, { phase: "complete" });
     assert.equal(button.textContent, data.runAgain);
+    assert.equal(button.hidden, false);
+    assert.ok(!button.classes.has("speedtest-card__action--start"));
   }
+});
+
+test("only the bang command's card starts on its own", async () => {
+  command.configure({});
+  await command.init({ template: '<div data-a="__AUTOSTART__" data-m="__MLAB__"></div>' });
+  assert.match((await command.execute("")).html, /data-a="true" data-m="false"/);
+  await slot.init({ template: '<div data-a="__AUTOSTART__" data-m="__MLAB__"></div>' });
+  assert.match((await slot.execute("speed test")).html, /data-a="false"/);
+  command.configure({ enableMlab: "true" });
+  assert.match((await slot.execute("speed test")).html, /data-m="true"/);
+  command.configure({});
+
+  const { check, HTMLElement } = await loadRuntime("en");
+  const card = Object.assign(new HTMLElement(), {
+    dataset: { speedtestAutostart: "true" },
+    isConnected: true,
+    classList: { toggle() {} },
+    querySelector: () => null,
+  });
+  check.initCard(card);
+  assert.equal(card.dataset.speedtestRunning, "true");
+});
+
+test("M-Lab is listed only when enabled and never picked automatically", async () => {
+  const { check } = await loadRuntime("en");
+  const ids = (mlab) => check.getServers({ dataset: { speedtestMlab: mlab } }).map((server) => server.id);
+  assert.ok(!ids("false").includes("mlab"));
+  assert.ok(ids("true").includes("mlab"));
+  assert.ok(ids("false").includes("cloudflare"));
+  const mlab = check.FALLBACK_SERVERS.find((server) => server.id === "mlab");
+  assert.equal(mlab.manualOnly, true);
+  for (const server of check.FALLBACK_SERVERS.filter((entry) => !entry.auto && entry.kind !== "ndt7")) {
+    for (const key of ["downloadUrl", "uploadUrl", "pingUrl"]) {
+      assert.match(server[key], /^https:\/\//, `${server.id} ${key}`);
+    }
+  }
+});
+
+test("the gauge draws nothing at zero and no dot at the far end", async () => {
+  const { check } = await loadRuntime("en");
+  const arc = { style: {} };
+  const tip = { style: {} };
+  const card = { querySelector: (selector) => (selector === "[data-speedtest-arc]" ? arc : tip) };
+  check.setArc(card, 0);
+  assert.equal(arc.style.opacity, "0");
+  assert.equal(tip.style.opacity, "0");
+  check.setArc(card, 100);
+  assert.equal(arc.style.opacity, "1");
+  const [dash, gap] = arc.style.strokeDasharray.split(" ").map(Number);
+  assert.ok(dash + gap > 100 && gap >= 100, arc.style.strokeDasharray);
 });
 
 test("Speedtest waits for a click before starting a run", async () => {

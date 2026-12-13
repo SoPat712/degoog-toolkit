@@ -2,6 +2,8 @@
   class="speedtest-card"
   data-speedtest-card="true"
   data-speedtest-version="__PLUGIN_VERSION__"
+  data-speedtest-autostart="__AUTOSTART__"
+  data-speedtest-mlab="__MLAB__"
   data-t-selecting-server="{{ t:plugin-speedtest.selectingServer }}"
   data-t-latency="{{ t:plugin-speedtest.latency }}"
   data-t-download="{{ t:plugin-speedtest.download }}"
@@ -38,6 +40,9 @@
   data-t-slow="{{ t:plugin-speedtest.slow }}"
   data-t-error-restart="{{ t:plugin-speedtest.errorRestart }}"
   data-t-error-start="{{ t:plugin-speedtest.errorStart }}"
+  data-t-cloudflare-server="{{ t:plugin-speedtest.cloudflareServer }}"
+  data-t-mlab-server="{{ t:plugin-speedtest.mlabServer }}"
+  data-t-locating-mlab="{{ t:plugin-speedtest.locatingMlab }}"
 >
   <div class="speedtest-card__title">{{ t:plugin-speedtest.name }}</div>
 
@@ -87,53 +92,49 @@
 
   <div class="speedtest-card__stats">
     <div class="speedtest-card__stat">
-      <div class="speedtest-card__stat-value" data-speedtest-download>0.0</div>
+      <div class="speedtest-card__stat-value speedtest-card__stat-value--empty" data-speedtest-download>–</div>
       <div class="speedtest-card__stat-label">{{ t:plugin-speedtest.mbpsDownload }}</div>
     </div>
     <div class="speedtest-card__stat">
-      <div class="speedtest-card__stat-value" data-speedtest-upload>0.0</div>
+      <div class="speedtest-card__stat-value speedtest-card__stat-value--empty" data-speedtest-upload>–</div>
       <div class="speedtest-card__stat-label">{{ t:plugin-speedtest.mbpsUpload }}</div>
     </div>
-  </div>
-
-  <div class="speedtest-card__details">
-    <div class="speedtest-card__detail">
-      <span>{{ t:plugin-speedtest.latencyLabel }}</span>
-      <strong data-speedtest-latency>--</strong>
-    </div>
-    <div class="speedtest-card__detail" data-speedtest-server-detail hidden>
-      <span>{{ t:plugin-speedtest.serverLabel }}</span>
-      <strong data-speedtest-server>{{ t:plugin-speedtest.autoServer }}</strong>
+    <div class="speedtest-card__stat">
+      <div class="speedtest-card__stat-value speedtest-card__stat-value--empty" data-speedtest-latency>–</div>
+      <div class="speedtest-card__stat-label">{{ t:plugin-speedtest.msLatency }}</div>
     </div>
   </div>
 
-  <div class="speedtest-card__assessment" data-speedtest-assessment>
-    {{ t:plugin-speedtest.measuresLatency }}
+  <div class="speedtest-card__server-line" data-speedtest-server-detail hidden>
+    <span>{{ t:plugin-speedtest.serverLabel }}</span>
+    <strong data-speedtest-server></strong>
   </div>
 
-  <div class="speedtest-card__status" data-speedtest-status>
-    {{ t:plugin-speedtest.readyToMeasure }}
+  <div class="speedtest-card__status" data-speedtest-status hidden></div>
+  <div class="speedtest-card__assessment" data-speedtest-assessment hidden></div>
+
+  <div class="speedtest-card__footer">
+    <select
+      class="speedtest-card__server-select"
+      data-speedtest-server-select
+      aria-label="{{ t:plugin-speedtest.serverLabel }}"
+    ></select>
+    <button class="speedtest-card__action speedtest-card__action--start" type="button" data-speedtest-action>
+      {{ t:plugin-speedtest.start }}
+    </button>
+    <button
+      class="speedtest-card__action speedtest-card__action--cancel"
+      type="button"
+      data-speedtest-cancel
+      hidden
+    >
+      {{ t:plugin-speedtest.cancel }}
+    </button>
   </div>
 
-  <div class="speedtest-card__controls speedtest-card__controls--footer">
-    <label class="speedtest-card__server-picker">
-      <span class="speedtest-card__server-picker-label">{{ t:plugin-speedtest.serverLabel }}</span>
-      <select class="speedtest-card__server-select" data-speedtest-server-select></select>
-    </label>
-    <div class="speedtest-card__button-group">
-      <button class="speedtest-card__action speedtest-card__action--start" type="button" data-speedtest-action>
-        {{ t:plugin-speedtest.start }}
-      </button>
-      <button
-        class="speedtest-card__action speedtest-card__action--cancel"
-        type="button"
-        data-speedtest-cancel
-        hidden
-      >
-        {{ t:plugin-speedtest.cancel }}
-      </button>
-    </div>
-  </div>
+  <p class="speedtest-card__notice" data-speedtest-mlab-notice hidden>
+    {{ t:plugin-speedtest.mlabNotice }}
+  </p>
 
   <details class="speedtest-card__debug" __DEBUG_HIDDEN__>
     <summary class="speedtest-card__debug-summary">{{ t:plugin-speedtest.debugDetails }}</summary>

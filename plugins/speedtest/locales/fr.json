@@ -3,6 +3,10 @@
     "name": "Test de vitesse",
     "description": "Test de vitesse Internet minimal avec serveurs sélectionnables, latence, flux de téléchargement en premier et jauge circulaire.",
     "settings": {
+      "enableMlab": {
+        "label": "Proposer les serveurs M-Lab",
+        "description": "Ajoute le serveur M-Lab le plus proche à la liste. M-Lab publie chaque test, y compris l'adresse IP de la personne qui le lance, en données de recherche ouvertes."
+      },
       "debugMode": {
         "label": "Mode débogage",
         "description": "Affiche les détails de débogage du test de vitesse pour résoudre les problèmes de comportement du serveur et la mesure."
@@ -53,6 +57,11 @@
     "measuringLatency": "Mesure de latence ({done}/{total})…",
     "downloadTimed": "Mesure du téléchargement ({time})…",
     "uploadTimed": "Mesure de l’envoi ({time})…",
-    "noRespondingServers": "Aucun serveur de test n’a répondu."
+    "noRespondingServers": "Aucun serveur de test n’a répondu.",
+    "msLatency": "ms de latence",
+    "cloudflareServer": "Cloudflare (le plus proche)",
+    "mlabServer": "M-Lab (le plus proche)",
+    "mlabNotice": "M-Lab publie chaque test en données ouvertes, y compris votre adresse IP.",
+    "locatingMlab": "Recherche du serveur M-Lab le plus proche…"
   }
 }

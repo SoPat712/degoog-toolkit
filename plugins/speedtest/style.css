@@ -15,46 +15,23 @@
     color: var(--text-secondary);
 }
 
-.speedtest-card__controls {
+/* Server picker and the one action button share a row. */
+.speedtest-card__footer {
     display: flex;
-    align-items: flex-end;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.speedtest-card__controls--footer {
-    justify-content: space-between;
-    gap: 1rem;
+    align-items: center;
+    gap: 8px;
     padding-top: 1rem;
 }
 
-.speedtest-card__button-group {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-left: auto;
-}
-
-.speedtest-card__server-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    flex: 1 1 250px;
-    align-items: flex-start;
-}
-
-.speedtest-card__server-picker-label {
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    white-space: nowrap;
+.speedtest-card__footer [hidden] {
+    display: none;
 }
 
 /* The chevron is drawn from two gradients so it follows the theme colors. */
 .speedtest-card__server-select {
-    min-width: 250px;
-    max-width: 280px;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 300px;
     height: 36px;
     padding: 0 36px 0 16px;
     border: 1px solid var(--border);
@@ -71,6 +48,7 @@
     color: var(--text-primary);
     font: inherit;
     font-size: 0.875rem;
+    text-overflow: ellipsis;
     cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
@@ -103,10 +81,6 @@
         opacity 160ms ease,
         transform 120ms ease;
     margin-left: auto;
-}
-
-.speedtest-card__button-group .speedtest-card__action {
-    margin-left: 0;
 }
 
 .speedtest-card__action:hover:not(:disabled) {
@@ -143,20 +117,9 @@
     opacity: 0.7;
 }
 
-/* The shell takes the gauge's own height; max-height only drives the collapse
-   into the compact result view. */
 .speedtest-card__gauge-shell {
     position: relative;
-    min-height: 0;
-    max-height: 260px;
     padding: 0.5rem 0;
-    overflow: hidden;
-    opacity: 1;
-    transition:
-        max-height 220ms ease,
-        min-height 220ms ease,
-        padding 220ms ease,
-        opacity 160ms ease;
 }
 
 .speedtest-card__gauge {
@@ -178,13 +141,15 @@
 
 .speedtest-card__gauge-fill {
     stroke: var(--speedtest-accent);
-    stroke-dasharray: 0 100;
+    stroke-dasharray: 0 200;
+    opacity: 0;
     transition: stroke-dasharray 220ms ease;
 }
 
 /* The needle tip is a bright dot on the accent arc in both themes. */
 .speedtest-card__gauge-tip {
     fill: var(--white, #fff);
+    opacity: 0;
     transition: transform 220ms ease;
     /* initial transform is 0 degrees around the center of the arc */
     transform: rotate(0deg);
@@ -237,16 +202,8 @@
 
 .speedtest-card__stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-}
-
-.speedtest-card--compact .speedtest-card__gauge-shell {
-    min-height: 0;
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    opacity: 0;
 }
 
 .speedtest-card__stat {
@@ -255,46 +212,52 @@
     background: var(--bg-hover);
 }
 
+.speedtest-card__stat-value--empty {
+    color: var(--text-secondary);
+}
+
 .speedtest-card__stat-label {
     margin-top: 2px;
     font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
-.speedtest-card__details {
-    display: grid;
-    gap: 8px;
-    padding: 1rem 0 0;
-}
-
-.speedtest-card__detail {
+.speedtest-card__server-line {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px;
+    padding-top: 0.75rem;
     font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
-.speedtest-card__detail[hidden] {
+.speedtest-card__server-line strong {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.speedtest-card [hidden] {
     display: none;
 }
 
-.speedtest-card__detail strong {
-    font-size: 0.875rem;
-    color: var(--text-primary);
-    font-weight: 500;
-}
-
 .speedtest-card__assessment {
-    margin: 1rem 0 0;
+    margin: 0.75rem 0 0;
     font-size: 0.875rem;
     line-height: 1.45;
 }
 
 .speedtest-card__status {
-    margin: 0.5rem 0 0;
+    margin: 0.75rem 0 0;
     font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.speedtest-card__notice {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
     color: var(--text-secondary);
 }
 
@@ -325,37 +288,14 @@
     font: 0.8125rem/1.45 var(--font-mono, monospace);
 }
 
-@container (min-width: 640px) {
-    .speedtest-card__details {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@container (max-width: 639px) {
-    .speedtest-card__controls--footer {
-        width: 100%;
+/* Three results share a narrow row on phones. */
+@container (max-width: 520px) {
+    .speedtest-card__stat {
+        padding: 10px 12px;
     }
 
-    .speedtest-card__server-picker {
-        width: 100%;
-    }
-
-    .speedtest-card__server-select {
-        width: 100%;
-        max-width: none;
-    }
-
-    .speedtest-card__button-group {
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .speedtest-card__action {
-        align-self: auto;
-    }
-
-    .speedtest-card__gauge-shell {
-        max-height: 220px;
+    .speedtest-card__stat-value {
+        font-size: 1.75rem;
     }
 
     .speedtest-card__gauge {
@@ -368,6 +308,11 @@
 
     .speedtest-card__ticks text {
         font-size: 11px;
+    }
+
+    .speedtest-card__server-select {
+        flex: 1 1 auto;
+        max-width: none;
     }
 }
 

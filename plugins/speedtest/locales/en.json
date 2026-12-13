@@ -3,6 +3,10 @@
     "name": "Speedtest",
     "description": "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.",
     "settings": {
+      "enableMlab": {
+        "label": "Offer M-Lab servers",
+        "description": "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data."
+      },
       "debugMode": {
         "label": "Debug mode",
         "description": "Show Speedtest debug details for troubleshooting server behavior and measurement output."
@@ -53,6 +57,11 @@
     "measuringLatency": "Measuring latency ({done}/{total})…",
     "downloadTimed": "Testing download speed ({time})…",
     "uploadTimed": "Testing upload speed ({time})…",
-    "noRespondingServers": "No speed test servers responded."
+    "noRespondingServers": "No speed test servers responded.",
+    "msLatency": "ms latency",
+    "cloudflareServer": "Cloudflare (nearest)",
+    "mlabServer": "M-Lab (nearest)",
+    "mlabNotice": "M-Lab publishes every test as open data, including your IP address.",
+    "locatingMlab": "Finding the nearest M-Lab server…"
   }
 }

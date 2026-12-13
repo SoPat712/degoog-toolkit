@@ -3,6 +3,10 @@
     "name": "Speedtest",
     "description": "可选择服务器的网速测试，提供延迟、先下载后上传的测试流程和环形仪表。",
     "settings": {
+      "enableMlab": {
+        "label": "提供 M-Lab 服务器",
+        "description": "将最近的 M-Lab 服务器加入服务器列表。M-Lab 会将每次测试（包括测试者的 IP 地址）作为开放研究数据公开。"
+      },
       "debugMode": {
         "label": "调试模式",
         "description": "显示服务器行为和测量结果的调试详情。"
@@ -53,6 +57,11 @@
     "measuringLatency": "正在测量延迟（{done}/{total}）…",
     "downloadTimed": "正在测试下载速度（{time}）…",
     "uploadTimed": "正在测试上传速度（{time}）…",
-    "noRespondingServers": "没有测试服务器响应。"
+    "noRespondingServers": "没有测试服务器响应。",
+    "msLatency": "毫秒延迟",
+    "cloudflareServer": "Cloudflare（最近）",
+    "mlabServer": "M-Lab（最近）",
+    "mlabNotice": "M-Lab 会将每次测试作为开放数据公开，包括你的 IP 地址。",
+    "locatingMlab": "正在查找最近的 M-Lab 服务器…"
   }
 }
