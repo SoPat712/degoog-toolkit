@@ -237,6 +237,10 @@
       .replace(/\bplus\b/gi, "+")
       .replace(/\bminus\b/gi, "-")
       .replace(/\btimes\b/gi, "*")
+      .replace(/\s*\bper\s?cent\b/gi, "%")
+      .replace(/(\d|\))\s*squared\b/gi, "$1^2")
+      .replace(/(\d|\))\s*cubed\b/gi, "$1^3")
+      .replace(/\bsquare\s+root\s+of\s*/gi, "\u221a")
       .replace(/\u00d7/g, "*")
       .replace(/\u00f7/g, "/")
       .replace(/[\u2212\u2013\u2014]/g, "-")
@@ -249,7 +253,7 @@
       expr = expr.replace(/(\d),(\d{3}\b)/g, "$1$2");
     }
 
-    expr = expr.replace(/(\d)\s+x\s+(?=\d)/gi, "$1 * ");
+    expr = expr.replace(/(\d)\s*x\s*(?=\d)/gi, "$1 * ");
     expr = expr.replace(/\u221a\s*\(/g, "sqrt(");
     expr = expr.replace(
       /\u221a\s*(\d+(?:\.\d+)?|\b(?:x|pi|e|ans)\b)/gi,

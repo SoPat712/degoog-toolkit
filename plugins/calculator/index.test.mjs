@@ -96,25 +96,53 @@ test("scientific notation is not read as the constant e", async () => {
   assert.equal(await resultOf("e^2"), "7.3890560989");
 });
 
-test("knowledge panel stays quiet for dates, brands, and bare 'what is' questions", async () => {
-  for (const query of [
-    "what is 1984",
-    "what is x",
-    "what is sin",
-    "what is pi",
-    "9/11",
-    "7/11",
-    "24/7",
-    "20/20",
-    "1-800",
-    "what is 9/11",
-  ]) {
+test("bare 'what is' questions without an operator stay quiet", async () => {
+  for (const query of ["what is 1984", "what is x", "what is sin", "what is pi"]) {
     assert.equal(slot.trigger(query), false, query);
   }
   assert.equal(await resultOf("what is 2+2"), "4");
   assert.equal(await resultOf("10/4 * 3"), "7.5");
   assert.equal(await resultOf("1/2"), "0.5");
   assert.equal(await resultOf("calc 9/11"), "0.8181818182");
+});
+
+test("every bare pair of numbers with an operator is calculated", async () => {
+  // Other panels may also show for "9/11" or "24/7"; the calculator answers
+  // the arithmetic alongside them rather than guessing which one was meant.
+  assert.equal(await resultOf("197/24"), "8.2083333333");
+  assert.equal(await resultOf("22/7"), "3.1428571429");
+  assert.equal(await resultOf("9/11"), "0.8181818182");
+  assert.equal(await resultOf("24/7"), "3.4285714286");
+  assert.equal(await resultOf("10-3"), "7");
+  assert.equal(await resultOf("12x12"), "144");
+  assert.equal(await resultOf("12X12"), "144");
+  assert.equal(await resultOf("12 x 12"), "144");
+  // A full date has nothing to calculate.
+  for (const query of ["1/2/2024", "12-25-2024", "2024-12-25"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  // Words make it something else.
+  for (const query of ["4x4 truck", "2x4 lumber", "3x3 rubiks cube", "x264"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+});
+
+test("a lone number with a sign or percent sign is not a calculation", () => {
+  for (const query of ["-1", "+3", "100%", "50%", "-5%", "200 percent", "1,000", "3.14"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+});
+
+test("percent, squared, cubed and square root of are read as maths words", async () => {
+  assert.equal(await resultOf("what is 10 percent of 50"), "5");
+  assert.equal(await resultOf("20 percent of 150"), "30");
+  assert.equal(await resultOf("3 squared"), "9");
+  assert.equal(await resultOf("(1+2) squared"), "9");
+  assert.equal(await resultOf("2 cubed"), "8");
+  assert.equal(await resultOf("square root of 49"), "7");
+  for (const query of ["mind squared", "squared up", "square root of", "1 percent club"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
 });
 
 test("recognizes percent-of, root, times, and trailing equals queries", async () => {
@@ -134,7 +162,8 @@ test("adding or subtracting a percent scales the left operand", async () => {
   assert.equal(await resultOf("50 + 100 - 10%"), "135");
   assert.equal(await resultOf("(100 - 10%) * 2"), "180");
   assert.equal(await resultOf("100 - 10% - 10%"), "81");
-  assert.equal(await resultOf("-10%"), "-0.1");
+  // Nothing on the left to scale: a lone percent is just its fraction.
+  assert.equal(await resultOf("calc -10%"), "-0.1");
   assert.equal(await resultOf("2*-10%"), "-0.2");
 });
 
@@ -170,12 +199,18 @@ test("browser normalizer matches the server for notation and percent rules", asy
     ["100 - 10%", 90],
     ["50 + 100 - 10%", 135],
     ["10% of 200", 20],
+    ["10 percent of 50", 5],
+    ["3 squared", 9],
+    ["2 cubed", 8],
     ["2 x 3", 6],
+    ["12x12", 144],
   ];
   for (const [input, expected] of cases) {
     const value = evaluate(context.normalizeExpression(input));
     assert.ok(Math.abs(value - expected) < 1e-9, `${input}: ${value}`);
   }
+  // This bare parser registers no functions, so compare the rewrite itself.
+  assert.equal(context.normalizeExpression("square root of 49"), "sqrt(49)");
 });
 
 test("client retries failed runtime downloads and drives the active calculator", async () => {

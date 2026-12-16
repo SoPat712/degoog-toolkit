@@ -43,14 +43,16 @@ An unsafe/corrupt history file is preserved and cannot be cleared through this U
 
 Settings
 --------
-The dashboard command owns the one Configure form. Record engine statistics
-pauses/resumes collection without deleting history. Retention defaults to 48
+Settings → Plugins shows two rows. The Engine quality recorder row's on/off
+switch pauses and resumes collection without deleting history; degoog keeps
+that hook on its own row, and only shows a switch on a row with a setting, so
+the row carries a short "What it records" note. The recorder is a passive
+interceptor: it never rewrites a query, changes settings, or runs searches.
+The Engine quality dashboard row holds the rest. Retention defaults to 48
 hours and is capped at 336 hours; history is only pruned once the saved
 retention is known, so a restart keeps everything inside it. Default period
 controls the opening view. Open without an admin password is described under
-Access.
-The companion Engine quality recorder is a passive interceptor with no separate
-Configure form. It never rewrites a query, changes settings, or runs searches.
+Access. Turning the dashboard row off also stops recording.
 
 Metrics
 -------

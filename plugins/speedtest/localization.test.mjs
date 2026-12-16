@@ -44,7 +44,7 @@ test("Speedtest registers next to the built-in and owns both bangs", () => {
   assert.equal(map.get("speedtest"), "plugin");
 });
 
-async function loadRuntime(lang) {
+async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
   const source = await readFile(new URL("./card.js", import.meta.url), "utf8");
   const data = JSON.parse(await readFile(new URL(`./locales/${lang}.json`, import.meta.url), "utf8"))["plugin-speedtest"];
   const calls = { fetch: 0, frames: [] };
@@ -56,18 +56,27 @@ async function loadRuntime(lang) {
     clearTimeout: () => {},
     performance: { now: () => 0 },
     navigator: { userAgent: "node" },
-    fetch: () => {
+    URL,
+    fetch: fetchImpl || (() => {
       calls.fetch += 1;
       return new Promise(() => {});
-    },
+    }),
     window: {
       scopedT: () => (key) => data[key] || key,
       requestAnimationFrame: (callback) => calls.frames.push(callback),
       cancelAnimationFrame: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {},
     },
-    document: { readyState: "loading", addEventListener() {}, querySelector() { return null; } },
+    document: {
+      readyState: "loading",
+      visibilityState: "visible",
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector() { return null; },
+    },
   });
-  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard };\n  if (document.readyState === "loading")'), context);
+  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS, measurePing, measureLatency, probeServer, locateMlabServer, createRunContext };\n  if (document.readyState === "loading")'), context);
   return { check: context.check, data, calls, HTMLElement };
 }
 
@@ -82,21 +91,151 @@ function fakeButton() {
   };
 }
 
-test("Speedtest runtime start and running states use the page translation", async () => {
+test("Speedtest shows one translated action at a time", async () => {
   for (const lang of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
     const { check, data } = await loadRuntime(lang);
-    assert.equal(check.initialState().status, data.readyToMeasure);
+    assert.equal(check.initialState().status, "");
     const button = fakeButton();
-    const card = { querySelector: (selector) => selector === "[data-speedtest-action]" ? button : null };
+    const cancel = fakeButton();
+    const card = {
+      querySelector: (selector) => ({
+        "[data-speedtest-action]": button,
+        "[data-speedtest-cancel]": cancel,
+      })[selector] ?? null,
+    };
     check.updateButton(card, check.initialState());
     assert.equal(button.textContent, data.start);
+    assert.equal(button.hidden, false);
+    assert.equal(cancel.hidden, true);
     assert.ok(button.classes.has("speedtest-card__action--start"));
     check.updateButton(card, { running: true });
-    assert.equal(button.textContent, data.running);
-    assert.ok(!button.classes.has("speedtest-card__action--start"));
+    assert.equal(button.hidden, true);
+    assert.equal(cancel.hidden, false);
     check.updateButton(card, { phase: "complete" });
     assert.equal(button.textContent, data.runAgain);
+    assert.equal(button.hidden, false);
+    assert.ok(!button.classes.has("speedtest-card__action--start"));
   }
+});
+
+test("only the bang command's card starts on its own", async () => {
+  command.configure({});
+  await command.init({ template: '<div data-a="__AUTOSTART__" data-m="__MLAB__"></div>' });
+  assert.match((await command.execute("")).html, /data-a="true" data-m="false"/);
+  await slot.init({ template: '<div data-a="__AUTOSTART__" data-m="__MLAB__"></div>' });
+  assert.match((await slot.execute("speed test")).html, /data-a="false"/);
+  command.configure({ enableMlab: "true" });
+  assert.match((await slot.execute("speed test")).html, /data-m="true"/);
+  command.configure({});
+
+  const { check, HTMLElement } = await loadRuntime("en");
+  const card = Object.assign(new HTMLElement(), {
+    dataset: { speedtestAutostart: "true" },
+    isConnected: true,
+    classList: { toggle() {} },
+    querySelector: () => null,
+  });
+  check.initCard(card);
+  assert.equal(card.dataset.speedtestRunning, "true");
+});
+
+test("M-Lab is listed only when enabled and never picked automatically", async () => {
+  const { check } = await loadRuntime("en");
+  const ids = (mlab) => check.getServers({ dataset: { speedtestMlab: mlab } }).map((server) => server.id);
+  assert.ok(!ids("false").includes("mlab"));
+  assert.ok(ids("true").includes("mlab"));
+  assert.ok(ids("false").includes("cloudflare"));
+  const mlab = check.FALLBACK_SERVERS.find((server) => server.id === "mlab");
+  assert.equal(mlab.manualOnly, true);
+  for (const server of check.FALLBACK_SERVERS.filter((entry) => !entry.auto && entry.kind !== "ndt7")) {
+    for (const key of ["downloadUrl", "uploadUrl", "pingUrl"]) {
+      assert.match(server[key], /^https:\/\//, `${server.id} ${key}`);
+    }
+  }
+});
+
+test("M-Lab latency is timed from the browser with a token-free HEAD request", async () => {
+  const requests = [];
+  const { check } = await loadRuntime("en", {
+    fetch: async (url, init = {}) => {
+      requests.push({ url: String(url), init });
+      if (String(url).startsWith("https://locate.measurementlab.net/")) {
+        return {
+          ok: true,
+          json: async () => ({
+            results: [{
+              machine: "mlab1-abc01.example.test",
+              location: { city: "Testville", country: "XX" },
+              urls: {
+                "wss:///ndt/v7/download": "wss://ndt-mlab1-abc01.example.test/ndt/v7/download?access_token=secret",
+                "wss:///ndt/v7/upload": "wss://ndt-mlab1-abc01.example.test/ndt/v7/upload?access_token=secret",
+              },
+            }],
+          }),
+        };
+      }
+      // An opaque no-cors answer: status 0, not ok, unreadable.
+      return { ok: false, status: 0, type: "opaque", headers: { get: () => null } };
+    },
+  });
+  const run = check.createRunContext();
+  const target = await check.locateMlabServer(run);
+  // The relay a VPN or iCloud Private Relay puts in front of the viewer would
+  // be what M-Lab's own TCPInfo measures, so the browser times the server.
+  assert.equal(target.pingUrl, "https://ndt-mlab1-abc01.example.test/");
+  assert.ok(!target.pingUrl.includes("access_token"));
+
+  const elapsed = await check.measurePing(target.pingUrl, run, 1000, { noCors: true });
+  assert.ok(Number.isFinite(elapsed));
+  const ping = requests.at(-1);
+  assert.equal(ping.init.mode, "no-cors");
+  assert.equal(ping.init.method, "HEAD");
+  assert.ok(!ping.url.includes("cors=true"));
+});
+
+test("one lost latency ping doesn't fail the test, a server that keeps failing does", async () => {
+  const card = { dataset: {}, querySelector: () => null, querySelectorAll: () => [] };
+  const server = { id: "example", label: "Example", pingUrl: "https://speed.example.test/empty.php" };
+  const answer = { ok: true, text: async () => "", headers: { get: () => null } };
+
+  let calls = 0;
+  const flaky = await loadRuntime("en", {
+    fetch: async () => {
+      calls += 1;
+      if (calls === 2) throw new TypeError("Failed to fetch");
+      return answer;
+    },
+  });
+  const result = await flaky.check.measureLatency(card, flaky.check.createRunContext(), server, null);
+  assert.equal(result.samples.length, 5);
+  assert.equal(calls, 6);
+
+  // A server picked by hand gets the same allowance before the run starts.
+  calls = 0;
+  const probe = await flaky.check.probeServer(server, flaky.check.createRunContext(), 3, 1000, { stopOnAnswer: true });
+  assert.equal(probe.samples.length, 1);
+  assert.equal(calls, 1);
+  calls = 1;
+  const retried = await flaky.check.probeServer(server, flaky.check.createRunContext(), 3, 1000, { stopOnAnswer: true });
+  assert.equal(retried.samples.length, 1);
+  assert.equal(calls, 3);
+
+  const down = await loadRuntime("en", { fetch: async () => { throw new TypeError("Failed to fetch"); } });
+  await assert.rejects(down.check.measureLatency(card, down.check.createRunContext(), server, null));
+});
+
+test("the gauge draws nothing at zero and no dot at the far end", async () => {
+  const { check } = await loadRuntime("en");
+  const arc = { style: {} };
+  const tip = { style: {} };
+  const card = { querySelector: (selector) => (selector === "[data-speedtest-arc]" ? arc : tip) };
+  check.setArc(card, 0);
+  assert.equal(arc.style.opacity, "0");
+  assert.equal(tip.style.opacity, "0");
+  check.setArc(card, 100);
+  assert.equal(arc.style.opacity, "1");
+  const [dash, gap] = arc.style.strokeDasharray.split(" ").map(Number);
+  assert.ok(dash + gap > 100 && gap >= 100, arc.style.strokeDasharray);
 });
 
 test("Speedtest waits for a click before starting a run", async () => {

@@ -1,9 +1,10 @@
 let templateHtml = "";
 let debugMode = false;
+let mlabEnabled = false;
 
 
 const PLUGIN_NAME = "Speedtest";
-const PLUGIN_VERSION = "1.5.31";
+const PLUGIN_VERSION = "1.7.1";
 const PLUGIN_DESCRIPTION =
   "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.";
 
@@ -14,6 +15,15 @@ const debugModeSetting = {
   default: false,
   description:
     "Show Speedtest debug details for troubleshooting server behavior and measurement output.",
+};
+
+const mlabSetting = {
+  key: "enableMlab",
+  label: "Offer M-Lab servers",
+  type: "toggle",
+  default: false,
+  description:
+    "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data.",
 };
 
 const SEARCH_PHRASES = [
@@ -82,6 +92,7 @@ function escapeHtml(value) {
 
 function configureSettings(settings) {
   debugMode = settings?.debugMode === true || settings?.debugMode === "true";
+  mlabEnabled = settings?.enableMlab === true || settings?.enableMlab === "true";
 }
 
 async function loadTemplate(ctx) {
@@ -91,12 +102,17 @@ async function loadTemplate(ctx) {
   }
 }
 
-function renderCardHtml(_context) {
+// `!speed` and `!speedtest` ask for a test outright, so that card starts on
+// its own. A plain search such as "speed test" may only be looking for
+// information, so its card waits for Start.
+function renderCardHtml({ autostart = false } = {}) {
   if (!templateHtml) {
     return `<div class="speedtest-card"><p>${escapeHtml(PLUGIN_NAME)}</p></div>`;
   }
   return templateHtml
     .replaceAll("__PLUGIN_VERSION__", escapeHtml(PLUGIN_VERSION))
+    .replaceAll("__AUTOSTART__", autostart ? "true" : "false")
+    .replaceAll("__MLAB__", mlabEnabled ? "true" : "false")
     .replaceAll("__DEBUG_HIDDEN__", debugMode ? "" : "hidden");
 }
 
@@ -133,7 +149,7 @@ const command = {
   isClientExposed: true,
   trigger: "speed",
   aliases: ["speedtest", "speed-test", "networkspeed", "internetspeed"],
-  settingsSchema: [debugModeSetting],
+  settingsSchema: [mlabSetting, debugModeSetting],
 
   async init(ctx) {
     await loadTemplate(ctx);
@@ -143,10 +159,10 @@ const command = {
     configureSettings(settings);
   },
 
-  async execute(_query, _context) {
+  async execute() {
     return {
       title: "",
-      html: renderCardHtml(_context),
+      html: renderCardHtml({ autostart: true }),
     };
   },
 };
@@ -166,10 +182,10 @@ export const slot = {
     await loadTemplate(ctx);
   },
 
-  async execute(_query, context) {
+  async execute() {
     return {
       title: "",
-      html: renderCardHtml(context),
+      html: renderCardHtml(),
     };
   },
 };

@@ -1,6 +1,6 @@
 (() => {
   const CARD_SELECTOR = ".speedtest-card[data-speedtest-card]";
-  const CLIENT_PLUGIN_VERSION = "1.5.31";
+  const CLIENT_PLUGIN_VERSION = "1.7.1";
 
   const SP_LANG_DICT = {
   "en": {
@@ -47,7 +47,12 @@
     "measuringLatency": "Measuring latency ({done}/{total})…",
     "downloadTimed": "Testing download speed ({time})…",
     "uploadTimed": "Testing upload speed ({time})…",
-    "noRespondingServers": "No speed test servers responded."
+    "noRespondingServers": "No speed test servers responded.",
+    "msLatency": "ms latency",
+    "cloudflareServer": "Cloudflare (nearest)",
+    "mlabServer": "M-Lab (nearest)",
+    "mlabNotice": "M-Lab publishes every test as open data, including your IP address.",
+    "locatingMlab": "Finding the nearest M-Lab server…"
   }
 };
   function getSpTranslation(key) {
@@ -60,9 +65,14 @@
   }
   const AUTO_SERVER_ID = "auto";
 
-  const SERVER_SELECTION_PINGS = 2;
-  const SERVER_SELECTION_CONCURRENCY = 6;
+  // Every server is pinged at once. Once the first answers, the others get a
+  // short grace period, then the closest few are pinged again over the warm
+  // connection to pick the winner.
+  const SERVER_SELECTION_TIMEOUT_MS = 1500;
+  const SERVER_SELECTION_GRACE_MS = 300;
+  const SERVER_SELECTION_FINALISTS = 3;
   const LATENCY_SAMPLE_COUNT = 5;
+  const LATENCY_MAX_FAILURES = 2;
   const LATENCY_TIMEOUT_MS = 2500;
   const DOWNLOAD_STREAMS = 6;
   const UPLOAD_STREAMS = 3;
@@ -70,10 +80,12 @@
   const UPLOAD_STREAM_DELAY_MS = 300;
   const DOWNLOAD_GRACE_MS = 1500;
   const UPLOAD_GRACE_MS = 3000;
-  const MAX_DOWNLOAD_DURATION_MS = 20000;
-  const MAX_UPLOAD_DURATION_MS = 20000;
+  const MAX_DOWNLOAD_DURATION_MS = 15000;
+  const MAX_UPLOAD_DURATION_MS = 15000;
   const DOWNLOAD_CHUNK_MB = 100;
-  const UPLOAD_PAYLOAD_BYTES = 20 * 1024 * 1024;
+  // Several LibreSpeed hosts (Clouvider) refuse uploads of 8 MB or more with a
+  // 413 and no CORS headers, so desktop uses the same 4 MB chunks as mobile.
+  const UPLOAD_PAYLOAD_BYTES = 4 * 1024 * 1024;
   const MOBILE_UPLOAD_PAYLOAD_BYTES = 4 * 1024 * 1024;
   const SMALL_CHUNK_UPLOAD_BYTES = 256 * 1024;
   const UPLOAD_WARMUP_TIMEOUT_MS = 4000;
@@ -91,414 +103,51 @@
   const OVERHEAD_COMPENSATION_FACTOR = 1.06;
   const DEBUG_EVENT_LIMIT = 40;
 
+  function librespeed(id, label, downloadUrl, uploadUrl, pingUrl) {
+    return { id: String(id), label, downloadUrl, uploadUrl, pingUrl };
+  }
+
+  // Automatic picks the lowest-latency server among Cloudflare and the
+  // LibreSpeed servers. M-Lab is only used when chosen: it publishes every
+  // test, including the client's IP address, as open data.
+  // The LibreSpeed entries follow the public list at
+  // librespeed.org/backend-servers/servers.php, keeping only servers that
+  // answer browser (CORS) requests.
   const FALLBACK_SERVERS = [
+    { id: AUTO_SERVER_ID, auto: true },
     {
-      id: "auto",
-      label: getSpTranslation("autoServer"),
-      optionLabel: getSpTranslation("autoServer"),
-      auto: true,
+      id: "cloudflare",
+      labelKey: "cloudflareServer",
+      // Cloudflare answers from its nearest data centre and refuses single
+      // downloads of 100 MB or more, so each stream asks for 25 MB at a time.
+      downloadUrl: "https://speed.cloudflare.com/__down?bytes=25000000",
+      uploadUrl: "https://speed.cloudflare.com/__up",
+      pingUrl: "https://speed.cloudflare.com/__down?bytes=0",
+      // Its CORS rules allow Content-Type but not Content-Encoding.
+      plainUpload: true,
     },
-    {
-      id: "51",
-      label: "Amsterdam, Netherlands",
-      optionLabel: "Amsterdam, Netherlands - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://ams.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://ams.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://ams.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "94",
-      label: "Amsterdam, Netherlands",
-      optionLabel: "Amsterdam, Netherlands - Sharktech",
-      sponsorName: "Sharktech",
-      downloadUrl: "https://amsspeed.sharktech.net/backend/garbage.php",
-      uploadUrl: "https://amsspeed.sharktech.net/backend/empty.php",
-      pingUrl: "https://amsspeed.sharktech.net/backend/empty.php",
-    },
-    {
-      id: "53",
-      label: "Atlanta, United States",
-      optionLabel: "Atlanta, United States - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://atl.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://atl.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://atl.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "75",
-      label: "Bangalore, India",
-      optionLabel: "Bangalore, India - DigitalOcean",
-      sponsorName: "DigitalOcean",
-      downloadUrl: "https://in1.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://in1.backend.librespeed.org/empty.php",
-      pingUrl: "https://in1.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "33",
-      label: "Bari, Italy (GARR)",
-      optionLabel: "Bari, Italy (GARR) - Consortium GARR",
-      sponsorName: "Consortium GARR",
-      downloadUrl: "https://st-be-ba1.infra.garr.it/garbage.php",
-      uploadUrl: "https://st-be-ba1.infra.garr.it/empty.php",
-      pingUrl: "https://st-be-ba1.infra.garr.it/empty.php",
-    },
-    {
-      id: "34",
-      label: "Bologna, Italy (GARR)",
-      optionLabel: "Bologna, Italy (GARR) - Consortium GARR",
-      sponsorName: "Consortium GARR",
-      downloadUrl: "https://st-be-bo1.infra.garr.it/garbage.php",
-      uploadUrl: "https://st-be-bo1.infra.garr.it/empty.php",
-      pingUrl: "https://st-be-bo1.infra.garr.it/empty.php",
-    },
-    {
-      id: "98",
-      label: "Bucharest, Romania (ByteShield)",
-      optionLabel: "Bucharest, Romania (ByteShield) - ByteShield Hosting SRL",
-      sponsorName: "ByteShield Hosting SRL",
-      downloadUrl: "https://speedtest.byteshield.ro:6060/backend/garbage.php",
-      uploadUrl: "https://speedtest.byteshield.ro:6060/backend/empty.php",
-      pingUrl: "https://speedtest.byteshield.ro:6060/backend/empty.php",
-    },
-    {
-      id: "93",
-      label: "Chicago, USA",
-      optionLabel: "Chicago, USA - Sharktech",
-      sponsorName: "Sharktech",
-      downloadUrl: "https://chispeed.sharktech.net/backend/garbage.php",
-      uploadUrl: "https://chispeed.sharktech.net/backend/empty.php",
-      pingUrl: "https://chispeed.sharktech.net/backend/empty.php",
-    },
-    {
-      id: "92",
-      label: "Denver, USA",
-      optionLabel: "Denver, USA - Sharktech",
-      sponsorName: "Sharktech",
-      downloadUrl: "https://denspeed.sharktech.net/backend/garbage.php",
-      uploadUrl: "https://denspeed.sharktech.net/backend/empty.php",
-      pingUrl: "https://denspeed.sharktech.net/backend/empty.php",
-    },
-    {
-      id: "50",
-      label: "Frankfurt, Germany",
-      optionLabel: "Frankfurt, Germany - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://fra.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://fra.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://fra.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "86",
-      label: "Frankfurt, Germany (FRA01)",
-      optionLabel: "Frankfurt, Germany (FRA01) - LumischVPS",
-      sponsorName: "LumischVPS",
-      downloadUrl: "https://speedtest.lumischvps.cloud/backend/garbage.php",
-      uploadUrl: "https://speedtest.lumischvps.cloud/backend/empty.php",
-      pingUrl: "https://speedtest.lumischvps.cloud/backend/empty.php",
-    },
-    {
-      id: "77",
-      label: "Ghom, Iran (Amin IDC)",
-      optionLabel: "Ghom, Iran (Amin IDC) - Bardia Moshiri",
-      sponsorName: "Bardia Moshiri",
-      downloadUrl: "https://fastme.ir/backend/garbage.php",
-      uploadUrl: "https://fastme.ir/backend/empty.php",
-      pingUrl: "https://fastme.ir/backend/empty.php",
-    },
-    {
-      id: "100",
-      label: "Grand Rapids, Michigan",
-      optionLabel: "Grand Rapids, Michigan - RackGenius",
-      sponsorName: "RackGenius",
-      downloadUrl: "https://mispeed.rackgenius.com/backend/garbage.php",
-      uploadUrl: "https://mispeed.rackgenius.com/backend/empty.php",
-      pingUrl: "https://mispeed.rackgenius.com/backend/empty.php",
-    },
-    {
-      id: "22",
-      label: "Helsinki, Finland (3) (Hetzner)",
-      optionLabel: "Helsinki, Finland (3) (Hetzner) - Daily Health Insurance Group",
-      sponsorName: "Daily Health Insurance Group",
-      downloadUrl: "https://finew.openspeed.org/backend437/garbage.php",
-      uploadUrl: "https://finew.openspeed.org/backend437/empty.php",
-      pingUrl: "https://finew.openspeed.org/backend437/empty.php",
-    },
-    {
-      id: "24",
-      label: "Helsinki, Finland (5) (Hetzner)",
-      optionLabel: "Helsinki, Finland (5) (Hetzner) - KABI.tk",
-      sponsorName: "KABI.tk",
-      downloadUrl: "https://fast.kabi.tk/garbage.php",
-      uploadUrl: "https://fast.kabi.tk/empty.php",
-      pingUrl: "https://fast.kabi.tk/empty.php",
-    },
-    {
-      id: "101",
-      label: "Helsinki, Finland (Hetzner)",
-      optionLabel: "Helsinki, Finland (Hetzner) - Pekka Jalonen",
-      sponsorName: "Pekka Jalonen",
-      downloadUrl: "https://www.librespeed.fi/backend/garbage.php",
-      uploadUrl: "https://www.librespeed.fi/backend/empty.php",
-      pingUrl: "https://www.librespeed.fi/backend/empty.php",
-    },
-    {
-      id: "70",
-      label: "Johannesburg, South Africa (Host Africa)",
-      optionLabel: "Johannesburg, South Africa (Host Africa) - HOSTAFRICA",
-      sponsorName: "HOSTAFRICA",
-      downloadUrl: "https://za1.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://za1.backend.librespeed.org/empty.php",
-      pingUrl: "https://za1.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "90",
-      label: "Las Vegas, USA",
-      optionLabel: "Las Vegas, USA - Sharktech",
-      sponsorName: "Sharktech",
-      downloadUrl: "https://lasspeed.sharktech.net/backend/garbage.php",
-      uploadUrl: "https://lasspeed.sharktech.net/backend/empty.php",
-      pingUrl: "https://lasspeed.sharktech.net/backend/empty.php",
-    },
-    {
-      id: "49",
-      label: "London, England",
-      optionLabel: "London, England - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://lon.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://lon.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://lon.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "54",
-      label: "Los Angeles, United States (1)",
-      optionLabel: "Los Angeles, United States (1) - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://la.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://la.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://la.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "91",
-      label: "Los Angeles, USA",
-      optionLabel: "Los Angeles, USA - Sharktech",
-      sponsorName: "Sharktech",
-      downloadUrl: "https://laxspeed.sharktech.net/backend/garbage.php",
-      uploadUrl: "https://laxspeed.sharktech.net/backend/empty.php",
-      pingUrl: "https://laxspeed.sharktech.net/backend/empty.php",
-    },
-    {
-      id: "52",
-      label: "New York, United States (2)",
-      optionLabel: "New York, United States (2) - Clouvider",
-      sponsorName: "Clouvider",
-      downloadUrl: "https://nyc.speedtest.clouvider.net/backend/garbage.php",
-      uploadUrl: "https://nyc.speedtest.clouvider.net/backend/empty.php",
-      pingUrl: "https://nyc.speedtest.clouvider.net/backend/empty.php",
-    },
-    {
-      id: "43",
-      label: "Nottingham, England (LayerIP)",
-      optionLabel: "Nottingham, England (LayerIP) - fosshost.org",
-      sponsorName: "fosshost.org",
-      downloadUrl: "https://uk1.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://uk1.backend.librespeed.org/empty.php",
-      pingUrl: "https://uk1.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "103",
-      label: "Novi Sad, Vojvodina, Serbia",
-      optionLabel: "Novi Sad, Vojvodina, Serbia - E-CAPS.net",
-      sponsorName: "E-CAPS.net",
-      downloadUrl: "https://speed1.e-caps.net/backend/garbage.php",
-      uploadUrl: "https://speed1.e-caps.net/backend/empty.php",
-      pingUrl: "https://speed1.e-caps.net/backend/empty.php",
-    },
-    {
-      id: "28",
-      label: "Nuremberg, Germany (1) (Hetzner)",
-      optionLabel: "Nuremberg, Germany (1) (Hetzner) - Snopyta",
-      sponsorName: "Snopyta",
-      downloadUrl: "https://de1.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://de1.backend.librespeed.org/empty.php",
-      pingUrl: "https://de1.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "27",
-      label: "Nuremberg, Germany (2) (Hetzner)",
-      optionLabel: "Nuremberg, Germany (2) (Hetzner) - LibreSpeed",
-      sponsorName: "LibreSpeed",
-      downloadUrl: "https://de4.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://de4.backend.librespeed.org/empty.php",
-      pingUrl: "https://de4.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "30",
-      label: "Nuremberg, Germany (3) (Hetzner)",
-      optionLabel: "Nuremberg, Germany (3) (Hetzner) - LibreSpeed",
-      sponsorName: "LibreSpeed",
-      downloadUrl: "https://de3.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://de3.backend.librespeed.org/empty.php",
-      pingUrl: "https://de3.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "31",
-      label: "Nuremberg, Germany (4) (Hetzner)",
-      optionLabel: "Nuremberg, Germany (4) (Hetzner) - LibreSpeed",
-      sponsorName: "LibreSpeed",
-      downloadUrl: "https://de5.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://de5.backend.librespeed.org/empty.php",
-      pingUrl: "https://de5.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "46",
-      label: "Nuremberg, Germany (6) (Hetzner)",
-      optionLabel: "Nuremberg, Germany (6) (Hetzner) - luki9100",
-      sponsorName: "luki9100",
-      downloadUrl: "https://librespeed.lukas-heinrich.com/garbage.php",
-      uploadUrl: "https://librespeed.lukas-heinrich.com/empty.php",
-      pingUrl: "https://librespeed.lukas-heinrich.com/empty.php",
-    },
-    {
-      id: "95",
-      label: "Ohio, USA (Rust backend)",
-      optionLabel: "Ohio, USA (Rust backend) - Sudo Dios",
-      sponsorName: "Sudo Dios",
-      downloadUrl: "https://librespeed-rs.ir/backend/garbage",
-      uploadUrl: "https://librespeed-rs.ir/backend/empty",
-      pingUrl: "https://librespeed-rs.ir/backend/empty",
-    },
-    {
-      id: "74",
-      label: "Poznan, Poland (INEA)",
-      optionLabel: "Poznan, Poland (INEA) - Kamil Szczepa?ski",
-      sponsorName: "Kamil Szczepa?ski",
-      downloadUrl: "https://speedtest.kamilszczepanski.com/garbage.php",
-      uploadUrl: "https://speedtest.kamilszczepanski.com/empty.php",
-      pingUrl: "https://speedtest.kamilszczepanski.com/empty.php",
-    },
-    {
-      id: "79",
-      label: "Prague, Czech Republic",
-      optionLabel: "Prague, Czech Republic - CESNET",
-      sponsorName: "CESNET",
-      downloadUrl: "https://speedtest.cesnet.cz/backend/garbage.php",
-      uploadUrl: "https://speedtest.cesnet.cz/backend/empty.php",
-      pingUrl: "https://speedtest.cesnet.cz/backend/empty.php",
-    },
-    {
-      id: "85",
-      label: "Prague, Czech Republic",
-      optionLabel: "Prague, Czech Republic - Turris",
-      sponsorName: "Turris",
-      downloadUrl: "https://librespeed.turris.cz/backend/garbage.php",
-      uploadUrl: "https://librespeed.turris.cz/backend/empty.php",
-      pingUrl: "https://librespeed.turris.cz/backend/empty.php",
-    },
-    {
-      id: "35",
-      label: "Roma, Italy (GARR)",
-      optionLabel: "Roma, Italy (GARR) - Consortium GARR",
-      sponsorName: "Consortium GARR",
-      downloadUrl: "https://st-be-rm2.infra.garr.it/garbage.php",
-      uploadUrl: "https://st-be-rm2.infra.garr.it/empty.php",
-      pingUrl: "https://st-be-rm2.infra.garr.it/empty.php",
-    },
-    {
-      id: "87",
-      label: "Serbia (SOX)",
-      optionLabel: "Serbia (SOX) - Serbian Open eXchange (SOX)",
-      sponsorName: "Serbian Open eXchange (SOX)",
-      downloadUrl: "https://speedtest2.sox.rs/libre/backend/garbage.php",
-      uploadUrl: "https://speedtest2.sox.rs/libre/backend/empty.php",
-      pingUrl: "https://speedtest2.sox.rs/libre/backend/empty.php",
-    },
-    {
-      id: "68",
-      label: "Singapore",
-      optionLabel: "Singapore - Salvatore Cahyo",
-      sponsorName: "Salvatore Cahyo",
-      downloadUrl: "https://speedtest.dsgroupmedia.com/backend/garbage.php",
-      uploadUrl: "https://speedtest.dsgroupmedia.com/backend/empty.php",
-      pingUrl: "https://speedtest.dsgroupmedia.com/backend/empty.php",
-    },
-    {
-      id: "76",
-      label: "Tehran, Iran (Fanava)",
-      optionLabel: "Tehran, Iran (Fanava) - Bardia Moshiri",
-      sponsorName: "Bardia Moshiri",
-      downloadUrl: "https://speedme.ir/backend/garbage.php",
-      uploadUrl: "https://speedme.ir/backend/empty.php",
-      pingUrl: "https://speedme.ir/backend/empty.php",
-    },
-    {
-      id: "80",
-      label: "Tehran, Iran (Faraso)",
-      optionLabel: "Tehran, Iran (Faraso) - Bardia Moshiri",
-      sponsorName: "Bardia Moshiri",
-      downloadUrl: "https://st.bardia.tech/backend/garbage.php",
-      uploadUrl: "https://st.bardia.tech/backend/empty.php",
-      pingUrl: "https://st.bardia.tech/backend/empty.php",
-    },
-    {
-      id: "82",
-      label: "Tokyo, Japan",
-      optionLabel: "Tokyo, Japan - A573",
-      sponsorName: "A573",
-      downloadUrl: "https://librespeed.a573.net/backend/garbage.php",
-      uploadUrl: "https://librespeed.a573.net/backend/empty.php",
-      pingUrl: "https://librespeed.a573.net/backend/empty.php",
-    },
-    {
-      id: "69",
-      label: "Vilnius, Lithuania (RackRay)",
-      optionLabel: "Vilnius, Lithuania (RackRay) - Time4VPS",
-      sponsorName: "Time4VPS",
-      downloadUrl: "https://lt1.backend.librespeed.org/garbage.php",
-      uploadUrl: "https://lt1.backend.librespeed.org/empty.php",
-      pingUrl: "https://lt1.backend.librespeed.org/empty.php",
-    },
-    {
-      id: "78",
-      label: "Virginia, United States, OVH",
-      optionLabel: "Virginia, United States, OVH - Riverside Rocks",
-      sponsorName: "Riverside Rocks",
-      downloadUrl: "https://speed.riverside.rocks/garbage.php",
-      uploadUrl: "https://speed.riverside.rocks/empty.php",
-      pingUrl: "https://speed.riverside.rocks/empty.php",
-    },
-    {
-      id: "102",
-      label: "Volzhsky, Russia",
-      optionLabel: "Volzhsky, Russia - PowerNet",
-      sponsorName: "PowerNet",
-      downloadUrl: "https://speedtest.powernet.com.ru/backend/garbage.php",
-      uploadUrl: "https://speedtest.powernet.com.ru/backend/empty.php",
-      pingUrl: "https://speedtest.powernet.com.ru/backend/empty.php",
-    },
+    { id: "mlab", labelKey: "mlabServer", kind: "ndt7", manualOnly: true },
+    librespeed(51, "Amsterdam, Netherlands (Clouvider)", "https://ams.speedtest.clouvider.net/backend/garbage.php", "https://ams.speedtest.clouvider.net/backend/empty.php", "https://ams.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(94, "Amsterdam, Netherlands (Sharktech)", "https://amsspeed.sharktech.net/backend/garbage.php", "https://amsspeed.sharktech.net/backend/empty.php", "https://amsspeed.sharktech.net/backend/empty.php"),
+    librespeed(104, "Argalasti, Magnesia, Greece (Cosmote)", "https://argalasti.skoultsos.eu/backend/garbage.php", "https://argalasti.skoultsos.eu/backend/empty.php", "https://argalasti.skoultsos.eu/backend/empty.php"),
+    librespeed(53, "Atlanta, United States (Clouvider)", "https://atl.speedtest.clouvider.net/backend/garbage.php", "https://atl.speedtest.clouvider.net/backend/empty.php", "https://atl.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(106, "Belgrade, Serbia (SOX)", "https://speedtest1.sox.rs/librespeed/backend/garbage.php", "https://speedtest1.sox.rs/librespeed/backend/empty.php", "https://speedtest1.sox.rs/librespeed/backend/empty.php"),
+    librespeed(93, "Chicago, USA (Sharktech)", "https://chispeed.sharktech.net/backend/garbage.php", "https://chispeed.sharktech.net/backend/empty.php", "https://chispeed.sharktech.net/backend/empty.php"),
+    librespeed(92, "Denver, USA (Sharktech)", "https://denspeed.sharktech.net/backend/garbage.php", "https://denspeed.sharktech.net/backend/empty.php", "https://denspeed.sharktech.net/backend/empty.php"),
+    librespeed(109, "Detroit, Michigan (RackGenius)", "https://librespeed-dtw.rackgenius.com/backend/garbage.php", "https://librespeed-dtw.rackgenius.com/backend/empty.php", "https://librespeed-dtw.rackgenius.com/backend/empty.php"),
+    librespeed(50, "Frankfurt, Germany (Clouvider)", "https://fra.speedtest.clouvider.net/backend/garbage.php", "https://fra.speedtest.clouvider.net/backend/empty.php", "https://fra.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(105, "Frankfurt, Germany (FS IT-Systeme GmbH)", "https://speed.fs-it.systems/backend/garbage.php", "https://speed.fs-it.systems/backend/empty.php", "https://speed.fs-it.systems/backend/empty.php"),
+    librespeed(100, "Grand Rapids, Michigan (RackGenius)", "https://mispeed.rackgenius.com/backend/garbage.php", "https://mispeed.rackgenius.com/backend/empty.php", "https://mispeed.rackgenius.com/backend/empty.php"),
+    librespeed(90, "Las Vegas, USA (Sharktech)", "https://lasspeed.sharktech.net/backend/garbage.php", "https://lasspeed.sharktech.net/backend/empty.php", "https://lasspeed.sharktech.net/backend/empty.php"),
+    librespeed(49, "London, England (Clouvider)", "https://lon.speedtest.clouvider.net/backend/garbage.php", "https://lon.speedtest.clouvider.net/backend/empty.php", "https://lon.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(91, "Los Angeles, USA (Sharktech)", "https://laxspeed.sharktech.net/backend/garbage.php", "https://laxspeed.sharktech.net/backend/empty.php", "https://laxspeed.sharktech.net/backend/empty.php"),
+    librespeed(54, "Los Angeles, United States (1) (Clouvider)", "https://la.speedtest.clouvider.net/backend/garbage.php", "https://la.speedtest.clouvider.net/backend/empty.php", "https://la.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(52, "New York, United States (2) (Clouvider)", "https://nyc.speedtest.clouvider.net/backend/garbage.php", "https://nyc.speedtest.clouvider.net/backend/empty.php", "https://nyc.speedtest.clouvider.net/backend/empty.php"),
+    librespeed(74, "Poznan, Poland (INEA)", "https://speedtest.kamilszczepanski.com/garbage.php", "https://speedtest.kamilszczepanski.com/empty.php", "https://speedtest.kamilszczepanski.com/empty.php"),
+    librespeed(79, "Prague, Czech Republic (CESNET)", "https://speedtest.cesnet.cz/backend/garbage.php", "https://speedtest.cesnet.cz/backend/empty.php", "https://speedtest.cesnet.cz/backend/empty.php"),
+    librespeed(85, "Prague, Czech Republic (Turris)", "https://librespeed.turris.cz/backend/garbage.php", "https://librespeed.turris.cz/backend/empty.php", "https://librespeed.turris.cz/backend/empty.php"),
+    librespeed(35, "Roma, Italy (GARR)", "https://st-be-rm2.infra.garr.it/garbage.php", "https://st-be-rm2.infra.garr.it/empty.php", "https://st-be-rm2.infra.garr.it/empty.php"),
   ];
-  const DISABLED_SERVER_IDS = new Set([
-    "24",
-    "27",
-    "28",
-    "30",
-    "31",
-    "43",
-    "46",
-    "69",
-    "70",
-    "75",
-    "76",
-    "77",
-    "80",
-    "87",
-    "90",
-    "91",
-    "92",
-    "93",
-    "94",
-    "95",
-  ]);
 
   const uploadPayloadCache = new Map();
 
@@ -873,7 +522,7 @@
       availableServerCount: Array.isArray(card._speedtestServers)
         ? card._speedtestServers.length
         : 0,
-      serverListSource: String(card._speedtestServerSource || "").trim(),
+      serverListSource: "built-in",
       requestedServerLabel:
         requestedServerLabel || getSpTranslation("autoServer"),
     };
@@ -955,9 +604,16 @@
       downloadXhrs: new Set(),
       intervals: new Set(),
       timeouts: new Set(),
+      sockets: new Set(),
 
       dispose() {
         this.fetchControllers.forEach((controller) => controller.abort());
+        this.sockets.forEach((socket) => {
+          try {
+            socket.close();
+          } catch {}
+        });
+        this.sockets.clear();
         this.uploadXhrs.forEach((xhr) => {
           try {
             xhr.abort();
@@ -1178,7 +834,9 @@
           }),
           true
         );
-        xhr.setRequestHeader("Content-Encoding", "identity");
+        if (!server.plainUpload) {
+          xhr.setRequestHeader("Content-Encoding", "identity");
+        }
         xhr.send();
       } catch {
         finish();
@@ -1186,28 +844,21 @@
     });
   }
 
-  function filterEnabledServers(servers) {
-    const safeServers = Array.isArray(servers) ? servers : [];
-    return safeServers.filter((server) => {
-      if (server?.auto) {
-        return true;
-      }
-
-      const id = String(server?.id || "")
-        .trim()
-        .toLowerCase();
-      return Boolean(id) && !DISABLED_SERVER_IDS.has(id);
-    });
+  function serverName(server) {
+    if (!server) return "";
+    if (server.auto) return getSpTranslation("autoServer");
+    if (server.labelKey) return getSpTranslation(server.labelKey);
+    return server.label || server.id;
   }
 
+  // M-Lab is listed only when the instance turns it on in Settings.
   function getServers(card) {
-    if (Array.isArray(card._speedtestServers)) {
-      return card._speedtestServers;
+    if (!Array.isArray(card._speedtestServers)) {
+      const mlab = card.dataset.speedtestMlab === "true";
+      card._speedtestServers = FALLBACK_SERVERS.filter(
+        (server) => server.kind !== "ndt7" || mlab
+      );
     }
-
-    card._speedtestServers = filterEnabledServers(FALLBACK_SERVERS);
-    card._speedtestServerSource = "hardcoded";
-
     return card._speedtestServers;
   }
 
@@ -1224,9 +875,7 @@
     servers.forEach((server) => {
       const option = document.createElement("option");
       option.value = server.id;
-      option.textContent = server.auto 
-        ? getSpTranslation("autoServer")
-        : (server.optionLabel || server.label || server.id);
+      option.textContent = serverName(server);
       serverSelect.appendChild(option);
     });
 
@@ -1311,11 +960,15 @@
 
     const progress = gaugeProgress(speedMbps);
     const dash = (progress * 100).toFixed(2);
-    arc.style.strokeDasharray = `${dash} 100`;
+    // The gap must outlast the path, or a round cap from the repeating dash
+    // pattern draws a stray dot at the far end of the arc.
+    arc.style.strokeDasharray = `${dash} 200`;
+    arc.style.opacity = progress > 0 ? "1" : "0";
 
     if (tip) {
       const angle = (progress * 180).toFixed(2);
       tip.style.transform = `rotate(${angle}deg)`;
+      tip.style.opacity = progress > 0 ? "1" : "0";
     }
   }
 
@@ -1359,6 +1012,7 @@
     card._speedtestFrame = window.requestAnimationFrame(update);
   }
 
+  // One action shows at a time: Start, then Cancel while running, then Run again.
   function updateButton(card, state) {
     const button = card.querySelector("[data-speedtest-action]");
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
@@ -1368,11 +1022,10 @@
     }
 
     const running = Boolean(state.running);
+    const finished = state.phase === "complete" || state.phase === "error";
+    button.hidden = running;
     button.disabled = running;
-    button.classList.toggle(
-      "speedtest-card__action--start",
-      !running && state.phase !== "complete" && state.phase !== "error"
-    );
+    button.classList.toggle("speedtest-card__action--start", !running && !finished);
     if (serverSelect) {
       serverSelect.disabled = running;
     }
@@ -1381,22 +1034,7 @@
       cancelButton.disabled = !running;
     }
 
-    if (running) {
-      button.textContent = getSpTranslation("running");
-      return;
-    }
-
-    if (state.phase === "complete") {
-      button.textContent = getSpTranslation("runAgain");
-      return;
-    }
-
-    if (state.phase === "error") {
-      button.textContent = getSpTranslation("runAgain");
-      return;
-    }
-
-    button.textContent = getSpTranslation("start");
+    button.textContent = getSpTranslation(finished ? "runAgain" : "start");
   }
 
   function renderCard(card, state) {
@@ -1408,18 +1046,14 @@
     const assessmentNode = card.querySelector("[data-speedtest-assessment]");
     const statusNode = card.querySelector("[data-speedtest-status]");
 
-    card.classList.toggle(
-      "speedtest-card--compact",
-      state.phase === "complete" && !state.running
-    );
-
     if (phaseNode) {
       const phaseMap = {
         preflight: "selectingServer",
         latency: "latency",
         download: "download",
         upload: "upload",
-        complete: "complete",
+        // The finished gauge keeps showing the download result.
+        complete: "download",
         error: "error"
       };
       const key = phaseMap[state.phase];
@@ -1430,17 +1064,15 @@
       immediate: Boolean(state.running),
     });
 
-    if (downloadNode) {
-      downloadNode.textContent = formatMbps(state.downloadMbps);
-    }
-
-    if (uploadNode) {
-      uploadNode.textContent = formatMbps(state.uploadMbps);
-    }
-
-    if (latencyNode) {
-      latencyNode.textContent = formatLatency(state.latencyMs);
-    }
+    // A muted dash marks a result that hasn't been measured yet.
+    const showStat = (node, value, text) => {
+      if (!node) return;
+      node.textContent = value > 0 ? text : "–";
+      node.classList.toggle("speedtest-card__stat-value--empty", !(value > 0));
+    };
+    showStat(downloadNode, state.downloadMbps, formatMbps(state.downloadMbps));
+    showStat(uploadNode, state.uploadMbps, formatMbps(state.uploadMbps));
+    showStat(latencyNode, state.latencyMs, String(Math.round(state.latencyMs)));
 
     if (serverNode) {
       serverNode.textContent =
@@ -1455,9 +1087,8 @@
     }
 
     if (assessmentNode) {
-      assessmentNode.textContent =
-        state.assessment ||
-        getSpTranslation("measuresLatency");
+      assessmentNode.textContent = state.assessment || "";
+      assessmentNode.hidden = !state.assessment;
     }
 
     if (statusNode) {
@@ -1480,7 +1111,7 @@
       latencyMs: null,
       serverLabel: "",
       assessment: "",
-      status: getSpTranslation("readyToMeasure"),
+      status: "",
     };
   }
 
@@ -1555,7 +1186,7 @@
     return getSpTranslation("slow");
   }
 
-  async function measurePing(url, run, timeoutMs = LATENCY_TIMEOUT_MS) {
+  async function measurePing(url, run, timeoutMs = LATENCY_TIMEOUT_MS, { noCors = false } = {}) {
     if (run.aborted) {
       throw abortError();
     }
@@ -1571,18 +1202,34 @@
       }, timeoutMs);
 
       const response = await fetch(
-        appendQuery(url, { cors: "true", r: randomToken() }),
+        noCors ? appendQuery(url, { r: randomToken() }) : appendQuery(url, { cors: "true", r: randomToken() }),
         {
           cache: "no-store",
           signal: controller.signal,
+          // HEAD: Chrome drops the connection after blocking an opaque HTML
+          // body, which would make every sample pay for a new handshake.
+          ...(noCors ? { mode: "no-cors", method: "HEAD" } : {}),
         }
       );
+      // A no-cors answer is opaque: its arrival is the measurement.
+      if (noCors) {
+        return nowMs() - startedAt;
+      }
       if (!response.ok) {
         throw new Error("Ping failed.");
       }
 
       await response.text();
-      return nowMs() - startedAt;
+      const elapsedMs = nowMs() - startedAt;
+      // Cloudflare reports its own processing time in Server-Timing; the
+      // network round trip is what remains.
+      const serverMs = String(response.headers.get("server-timing") || "")
+        .split(",")
+        .reduce((sum, entry) => {
+          const match = entry.match(/;\s*dur=([\d.]+)/);
+          return match ? sum + Number(match[1]) : sum;
+        }, 0);
+      return serverMs > 0 && serverMs < elapsedMs ? elapsedMs - serverMs : elapsedMs;
     } catch (error) {
       if (isAbortError(error)) {
         throw new Error("Ping timed out.");
@@ -1602,13 +1249,22 @@
     return message || "No response";
   }
 
-  async function probeServer(server, run, sampleCount = SERVER_SELECTION_PINGS) {
+  async function probeServer(
+    server,
+    run,
+    sampleCount = 1,
+    timeoutMs = LATENCY_TIMEOUT_MS,
+    { stopOnAnswer = false } = {}
+  ) {
     const samples = [];
     const errors = [];
 
     for (let index = 0; index < sampleCount; index += 1) {
       try {
-        samples.push(await measurePing(server.pingUrl, run));
+        samples.push(await measurePing(server.pingUrl, run, timeoutMs));
+        if (stopOnAnswer) {
+          break;
+        }
       } catch (error) {
         if (run.aborted) {
           throw error;
@@ -1626,71 +1282,86 @@
     };
   }
 
-  async function mapWithConcurrency(items, limit, mapper) {
-    const results = new Array(items.length);
-    let nextIndex = 0;
-    const workerCount = Math.min(Math.max(1, limit), items.length);
-    const workers = Array.from({ length: workerCount }, async () => {
-      while (nextIndex < items.length) {
-        const index = nextIndex;
-        nextIndex += 1;
-        results[index] = await mapper(items[index], index);
-      }
-    });
-    await Promise.all(workers);
-    return results;
-  }
-
+  // Pings every candidate at once. The first ping to each server includes its
+  // TLS handshake, so it ranks servers roughly; the closest few are then pinged
+  // again over the open connection and the lowest wins. Slow or dead servers
+  // stop counting shortly after the first answer instead of holding up the run.
   async function selectBestServer(card, run, servers) {
     if (!servers.length) {
       throw new Error(getSpTranslation("noServers"));
     }
 
-    let completed = 0;
-    const results = await mapWithConcurrency(
-      servers,
-      SERVER_SELECTION_CONCURRENCY,
-      async (server) => {
-        const probe = await probeServer(server, run);
-        completed += 1;
-        applyState(card, {
-          phase: "preflight",
-          running: true,
-          serverLabel: getSpTranslation("selectingServer"),
-          status: getSpTranslation("checkingServers").replace("{done}", completed).replace("{total}", servers.length),
-        });
-        const serverLabel = server.optionLabel || server.label || server.id;
-        if (Number.isFinite(probe.latencyMs)) {
-          appendDebugEvent(
-            card,
-            `Checked ${serverLabel}: ${formatLatency(probe.latencyMs)} from samples ${
-              probe.samples.length
-                ? probe.samples.map((value) => formatLatency(value)).join(", ")
-                : "none"
-            }.`
-          );
-        } else {
-          appendDebugEvent(
-            card,
-            `Checked ${serverLabel}: unavailable (${probe.error || "No response"}).`
-          );
+    const firstRound = await new Promise((resolve) => {
+      const answered = [];
+      let pending = servers.length;
+      let graceTimer = null;
+      let settled = false;
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        if (graceTimer !== null) {
+          window.clearTimeout(graceTimer);
+          run.timeouts.delete(graceTimer);
         }
-        return {
-          server,
-          latencyMs: probe.latencyMs,
-        };
-      },
-    );
+        resolve(answered.slice());
+      };
 
-    const reachable = results
-      .filter((result) => Number.isFinite(result.latencyMs))
-      .sort((left, right) => left.latencyMs - right.latencyMs);
+      servers.forEach((server) => {
+        measurePing(server.pingUrl, run, SERVER_SELECTION_TIMEOUT_MS)
+          .then((latencyMs) => {
+            answered.push({ server, latencyMs });
+            appendDebugEvent(card, `Checked ${serverName(server)}: ${formatLatency(latencyMs)}.`);
+            applyState(card, {
+              status: getSpTranslation("checkingServers")
+                .replace("{done}", answered.length)
+                .replace("{total}", servers.length),
+            });
+            if (graceTimer === null) {
+              graceTimer = registerTimeout(run, settle, SERVER_SELECTION_GRACE_MS);
+            }
+          })
+          .catch((error) => {
+            if (!run.aborted) {
+              appendDebugEvent(
+                card,
+                `Checked ${serverName(server)}: unavailable (${normalizeProbeError(error)}).`
+              );
+            }
+          })
+          .finally(() => {
+            pending -= 1;
+            if (pending === 0 || run.aborted) settle();
+          });
+      });
+    });
 
-    if (!reachable.length) {
+    if (run.aborted) {
+      throw abortError();
+    }
+    if (!firstRound.length) {
       throw new Error(getSpTranslation("noRespondingServers"));
     }
 
-    return reachable[0];
+    const finalists = firstRound
+      .sort((left, right) => left.latencyMs - right.latencyMs)
+      .slice(0, SERVER_SELECTION_FINALISTS);
+    const confirmed = await Promise.all(
+      finalists.map(async (entry) => {
+        const probe = await probeServer(entry.server, run, 1, SERVER_SELECTION_TIMEOUT_MS);
+        return {
+          server: entry.server,
+          latencyMs: Math.min(entry.latencyMs, probe.latencyMs),
+        };
+      })
+    );
+    confirmed.sort((left, right) => left.latencyMs - right.latencyMs);
+    appendDebugEvent(
+      card,
+      `Finalists: ${confirmed
+        .map((entry) => `${serverName(entry.server)} ${formatLatency(entry.latencyMs)}`)
+        .join(", ")}.`
+    );
+    return confirmed[0];
   }
 
   async function measureLatency(card, run, server, initialSample) {
@@ -1701,19 +1372,34 @@
         phase: "latency",
         running: true,
         latencyMs: roundToTenths(median(samples)),
-        serverLabel: server.optionLabel || server.label,
+        serverLabel: serverName(server),
         status: getSpTranslation("measuringLatency").replace("{done}", samples.length).replace("{total}", LATENCY_SAMPLE_COUNT),
       });
     }
 
+    // One lost ping shouldn't end a test the server is answering; only a
+    // server that keeps failing does.
+    let failures = 0;
     while (samples.length < LATENCY_SAMPLE_COUNT) {
-      const latencyMs = await measurePing(server.pingUrl, run);
+      let latencyMs;
+      try {
+        latencyMs = await measurePing(server.pingUrl, run, LATENCY_TIMEOUT_MS, {
+          noCors: server.noCorsPing === true,
+        });
+      } catch (error) {
+        failures += 1;
+        if (run.aborted || failures > LATENCY_MAX_FAILURES) {
+          throw error;
+        }
+        appendDebugEvent(card, `Latency sample lost (${normalizeProbeError(error)}); trying again.`);
+        continue;
+      }
       samples.push(latencyMs);
       applyState(card, {
         phase: "latency",
         running: true,
         latencyMs: roundToTenths(median(samples)),
-        serverLabel: server.optionLabel || server.label,
+        serverLabel: serverName(server),
         status: getSpTranslation("measuringLatency").replace("{done}", samples.length).replace("{total}", LATENCY_SAMPLE_COUNT),
       });
     }
@@ -2358,7 +2044,9 @@
                   }),
                   true
                 );
-                xhr.setRequestHeader("Content-Encoding", "identity");
+                if (!server.plainUpload) {
+          xhr.setRequestHeader("Content-Encoding", "identity");
+        }
                 xhr.send(payload);
               } catch (error) {
                 cleanup();
@@ -2392,6 +2080,275 @@
     });
   }
 
+  // M-Lab's ndt7 test (github.com/m-lab/ndt-server/blob/main/spec/ndt7-protocol.md):
+  // the locate service names the nearest server with short-lived URLs, then
+  // each direction is one WebSocket that the server ends after about ten
+  // seconds. Its result is the average over the whole transfer, as M-Lab
+  // reports it.
+  const MLAB_LOCATE_URL =
+    "https://locate.measurementlab.net/v2/nearest/ndt/ndt7?client_name=degoog-speedtest";
+  const NDT7_PROTOCOL = "net.measurementlab.ndt.v7";
+  const NDT7_UPLOAD_MS = 10000;
+  const NDT7_MAX_PHASE_MS = 14000;
+  const NDT7_MAX_MESSAGE_BYTES = 1 << 24;
+
+  async function locateMlabServer(run) {
+    const controller = new AbortController();
+    run.fetchControllers.add(controller);
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(MLAB_LOCATE_URL, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`M-Lab locate answered ${response.status}.`);
+      }
+      const data = await response.json();
+      for (const result of data?.results || []) {
+        const download = result?.urls?.["wss:///ndt/v7/download"];
+        const upload = result?.urls?.["wss:///ndt/v7/upload"];
+        if (download && upload) {
+          const place = [result.location?.city, result.location?.country]
+            .filter(Boolean)
+            .join(", ");
+          const host = new URL(download).host;
+          return {
+            download,
+            upload,
+            place,
+            machine: String(result.machine || ""),
+            // The server root answers 200 without an access token.
+            pingUrl: `https://${host}/`,
+          };
+        }
+      }
+      throw new Error("M-Lab has no server available.");
+    } catch (error) {
+      if (run.aborted) {
+        throw abortError();
+      }
+      throw isAbortError(error) ? new Error("M-Lab locate timed out.") : error;
+    } finally {
+      window.clearTimeout(timeoutId);
+      unregisterFetchController(run, controller);
+    }
+  }
+
+  function randomBytes(length) {
+    const bytes = new Uint8Array(length);
+    // A browser may compress WebSocket messages, so the payload is random.
+    for (let offset = 0; offset < length; offset += 65536) {
+      crypto.getRandomValues(bytes.subarray(offset, Math.min(length, offset + 65536)));
+    }
+    return bytes;
+  }
+
+  function runNdt7Phase(card, run, url, direction, onLatency) {
+    return new Promise((resolve, reject) => {
+      let socket;
+      try {
+        socket = new WebSocket(url, NDT7_PROTOCOL);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      socket.binaryType = "arraybuffer";
+      run.sockets.add(socket);
+
+      const upload = direction === "upload";
+      let startedAt = 0;
+      let clientBytes = 0;
+      let serverMbps = 0;
+      let finished = false;
+      let messageSize = 1 << 13;
+      let payload = null;
+      let pumpId = null;
+
+      const measuredMbps = () => {
+        const elapsedMs = startedAt ? nowMs() - startedAt : 0;
+        if (elapsedMs <= 0) return 0;
+        const bytes = upload ? clientBytes - socket.bufferedAmount : clientBytes;
+        return (Math.max(0, bytes) * 8) / elapsedMs / 1000;
+      };
+
+      const finish = (error) => {
+        if (finished) return;
+        finished = true;
+        clearRegisteredInterval(run, intervalId);
+        if (pumpId !== null) clearRegisteredInterval(run, pumpId);
+        window.clearTimeout(capId);
+        run.timeouts.delete(capId);
+        run.sockets.delete(socket);
+        const mbps = upload && serverMbps > 0 ? serverMbps : measuredMbps();
+        const measuredSeconds = startedAt ? (nowMs() - startedAt) / 1000 : 0;
+        try {
+          socket.close();
+        } catch {}
+        if (error) {
+          reject(error);
+          return;
+        }
+        if (!(mbps > 0)) {
+          reject(new Error("M-Lab ended the test before any data moved."));
+          return;
+        }
+        resolve({
+          mbps: roundToTenths(mbps),
+          debug: {
+            source: upload
+              ? "M-Lab ndt7, bytes the server received over the whole test"
+              : "M-Lab ndt7, bytes received over the whole test",
+            finalMbps: roundToTenths(mbps),
+            finalCumulativeMbps: roundToTenths(measuredMbps()),
+            transferredBytes: clientBytes,
+            measuredSeconds,
+          },
+        });
+      };
+
+      const pump = () => {
+        if (finished || socket.readyState !== WebSocket.OPEN) return;
+        if (nowMs() - startedAt >= NDT7_UPLOAD_MS) {
+          finish();
+          return;
+        }
+        while (socket.bufferedAmount < 7 * messageSize) {
+          socket.send(payload);
+          clientBytes += messageSize;
+          if (messageSize < NDT7_MAX_MESSAGE_BYTES && messageSize < clientBytes / 16) {
+            messageSize *= 2;
+            payload = randomBytes(messageSize);
+          }
+        }
+      };
+
+      socket.onopen = () => {
+        startedAt = nowMs();
+        if (upload) {
+          payload = randomBytes(messageSize);
+          pumpId = registerInterval(run, pump, 10);
+          pump();
+        }
+      };
+
+      socket.onmessage = (event) => {
+        if (typeof event.data !== "string") {
+          clientBytes += event.data.byteLength || 0;
+          return;
+        }
+        if (!upload) clientBytes += event.data.length;
+        try {
+          const measurement = JSON.parse(event.data);
+          const minRtt = Number(measurement?.TCPInfo?.MinRTT);
+          if (minRtt > 0) onLatency(minRtt / 1000);
+          const appBytes = Number(measurement?.AppInfo?.NumBytes);
+          const appMicros = Number(measurement?.AppInfo?.ElapsedTime);
+          if (upload && appBytes > 0 && appMicros > 0) {
+            serverMbps = (appBytes * 8) / appMicros;
+          }
+        } catch {}
+      };
+
+      socket.onerror = () => finish(new Error("The M-Lab server connection failed."));
+      socket.onclose = () => finish();
+
+      const intervalId = registerInterval(run, () => {
+        if (run.aborted) {
+          finish(abortError());
+          return;
+        }
+        if (!startedAt) return;
+        const mbps = roundToTenths(upload && serverMbps > 0 ? serverMbps : measuredMbps());
+        applyState(card, {
+          phase: direction,
+          running: true,
+          currentMbps: mbps,
+          [upload ? "uploadMbps" : "downloadMbps"]: mbps,
+          status: getSpTranslation(upload ? "uploadTimed" : "downloadTimed").replace(
+            "{time}",
+            formatElapsedSeconds(nowMs() - startedAt)
+          ),
+        });
+      }, UPDATE_INTERVAL_MS);
+
+      const capId = registerTimeout(run, () => finish(), NDT7_MAX_PHASE_MS);
+    });
+  }
+
+  async function runNdt7Test(card, run, server) {
+    applyState(card, {
+      phase: "preflight",
+      status: getSpTranslation("locatingMlab"),
+    });
+    const target = await locateMlabServer(run);
+    const serverLabel = target.place ? `M-Lab · ${target.place}` : serverName(server);
+    setDebugServerSelection(card, { selectedServerLabel: `${serverLabel} (${target.machine})` });
+    appendDebugEvent(card, `M-Lab located ${target.machine || "a server"}.`);
+
+    // Latency is timed from the browser, like every other server. M-Lab's own
+    // TCPInfo.MinRTT only reaches the nearest TCP endpoint, which behind a VPN
+    // exit, iCloud Private Relay or a company proxy is the relay, not the
+    // viewer; it is kept as a fallback when the browser can't time the server.
+    let latencyMs = null;
+    let measuredInBrowser = false;
+    const pingServer = { ...server, label: serverLabel, labelKey: "", pingUrl: target.pingUrl, noCorsPing: true };
+    try {
+      // The first request pays for DNS, TCP and TLS; it isn't a sample.
+      await measurePing(target.pingUrl, run, LATENCY_TIMEOUT_MS, { noCors: true });
+      const latencyResult = await measureLatency(card, run, pingServer, null);
+      latencyMs = latencyResult.latencyMs;
+      measuredInBrowser = true;
+      setDebugLatency(card, latencyMs, latencyResult.samples);
+      appendDebugEvent(
+        card,
+        `Latency median ${formatLatency(latencyMs)} from samples ${latencyResult.samples
+          .map((value) => formatLatency(value))
+          .join(", ")}.`
+      );
+    } catch (error) {
+      if (run.aborted) {
+        throw error;
+      }
+      appendDebugEvent(card, `Browser latency to M-Lab failed (${normalizeProbeError(error)}); using M-Lab's own measurement.`);
+    }
+    const onLatency = (value) => {
+      if (measuredInBrowser) {
+        return;
+      }
+      if (latencyMs === null || value < latencyMs) {
+        latencyMs = roundToTenths(value);
+        setDebugLatency(card, latencyMs, [latencyMs]);
+        applyState(card, { latencyMs });
+      }
+    };
+
+    applyState(card, {
+      phase: "download",
+      running: true,
+      currentMbps: 0,
+      serverLabel,
+      status: getSpTranslation("testingDownload"),
+    });
+    const download = await runNdt7Phase(card, run, target.download, "download", onLatency);
+    setDebugPhase(card, "download", download.debug);
+    applyState(card, {
+      phase: "upload",
+      running: true,
+      currentMbps: 0,
+      downloadMbps: download.mbps,
+      status: getSpTranslation("testingUpload"),
+    });
+    const uploadResult = await runNdt7Phase(card, run, target.upload, "upload", onLatency);
+    setDebugPhase(card, "upload", uploadResult.debug);
+    return {
+      downloadMbps: download.mbps,
+      uploadMbps: uploadResult.mbps,
+      latencyMs,
+      serverLabel,
+    };
+  }
+
   async function startTest(card) {
     if (card.dataset.speedtestRunning === "true") {
       return;
@@ -2412,6 +2369,7 @@
       serverSelect?.selectedOptions?.[0]?.textContent?.trim() || "";
     const servers = getServers(card);
     const actualServers = servers.filter((server) => !server.auto);
+    const autoCandidates = actualServers.filter((server) => !server.manualOnly);
     const requestedServerLabel =
       selectedServerId === AUTO_SERVER_ID
         ? getSpTranslation("autoServer")
@@ -2452,7 +2410,7 @@
       let selectionLatencyMs = null;
 
       if (selectedServerId === AUTO_SERVER_ID) {
-        const selection = await selectBestServer(card, run, actualServers);
+        const selection = await selectBestServer(card, run, autoCandidates);
         chosenServer = selection.server;
         selectionLatencyMs = selection.latencyMs;
       } else {
@@ -2460,7 +2418,33 @@
         if (!chosenServer) {
           throw new Error(getSpTranslation("serverUnavailable"));
         }
-        const manualProbe = await probeServer(chosenServer, run, 1);
+      }
+      if (chosenServer.kind === "ndt7") {
+        const result = await runNdt7Test(card, run, chosenServer);
+        if (run.aborted) {
+          return;
+        }
+        applyState(card, {
+          phase: "complete",
+          running: false,
+          currentMbps: result.downloadMbps,
+          downloadMbps: result.downloadMbps,
+          uploadMbps: result.uploadMbps,
+          latencyMs: result.latencyMs,
+          serverLabel: result.serverLabel,
+          assessment: buildAssessment(result.downloadMbps),
+          status: "",
+        });
+        appendDebugEvent(
+          card,
+          `Completed with download ${formatDebugMbps(result.downloadMbps)} and upload ${formatDebugMbps(
+            result.uploadMbps
+          )}.`
+        );
+        return;
+      }
+      if (selectedServerId !== AUTO_SERVER_ID) {
+        const manualProbe = await probeServer(chosenServer, run, 1 + LATENCY_MAX_FAILURES, LATENCY_TIMEOUT_MS, { stopOnAnswer: true });
         selectionLatencyMs = manualProbe.latencyMs;
         if (!Number.isFinite(selectionLatencyMs)) {
           throw new Error(
@@ -2469,7 +2453,7 @@
         }
       }
 
-      const serverLabel = chosenServer.optionLabel || chosenServer.label;
+      const serverLabel = serverName(chosenServer);
       setDebugServerSelection(card, {
         selectedServerLabel: serverLabel,
         selectionLatencyMs,
@@ -2481,11 +2465,13 @@
         )}.`
       );
 
+      // A manual server's only ping so far included the TLS handshake, so it
+      // isn't a latency sample; Automatic's winner was pinged again warm.
       const latencyResult = await measureLatency(
         card,
         run,
         chosenServer,
-        selectionLatencyMs
+        selectedServerId === AUTO_SERVER_ID ? selectionLatencyMs : null
       );
       const latencyMs = latencyResult.latencyMs;
       setDebugLatency(card, latencyMs, latencyResult.samples);
@@ -2556,7 +2542,7 @@
       applyState(card, {
         phase: "complete",
         running: false,
-        currentMbps: uploadMbps,
+        currentMbps: downloadMbps,
         downloadMbps,
         uploadMbps,
         latencyMs,
@@ -2613,14 +2599,33 @@
 
     const button = card.querySelector("[data-speedtest-action]");
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
+    const serverSelect = card.querySelector("[data-speedtest-server-select]");
+    const mlabNotice = card.querySelector("[data-speedtest-mlab-notice]");
+    if (serverSelect && mlabNotice) {
+      const syncNotice = () => {
+        mlabNotice.hidden = serverSelect.value !== "mlab";
+      };
+      serverSelect.addEventListener("change", syncNotice);
+      syncNotice();
+    }
     if (button) {
       button.addEventListener("click", () => startTest(card));
     }
     if (cancelButton) {
       cancelButton.addEventListener("click", () => cancelTest(card));
     }
-    // No auto-start: a run opens several large download streams, so it waits
-    // for an explicit click (metered connections, background tabs).
+    // Only a bang search (!speed) starts a run without a click. A run opens
+    // several large downloads, so a card in a background tab waits until the
+    // tab is shown.
+    if (card.dataset.speedtestAutostart === "true") {
+      const startWhenVisible = () => {
+        if (document.visibilityState === "hidden") return false;
+        document.removeEventListener("visibilitychange", startWhenVisible);
+        if (card.isConnected && card.dataset.speedtestRunning !== "true") startTest(card);
+        return true;
+      };
+      if (!startWhenVisible()) document.addEventListener("visibilitychange", startWhenVisible);
+    }
   }
 
   function initAll(root = document) {

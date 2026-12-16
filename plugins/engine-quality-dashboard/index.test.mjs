@@ -375,10 +375,13 @@ test("one shared writer survives repeated capability initialization and plugin r
   assert.equal(two.snapshot().summary.live, 1);
 });
 
-test("dashboard owns one configure schema and only returns a public shell", async () => {
+test("the recorder row carries the on/off switch and the dashboard the rest", async () => {
   assert.ok(command.settingsSchema.some(f => f.key === "retentionHours"));
-  assert.ok(command.settingsSchema.some(f => f.key === "recordingEnabled"));
-  assert.equal(interceptor.settingsSchema, undefined);
+  assert.ok(!command.settingsSchema.some(f => f.key === "recordingEnabled"));
+  // degoog only shows a row's switch when its schema is not empty.
+  assert.ok(interceptor.settingsSchema.length > 0);
+  assert.ok(interceptor.settingsSchema.every(f => f.type === "info"));
+  assert.match(interceptor.description, /!eq/);
   assert.equal(command.isClientExposed, false); assert.equal(interceptor.isClientExposed, false);
   assert.equal(command.trigger, "eq"); assert.deepEqual(command.aliases || [], []);
   const result = command.execute("24h");
@@ -405,15 +408,15 @@ test("native capability lifecycle loads saved configuration and can pause record
   await interceptor.init(context);
   interceptor.observe(run()); assert.equal(current.snapshot().summary.live, 0);
   await command.init(context);
-  command.configure({ retentionHours: "6", defaultWindow: "6h", recordingEnabled: "true" });
+  command.configure({ retentionHours: "6", defaultWindow: "6h" });
   interceptor.observe(run());
   assert.equal(current.snapshot().summary.live, 1); assert.equal(current.snapshot().retentionHours, 6);
   const html = command.execute("").html;
   assert.match(html, /data-window="6h"/); assert.match(html, /data-api-base="\/api\/plugin\/store-installed-id"/);
   assert.doesNotMatch(html, /"live":|"failed":/);
-  command.configure({ recordingEnabled: "false" }); interceptor.observe(run());
+  command.configure({ disabled: "true" }); interceptor.observe(run());
   assert.equal(current.snapshot().summary.live, 1);
-  command.configure({ recordingEnabled: "true" }); interceptor.configure({ disabled: "true" }); interceptor.observe(run());
+  command.configure({}); interceptor.configure({ disabled: "true" }); interceptor.observe(run());
   assert.equal(current.snapshot().summary.live, 1);
   interceptor.configure({ disabled: "false" }); interceptor.observe(run());
   assert.equal(current.snapshot().summary.live, 2);

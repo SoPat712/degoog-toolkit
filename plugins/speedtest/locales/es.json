@@ -3,6 +3,10 @@
     "name": "Prueba de velocidad",
     "description": "Prueba de velocidad de Internet mínima con servidores seleccionables, latencia, flujo de descarga primero y un indicador circular.",
     "settings": {
+      "enableMlab": {
+        "label": "Ofrecer servidores de M-Lab",
+        "description": "Añade el servidor de M-Lab más cercano a la lista. M-Lab publica cada prueba, incluida la dirección IP de quien la hace, como datos de investigación abiertos."
+      },
       "debugMode": {
         "label": "Modo de depuración",
         "description": "Muestra detalles de depuración de la prueba de velocidad para solucionar problemas de comportamiento del servidor y salida de mediciones."
@@ -53,6 +57,11 @@
     "measuringLatency": "Midiendo latencia ({done}/{total})…",
     "downloadTimed": "Midiendo descarga ({time})…",
     "uploadTimed": "Midiendo subida ({time})…",
-    "noRespondingServers": "Ningún servidor de prueba respondió."
+    "noRespondingServers": "Ningún servidor de prueba respondió.",
+    "msLatency": "ms de latencia",
+    "cloudflareServer": "Cloudflare (más cercano)",
+    "mlabServer": "M-Lab (más cercano)",
+    "mlabNotice": "M-Lab publica cada prueba como datos abiertos, incluida tu dirección IP.",
+    "locatingMlab": "Buscando el servidor de M-Lab más cercano…"
   }
 }

@@ -38,10 +38,10 @@ async function setup(settings = {}, { cache = false } = {}) {
   calls = [];
   tmdb = () => ({});
   other = () => new Response("not found", { status: 404 });
-  const fetch = async (address) => {
+  const fetch = async (address, init) => {
     const url = new URL(String(address));
     calls.push(url);
-    if (url.hostname !== "api.themoviedb.org") return other(url);
+    if (url.hostname !== "api.themoviedb.org") return other(url, init);
     if (url.pathname === "/3/search/multi") searches.push(url.searchParams.get("query"));
     return Response.json(tmdb(url));
   };
@@ -268,4 +268,99 @@ test("Jellyfin items without provider ids need the exact title and year", async 
 
   items = [...items, { Id: "dune-2021", Name: "Dune", ProductionYear: 2021 }];
   assert.match(await html(), /details\?id=dune-2021/);
+});
+
+test("French media keywords count as media intent", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      const results = {
+        "le bureau des legendes": [],
+        "le bureau des légendes": [{ id: 64439, media_type: "tv", name: "Le Bureau des Légendes", popularity: 30 }],
+      }[url.searchParams.get("query")];
+      return { results: results || [] };
+    }
+    if (url.pathname === "/3/tv/64439") return { id: 64439, name: "Le Bureau des Légendes", first_air_date: "2015-04-27" };
+    return {};
+  };
+  assert.equal(await render("le bureau des légendes série"), "Le Bureau des Légendes");
+  assert.equal(searches.at(-1), "le bureau des légendes", "the accented keyword is stripped");
+  assert.equal(await render("le bureau des légendes saison 2"), null, "a season number is not part of the title");
+  assert.equal(await render("serie a"), null, "unaccented singular serie is not media intent");
+  assert.deepEqual(searches.filter((query) => query === "serie a"), []);
+});
+
+test("a TMDB language override still finds titles typed in the interface language", async () => {
+  await setup({ language: "en-US" });
+  const languages = [];
+  tmdb = (url) => {
+    const language = url.searchParams.get("language");
+    if (url.pathname === "/3/search/multi") {
+      languages.push(language);
+      const query = url.searchParams.get("query");
+      if (query === "intouchables") {
+        return { results: [{ id: 77338, media_type: "movie", title: "The Intouchables", original_title: "Intouchables", popularity: 40 }] };
+      }
+      if (query === "les dents de la mer") {
+        const title = language === "fr" ? "Les Dents de la mer" : "Jaws";
+        return { results: [{ id: 578, media_type: "movie", title, original_title: "Jaws", popularity: 40 }] };
+      }
+      return { results: [] };
+    }
+    const movie = url.pathname.match(/^\/3\/movie\/(\d+)$/);
+    if (movie) return movieDetails(Number(movie[1]), movie[1] === "578" ? "Jaws" : "The Intouchables");
+    return {};
+  };
+  const renderFrench = async (query) => {
+    const out = await slot.execute(query, { locale: "fr", results: [] });
+    return out.html ? titleOf(out.html) : null;
+  };
+
+  // The original title matches without a second search.
+  assert.equal(await renderFrench("intouchables film"), "The Intouchables");
+  assert.deepEqual(languages, ["en-US"]);
+
+  // A translated title needs the interface language; the panel stays in English.
+  languages.length = 0;
+  assert.equal(await renderFrench("les dents de la mer film"), "Jaws");
+  assert.deepEqual(languages, ["en-US", "fr"]);
+
+  // Without an override there is nothing to retry.
+  await setup();
+  languages.length = 0;
+  assert.equal(await render("unknown film"), null);
+  assert.equal(searches.length, 1);
+});
+
+test("AlloCiné series links are detected", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      return { results: [{ id: 1396, media_type: "tv", name: "Breaking Bad", popularity: 300 }] };
+    }
+    if (url.pathname === "/3/tv/1396") return { id: 1396, name: "Breaking Bad", first_air_date: "2008-01-20" };
+    return {};
+  };
+  assert.equal(
+    await render("breaking bad", [{ url: "https://www.allocine.fr/series/ficheserie_gen_cserie=3517.html" }]),
+    "Breaking Bad",
+  );
+});
+
+test("Jellyfin requests carry the Authorization header newer servers require", async () => {
+  await setup({ jellyfinUrl: "http://jellyfin.test:8096", jellyfinApiKey: "jf-key" });
+  tmdb = (url) => (/^\/3\/movie\/\d+$/.test(url.pathname) ? movieDetails(438631, "Dune") : {});
+  const seen = [];
+  // Newer Jellyfin servers answer 401 unless the token is in the Authorization header.
+  other = (url, init) => {
+    const headers = new Headers(init?.headers);
+    seen.push(headers);
+    if (headers.get("authorization") !== 'MediaBrowser Token="jf-key"') return new Response("", { status: 401 });
+    return Response.json({ Items: [{ Id: "dune-2021", Name: "Dune", ProviderIds: { Tmdb: "438631" } }] });
+  };
+  const { html } = await slot.execute("dune", {
+    locale: "en-US",
+    results: [{ url: "https://www.themoviedb.org/movie/438631-dune" }],
+  });
+  assert.match(html, /details\?id=dune-2021/);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].get("x-emby-token"), "jf-key", "older servers still get the token header");
 });

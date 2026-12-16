@@ -165,19 +165,21 @@ const IMDB_NAME_PATTERN = /imdb\.com\/name\/(nm\d+)/;
 const ALLOCINE_FILM_PATTERN =
   /allocine\.fr\/film\/fichefilm[^?]*\?.*?cfilm=(\d+)|allocine\.fr\/film\/fichefilm_gen_cfilm=(\d+)/;
 const ALLOCINE_SERIES_PATTERN =
-  /allocine\.fr\/series\/ficheerie[^?]*\?.*?cserie=(\d+)|allocine\.fr\/series\/ficheerie_gen_cserie=(\d+)/;
+  /allocine\.fr\/series\/ficheserie[^?]*\?.*?cserie=(\d+)|allocine\.fr\/series\/ficheserie_gen_cserie=(\d+)/;
 const ALLOCINE_PERSON_PATTERN = /allocine\.fr\/personne\//;
 
 // ── Natural Language Activation ───────────────────────────────────────────────
 // Media-intent keywords boost confidence when the query also looks like a title.
+// The French forms cover AlloCiné-style searches ("le bureau des légendes
+// série"). Letter lookarounds replace \b, which ends a word at an accent.
 const MEDIA_KEYWORDS =
-  /\b(movies?|films?|series|cast|actors?|actress(?:es)?|directors?|seasons?|episodes?|trailers?|anime|tv\s+(?:shows?|series)|imdb|tmdb|screenplay|box\s?office|filmography|remake|sequels?|prequels?|dubbed|subbed|soundtrack)\b/i;
+  /(?<![\p{L}\p{N}_])(movies?|films?|series|séries?|cast|actors?|actress(?:es)?|directors?|seasons?|saisons?|[eé]pisodes?|trailers?|bandes?[-\s]annonces?|anime|tv\s+(?:shows?|series)|imdb|tmdb|screenplay|box\s?office|filmography|remake|sequels?|prequels?|dubbed|subbed|soundtrack)(?![\p{L}\p{N}_])/iu;
 // Words that read as media intent only next to one of the keywords above
 // ("watch dune movie"); alone they are everyday words ("dog show", "apple
 // watch", "product review", "smart tv").
 const WEAK_MEDIA_KEYWORDS =
   /\b(shows?|watch|reviews?|ratings?|streaming|tv|netflix|hulu|manga|ost)\b/i;
-const MEDIA_KEYWORDS_ALL = new RegExp(MEDIA_KEYWORDS.source, "gi");
+const MEDIA_KEYWORDS_ALL = new RegExp(MEDIA_KEYWORDS.source, "giu");
 const WEAK_MEDIA_KEYWORDS_ALL = new RegExp(WEAK_MEDIA_KEYWORDS.source, "gi");
 
 // Natural query of the form "<title> cast" → treat as a cast lookup for <title>.
@@ -234,10 +236,14 @@ const _titleSimilarity = (query, title) => {
 // `terms` is one search term or several spellings of it; the best one counts.
 const _isConfidentMatch = (terms, result, mediaIntent) => {
   if (!result) return false;
-  const title = result.title || result.name;
+  // The original title counts too: with a TMDB language override, "le bureau
+  // des légendes" comes back titled "The Bureau".
+  const titles = [result.title || result.name, result.original_title || result.original_name].filter(Boolean);
   const sim = Math.max(
     0,
-    ...(Array.isArray(terms) ? terms : [terms]).map((term) => _titleSimilarity(term, title)),
+    ...(Array.isArray(terms) ? terms : [terms]).flatMap((term) =>
+      titles.map((title) => _titleSimilarity(term, title)),
+    ),
   );
   const pop = Number(result.popularity) || 0;
   const votes = Number(result.vote_count) || 0;
@@ -837,12 +843,24 @@ const _resolveFromQuery = async (query, ctx) => {
   const searchTerm = _stripMediaKeywords(term) || term;
   const matchTerms = [searchTerm, _stripStrongMediaKeywords(term)].filter(Boolean);
   const mediaIntent = _hasMediaIntent(query);
+  const path = `search/multi?query=${encodeURIComponent(searchTerm)}`;
 
+  // TMDB returns titles in the language it is asked for. People search in
+  // the interface language, so when a TMDB language override differs, a miss
+  // is retried there ("les dents de la mer" is only Jaws's French title).
   try {
-    const multi = await _tmdb(
-      `search/multi?query=${encodeURIComponent(searchTerm)}`,
-      ctx,
-    );
+    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent);
+    if (found) return found;
+    const interfaceLanguage = _localeTag(ctx);
+    if (interfaceLanguage.toLowerCase() === contentLanguage(ctx).toLowerCase()) return null;
+    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent);
+  } catch {
+    return null;
+  }
+};
+
+const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
+  try {
     const results = (multi?.results || []).filter(
       (r) =>
         r &&
@@ -924,7 +942,13 @@ const _jellyfinSearch = async ({ mediaType, tmdbId, title, year }, ctx, signal) 
       `?SearchTerm=${encodeURIComponent(title)}` +
       `&Recursive=true&Limit=20&IncludeItemTypes=${itemType}&Fields=ProviderIds,ProductionYear`;
     const res = await fetchFn(url, {
-      headers: { "X-MediaBrowser-Token": jellyfinApiKey },
+      // Newer Jellyfin servers only accept the Authorization header; older
+      // servers still read the token header, so both go out, as in degoog's
+      // own Jellyfin plugin.
+      headers: {
+        Authorization: `MediaBrowser Token="${jellyfinApiKey}"`,
+        "X-Emby-Token": jellyfinApiKey,
+      },
       signal,
     });
     if (!res.ok) {

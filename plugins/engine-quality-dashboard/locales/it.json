@@ -78,10 +78,6 @@
       "unknown": "Altro errore"
     },
     "settings": {
-      "recordingEnabled": {
-        "label": "Registra le statistiche dei motori",
-        "description": "Metti in pausa la raccolta senza eliminare la cronologia già salvata."
-      },
       "retentionHours": {
         "label": "Conservazione della cronologia (ore)",
         "description": "Conserva le statistiche orarie per 1–336 ore. Le statistiche sono archiviate sul server; le query e gli URL dei risultati non vengono mai registrati."
