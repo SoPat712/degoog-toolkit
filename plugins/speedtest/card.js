@@ -1,6 +1,6 @@
 (() => {
   const CARD_SELECTOR = ".speedtest-card[data-speedtest-card]";
-  const CLIENT_PLUGIN_VERSION = "1.7.0";
+  const CLIENT_PLUGIN_VERSION = "1.7.1";
 
   const SP_LANG_DICT = {
   "en": {
@@ -72,6 +72,7 @@
   const SERVER_SELECTION_GRACE_MS = 300;
   const SERVER_SELECTION_FINALISTS = 3;
   const LATENCY_SAMPLE_COUNT = 5;
+  const LATENCY_MAX_FAILURES = 2;
   const LATENCY_TIMEOUT_MS = 2500;
   const DOWNLOAD_STREAMS = 6;
   const UPLOAD_STREAMS = 3;
@@ -1185,7 +1186,7 @@
     return getSpTranslation("slow");
   }
 
-  async function measurePing(url, run, timeoutMs = LATENCY_TIMEOUT_MS) {
+  async function measurePing(url, run, timeoutMs = LATENCY_TIMEOUT_MS, { noCors = false } = {}) {
     if (run.aborted) {
       throw abortError();
     }
@@ -1201,12 +1202,19 @@
       }, timeoutMs);
 
       const response = await fetch(
-        appendQuery(url, { cors: "true", r: randomToken() }),
+        noCors ? appendQuery(url, { r: randomToken() }) : appendQuery(url, { cors: "true", r: randomToken() }),
         {
           cache: "no-store",
           signal: controller.signal,
+          // HEAD: Chrome drops the connection after blocking an opaque HTML
+          // body, which would make every sample pay for a new handshake.
+          ...(noCors ? { mode: "no-cors", method: "HEAD" } : {}),
         }
       );
+      // A no-cors answer is opaque: its arrival is the measurement.
+      if (noCors) {
+        return nowMs() - startedAt;
+      }
       if (!response.ok) {
         throw new Error("Ping failed.");
       }
@@ -1241,13 +1249,22 @@
     return message || "No response";
   }
 
-  async function probeServer(server, run, sampleCount = 1, timeoutMs = LATENCY_TIMEOUT_MS) {
+  async function probeServer(
+    server,
+    run,
+    sampleCount = 1,
+    timeoutMs = LATENCY_TIMEOUT_MS,
+    { stopOnAnswer = false } = {}
+  ) {
     const samples = [];
     const errors = [];
 
     for (let index = 0; index < sampleCount; index += 1) {
       try {
         samples.push(await measurePing(server.pingUrl, run, timeoutMs));
+        if (stopOnAnswer) {
+          break;
+        }
       } catch (error) {
         if (run.aborted) {
           throw error;
@@ -1360,8 +1377,23 @@
       });
     }
 
+    // One lost ping shouldn't end a test the server is answering; only a
+    // server that keeps failing does.
+    let failures = 0;
     while (samples.length < LATENCY_SAMPLE_COUNT) {
-      const latencyMs = await measurePing(server.pingUrl, run);
+      let latencyMs;
+      try {
+        latencyMs = await measurePing(server.pingUrl, run, LATENCY_TIMEOUT_MS, {
+          noCors: server.noCorsPing === true,
+        });
+      } catch (error) {
+        failures += 1;
+        if (run.aborted || failures > LATENCY_MAX_FAILURES) {
+          throw error;
+        }
+        appendDebugEvent(card, `Latency sample lost (${normalizeProbeError(error)}); trying again.`);
+        continue;
+      }
       samples.push(latencyMs);
       applyState(card, {
         phase: "latency",
@@ -2080,7 +2112,15 @@
           const place = [result.location?.city, result.location?.country]
             .filter(Boolean)
             .join(", ");
-          return { download, upload, place, machine: String(result.machine || "") };
+          const host = new URL(download).host;
+          return {
+            download,
+            upload,
+            place,
+            machine: String(result.machine || ""),
+            // The server root answers 200 without an access token.
+            pingUrl: `https://${host}/`,
+          };
         }
       }
       throw new Error("M-Lab has no server available.");
@@ -2246,8 +2286,36 @@
     setDebugServerSelection(card, { selectedServerLabel: `${serverLabel} (${target.machine})` });
     appendDebugEvent(card, `M-Lab located ${target.machine || "a server"}.`);
 
+    // Latency is timed from the browser, like every other server. M-Lab's own
+    // TCPInfo.MinRTT only reaches the nearest TCP endpoint, which behind a VPN
+    // exit, iCloud Private Relay or a company proxy is the relay, not the
+    // viewer; it is kept as a fallback when the browser can't time the server.
     let latencyMs = null;
+    let measuredInBrowser = false;
+    const pingServer = { ...server, label: serverLabel, labelKey: "", pingUrl: target.pingUrl, noCorsPing: true };
+    try {
+      // The first request pays for DNS, TCP and TLS; it isn't a sample.
+      await measurePing(target.pingUrl, run, LATENCY_TIMEOUT_MS, { noCors: true });
+      const latencyResult = await measureLatency(card, run, pingServer, null);
+      latencyMs = latencyResult.latencyMs;
+      measuredInBrowser = true;
+      setDebugLatency(card, latencyMs, latencyResult.samples);
+      appendDebugEvent(
+        card,
+        `Latency median ${formatLatency(latencyMs)} from samples ${latencyResult.samples
+          .map((value) => formatLatency(value))
+          .join(", ")}.`
+      );
+    } catch (error) {
+      if (run.aborted) {
+        throw error;
+      }
+      appendDebugEvent(card, `Browser latency to M-Lab failed (${normalizeProbeError(error)}); using M-Lab's own measurement.`);
+    }
     const onLatency = (value) => {
+      if (measuredInBrowser) {
+        return;
+      }
       if (latencyMs === null || value < latencyMs) {
         latencyMs = roundToTenths(value);
         setDebugLatency(card, latencyMs, [latencyMs]);
@@ -2376,7 +2444,7 @@
         return;
       }
       if (selectedServerId !== AUTO_SERVER_ID) {
-        const manualProbe = await probeServer(chosenServer, run, 1);
+        const manualProbe = await probeServer(chosenServer, run, 1 + LATENCY_MAX_FAILURES, LATENCY_TIMEOUT_MS, { stopOnAnswer: true });
         selectionLatencyMs = manualProbe.latencyMs;
         if (!Number.isFinite(selectionLatencyMs)) {
           throw new Error(
