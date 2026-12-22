@@ -257,8 +257,38 @@ function hasLikelyLocationToken(value) {
   );
 }
 
+function geocodeUrl(place, extra = "") {
+  return `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place)}&format=json&limit=5&addressdetails=1${extra}`;
+}
+
+// "10 day forecast chicago", "hour by hour weather" and "chicago hourly
+// forecast" all mean the plain weather card for that place.
+const FORECAST_SPAN_RX =
+  /(^|\s)(?:(?:\d{1,2}|three|five|seven|ten|fourteen)[\s-]?(?:day|hour)s?|hourly|hour[\s-]by[\s-]hour|extended|long[\s-]range)\s+(?:weather\s+forecast|weather|forecast)(?=\s|[?!.,;:]|$)/i;
+// Everyday ways to ask for the weather without naming it: "will it rain
+// tomorrow", "do i need an umbrella", "how hot is it in phoenix". The whole
+// search has to be the question, so "is it hot topeka lyrics" stays silent.
+const WEATHER_WHEN = String.raw`(?:outside|today|tonight|tomorrow|(?:right\s+)?now|later|(?:on\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:for\s+)?(?:this\s+(?:morning|afternoon|evening|week|weekend)|next\s+week))`;
+const CASUAL_WEATHER_RX = new RegExp(
+  String.raw`^(?:(?:what(?:'s|s|\s+is)|how(?:'s|s|\s+is)|(?:what|how)\s+will)\s+the\s+(?:weather|forecast|temperature)(?:\s+(?:(?:looking|be)\s+)?like|\s+looking|\s+be)?|(?:will|is)\s+it\s+(?:going\s+to\s+|gonna\s+)?(?:rain|snow)(?:ing)?|(?:is|will)\s+it\s+(?:be\s+)?(?:sunny|cold|hot|warm|windy|humid)|how\s+(?:hot|cold|warm|windy|humid)\s+(?:is|will)\s+it(?:\s+be)?|(?:do\s+i\s+need|should\s+i\s+(?:bring|take|wear))\s+an?\s+(?:umbrella|jacket|coat)|(?:rain|snow|weekend)\s+forecast|(?:rain|snow)(?=\s+(?:today|tonight|tomorrow|this\s+(?:week|weekend)))|weather|forecast)(?:\s+${WEATHER_WHEN})*(?:\s+in\s+(?<place>.+?)(?:\s+${WEATHER_WHEN})*)?\s*[?!.]*$`,
+  "i",
+);
+const CONDITION_NOW_RX = new RegExp(String.raw`^(?:the\s+)?(?:temperature|temp|humidity|wind(?:\s+speed)?|uv\s+index|sunset(?:\s+time)?|sunrise(?:\s+time)?|chance\s+of\s+(?:rain|snow))(?:\s+${WEATHER_WHEN})+\s*[?!.]*$`, "i");
+const CONDITION_FORECAST_RX = /^(?:(?:rain|snow)\s+in\s+(?=.+\s(?:today|tonight|tomorrow)$)|(?:rain|snow)\s+forecast\s+(?:for\s+|in\s+)?|humidity\s+in\s+)(?=\p{L})/iu;
+function simplifyForecastSpan(query) {
+  // "weather forecast paris" is about Paris, not a place called "forecast paris".
+  const text = String(query || "")
+    .replace(FORECAST_SPAN_RX, "$1weather")
+    .replace(/\bweather\s+forecast(?:\s+(?:for|in))?(?=\s+\p{L}|\s*[?!.]*$)/iu, "weather");
+  const plain = text.trim().replace(/’/g, "'");
+  const casual = plain.match(CASUAL_WEATHER_RX);
+  if (casual) return casual.groups.place ? `weather in ${casual.groups.place}` : "weather";
+  if (CONDITION_NOW_RX.test(plain)) return "weather";
+  return text.replace(CONDITION_FORECAST_RX, "weather ");
+}
+
 function locationFromQuery(args) {
-  const raw = String(args || "")
+  const raw = simplifyForecastSpan(args)
     .trim()
     .replace(/’/g, "'")
     .replace(BANG_PREFIX_RX, "");
@@ -369,7 +399,7 @@ const slotDef = {
   },
 
   trigger(query) {
-    const q = String(query || "").trim();
+    const q = simplifyForecastSpan(query).trim();
     if (q.length < 2 || q.length > 200) return false;
 
     const lower = q.toLowerCase().replace(/’/g, "'");
@@ -473,18 +503,15 @@ const slotDef = {
           ? context.fetch
           : externalFetch;
       const geoCacheKey = `geo:${weatherLocale(context).toLowerCase()}:${targetCity.toLowerCase()}`;
+      const geoOptions = {
+        headers: {
+          "User-Agent": "degoog-weather-slot/1.1",
+          "Accept-Language": weatherLocale(context),
+        },
+      };
       let geoData = await cacheGet(weatherCache, geoCacheKey);
       if (!geoData) {
-        const geoRes = await _fetchWithTimeout(
-          doFetch,
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(targetCity)}&format=json&limit=5&addressdetails=1`,
-          {
-            headers: {
-              "User-Agent": "degoog-weather-slot/1.1",
-              "Accept-Language": weatherLocale(context),
-            },
-          },
-        );
+        const geoRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity), geoOptions);
         if (!geoRes.ok) return { html: "" };
         geoData = await geoRes.json();
         if (Array.isArray(geoData) && geoData.length) {
@@ -504,10 +531,23 @@ const slotDef = {
           : { html: "" };
       }
 
-      const loc =
+      let loc =
         geoData.find((r) =>
           ["city", "town", "village", "municipality"].includes(r.addresstype),
         ) || geoData[0];
+
+      // A venue named after a town ("Paris, Texas" is a bar in Budapest) can
+      // outrank the town itself, so look for a settlement before accepting it.
+      if (["amenity", "shop", "tourism", "leisure", "office", "craft", "club", "road"].includes(loc.addresstype)) {
+        const townKey = `${geoCacheKey}:settlement`;
+        let towns = await cacheGet(weatherCache, townKey);
+        if (!towns) {
+          const townRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity, "&featureType=settlement"), geoOptions);
+          towns = townRes.ok ? await townRes.json() : [];
+          if (townRes.ok) await cacheSet(weatherCache, townKey, towns, 24 * 60 * 60 * 1000);
+        }
+        if (Array.isArray(towns) && towns.length) loc = towns[0];
+      }
 
       const lat = parseFloat(loc.lat);
       const lon = parseFloat(loc.lon);
