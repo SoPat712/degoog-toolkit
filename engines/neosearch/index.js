@@ -218,7 +218,7 @@ export default class NeoSearchEngine {
         signal?.throwIfAborted();
         const value = load(html)('meta[name="xsrf-token"]').attr("content")?.trim();
         if (!value || !/^[a-f0-9]{64}$/i.test(value)) {
-          throw fail(context, "parse_error", "NeoSearch homepage is missing its search token", response.status);
+          throw fail(context, "parse_error", "NeoSearch now checks for a real browser. Turn on browser mode in this engine's settings and use a rendering transport such as 4play.", response.status);
         }
         this.#token = { value, expires: Date.now() + TOKEN_TTL_MS };
       }
