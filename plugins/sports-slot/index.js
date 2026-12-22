@@ -135,6 +135,18 @@ const CHAMPIONSHIP_QUERY_PATTERN =
 // 2-3 letter aliases that are distinctive on their own. Every other short
 // code ("was", "new", "as", "mil", "liv", "ind") needs a sport or league word
 // next to it, or a matchup, before it can stand for a team.
+// ESPN answers a date range with an error, and a whole year with every match.
+const WORLD_CUP_DATES = "2026";
+// Team nicknames that mean the team when searched on their own. Full names
+// ("los angeles lakers", "real madrid") do too; every other nickname is also an
+// animal, a place or an ordinary word and needs a sports word next to it.
+const DISTINCTIVE_TEAM_NAMES = new Set([
+  "arsenal", "juventus", "barca", "psg", "bvb", "lfc", "mufc", "mcfc",
+  "lakers", "celtics", "knicks", "cavs", "mavs", "sixers", "76ers", "timberwolves", "pacers",
+  "steelers", "seahawks", "49ers", "niners", "packers",
+  "yankees", "dodgers", "phillies", "astros", "mets", "canucks", "oilers",
+]);
+const AMBIGUOUS_TEAM_NAMES = new Set(["athletic club", "blue jackets", "blue jays", "red wings", "golden knights", "trail blazers"]);
 const DISTINCTIVE_SHORT_ALIASES = new Set(["psg", "bvb", "lfc", "usa"]);
 // Words that may surround a single-word team, city or country name without
 // changing what the query is about ("did the lakers win", "celtics last night").
@@ -2031,11 +2043,37 @@ function resolveWorldCupTeamFromQuery(queryText) {
     : null;
 }
 
+// The card only knows the current season, so "nba finals 2016" and "who won the
+// world cup in 2018" would get today's scoreboard. A season can span two years.
+function asksAboutAnotherSeason(normalized, now = new Date()) {
+  const years = (normalized.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number);
+  if (!years.length) return false;
+  if (/\bworld cup\b/.test(normalized)) return !years.includes(2026);
+  const current = now.getFullYear();
+  return !years.some((year) => year >= current - 1 && year <= current + 1);
+}
+
+// "when do the lakers play" and "when is the next lakers game".
+const NEXT_GAME_PATTERNS = [
+  /^(?:when|what\s+time|who)\s+(?:do|does)\s+(?:the\s+)?(.+?)\s+play(?:\s+(?:next|today|tonight|tomorrow))?\s*\??$/i,
+  /^(?:when|what\s+time)(?:'s|\s+is)\s+(?:the\s+)?next\s+(.+?)\s+(?:game|match)\s*\??$/i,
+  /^(?:when|what\s+time)(?:'s|\s+is)\s+the\s+(.+?)\s+(?:game|match)(?:\s+(?:today|tonight|tomorrow))?\s*\??$/i,
+];
+
+function plainSportsQuery(value) {
+  for (const pattern of NEXT_GAME_PATTERNS) {
+    const match = value.match(pattern);
+    if (match) return `${match[1]} next game`;
+  }
+  return value;
+}
+
 function parseQuery(rawQuery) {
-  const query = String(rawQuery ?? "").trim();
+  const query = plainSportsQuery(String(rawQuery ?? "").trim());
   if (!query) return null;
 
   const normalized = normalizeText(query);
+  if (asksAboutAnotherSeason(normalized)) return null;
   const worldCupMentioned = isWorldCupQuery(normalized);
   // Rugby, cricket or hockey world cups are not the FIFA tournament this card
   // covers, and "FIFA 24/25" is EA's video game: stay silent for both.
@@ -2124,10 +2162,17 @@ function parseQuery(rawQuery) {
 
   const entityText = cleanupEntityText(query);
   const entity = resolveEntity(entityText, sportHint);
+  const namesTeamAlone =
+    entity?.matchType === "exact" &&
+    entity.matchedAlias === normalized &&
+    !isWorldCupEntity(entity) &&
+    (DISTINCTIVE_TEAM_NAMES.has(normalized) ||
+      (normalized.includes(" ") && !AMBIGUOUS_TEAM_NAMES.has(normalized)));
   if (
     entity &&
-    (cues || sportHint) &&
-    isConfidentEntityMatch(entity, entityText, { sportCue, strongCue })
+    (namesTeamAlone ||
+      ((cues || sportHint) &&
+        isConfidentEntityMatch(entity, entityText, { sportCue, strongCue })))
   ) {
     if (isWorldCupEntity(entity)) {
       return {
@@ -2515,6 +2560,9 @@ function renderFocusScoreboard(
 ) {
   if (!game) return "";
 
+  // Providers send 0-0 for games that have not started; that is not a score.
+  const scoreText = (score) => escapeHtml(game.state === "scheduled" ? "—" : score);
+
   let statusText = game.status || "";
   if (
     sport === "soccer" &&
@@ -2568,9 +2616,9 @@ function renderFocusScoreboard(
           <div class="sports-slot__scoreboard-team-name">${escapeHtml(game.homeTeam)}</div>
         </div>
         <div class="sports-slot__scoreboard-score">
-          <span class="sports-slot__score-val">${escapeHtml(game.homeScore)}</span>
+          <span class="sports-slot__score-val">${scoreText(game.homeScore)}</span>
           <span class="sports-slot__score-divider">-</span>
-          <span class="sports-slot__score-val">${escapeHtml(game.awayScore)}</span>
+          <span class="sports-slot__score-val">${scoreText(game.awayScore)}</span>
         </div>
         <div class="sports-slot__scoreboard-team sports-slot__scoreboard-team--away">
           ${renderTeamMark(game.awayBrand, game.awayTeam, game.awayAbbr)}
@@ -7273,7 +7321,7 @@ function normalizeEspnEvent(event, sport, leagueName = "") {
     competitionLabel: getEspnCompetitionLabel(event, sport, leagueName),
     competitionStage: getEspnCompetitionStage(event),
     status: state === "scheduled"
-      ? (sport === "mlb" ? "Live!" : formatDisplayTime(date))
+      ? formatDisplayTime(date)
       : state === "live"
         ? (sport === "mlb" ? (statusDetail || "Live") : (comp?.status?.displayClock || statusDetail || "Live"))
         : state === "final"
@@ -7806,7 +7854,7 @@ async function handleEspnQuery(parsed, context) {
     try {
       const isWC = league === "fifa.world";
       // World Cup: fetch all games
-      const dates = isWC ? "20260611-20260719" : null;
+      const dates = isWC ? WORLD_CUP_DATES : null;
       scoreboardData = await fetchEspnScoreboard(sport, league, dates);
     } catch (error) {
       lookupError = error;
@@ -7983,7 +8031,7 @@ async function handleEspnQuery(parsed, context) {
   let scoreboardData = null;
   let scoreboardError = null;
   try {
-    const dates = isWC ? "20260611-20260719" : null;
+    const dates = isWC ? WORLD_CUP_DATES : null;
     scoreboardData = await fetchEspnScoreboard(sport, league, dates);
   } catch (error) {
     scoreboardError = error;
