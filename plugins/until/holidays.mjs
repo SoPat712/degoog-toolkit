@@ -53,6 +53,8 @@ export function matchHoliday(input, defaultCalendar = "US") {
   let forcedCalendar = null;
   if (key === "orthodox easter") { key = "easter sunday"; forcedCalendar = "GR"; }
   if (key === "western easter") { key = "easter sunday"; forcedCalendar = "US"; }
+  // Calendars list the month by its first day.
+  if (/^(?:(?:start|beginning) of )?ramadan$/.test(key)) key = "first day of ramadan";
   const requested = Boolean(requestedCalendar);
   if (forcedCalendar && requestedCalendar && forcedCalendar !== requestedCalendar) {
     return { unavailable: true, name: text, calendar: requestedCalendar, year, key, requested };
