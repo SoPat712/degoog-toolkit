@@ -6,14 +6,14 @@ import {
   NOMINATIM_POSITIVE_TTL_MS,
 } from "./nominatim-geocoder.mjs";
 
-function response(features, ok = true) {
-  return {
-    ok,
-    async json() {
-      return { features };
-    },
-  };
+function response(places, ok = true) {
+  return { ok, json: async () => places };
 }
+
+const place = (name, region, extra = {}) => ({
+  name, display_name: `${name}, ${region}`, lat: "0.5", lon: "0.25",
+  category: "boundary", addresstype: "city", importance: 0.5, ...extra,
+});
 
 test("geocodes and caches a matching feature", async () => {
   const calls = [];
@@ -22,10 +22,7 @@ test("geocodes and caches a matching feature", async () => {
   const geocoder = createNominatimGeocoder({
     fetch: async (url, init) => {
       calls.push({ url, init });
-      return response([{
-        geometry: { coordinates: [0.25, 0.5] },
-        properties: { geocoding: { label: "Example City, Test Region", type: "city" } },
-      }]);
+      return response([place("Example City", "Test Region")]);
     },
     cache: {
       get: (key) => cacheValues.get(key),
@@ -66,15 +63,7 @@ test("serializes requests and enforces one second spacing", async () => {
       sleeps.push(ms);
       clock += ms;
     },
-    fetch: async (url) => response([{
-      geometry: { coordinates: [0.25, 0.5] },
-      properties: {
-        geocoding: {
-          label: `${new URL(url).searchParams.get("q")}, Test Region`,
-          type: "city",
-        },
-      },
-    }]),
+    fetch: async (url) => response([place(new URL(url).searchParams.get("q"), "Test Region")]),
   });
 
   await Promise.all([geocoder.geocode("Example City"), geocoder.geocode("Sample Town")]);
@@ -88,4 +77,31 @@ test("returns null on provider failure", async () => {
     },
   });
   assert.equal(await geocoder.geocode("Example City"), null);
+});
+
+test("a famous city wins over a building or village of the same name nearby", async () => {
+  const world = {
+    bigtown: [place("Bigtown", "Far Region", { lat: "30", importance: 0.71 })],
+    twinville: [place("Twinville", "Far Region", { lat: "31", importance: 0.71 })],
+    oldquarter: [place("Oldquarter", "Far Region", { lat: "32", importance: 0.56 })],
+    "example station": [place("Example Station", "Far Region", { lat: "33", category: "railway", importance: 0.6 })],
+  };
+  const near = {
+    bigtown: [place("Bigtown Jones House", "Near Region", { lat: "1", category: "building", importance: 0.36 })],
+    twinville: [place("Twinville", "Near Region", { lat: "2", importance: 0.45 })],
+    oldquarter: [place("Oldquarter", "Near Region", { lat: "3", category: "place", importance: 0.53 })],
+    "example station": [place("1st Street-Example Station", "Near Region", { lat: "4", category: "railway", importance: 0.46 })],
+  };
+  const geocoder = createNominatimGeocoder({
+    sleep: async () => {},
+    fetch: async (url) => {
+      const { searchParams } = new URL(url);
+      return response((searchParams.has("viewbox") ? near : world)[searchParams.get("q")]);
+    },
+  });
+  const latitude = async (query) => (await geocoder.geocode(query, { lat: 1, lon: 1 })).lat;
+  assert.equal(await latitude("bigtown"), 30);
+  assert.equal(await latitude("twinville"), 31);
+  assert.equal(await latitude("oldquarter"), 3);
+  assert.equal(await latitude("example station"), 4);
 });

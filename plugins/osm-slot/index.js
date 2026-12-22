@@ -24,7 +24,7 @@ function t(key, context) {
 }
 
 const PLUGIN_NAME = "Places";
-const PLUGIN_VERSION = "4.12.0";
+const PLUGIN_VERSION = "4.13.0";
 const PLUGIN_DESCRIPTION =
   "Local place recognition — shows nearby businesses and POIs with address, hours, phone, directions, and interactive map.";
 
@@ -88,7 +88,9 @@ const HERE_CATEGORY_MAP = [
   { re: /\b(hospitals?)\b/i, codes: "800-8000-0159" },
   { re: /\b(pharmac(?:y|ies)|drug ?stores?)\b/i, codes: "600-6400" },
   { re: /\b(vets?|veterinar(?:y|ian|ians))\b/i, codes: "800-8000-0162" },
-  { re: /\b(restaurants?|diners?)\b/i, codes: "100-1000" },
+  { re: /\b(restaurants?|diners?|food|places to eat)\b/i, codes: "100-1000" },
+  { re: /\b(museums?)\b/i, codes: "300-3100" },
+  { re: /\b(things to do|(?:tourist )?attractions?)\b/i, codes: "300-3000-0023,300-3100,550-5520,400-4300" },
   { re: /\b(coffee|cafe?s?|caf\u00e9s?)\b/i, codes: "100-1100-0010" },
   { re: /\b(bars?|pubs?)\b/i, codes: "200-2000-0011" },
   { re: /\b(baker(?:y|ies))\b/i, codes: "600-6300-0244" },
@@ -102,7 +104,7 @@ const HERE_CATEGORY_MAP = [
   { re: /\b(convenience ?stores?|corner ?stores?)\b/i, codes: "600-6000-0061" },
   { re: /\b(hardware ?(?:stores?|shops?)|home improvement(?: stores?)?)\b/i, codes: "600-6600-0000,600-6600-0077" },
   { re: /\b(pet (?:supply )?(?:stores?|shops?))\b/i, codes: "600-6900-0097" },
-  { re: /\b(book ?(?:stores?|shops?))\b/i, codes: "600-6700-0087" },
+  { re: /\b(book ?(?:stores?|shops?)|bookstores?)\b/i, codes: "600-6700-0087" },
   { re: /\b((?:liquor|wine) (?:stores?|shops?))\b/i, codes: "600-6300-0068" },
   { re: /\b(barbers?|barber ?shops?)\b/i, codes: "600-6950-0399" },
   { re: /\b(nail salons?)\b/i, codes: "600-6950-0400" },
@@ -402,7 +404,7 @@ export const slot = {
 
       _debugLog(`[Places Server v${PLUGIN_VERSION}] Query: "${q}" (${plan.mode}/${plan.confidence}) at lat=${lat}, lon=${lon}${plan.placeHint ? ` [near ${plan.placeHint}]` : ""} radius=${radiusMiles}mi`);
 
-      const { places, top } = await _findPlaces(plan, q, lat, lon, radiusMeters, limit, wrapFetch, apiStatus);
+      const { places, top } = await _findPlaces(plan, q, lat, lon, radiusMeters, limit, wrapFetch, apiStatus, context?.locale || context?.lang);
 
       if (places.length === 0) {
         _debugLog(`[Places Server v${PLUGIN_VERSION}] No places found from HERE.`);
@@ -601,7 +603,8 @@ export const routes = [
           radiusMiles,
         );
 
-        const { places, top } = await _findPlaces(plan, searchText, latNum, lonNum, radiusMeters, limit, wrapFetch, apiStatus);
+        const { places, top } = await _findPlaces(plan, searchText, latNum, lonNum, radiusMeters, limit, wrapFetch, apiStatus,
+          body.lang || request.headers?.get("accept-language"));
 
         if (places.length === 0) {
           _debugLog(`[Places Server] No places found for refresh query.`);
@@ -1235,7 +1238,9 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
   // v2 retains the structured city needed to validate city-qualified names;
   // v3 adds the place time zone (show=tz) used for "today" hours;
   // v4 follows the corrected category ids.
-  const cacheKey = `here:v4:${mode}:${query}:${lat}:${lon}:${radius}:${cappedLimit}`;
+  // v5 adds the language of names and categories.
+  const lang = _requestLanguage(opts.lang);
+  const cacheKey = `here:v5:${lang}:${mode}:${query}:${lat}:${lon}:${radius}:${cappedLimit}`;
   const cached = await cacheGet(_cache, cacheKey);
   if (cached) {
     if (apiStatus?.here) {
@@ -1264,6 +1269,7 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
       `&at=${encodeURIComponent(`${lat},${lon}`)}` +
       `&limit=${cappedLimit}` +
       `&show=tz` +
+      `&lang=${encodeURIComponent(lang)}` +
       `&apiKey=${encodeURIComponent(apiKey)}`;
   } else if (codes) {
     // /browse accepts at + in=circle + categories together.
@@ -1273,6 +1279,7 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
       `&categories=${encodeURIComponent(codes)}` +
       `&limit=${cappedLimit}` +
       `&show=tz` +
+      `&lang=${encodeURIComponent(lang)}` +
       `&apiKey=${encodeURIComponent(apiKey)}`;
   } else {
     // /discover 400s if both at + in=circle are passed; use in=circle alone.
@@ -1281,6 +1288,7 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
       `&in=${encodeURIComponent(`circle:${lat},${lon};r=${radius}`)}` +
       `&limit=${cappedLimit}` +
       `&show=tz` +
+      `&lang=${encodeURIComponent(lang)}` +
       `&apiKey=${encodeURIComponent(apiKey)}`;
   }
 
@@ -1327,6 +1335,17 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
       apiStatus.here.error = err.message;
     }
     return [];
+  }
+}
+
+// Without a language HERE answers in the place's own: Morocco in Arabic, and
+// "Attraction touristique" for the Eiffel Tower.
+function _requestLanguage(value) {
+  const requested = String(value || "en").split(",")[0].split(";")[0].trim();
+  try {
+    return Intl.getCanonicalLocales(requested)[0] || "en";
+  } catch {
+    return "en";
   }
 }
 
@@ -1943,13 +1962,19 @@ function _planFromIntent(intent) {
   // called "Hardware Store".
   const isKind = intent.confidence === "high" && intent.mode !== "global" &&
     _matchCategory(intent.searchText.replace(LATE_PREFIX_RE, "")) !== null;
+  // HERE matches "best" and "late night" against names, so "best sushi" only
+  // found a venue with "best" in its name. "24 hour" does narrow the answer.
+  const text = isKind || intent.kind === "category"
+    ? intent.searchText.replace(PRAISE_PREFIX_RE, "").replace(/^late[ -]night\s+/i, "") || intent.searchText
+    : intent.searchText;
   return {
     mode: intent.mode,
     confidence:
       !isKind && (intent.mode === "global" || intent.kind === "business")
         ? "name"
         : "any",
-    text: intent.searchText,
+    text,
+    isFeature: intent.isFeature === true,
     placeHint: intent.locationText,
     wantsOpenNow: intent.qualifiers.openNow,
     validationRequired: intent.validationRequired === true,
@@ -1963,15 +1988,26 @@ function _planFromIntent(intent) {
 // keep confident name matches, which keeps cards off informational queries. A
 // named place with no match nearby gets one wider search: "where is X" may be in
 // another town, and HERE often fills a local miss with unrelated venues.
-async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, apiStatus) {
+async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, apiStatus, lang) {
+  // HERE lists shops and restaurants called "Mount Everest", not the mountain.
+  if (plan.isFeature) {
+    const found = await _geocodeNominatim(text, apiStatus?.osm);
+    if (found) {
+      const place = _placeFromGeocode(found, lat, lon);
+      return { places: [place], matched: true, top: [place] };
+    }
+  }
   const search = async (global) => {
-    const places = await _searchHere(text, lat, lon, radiusMeters, limit * 2, doFetch, apiStatus, { global });
+    const places = await _searchHere(text, lat, lon, radiusMeters, limit * 2, doFetch, apiStatus, { global, lang });
     let matching = places;
     if (plan.confidence === "name") {
       matching = places.filter((p) => _isConfidentNameMatchForPlan(plan, text, p, radiusMeters));
     }
     const ranked = _processHerePlaces(matching, radiusMeters, limit, { noRadiusFilter: global, query: text });
-    return { places, matched: ranked.length > 0, top: plan.wantsOpenNow ? _filterOpenNow(ranked) : ranked };
+    // Late at night everything may be shut; the list with its opening times
+    // still helps more than no card.
+    const open = plan.wantsOpenNow ? _filterOpenNow(ranked) : [];
+    return { places, matched: ranked.length > 0, top: open.length ? open : ranked };
   };
 
   const isGlobal = plan.mode === "global";
@@ -1979,6 +2015,19 @@ async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, a
   if (first.matched || isGlobal || plan.confidence !== "name" || !plan.hasExplicitIntent) return first;
   const wider = await search(true);
   return wider.matched ? wider : first;
+}
+
+function _placeFromGeocode({ lat, lon, label }, fromLat, fromLon) {
+  const [name, ...region] = label.split(", ");
+  return {
+    id: null, name, address: region.join(", "), city: "", postalCode: "", lat, lon,
+    distanceMeters: _haversine(fromLat, fromLon, lat, lon),
+    phone: null, website: null, categories: [], foodTypes: [], hours: null,
+    rating: null, reviewCount: null, price: null, description: null,
+    brandName: null, ontologyId: null, timeZone: null,
+    source: "OpenStreetMap",
+    sourceUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=10/${lat}/${lon}`,
+  };
 }
 
 function _filterOpenNow(places) {

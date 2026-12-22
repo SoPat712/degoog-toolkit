@@ -23,7 +23,7 @@ const OWNED_QUERY_RE = /\b(?:scores?|standings|study\s+on|research\s+paper)\b/i;
 const PRODUCT_QUERY_RE =
   /\b(ketchup|mustard|mayo|mayonnaise|sauce|soda|amazon|ebay|buy|order|shipping|coupon|deals?|cheap|prices?|iphone|android|laptop|tablet|gpu|cpu|ram|ssd|shirt|shoes|sneakers|hoodie|dress|pants|jeans)\b/i;
 const CATEGORY_RE =
-  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?)\b/i;
+  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|book\s*stores?|breakfast|brunch|things\s+to\s+do|(?:tourist\s+)?attractions?|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?)\b/i;
 // Match the entire dining category, not names such as "Chinese Kitchen".
 const FOOD_CATEGORY_RE =
   /^(?:(?:best|top|cheap|local|vegan|vegetarian|halal|kosher|gluten[ -]free)\s+)*(?:(?:chinese|thai|(?:north |south )?indian|mexican|italian|japanese|korean|vietnamese|greek|turkish|lebanese|mediterranean|ethiopian|caribbean|french|spanish|american|sushi|ramen|seafood|bbq|barbecue|pizza)\s+)?(?:food|restaurants?|takeaways?|takeouts?)$/i;
@@ -65,6 +65,8 @@ const LANDMARK_HEAD_RE = new RegExp(`${LANDMARK_RE.source}$`, "i");
 const LANDMARK_OF_NAME_RE = new RegExp(`^(?!square\\b)${LANDMARK_RE.source}\\s+of\\s+(?:the\\s+)?[a-z][a-z'’-]{2,}`, "i");
 // Landmark nouns that open a proper name: "Lake Tahoe", "Fort Knox".
 const LANDMARK_PREFIX_RE = /^(?:lake|fort)\s+([a-z][a-z'’-]{2,})$/i;
+// Natural features named by a word in front: "Mount Fuji", "Lake Como".
+const NATURAL_FEATURE_RE = /^(?:mount|mt\.?|lake|cape|gulf\s+of|river|isle\s+of|strait\s+of)\s+(?!(?:house|view|park|shop|store|city)$)(?:st\.?\s+)?[\p{L}][\p{L}'’-]{2,}$/iu;
 // Modifiers that make a landmark noun a common phrase ("perfect square",
 // "control tower", "electoral college"), not a named place.
 const GENERIC_LANDMARK_MODIFIERS = new Set([
@@ -296,7 +298,7 @@ function categoryLooksNamed(searchText, categoryText, parsed) {
 // "90 minutes in hours", "50 euros in dollars" and "thank you in japanese"
 // share the shape of "pizza in boston" but name no place.
 const NON_PLACE_TARGET_RE =
-  /^(?:celsius|fahrenheit|kelvin|seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|foot|feet|yards?|miles?|met(?:er|re)s?|kilomet(?:er|re)s?|centimet(?:er|re)s?|ounces?|pounds?|kilos?|kilograms?|grams?|cups?|lit(?:er|re)s?|gallons?|dollars?|euros?|pesos?|rupees?|yen|yuan|won|arabic|chinese|mandarin|dutch|english|french|german|greek|hebrew|hindi|italian|japanese|korean|latin|polish|portuguese|russian|spanish|swedish|thai|turkish|ukrainian|vietnamese)$/i;
+  /^(?:celsius|fahrenheit|kelvin|seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|foot|feet|yards?|miles?|met(?:er|re)s?|kilomet(?:er|re)s?|centimet(?:er|re)s?|ounces?|pounds?|kilos?|kilograms?|grams?|cups?|lit(?:er|re)s?|gallons?|dollars?|euros?|pesos?|rupees?|yen|yuan|won|arabic|chinese|mandarin|dutch|english|french|german|greek|hebrew|hindi|italian|japanese|korean|latin|polish|portuguese|russian|spanish|swedish|thai|turkish|ukrainian|vietnamese|(?:the\s+)?(?:spring|summer|autumn|fall|winter|morning|afternoon|evening|night|weekend|rain|snow|dark|car|january|february|march|april|may|june|july|august|september|october|november|december))$/i;
 const NON_PLACE_SUBJECT_RE =
   /^(?:(?:is|are|was|were|will|does|did|how|why|who|what|thank|hello|good\s+(?:morning|night))\b|(?:speed\s+limit|minimum\s+wage|sales\s+tax|population|legal\s+age|cost\s+of\s+living)$)/i;
 
@@ -414,8 +416,15 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   const locationText = relation.locationText;
   if (locationText) evidence.push(`relation:${relation.relation || "location"}`);
 
+  // HERE takes "places" as part of a name.
+  searchText = searchText.replace(/\b(pizza|sushi|taco|burger|ramen|coffee|breakfast|brunch|bbq|food)\s+(?:places?|spots?|joints?)$/i, "$1");
   if (!searchText && categoryMatch) searchText = categoryMatch[0];
   if (!searchText || isHolidayName(searchText)) return null;
+
+  // "Things to do when bored" and "breakfast ideas" are not about a place.
+  if (/\b(?:things\s+to\s+do|attractions?|breakfast|brunch)\b/i.test(searchText)
+    && !explicitLocal && !explicitWhere
+    && (!locationText || relation.searchText !== searchText || /^at\b/i.test(relation.relation))) return null;
 
   const foodCategory = FOOD_CATEGORY_RE.test(searchText)
     && (hasExplicitIntent || Boolean(locationText) || Boolean(categoryMatch));
@@ -460,6 +469,15 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     )
   ) {
     return null;
+  }
+
+  if (explicitWhere && !locationText && NATURAL_FEATURE_RE.test(searchText)) {
+    return {
+      kind: "landmark", mode: "global", confidence: "high",
+      searchText: searchText.replace(/^mt\.?\s/i, "mount "), locationText: null,
+      qualifiers, evidence: [...evidence, "nlp:natural-feature"], validationRequired: false, locale,
+      isFeature: true,
+    };
   }
 
   const abbreviated = explicitWhere && !locationText && PLACE_ABBREVIATIONS.get(searchText.toLowerCase());
