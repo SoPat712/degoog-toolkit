@@ -44,7 +44,7 @@ const BOOK_SUFFIX_STOPS = new Set([
   "that", "the", "their", "these", "this", "those", "your",
   "audio", "best", "e", "favorite", "favourite", "first", "free", "good", "great",
   "kindle", "latest", "new", "next",
-  "account", "activity", "address", "appointment", "bank", "board", "check", "cheque",
+  "account", "activity", "blue", "address", "appointment", "bank", "board", "check", "cheque",
   "club", "coloring", "colouring", "comic", "cook", "coupon", "date", "exercise", "face",
   "guest", "guide", "hand", "hymn", "log", "note", "pass", "phone", "photo", "picture",
   "prayer", "recipe", "reservation", "rule", "scrap", "sketch", "song", "sticker",
