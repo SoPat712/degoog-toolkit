@@ -506,6 +506,13 @@ var require_length = __commonJS({
           plural: "Miles"
         },
         to_anchor: 5280
+      },
+      ly: {
+        name: {
+          singular: "Light Year",
+          plural: "Light Years"
+        },
+        to_anchor: 9460730472580800 / 0.3048
       }
     };
     module2.exports = {
@@ -677,6 +684,13 @@ var require_mass = __commonJS({
           plural: "Pounds"
         },
         to_anchor: 1
+      },
+      st: {
+        name: {
+          singular: "Stone",
+          plural: "Stone",
+        },
+        to_anchor: 14,
       },
       t: {
         name: {
@@ -1325,6 +1339,20 @@ var require_pressure = __commonJS({
         },
         to_anchor: 100
       },
+      atm: {
+        name: {
+          singular: "standard atmosphere",
+          plural: "standard atmospheres",
+        },
+        to_anchor: 101.325,
+      },
+      mmHg: {
+        name: {
+          singular: "millimeter of mercury",
+          plural: "millimeters of mercury",
+        },
+        to_anchor: 101325 / 76e4,
+      },
       torr: {
         name: {
           singular: "torr",
@@ -1455,6 +1483,13 @@ var require_power = __commonJS({
           plural: "Watts"
         },
         to_anchor: 1
+      },
+      hp: {
+        name: {
+          singular: "Horsepower",
+          plural: "Horsepower",
+        },
+        to_anchor: 745.6998715822702,
       },
       mW: {
         name: {
@@ -1656,6 +1691,14 @@ var require_energy = __commonJS({
           plural: "Kilojoules"
         },
         to_anchor: 1e3
+      },
+      // Food "calories" are kilocalories.
+      kcal: {
+        name: {
+          singular: "Calorie",
+          plural: "Calories"
+        },
+        to_anchor: 4184
       }
     };
     module2.exports = {

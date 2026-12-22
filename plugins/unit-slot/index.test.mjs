@@ -259,6 +259,6 @@ test("the answer, equation and amount share one number style and readable symbol
     ["style.css", "card.js"].map((file) => readFile(new URL(`./${file}`, import.meta.url), "utf8")),
   );
   assert.match(css, /\.uxs-unit-select \{[^}]*border-radius: var\(--theme-radius-pill, 999px\)/s);
-  assert.match(client, /var UNIT_SYMBOLS = \{ C: "°C", F: "°F", R: "°R", mt: "t", t: "ton" \}/);
+  assert.match(client, /var UNIT_SYMBOLS = \{ C: "°C", F: "°F", R: "°R", mt: "t", t: "ton", "m\/h": "mph"/);
   assert.doesNotMatch(client, /compactNumber/);
 });

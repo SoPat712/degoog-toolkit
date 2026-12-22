@@ -755,6 +755,13 @@ var convertUnits = (() => {
           },
           to_anchor: 1,
         },
+        st: {
+          name: {
+            singular: "Stone",
+            plural: "Stone",
+          },
+          to_anchor: 14,
+        },
         t: {
           name: {
             singular: "Ton",
@@ -1405,6 +1412,20 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
           },
           to_anchor: 100,
         },
+        atm: {
+          name: {
+            singular: "standard atmosphere",
+            plural: "standard atmospheres",
+          },
+          to_anchor: 101.325,
+        },
+        mmHg: {
+          name: {
+            singular: "millimeter of mercury",
+            plural: "millimeters of mercury",
+          },
+          to_anchor: 101325 / 76e4,
+        },
         torr: {
           name: {
             singular: "torr",
@@ -1535,6 +1556,13 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
             plural: "Watts",
           },
           to_anchor: 1,
+        },
+        hp: {
+          name: {
+            singular: "Horsepower",
+            plural: "Horsepower",
+          },
+          to_anchor: 745.6998715822702,
         },
         mW: {
           name: {
@@ -2532,7 +2560,7 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
   }
 
   // Display symbols for codes that read poorly; see UNIT_SYMBOLS in index.js.
-  var UNIT_SYMBOLS = { C: "°C", F: "°F", R: "°R", mt: "t", t: "ton" };
+  var UNIT_SYMBOLS = { C: "°C", F: "°F", R: "°R", mt: "t", t: "ton", "m/h": "mph", "fl-oz": "fl oz", pnt: "pt", Tbs: "tbsp" };
   function unitSymbol(code) {
     return UNIT_SYMBOLS[code] || code;
   }
