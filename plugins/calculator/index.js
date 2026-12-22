@@ -21,7 +21,7 @@ const EXPLICIT_CALC_RE =
   /^(?:(?:calc|calculator|calculate|compute)\b|what(?:'s|s|\s+is)\b)\s*(?::|=)?\s*(.*)$/i;
 const EXPLICIT_GRAPH_RE = /^(?:graph|plot)\b\s*(?::|=)?\s*(.+)$/i;
 const DATE_LIKE_RE = /^\d{1,4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,4}$/;
-const BARE_FUNCTION_RE = /\b(sqrt|log|ln)\s+(\d+(?:\.\d+)?|pi\b|e\b)/gi;
+const BARE_FUNCTION_RE = /\b(sqrt|log|ln|sin|cos|tan)\s+(\d+(?:\.\d+)?|pi\b|e\b)/gi;
 const SAFE_CHARS_RE = /^[0-9a-zA-Z_\s,+\-*/^().!%]+$/;
 const ALLOWED_SYMBOLS = new Set(["x", "pi", "e", "ans", "factorial"]);
 
@@ -109,6 +109,12 @@ function normalizeExpression(input) {
     .replace(/\s*\bper\s?cent\b/gi, "%")
     .replace(/(\d|\))\s*squared\b/gi, "$1^2")
     .replace(/(\d|\))\s*cubed\b/gi, "$1^3")
+    .replace(/\bcube\s+root\s+of\s*(\d+(?:\.\d+)?)/gi, "$1^(1/3)")
+    .replace(/(\d|\))\s*factorial\b/gi, "$1!")
+    .replace(/\bhalf\s+of\s+(?=[\d(])/gi, "0.5*")
+    .replace(/\*\*/g, "^")
+    // An angle with its unit does not depend on the calculator's mode.
+    .replace(/\b(sin|cos|tan)\s*\(?\s*(\d+(?:\.\d+)?)\s*(?:degrees?\b|deg\b|°)\s*\)?/gi, "$1($2*pi/180)")
     .replace(/\bsquare\s+root\s+of\s*/gi, "\u221a")
     .replace(/\u00d7/g, "*")
     .replace(/\u00f7/g, "/")
@@ -192,8 +198,38 @@ function stripEquationPrefix(expr) {
     .replace(/^f\s*\(\s*x\s*\)\s*=\s*/i, "");
 }
 
+const WORD_MULTIPLES = [
+  [/^how\s+much\s+(?:is|are)\s+/i, "what is "],
+  [/\b(?:a|one)\s+third\s+of\s+(?=[\d(])/gi, "1/3*"],
+  [/\btwo\s+thirds\s+of\s+(?=[\d(])/gi, "2/3*"],
+  [/\b(?:a|one)\s+(?:quarter|fourth)\s+of\s+(?=[\d(])/gi, "1/4*"],
+  [/\b(?:a|one)\s+fifth\s+of\s+(?=[\d(])/gi, "1/5*"],
+  [/\b(?:a|one)\s+tenth\s+of\s+(?=[\d(])/gi, "1/10*"],
+  [/\bthree\s+(?:quarters|fourths)\s+of\s+(?=[\d(])/gi, "3/4*"],
+  [/^((?:what(?:'s|s|\s+is)\s+)?)(\d+(?:\.\d+)?)\s*(?:%|percent)\s+off\s+(?:of\s+)?\$?(\d+(?:\.\d+)?)\s*\??$/i, "$1$3*(1-$2/100)"],
+  [/(\d)\s+to\s+the\s+(\d{1,2}|second|third|fourth|fifth)(?:st|nd|rd|th)?(?:\s+power)\b/gi,
+    (match, base, power) => `${base}^${{ second: 2, third: 3, fourth: 4, fifth: 5 }[power.toLowerCase()] ?? power}`],
+  // Only as the whole question: "double 07" and "triple 8" are names in longer text.
+  [/^((?:what(?:'s|s|\s+is)\s+)?)(?:double|twice)\s+(\d+(?:\.\d+)?)\s*\??$/i, "$12*$2"],
+  [/^((?:what(?:'s|s|\s+is)\s+)?)triple\s+(\d+(?:\.\d+)?)\s*\??$/i, "$13*$2"],
+];
+
+const DIGIT_WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
+const DIGIT_WORD_RE = new RegExp(`\\b(?:${DIGIT_WORDS.join("|")})\\b`, "gi");
+// "three times seven", never "one times square": both sides must be numbers.
+const SPOKEN_SUM_RE = new RegExp(
+  `^(?:what(?:'s|s|\\s+is)\\s+)?(?:\\d+|${DIGIT_WORDS.join("|")})(?:\\s+(?:plus|minus|times|multiplied\\s+by|divided\\s+by)\\s+(?:\\d+|${DIGIT_WORDS.join("|")}))+\\s*\\??$`, "i");
+
+function digitsForWords(text) {
+  if (!SPOKEN_SUM_RE.test(text)) return text;
+  return text.replace(DIGIT_WORD_RE, (word) => String(DIGIT_WORDS.indexOf(word.toLowerCase())));
+}
+
 function getIntent(query) {
-  const q = String(query || "").trim().replace(/\s*=\s*$/, "");
+  const q = WORD_MULTIPLES.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    digitsForWords(String(query || "").trim()),
+  ).replace(/\s*=\s*$/, "");
   const calcMatch = q.match(EXPLICIT_CALC_RE);
   if (calcMatch) {
     // "what is" is a general question; only calc/compute vouch for any input.

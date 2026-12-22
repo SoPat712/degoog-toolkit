@@ -151,7 +151,12 @@ test("recognizes percent-of, root, times, and trailing equals queries", async ()
   assert.equal(await resultOf("sqrt 4"), "2");
   assert.equal(await resultOf("2 x 3"), "6");
   assert.equal(await resultOf("2 + 2 ="), "4");
-  for (const query of ["20% off 120", "10% on 50", "10% tax on 50", "100 lb to kg"]) {
+  assert.equal(await resultOf("20% off 120"), "96");
+  assert.equal(await resultOf("a third of 90"), "30");
+  assert.equal(await resultOf("double 45"), "90");
+  assert.equal(await resultOf("three times seven"), "21");
+  assert.equal(await resultOf("4 to the 3rd power"), "64");
+  for (const query of ["one two three", "three times a lady", "double dragon", "triple h", "10% on 50", "10% tax on 50", "100 lb to kg"]) {
     assert.equal(slot.trigger(query), false, query);
   }
 });

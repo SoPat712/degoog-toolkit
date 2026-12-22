@@ -240,6 +240,12 @@
       .replace(/\s*\bper\s?cent\b/gi, "%")
       .replace(/(\d|\))\s*squared\b/gi, "$1^2")
       .replace(/(\d|\))\s*cubed\b/gi, "$1^3")
+      .replace(/\bcube\s+root\s+of\s*(\d+(?:\.\d+)?)/gi, "$1^(1/3)")
+      .replace(/(\d|\))\s*factorial\b/gi, "$1!")
+      .replace(/\bhalf\s+of\s+(?=[\d(])/gi, "0.5*")
+      .replace(/\*\*/g, "^")
+      // An angle with its unit does not depend on the calculator's mode.
+      .replace(/\b(sin|cos|tan)\s*\(?\s*(\d+(?:\.\d+)?)\s*(?:degrees?\b|deg\b|°)\s*\)?/gi, "$1($2*pi/180)")
       .replace(/\bsquare\s+root\s+of\s*/gi, "\u221a")
       .replace(/\u00d7/g, "*")
       .replace(/\u00f7/g, "/")
