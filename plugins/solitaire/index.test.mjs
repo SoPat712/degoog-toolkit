@@ -36,13 +36,13 @@ test("the slot triggers on solitaire game queries only", () => {
   for (const query of [
     "solitaire", "Solitaire!", "play solitaire", "klondike", "klondike solitaire",
     "play klondike", "solitaire game", "play a game of solitaire", "!solitaire",
-    "jouer au solitaire", "jugar al solitario",
+    "jouer au solitaire", "jugar al solitario", "play solitaire online", "google solitaire",
   ]) {
     assert.equal(slot.trigger(query), true, query);
   }
   for (const query of [
     "solitaire ring", "spider solitaire", "freecell solitaire", "solitaire rules",
-    "how to play solitaire", "play solitaire online", "klondike gold rush",
+    "how to play solitaire", "spider solitaire online", "klondike gold rush",
     "klondike bar", "solitario", "!solitaireplus",
   ]) {
     assert.equal(slot.trigger(query), false, query);

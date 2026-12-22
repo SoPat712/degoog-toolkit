@@ -36,7 +36,7 @@ export const slot = {
   trigger(query) {
     if (!enabled) return false;
     const q = String(query || "").trim();
-    return /^(?:!(?:minesweeper|ms|buscaminas|demineur|démineur)\b|(?:(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:minesweeper|buscaminas|démineur|demineur)(?:\s+game)?)[?!.,;:]*$/i.test(
+    return /^(?:!(?:minesweeper|ms|buscaminas|demineur|démineur)\b|(?:google\s+|(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:minesweeper|buscaminas|démineur|demineur)(?:\s+game)?(?:\s+online)?)[?!.,;:]*$/i.test(
       q,
     );
   },

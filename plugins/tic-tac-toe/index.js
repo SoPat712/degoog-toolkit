@@ -57,7 +57,8 @@ export const slot = {
     const q = String(query || "")
       .trim()
       .toLowerCase()
-      .replace(/[?!.,;:]+$/, "");
+      .replace(/[?!.,;:]+$/, "")
+      .replace(/^(?:google|free)\s+|\s+(?:online|game)$/g, "");
     return (
       q === "!tictactoe" ||
       q === "!tic-tac-toe" ||

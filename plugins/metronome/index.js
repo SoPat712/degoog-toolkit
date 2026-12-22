@@ -11,7 +11,7 @@ function parseRequest(query) {
 
   const isBang = METRONOME_CMD_RX.test(q);
   // A bare "tempo" or "bpm" is too vague; those need a BPM number below.
-  const isKeywordOnly = /^(?:metronome|tap\s+tempo|online\s+metronome)$/.test(q);
+  const isKeywordOnly = /^(?:(?:online\s+|google\s+|free\s+)?metronome(?:\s+online)?|tap\s+tempo)$/.test(q);
   
   const bpmMatch = q.match(/\b(?:metronome|bpm|tempo)\s+(\d{2,3})\b/) || q.match(/\b(\d{2,3})\s*(?:bpm|tempo|beats\s*per\s*minute)\b/);
   
