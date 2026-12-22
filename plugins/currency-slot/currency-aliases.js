@@ -410,7 +410,21 @@ const AMOUNT_RE = new RegExp(
   "i",
 );
 
-const CONTEXTUAL_CURRENCY_WORDS = { pound: "GBP", pounds: "GBP" };
+const CONTEXTUAL_CURRENCY_WORDS = {
+  pound: "GBP",
+  pounds: "GBP",
+  yen: "JPY",
+  peso: "MXN",
+  pesos: "MXN",
+  rupee: "INR",
+  rupees: "INR",
+  lira: "TRY",
+  won: "KRW",
+  franc: "CHF",
+  francs: "CHF",
+  real: "BRL",
+  reais: "BRL",
+};
 
 function contextualCurrency(text, validCodes) {
   const word = String(text || "")

@@ -427,6 +427,33 @@ function _makeFlag(code) {
 }
 
 // ── Query parser ──────────────────────────────────────────────
+const COUNTRY_CURRENCY = {
+  india: "INR", japan: "JPY", mexico: "MXN", canada: "CAD", uk: "GBP", "the uk": "GBP", england: "GBP",
+  europe: "EUR", germany: "EUR", france: "EUR", italy: "EUR", spain: "EUR", china: "CNY", korea: "KRW",
+  "south korea": "KRW", thailand: "THB", brazil: "BRL", australia: "AUD", switzerland: "CHF",
+  turkey: "TRY", philippines: "PHP", "the philippines": "PHP", indonesia: "IDR", singapore: "SGD",
+};
+const COUNTRY_TARGET_RE = new RegExp(`\\s+in\\s+(${Object.keys(COUNTRY_CURRENCY).join("|")})\\s*\\??$`, "i");
+const CRYPTO_PRICE_RE =
+  /^(?:(?:current|live)\s+)?(?:(?:price|value)\s+of\s+)?(?:an?\s+|one\s+)?(bitcoin|btc|ethereum|eth)(?:\s+(?:price|value|rate))?(?:\s+(?:today|now|live))?(?:\s+(?:in\s+)?(?:usd|dollars?))?\s*\??$/i;
+
+// Spoken forms of the plain "1 euro in dollars" the parser reads.
+function plainCurrencyQuery(query) {
+  const text = String(query || "").trim().replace(/^(?:how\s+much|what)(?:'s|\s+is|\s+are)\s+(?=[$€£¥₹]?\s*\d|(?:one|an?)\s)/i, "");
+  const turned = text.match(/^how\s+many\s+(\p{L}+(?:\s+\p{L}+)?)\s+(?:is|are|in|for)\s+([$€£¥₹]?\s*\d.*?|(?:one|an?)\s+\p{L}+)\s*\??$/iu);
+  // "how many ounces in a pound" weighs something, though both words can be money.
+  if (turned && !/^(?:troy\s+)?(?:ounces?|oz|grams?|pennyweights?)$/i.test(turned[1])) return `${turned[2].replace(/^(?:one|an?)\s+/i, "1 ")} to ${turned[1]}`;
+  const crypto = text.match(CRYPTO_PRICE_RE);
+  // A bare "bitcoin" is a topic; it takes a price word to ask for the rate.
+  if (crypto && /\b(?:price|value|rate|usd|dollars?)\b/i.test(text)) {
+    return `1 ${/^b/i.test(crypto[1]) ? "BTC" : "ETH"} to USD`;
+  }
+  return text
+    .replace(/^(?:one|an?)\s+(?=\p{L}+\s+(?:in|to|into)\s)/iu, "1 ")
+    .replace(COUNTRY_TARGET_RE, (match, country) =>
+      /^\s*[$€£¥₹]?\s*\d/.test(text) || /^(?:one|an?)\s/i.test(text) ? ` to ${COUNTRY_CURRENCY[country.toLowerCase()]}` : match);
+}
+
 function parseQuery(query) {
   return parseCurrencyQuery(query, CURRENCY_ALIAS_INDEX, {
     validCodes: CODES,
@@ -909,7 +936,7 @@ export const slot = {
   },
 
   trigger(query) {
-    const q = query.trim();
+    const q = plainCurrencyQuery(query);
     if (q.length < 3) return false;
     if (isInformationalQuestion(q) && !/\d/.test(q)) return false;
     if (COMMAND_PREFIX_RE.test(q)) return true;
@@ -923,7 +950,7 @@ export const slot = {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
     try {
-      const clean = query.replace(
+      const clean = plainCurrencyQuery(query).replace(
         /^!(currency|convert|cur|\u043a\u0443\u0440\u0441|\u0432\u0430\u043b\u044e\u0442\u0430)\s*/i,
         "",
       );
