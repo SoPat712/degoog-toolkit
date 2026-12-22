@@ -289,6 +289,8 @@ function configurePlugin(saved) {
 
 const BANG_PREFIX_RE_SLOT = /^!(translate|tr|translation|tl|trans)\b\s*/i;
 
+const TRANSLATOR_LAUNCHER_RE =
+  /^(?:(?:google|online|language)\s+)?translat(?:e|or)(?:\s+online)?(?:\s+(?:(?:this|a|my)\s+)?(?:app|document|documents|file|image|images|page|pdf|photo|picture|text|website|webpage|video|voice))?\s*[?!.]*$/i;
 const SLOT_TRIGGER_PHRASES = [
   "translate",
   "translate to",
@@ -329,13 +331,16 @@ export const slot = {
     if (q.length < 2 || q.length > 500) return false;
     if (BANG_PREFIX_RE_SLOT.test(q)) return true;
     if (isUnitConversion(q) || isCurrencyConversion(q)) return false;
+    // CSS has a translate() too.
+    if (/^translate(?:[xyz]|3d)?\b.*\b(?:css|transform|svg|keyframes?)\b/i.test(q)) return false;
 
+    if (TRANSLATOR_LAUNCHER_RE.test(q)) return true;
     const lower = q.toLowerCase();
     for (const phrase of SLOT_TRIGGER_PHRASES) {
       if (lower === phrase || lower.startsWith(phrase + " ")) return true;
     }
     const parsed = parseTranslationQuery(q, { forceIntent: false });
-    return parsed.hasIntent && Boolean(parsed.text);
+    return parsed.hasIntent && Boolean(parsed.text || parsed.languagesOnly);
   },
 
   async execute(query, context) {
@@ -343,10 +348,14 @@ export const slot = {
 
     // Strip bang prefix if present
     const cleaned = String(query || "").replace(BANG_PREFIX_RE_SLOT, "").trim();
+    // These ask for a translator; the words themselves are not the text.
+    if (TRANSLATOR_LAUNCHER_RE.test(cleaned)) {
+      return renderExecution(emptyParsed(true), context, { allowEmpty: true });
+    }
     // Parse the way trigger() did first, so a query matched on a full language
     // name is not reinterpreted with the looser bare-code rules.
     const natural = parseTranslationQuery(cleaned, { forceIntent: false });
-    const parsed = natural.hasIntent && natural.text
+    const parsed = natural.hasIntent && (natural.text || natural.languagesOnly)
       ? natural
       : parseTranslationQuery(cleaned, { forceIntent: true });
     return renderExecution(parsed, context, { allowEmpty: true });
@@ -384,6 +393,33 @@ async function renderExecution(parsed, context, options = {}) {
     translation = await translateWithFallback(base, settings.preferredProvider, {
       fallback: true,
     });
+    // "translate good morning" names no language, and the default target may be
+    // the one it is already in. Try another before reporting a failure.
+    const isUnchanged = (outcome) => outcome.ok &&
+      outcome.result.translatedText.trim().toLowerCase() === base.text.trim().toLowerCase();
+    let unchanged = isUnchanged(translation);
+    // A borrowed word is often detected as the target language, so "merci" comes
+    // back as "merci". Ask again as if it were from the languages English borrows from.
+    if (unchanged && base.source === "auto" && base.text.split(/\s+/).length <= 2) {
+      const guesses = ["fr", "es", "it", "de"].filter((code) => code !== base.target);
+      const outcomes = await Promise.all(guesses.map((source) =>
+        translateWithFallback({ ...base, source }, settings.preferredProvider, { fallback: false })
+          .catch(() => ({ ok: false }))));
+      const found = outcomes.findIndex((outcome) => outcome.ok && !isUnchanged(outcome));
+      if (found >= 0) {
+        translation = outcomes[found];
+        base.source = guesses[found];
+        unchanged = false;
+      }
+    }
+    if ((!translation.ok || unchanged) && !parsed.explicitTarget) {
+      const other = { ...base, target: base.target === "en" ? "es" : "en" };
+      const retry = await translateWithFallback(other, settings.preferredProvider, { fallback: true });
+      if (retry.ok) {
+        base.target = other.target;
+        translation = retry;
+      }
+    }
   }
 
   const html = renderCard({
@@ -752,9 +788,11 @@ function parseTranslationQuery(input, options = {}) {
 
   const languageForm = parseLanguageForm(value, hasIntent);
   if (languageForm) {
+    languageForm.explicitTarget = true;
     if (!hasIntent && looksLikeImplicitSearch(languageForm.text)) {
       return emptyParsed(false);
     }
+    if (!hasIntent) languageForm.text = askedText(languageForm.text);
     return languageForm;
   }
 
@@ -765,8 +803,30 @@ function parseTranslationQuery(input, options = {}) {
   return emptyParsed(false);
 }
 
+// "spanish to english" and "translate german to english" name the languages and
+// no text: open the translator on that pair.
+function parseLanguagePairOnly(value) {
+  const match = value.match(/^(?:from\s+)?(.+?)\s+(?:to|into|->|=>)\s+(.+?)(?:\s+translat(?:e|ion|or))?$/i);
+  if (!match) return null;
+  const source = resolveLanguage(match[1], { namesOnly: true });
+  const target = resolveLanguage(match[2], { namesOnly: true });
+  if (!source || !target || source === target) return null;
+  return { ...parsedResult("", source, target, true), languagesOnly: true };
+}
+
+// The words around the text in a question that never says "translate".
+function askedText(text) {
+  const meaning = text.match(/^what\s+(?:does|do)\s+(.+?)\s+mean$/i);
+  // "what does it mean in english" points at something on another page.
+  if (meaning) return /^(?:it|this|that)$/i.test(meaning[1]) ? "" : meaning[1];
+  return text.replace(/^(?:what(?:'s|s|\s+is)\s+(?:the\s+word\s+for\s+)?|(?:the\s+)?word\s+for\s+|say\s+)(?=\S)/i, "");
+}
+
 function parseLanguageForm(value, hasIntent) {
   const namesOnly = !hasIntent;
+
+  const pairOnly = parseLanguagePairOnly(value);
+  if (pairOnly) return pairOnly;
 
   const directedLead = parseDirectedLeadingLanguages(value, namesOnly);
   if (directedLead) {
@@ -852,7 +912,8 @@ function stripLeadingIntent(value) {
   while (changed) {
     changed = false;
     for (const pattern of POLITE_PREFIX_PATTERNS) {
-      if (pattern.test(next)) {
+      // After "how to say", "please" is the word being asked about.
+      if (!hasIntent && pattern.test(next)) {
         next = next.replace(pattern, "").trim();
         changed = true;
       }
@@ -949,7 +1010,9 @@ function parseLeadingTarget(value, hasIntent) {
     if (target?.rest) return { target: target.code, text: target.rest };
   }
 
-  if (hasIntent) {
+  // "translate polish shoes to spanish" already names its target at the end.
+  const namedAtEnd = findTrailingLanguagePreposition(value, ["to", "into"], { namesOnly: true });
+  if (hasIntent && !namedAtEnd) {
     const target = matchLeadingLanguage(value, { allowAuto: false });
     if (target?.rest) return { target: target.code, text: target.rest };
   }
