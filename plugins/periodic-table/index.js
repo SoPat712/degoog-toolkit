@@ -58,9 +58,17 @@ function isPeriodicTableQuery(query) {
 }
 
 function parseElementQuery(query) {
-  const raw = String(query || "").trim();
+  const raw = String(query || "").trim().replace(/^what(?:'s|s|\s+is)\s+(?:the\s+)?/i, "").replace(/\s*\?+$/, "");
   const q = raw.toLowerCase();
-  if (!q) return null;
+  // "what is gold" is a question about the metal, not a request for its cell.
+  if (!q || (raw !== String(query || "").trim().replace(/\s*\?+$/, "") && ELEMENT_NAMES.has(q))) return null;
+
+  const byNumber = q.match(/^(?:(?:(?:which|what)\s+)?element\s+(?:is|has)\s+)?(?:atomic\s+)?number\s+(\d{1,3})\s*(?:on\s+the\s+periodic\s+table)?$/);
+  if (byNumber && /element|atomic|periodic/.test(q)) return resolveElementToken(byNumber[1]);
+
+  const symbolMatch = q.match(/^(?:the\s+)?(?:(?:chemical|atomic|element|periodic\s+table)\s+)?symbol\s+(?:for|of)\s+([a-z]+)$/) ||
+    q.match(/^([a-z]+)\s+(?:chemical|atomic|element)\s+symbol$/);
+  if (symbolMatch && ELEMENT_NAMES.has(symbolMatch[1])) return symbolMatch[1];
 
   if (ELEMENT_NAMES.has(q) && !AMBIGUOUS_BARE_ELEMENTS.has(q)) return q;
   if (/^[A-Z][a-z]$/.test(raw) && ELEMENT_SYMBOLS.has(q) && !AMBIGUOUS_BARE_SYMBOLS.has(q)) {
