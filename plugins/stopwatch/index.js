@@ -234,8 +234,36 @@ function parseDuration(value, options = {}) {
   return null;
 }
 
+// Words that can surround a duration in a timer request. Anything else makes it
+// a search about timers ("javascript timer 5 seconds").
+const TIMER_FILLER_WORDS = new Set([
+  "a", "an", "and", "the", "my", "me", "for", "of", "on", "to", "with", "please", "set", "start",
+  "run", "create", "make", "begin", "new", "online", "google", "long", "hey",
+  "de", "y", "e", "et", "un", "una", "une", "para", "pour", "por", "iniciar", "poner", "establecer",
+  "lancer", "régler", "regler", "mettre",
+]);
+
+function isTimerSentence(value) {
+  const rest = normalizeQuery(value)
+    .toLowerCase()
+    .replace(CLOCK_RX, " ")
+    .replace(UNIT_TOKEN_RX, " ")
+    .replace(TIMER_KEYWORD_RX, " ");
+  return (rest.match(/\p{L}+/gu) || []).every((word) => TIMER_FILLER_WORDS.has(word));
+}
+
+// Named kinds of timer that are the same tool: a pomodoro runs 25 minutes.
+function plainTimerName(value) {
+  return value
+    .replace(/^(?:(?:online|google|free|digital)\s+)?(?:egg|kitchen|countdown|cooking|study)\s+timer(?:\s+online)?$/i, "timer")
+    .replace(/^(?:online|google|free|digital)\s+(timer|stop\s*watch)$/i, "$1")
+    .replace(/^(timer|stop\s*watch)\s+online$/i, "$1")
+    .replace(/^set\s+(?:an?\s+)?alarm\s+for\s+(?=\d+\s*(?:h|m|s))/i, "set a timer for ")
+    .replace(/^(?:online\s+)?pomodoro\s+timer(?:\s+online)?$/i, "25 minute timer");
+}
+
 function parseRequest(input) {
-  const original = normalizeQuery(input);
+  const original = plainTimerName(normalizeQuery(input));
   if (!original || original.length > 160) return null;
 
   const commandMatch = COMMAND_PREFIX_RX.exec(original);
@@ -270,7 +298,7 @@ function parseRequest(input) {
   if (
     isTimerCommand ||
     SIMPLE_TIMER_RX.test(original) ||
-    (hasTimerKeyword && timerDuration !== null)
+    (hasTimerKeyword && timerDuration !== null && isTimerSentence(original))
   ) {
     return {
       mode: "timer",
