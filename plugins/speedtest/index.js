@@ -4,7 +4,7 @@ let mlabEnabled = false;
 
 
 const PLUGIN_NAME = "Speedtest";
-const PLUGIN_VERSION = "1.7.1";
+const PLUGIN_VERSION = "1.7.2";
 const PLUGIN_DESCRIPTION =
   "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.";
 
@@ -65,6 +65,13 @@ const SEARCH_PHRASES = [
   "my connection speed",
   "measure my internet",
   "measure internet speed",
+  "google speed test",
+  "internet speed check",
+  "check my wifi speed",
+  "check my wi-fi speed",
+  "check wifi speed",
+  "online speed test",
+  "internet speed",
   "speed-test",
   "networkspeed",
   "internetspeed",
