@@ -235,6 +235,17 @@ const COMPANY_ALIASES = new Map([
   ["amazon", "AMZN"],
   ["amd", "AMD"],
   ["apple", "AAPL"],
+  ["bank america", "BAC"],
+  ["bank of america", "BAC"],
+  ["bmw", "BMW.DE"],
+  ["exxon", "XOM"],
+  ["exxon mobil", "XOM"],
+  ["general electric", "GE"],
+  ["at and t", "T"],
+  ["at t", "T"],
+  ["att", "T"],
+  ["coca cola", "KO"],
+  ["coke", "KO"],
   ["berkshire", "BRK-B"],
   ["berkshire hathaway", "BRK-B"],
   ["boeing", "BA"],
@@ -405,7 +416,7 @@ export const routes = [
 ];
 
 async function getCachedQuote(request, doFetch) {
-  const key = `stocks:${request.kind}:${request.symbol || request.target}`;
+  const key = `stocks:${request.name ? "name" : request.kind}:${request.symbol || request.target}`;
   const cached = await cacheGet(quoteCache, key);
   if (cached) return cached;
 
@@ -464,13 +475,16 @@ async function resolveQuote(request, doFetch) {
   let resolvedByAlias = false;
 
   if (request.kind === "company") {
-    searchQuote = await findYahooQuote(request.target, doFetch);
-    if (searchQuote?.symbol) {
-      symbol = searchQuote.symbol;
-    } else {
-      symbol = COMPANY_ALIASES.get(normalizeWords(request.target)) || "";
-      resolvedByAlias = Boolean(symbol);
-    }
+    // A household name has one listing people mean; search only fills it in.
+    symbol = COMPANY_ALIASES.get(normalizeWords(request.target)) || "";
+    resolvedByAlias = Boolean(symbol);
+    searchQuote = resolvedByAlias
+      ? await findExactYahooQuote(symbol, doFetch)
+      : await findYahooQuote(request.target, doFetch);
+    if (searchQuote?.symbol) symbol = searchQuote.symbol;
+  } else if (request.name) {
+    searchQuote = await findNamedYahooQuote(symbol, request.name, doFetch);
+    if (searchQuote) symbol = searchQuote.symbol;
   } else {
     searchQuote = await findExactYahooQuote(symbol, doFetch);
   }
@@ -525,7 +539,9 @@ function parseStockQuery(value) {
 
   const contextualSymbol = symbolFromStockTarget(target);
   if (contextualSymbol) {
-    return { kind: "symbol", symbol: contextualSymbol, explicit: true };
+    // Typed in lower case it may be a company's name instead: "nike stock".
+    const maybeName = target !== target.toUpperCase() && /^[a-z]+$/i.test(target);
+    return { kind: "symbol", symbol: contextualSymbol, explicit: true, ...(maybeName && { name: target }) };
   }
 
   const upperTarget = symbolFromSingleToken(target, { allowLowercase: false });
@@ -850,7 +866,8 @@ function normalizeSymbol(value, options = {}) {
     return "";
   }
   if (!options.allowAmbiguous && AMBIGUOUS_SYMBOLS.has(symbol)) return "";
-  return symbol;
+  // Yahoo writes share classes with a dash: BRK.B is BRK-B.
+  return symbol.replace(/^([A-Z]{1,4})\.([AB])$/, "$1-$2");
 }
 
 function cleanupTarget(raw) {
@@ -907,18 +924,35 @@ async function findExactYahooQuote(symbol, doFetch) {
   );
 }
 
+// A lower-case word is a ticker ("nke") or a company ("nike"). The ticker wins
+// unless its company goes by another name while a different one has exactly this.
+async function findNamedYahooQuote(symbol, name, doFetch) {
+  const quotes = await fetchYahooSearch(symbol, doFetch);
+  if (!quotes?.length) return null;
+  const exact = quotes.find((quote) =>
+    String(quote.symbol || "").toUpperCase() === symbol && isAcceptedYahooQuote(quote)) || null;
+  const word = normalizeWords(name);
+  const best = bestYahooQuote(quotes, word);
+  const names = (quote) => [quote?.shortname, quote?.longname].map((value) => normalizeCompanyName(value || ""));
+  if (!exact) return best && names(best).some((value) => value.split(" ").includes(word)) ? best : null;
+  const exactIsNamed = names(exact).some((value) => containsAllWords(value, word));
+  return !exactIsNamed && best && names(best).includes(word) ? best : exact;
+}
+
 async function findYahooQuote(target, doFetch) {
   const quotes = await fetchYahooSearch(target, doFetch);
-  if (!quotes?.length) return null;
+  return quotes?.length ? bestYahooQuote(quotes, normalizeWords(target)) : null;
+}
 
-  const normalizedTarget = normalizeWords(target);
-  const candidates = quotes
-    .filter(isAcceptedYahooQuote)
-    .map((quote) => ({ quote, score: scoreYahooQuote(quote, normalizedTarget) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  return candidates[0]?.quote || null;
+// Yahoo lists the main listing first, ahead of preferred shares, foreign
+// listings and certificates. Keep its order and only check that the name fits,
+// so "coca cola" is not answered with one of its bottlers.
+function bestYahooQuote(quotes, normalizedTarget) {
+  return quotes.filter(isAcceptedYahooQuote).find((quote) =>
+    normalizeWords(quote.symbol || "") === normalizedTarget ||
+    [quote.shortname, quote.longname].some((name) =>
+      containsAllWords(normalizeCompanyName(name || ""), normalizedTarget) ||
+      containsAllWords(normalizeWords(name || ""), normalizedTarget))) || null;
 }
 
 async function fetchYahooQuoteSnapshot(symbol, doFetch) {
@@ -971,26 +1005,6 @@ function isAcceptedYahooQuote(quote) {
   if (REJECTED_QUOTE_TYPES.has(type)) return false;
   if (type && !ACCEPTED_QUOTE_TYPES.has(type)) return false;
   return true;
-}
-
-function scoreYahooQuote(quote, normalizedTarget) {
-  const symbol = normalizeWords(quote.symbol || "");
-  const shortName = normalizeCompanyName(quote.shortname || "");
-  const longName = normalizeCompanyName(quote.longname || "");
-  const exchange = String(quote.exchange || "").toUpperCase();
-  let score = 0;
-
-  if (symbol === normalizedTarget) score += 100;
-  if (shortName === normalizedTarget || longName === normalizedTarget) score += 90;
-  if (shortName.startsWith(normalizedTarget + " ")) score += 70;
-  if (longName.startsWith(normalizedTarget + " ")) score += 70;
-  if (containsAllWords(shortName, normalizedTarget)) score += 45;
-  if (containsAllWords(longName, normalizedTarget)) score += 45;
-  if (["NMS", "NGM", "NCM", "NYQ", "ASE", "PCX"].includes(exchange)) {
-    score += 10;
-  }
-
-  return score;
 }
 
 async function fetchYahooChart(symbol, searchQuote, doFetch) {
@@ -1758,6 +1772,7 @@ function normalizeWords(value) {
   return String(value || "")
     .toLowerCase()
     .replace(/&/g, " and ")
+    .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
