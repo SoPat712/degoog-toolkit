@@ -449,6 +449,7 @@ function cleanTarget(input) {
     .replace(/[?!.]+$/g, "")
     .replace(/\bfrom\s+now$/i, "")
     .replace(/^(?:on|the|by)\s+/i, "")
+    .replace(/^my\s+birthday,?\s+(?:on\s+)?(?=\S)/i, "")
     .replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1")
     .replace(/\s*,\s*/g, ", ")
     .replace(/\s+/g, " ")

@@ -48,6 +48,11 @@ test("Ramadan is dated in every calendar", () => {
   }
 });
 
+test("a birthday counts down when its date is given", () => {
+  assert.equal(answer("days until my birthday june 3"), "2027-6-3");
+  assert.equal(answer("days until my birthday"), null);
+});
+
 test("season words alone or in names are left to search results", () => {
   for (const query of ["summer", "summer 2027", "fall guys", "winter soldier", "when is winter soldier",
     "time to fall", "daylight saving time", "spring boot", "ramadan recipes"]) {
