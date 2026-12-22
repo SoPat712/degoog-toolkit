@@ -95,9 +95,20 @@ const QUERY_PATTERNS = [
   {
     intent: "definition",
     pattern: new RegExp(
-      `^!?\\s*(?:define|definition|meaning)\\b(?:\\s+(?:of|for))?\\s*[:=-]?\\s*${WORD_CAPTURE}$`,
+      `^!?\\s*(?:define|(?:word\\s+)?(?:definition|meaning))\\b(?:\\s+(?:of|for))?\\s*[:=-]?\\s*${WORD_CAPTURE}$`,
       "i",
     ),
+  },
+  {
+    intent: "synonym",
+    pattern: new RegExp(
+      `^(?:what(?:'s|\\s+is)\\s+)?(?:(?:another|a\\s+(?:better|different))\\s+word\\s+for|other\\s+words\\s+for|words?\\s+(?:similar\\s+to|like))\\s+${WORD_CAPTURE}$`,
+      "i",
+    ),
+  },
+  {
+    intent: "antonym",
+    pattern: new RegExp(`^(?:what(?:'s|\\s+is)\\s+)?(?:the\\s+)?opposite\\s+(?:of|word\\s+(?:of|for))\\s+${WORD_CAPTURE}$`, "i"),
   },
   {
     intent: "synonym",
@@ -152,7 +163,7 @@ const QUERY_PATTERNS = [
   {
     intent: "pronunciation",
     pattern: new RegExp(
-      `^how\\s+(?:do\\s+i\\s+)?pronounce\\s+${WORD_CAPTURE}$`,
+      `^how\\s+(?:(?:do|to)\\s+(?:(?:i|you)\\s+)?)?pronounce\\s+${WORD_CAPTURE}$`,
       "i",
     ),
   },
@@ -408,6 +419,19 @@ export const slot = {
       lookupDictionary(parsed.word, context, parsed.intent),
       lookupPowerThesaurus(parsed.word, context),
     ]);
+
+    // Wiktionary's definitions carry no word lists, and Power Thesaurus often
+    // turns servers away. The Free Dictionary API has both kinds.
+    const wanted = { synonym: "synonyms", antonym: "antonyms" }[parsed.intent];
+    if (wanted && result.source === "wiktionary" && !relatedTerms[wanted].length) {
+      const other = await lookupFreeDictionary(parsed.word, context);
+      if (other.data) {
+        const lists = normalizeDictionaryData(other.data, parsed.word);
+        for (const [key, kind] of [["synonyms", "synonym"], ["antonyms", "antonym"]]) {
+          relatedTerms[key] = mergeRelatedTerms(relatedTerms[key], lists[key], kind);
+        }
+      }
+    }
 
     if (result.status === "ok" || result.status === "incomplete") {
       const entry = normalizeDictionaryData(result.data, parsed.word);
