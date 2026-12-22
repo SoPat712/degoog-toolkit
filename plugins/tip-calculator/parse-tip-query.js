@@ -21,6 +21,18 @@ const PERCENT_OF_RX = /\d\s*(?:%|percent\b|pct\b)\s*of\b/i;
 const ARITHMETIC_RX = /^[\d\s.,$%()+\-*/\u00d7\u00f7^=]+$/;
 const INFIX_OPERATOR_RX = /[\d%)]\s*[+\-*/\u00d7\u00f7^]\s*[\d($.]/;
 
+// Without the word "tip", a percentage only means one when everything else is a
+// bill or a split: "20% on 50", "$80 18% 4 people". "2% milk 1 gallon",
+// "401k 6% match 50000" and "hsl(120, 50%, 50%)" are other searches.
+const TIP_WORDS_RX = /\b(?:tips?|gratuity|gratuities|split|bill|check|tab|total|meal|dinner|lunch)\b/i;
+const BILL_SENTENCE_RX =
+  /^(?:[\d\s.,$%?]|\b(?:on|for|at|a|and|with|between|among|by|ways?|people|persons|pax|percent|pct|dollars?|bucks|usd|is|what|whats)\b)+$/i;
+
+function isOtherPercentSearch(q) {
+  if (TIP_WORDS_RX.test(q)) return false;
+  return !BILL_SENTENCE_RX.test(q) || (q.match(/%|\bpercent\b|\bpct\b/g) || []).length > 1;
+}
+
 function isPercentCalculation(q) {
   return PERCENT_OF_RX.test(q) || (ARITHMETIC_RX.test(q) && INFIX_OPERATOR_RX.test(q));
 }
@@ -42,7 +54,7 @@ function hasTipIntent(q) {
     /\b(?:tips?|gratuity|gratuities)\b/i.test(q) ||
     EXPLICIT_TIP_CALC_RX.test(q) ||
     /\d\s*(?:%|percent\b|pct\b)/i.test(q) ||
-    (/\bsplit\b/i.test(q) && (/\d/.test(q) || /\b(?:bill|check|tab|total|meal)\b/i.test(q)))
+    (/\bsplit\b/i.test(q) && (extractSplit(q).start >= 0 || /\b(?:bill|check|tab|total|meal)\b/i.test(q)))
   );
 }
 
@@ -204,6 +216,7 @@ export function parseTipQuery(query) {
 
   if (!hasTipIntent(q)) return null;
   if (isTipAdviceArticle(q)) return null;
+  if (isOtherPercentSearch(q)) return null;
   if (
     (NON_TIP_PERCENT_CONTEXT_RX.test(q) || isPercentCalculation(q)) &&
     !/\b(?:tip|gratuity|gratuities)\b/i.test(q) &&
