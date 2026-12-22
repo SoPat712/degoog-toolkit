@@ -103,7 +103,8 @@ export const slotPlugin = slot;
 export default slot;
 
 function parseQuery(query) {
-  const q = String(query || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.?!]+$/g, "");
+  const q = String(query || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.?!]+$/g, "")
+    .replace(/^(?:online|google|virtual)\s+|\s+online$/g, "");
   if (!q) return null;
 
   if (
@@ -112,6 +113,8 @@ function parseQuery(query) {
   ) {
     return { mode: "yesno" };
   }
+
+  if (/^(?:(?:play\s+|ask\s+(?:the\s+)?)?magic\s+(?:8|eight)[\s-]?ball)$/.test(q)) return { mode: "yesno" };
 
   if (isDiceRoll(q)) {
     return { mode: "dice", dieType: isD20Dice(q) ? "d20" : "d6" };
@@ -124,11 +127,11 @@ function parseQuery(query) {
     return { mode: "number", min: parseInt(numRangeMatch[1], 10), max: parseInt(numRangeMatch[2], 10) };
   }
 
-  if (/^(?:please\s+)?(?:pick a number|random number|number generator|random digit)(?:\s+please)?$/i.test(q)) {
+  if (/^(?:please\s+)?(?:pick a number|random number(?: generator| picker)?|number (?:generator|picker)|random digit)(?:\s+please)?$/i.test(q)) {
     return { mode: "number", min: 1, max: 100 };
   }
 
-  if (/^(?:please\s+)?(?:coinflip|coin-flip|flipcoin|coin flip|coin toss|flip coin|flip a coin|toss coin|toss a coin|heads or tails|tails or heads)(?:\s+please)?$/i.test(q)) {
+  if (/^(?:please\s+)?(?:coinflip|coin-flip|flipcoin|coin flip|coin flipper|coin toss|flip coin|flip a coin|toss coin|toss a coin|heads or tails|tails or heads)(?:\s+please)?$/i.test(q)) {
     return { mode: "coin" };
   }
 
@@ -158,7 +161,7 @@ function secureRandomInt(maxExclusive) {
 
 function isDiceRoll(q) {
   return (
-    /^(?:please\s+)?(?:roll\s+)?(?:a\s+)?(?:die|dice)(?:\s+roll)?$/i.test(q) ||
+    /^(?:please\s+)?(?:roll\s+)?(?:a\s+)?(?:die|dice)(?:\s+(?:roll|roller|simulator))?$/i.test(q) ||
     /^(?:please\s+)?(?:roll\s+)?(?:a\s+)?d(?:6|20)(?:\s+(?:die|dice))?$/i.test(q) ||
     /^(?:please\s+)?roll\s+(?:a\s+)?(?:6|20)\s*-?\s*sided\s+(?:die|dice)$/i.test(q)
   );
