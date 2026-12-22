@@ -1,7 +1,7 @@
 // Places slot plugin — local place recognition powered by the HERE Search API
 // (hybrid of /browse with verified category codes and /discover free-text).
 
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { analyzeBareName, analyzePlaceIntent } from "./intent-engine.mjs";
 import { mapTiles } from "./map-tiles.mjs";
 import {
   createNominatimGeocoder,
@@ -24,7 +24,7 @@ function t(key, context) {
 }
 
 const PLUGIN_NAME = "Places";
-const PLUGIN_VERSION = "4.10.5";
+const PLUGIN_VERSION = "4.12.0";
 const PLUGIN_DESCRIPTION =
   "Local place recognition — shows nearby businesses and POIs with address, hours, phone, directions, and interactive map.";
 
@@ -80,26 +80,47 @@ const HERE_GEO_RESULT_PRIORITY = [
 ];
 
 // Verified HERE category-id map (keyword -> id). Anything not matched here
-// falls through to /discover free-text search.
+// falls through to /discover free-text search. A "-0000" id only holds places
+// that fit no finer category, so whole groups use the shorter level-2 id.
 const HERE_CATEGORY_MAP = [
   { re: /\b(doctors?|physicians?|clinics?)\b/i, codes: "800-8000-0155,800-8000-0158" },
   { re: /\b(dentists?|dental)\b/i, codes: "800-8000-0154" },
   { re: /\b(hospitals?)\b/i, codes: "800-8000-0159" },
-  { re: /\b(pharmac(?:y|ies)|drug ?stores?)\b/i, codes: "600-6400-0000" },
+  { re: /\b(pharmac(?:y|ies)|drug ?stores?)\b/i, codes: "600-6400" },
   { re: /\b(vets?|veterinar(?:y|ian|ians))\b/i, codes: "800-8000-0162" },
-  { re: /\b(restaurants?|diners?)\b/i, codes: "100-1000-0000" },
+  { re: /\b(restaurants?|diners?)\b/i, codes: "100-1000" },
   { re: /\b(coffee|cafe?s?|caf\u00e9s?)\b/i, codes: "100-1100-0010" },
   { re: /\b(bars?|pubs?)\b/i, codes: "200-2000-0011" },
   { re: /\b(baker(?:y|ies))\b/i, codes: "600-6300-0244" },
   { re: /\b(breweries|brewery)\b/i, codes: "300-3000-0350" },
-  { re: /\b(gas ?stations?|fuel|petrol)\b/i, codes: "700-7600-0000" },
+  { re: /\b(gas ?stations?|fuel|petrol)\b/i, codes: "700-7600-0000,700-7600-0116" },
   { re: /\b(banks?)\b/i, codes: "700-7000-0107" },
-  { re: /\b(hotels?|motels?)\b/i, codes: "500-5000-0053" },
+  { re: /\b(hotels?|motels?)\b/i, codes: "500-5000-0053,500-5000-0054" },
   { re: /\b(gyms?|fitness)\b/i, codes: "800-8600-0191" },
   { re: /\b(librar(?:y|ies))\b/i, codes: "800-8300-0175" },
+  { re: /\b((?:grocery|food) ?(?:stores?|shops?)|grocer(?:y|ies)|supermarkets?)\b/i, codes: "600-6300-0066" },
+  { re: /\b(convenience ?stores?|corner ?stores?)\b/i, codes: "600-6000-0061" },
+  { re: /\b(hardware ?(?:stores?|shops?)|home improvement(?: stores?)?)\b/i, codes: "600-6600-0000,600-6600-0077" },
+  { re: /\b(pet (?:supply )?(?:stores?|shops?))\b/i, codes: "600-6900-0097" },
+  { re: /\b(book ?(?:stores?|shops?))\b/i, codes: "600-6700-0087" },
+  { re: /\b((?:liquor|wine) (?:stores?|shops?))\b/i, codes: "600-6300-0068" },
+  { re: /\b(barbers?|barber ?shops?)\b/i, codes: "600-6950-0399" },
+  { re: /\b(nail salons?)\b/i, codes: "600-6950-0400" },
+  { re: /\b(hair ?(?:salons?|dressers?))\b/i, codes: "600-6950-0401" },
+  { re: /\b(laundromats?|laund(?:ry|erettes?)|dry cleaners?)\b/i, codes: "700-7400-0137" },
+  { re: /\b(atms?|cash ?machines?)\b/i, codes: "700-7010-0108" },
+  { re: /\b(post ?offices?)\b/i, codes: "700-7450-0114" },
+  { re: /\b(car ?wash(?:es)?)\b/i, codes: "700-7850-0121" },
+  { re: /\b((?:auto|car) repair(?: shops?)?|mechanics?)\b/i, codes: "700-7850-0122" },
+  { re: /\b(urgent care(?: centers?)?)\b/i, codes: "800-8000-0160" },
+  { re: /\b(movie ?theat(?:er|re)s?|cinemas?)\b/i, codes: "200-2100-0019" },
 ];
 
-function _matchCategory(query) {
+const PRAISE_PREFIX_RE = /^(?:(?:the|best|top|good|cheap|local)\s+)+/i;
+const LATE_PREFIX_RE = /^(?:24[ -]?(?:hours?|hrs?)|late[ -]night)\s+/i;
+
+function _matchCategory(rawQuery) {
+  const query = String(rawQuery || "").replace(PRAISE_PREFIX_RE, "");
   for (const entry of HERE_CATEGORY_MAP) {
     // /browse drops the query text. Only use it for a whole category; cuisine,
     // dietary qualifiers and business names must reach /discover intact.
@@ -330,8 +351,11 @@ export const slot = {
     );
   },
 
+  // Bare venue names ("southern spice") are only recognizable from the results.
+  waitForResults: true,
+
   trigger(query) {
-    return _classifyPlaceQuery(query) !== null;
+    return _classifyPlaceQuery(query) !== null || analyzeBareName(query) !== null;
   },
 
   async execute(query, context) {
@@ -340,13 +364,16 @@ export const slot = {
       return { html: "" };
     }
 
-    const plan = _classifyPlaceQuery(query);
+    let plan = _classifyPlaceQuery(query);
     if (!plan) {
-      return { html: "" };
+      plan = _classifyBareName(query, context?.results);
+      if (!plan) return { html: "" };
+      // The refresh route has no search results to check, so its button asks
+      // for the venue the explicit way.
+      query = `${plan.text} near me`;
     }
 
     try {
-      const isGlobal = plan.mode === "global";
       if (!_settings.hereApiKey) {
         return { html: "" };
       }
@@ -375,17 +402,7 @@ export const slot = {
 
       _debugLog(`[Places Server v${PLUGIN_VERSION}] Query: "${q}" (${plan.mode}/${plan.confidence}) at lat=${lat}, lon=${lon}${plan.placeHint ? ` [near ${plan.placeHint}]` : ""} radius=${radiusMiles}mi`);
 
-      let places = await _searchHere(q, lat, lon, radiusMeters, limit * 2, wrapFetch, apiStatus, { global: isGlobal });
-
-      let activeGlobal = isGlobal;
-      if (places.length === 0 && !isGlobal && plan.confidence === "name" && plan.hasExplicitIntent) {
-        _debugLog(`[Places Server v${PLUGIN_VERSION}] No local results found for explicit name query. Trying global fallback search...`);
-        places = await _searchHere(q, lat, lon, radiusMeters, limit * 2, wrapFetch, apiStatus, { global: true });
-        if (places.length > 0) {
-          plan.mode = "global";
-          activeGlobal = true;
-        }
-      }
+      const { places, top } = await _findPlaces(plan, q, lat, lon, radiusMeters, limit, wrapFetch, apiStatus);
 
       if (places.length === 0) {
         _debugLog(`[Places Server v${PLUGIN_VERSION}] No places found from HERE.`);
@@ -393,24 +410,6 @@ export const slot = {
           return { html: _renderDebugEmptyCard(query, locationLabel, apiStatus, context) };
         }
         return { html: "" };
-      }
-
-      let top = _processHerePlaces(places, radiusMeters, limit, {
-        noRadiusFilter: activeGlobal,
-        query: q,
-      });
-
-      if (plan.wantsOpenNow) {
-        top = _filterOpenNow(top);
-      }
-
-      // Optimistic name/brand and landmark queries only render when HERE returns
-      // a confident name/brand match. This keeps false positives on
-      // informational/tech queries near zero.
-      if (plan.confidence === "name") {
-        top = top.filter((p) =>
-          _isConfidentNameMatchForPlan(plan, q, p, radiusMeters)
-        );
       }
 
       if (top.length === 0) {
@@ -505,7 +504,6 @@ export const routes = [
           return _jsonResponse({ error: "Not a place query", html: "" }, 400);
         }
         const searchText = plan.text;
-        const isGlobal = plan.mode === "global";
 
         const radiusMiles = _effectiveSearchRadiusMiles(plan);
         const radiusMeters = radiusMiles * 1609.34;
@@ -603,26 +601,11 @@ export const routes = [
           radiusMiles,
         );
 
-        const places = await _searchHere(searchText, latNum, lonNum, radiusMeters, limit * 2, wrapFetch, apiStatus, { global: isGlobal });
+        const { places, top } = await _findPlaces(plan, searchText, latNum, lonNum, radiusMeters, limit, wrapFetch, apiStatus);
 
         if (places.length === 0) {
           _debugLog(`[Places Server] No places found for refresh query.`);
           return _jsonResponse({ html: "" });
-        }
-
-        let top = _processHerePlaces(places, radiusMeters, limit, {
-          noRadiusFilter: isGlobal,
-          query: searchText,
-        });
-
-        if (plan?.wantsOpenNow) {
-          top = _filterOpenNow(top);
-        }
-
-        if (plan.confidence === "name") {
-          top = top.filter((p) =>
-            _isConfidentNameMatchForPlan(plan, searchText, p, radiusMeters)
-          );
         }
 
         if (top.length === 0) {
@@ -1250,8 +1233,9 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
   // 30 min, so repeated identical/missed queries are free and don't burn the
   // 5,000/month Discover allowance. Only transient network/4xx errors skip the cache.
   // v2 retains the structured city needed to validate city-qualified names;
-  // v3 adds the place time zone (show=tz) used for "today" hours.
-  const cacheKey = `here:v3:${mode}:${query}:${lat}:${lon}:${radius}:${cappedLimit}`;
+  // v3 adds the place time zone (show=tz) used for "today" hours;
+  // v4 follows the corrected category ids.
+  const cacheKey = `here:v4:${mode}:${query}:${lat}:${lon}:${radius}:${cappedLimit}`;
   const cached = await cacheGet(_cache, cacheKey);
   if (cached) {
     if (apiStatus?.here) {
@@ -1903,12 +1887,66 @@ function _normalizeQuery(query) {
 //   - confidence "name" -> render only on a confident HERE name/brand match.
 function _classifyPlaceQuery(rawQuery) {
   const intent = analyzePlaceIntent(rawQuery);
-  if (!intent) return null;
+  return intent ? _planFromIntent(intent) : null;
+}
 
+// Bare venue names carry no place wording, so the search results have to show
+// that the name belongs to a venue before a lookup is spent on it.
+function _classifyBareName(rawQuery, results) {
+  if (!Array.isArray(results) || !results.length) return null;
+  const intent = analyzeBareName(rawQuery);
+  if (!intent || !_resultsShowVenue(intent.searchText, results)) return null;
+  return _planFromIntent(intent);
+}
+
+const VENUE_DIRECTORY_RE =
+  /(?:^|\.)(?:yelp\.[a-z.]+\/biz|opentable\.[a-z.]+\/r|resy\.com\/cities|exploretock\.com|doordash\.com\/store|grubhub\.com\/restaurant|ubereats\.com\/.*store|seamless\.com\/menu|toasttab\.com|restaurantji\.com|restaurantguru\.com|zomato\.com|allmenus\.com|menupix\.com|foursquare\.com\/v|tripadvisor\.[a-z.]+\/(?:restaurant|hotel|attraction)_review)/i;
+const VENUE_TITLE_RE =
+  /\b(?:restaurants?|ristorante|bistro|brasserie|eatery|diner|kitchen|grill|steakhouse|taqueria|pizzeria|bakery|caf[eé]|brewery|menus?|reservations?|locations|hotels?|resorts?)\b/i;
+const VENUE_SNIPPET_RE = /\b(?:restaurants?|eatery|dine[- ]in|take-?out|reservations?|catering)\b/i;
+const SCREEN_OR_MUSIC_RE = /\((?:[^)]*\s)?(?:film|tv series|movie|song|album|band|video game)\)|(?:imdb|rottentomatoes|genius)\.com/i;
+
+function _resultsShowVenue(name, results) {
+  const wanted = _normalizeMatchText(name).split(" ").filter(Boolean);
+  if (!wanted.length) return false;
+  let site = false;
+  let screenOrMusic = false;
+  for (const result of results.slice(0, 10)) {
+    const title = String(result?.title || "");
+    const snippet = String(result?.snippet || "");
+    const url = String(result?.url || "").replace(/^https?:\/\/(?:www\.)?/i, "");
+    const titleTokens = _normalizeMatchText(title).split(" ");
+    // "blue lantern springfield": the town can sit anywhere in the result.
+    const named = _containsWholeTokenSequence(titleTokens, wanted) || (
+      wanted.length > 2 &&
+      _containsWholeTokenSequence(titleTokens, wanted.slice(0, -1)) &&
+      _normalizeMatchText(`${title} ${snippet} ${url}`).split(" ").includes(wanted[wanted.length - 1])
+    );
+    if (!named) continue;
+    // "cheesecake" is not The Cheesecake Factory: one word after "the" is part
+    // of a longer name.
+    if (wanted.length === 1 && titleTokens[titleTokens.indexOf(wanted[0]) - 1] === "the") continue;
+    if (VENUE_DIRECTORY_RE.test(url)) return true;
+    if (SCREEN_OR_MUSIC_RE.test(`${title} ${url}`)) screenOrMusic = true;
+    const host = url.split("/")[0].replace(/[^a-z0-9]/gi, "").toLowerCase();
+    const ownSite = host.includes(wanted.join("")) || (wanted.length > 2 && host.includes(wanted.slice(0, -1).join("")));
+    if (ownSite ? VENUE_TITLE_RE.test(title) || VENUE_SNIPPET_RE.test(snippet) : /\brestaurants?\b/i.test(title)) {
+      site = true;
+    }
+  }
+  // "The Bear" is also a restaurant in a show about one; only a listing counts.
+  return site && !screenOrMusic;
+}
+
+function _planFromIntent(intent) {
+  // "hardware store near me" asks for a kind of place, so results needn't be
+  // called "Hardware Store".
+  const isKind = intent.confidence === "high" && intent.mode !== "global" &&
+    _matchCategory(intent.searchText.replace(LATE_PREFIX_RE, "")) !== null;
   return {
     mode: intent.mode,
     confidence:
-      intent.mode === "global" || intent.kind === "business"
+      !isKind && (intent.mode === "global" || intent.kind === "business")
         ? "name"
         : "any",
     text: intent.searchText,
@@ -1919,6 +1957,28 @@ function _classifyPlaceQuery(rawQuery) {
     evidence: intent.evidence,
     hasExplicitIntent: intent.confidence === "high",
   };
+}
+
+// Searches HERE and keeps what the plan allows. Name and landmark searches only
+// keep confident name matches, which keeps cards off informational queries. A
+// named place with no match nearby gets one wider search: "where is X" may be in
+// another town, and HERE often fills a local miss with unrelated venues.
+async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, apiStatus) {
+  const search = async (global) => {
+    const places = await _searchHere(text, lat, lon, radiusMeters, limit * 2, doFetch, apiStatus, { global });
+    let matching = places;
+    if (plan.confidence === "name") {
+      matching = places.filter((p) => _isConfidentNameMatchForPlan(plan, text, p, radiusMeters));
+    }
+    const ranked = _processHerePlaces(matching, radiusMeters, limit, { noRadiusFilter: global, query: text });
+    return { places, matched: ranked.length > 0, top: plan.wantsOpenNow ? _filterOpenNow(ranked) : ranked };
+  };
+
+  const isGlobal = plan.mode === "global";
+  const first = await search(isGlobal);
+  if (first.matched || isGlobal || plan.confidence !== "name" || !plan.hasExplicitIntent) return first;
+  const wider = await search(true);
+  return wider.matched ? wider : first;
 }
 
 function _filterOpenNow(places) {

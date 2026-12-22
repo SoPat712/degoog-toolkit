@@ -30,7 +30,7 @@ export const NON_PLACE_IN_LEAD_RE =
 
 /** Category or explicit place-seeking wording before a geographic "in …" phrase. */
 const CATEGORY_IN_LOCATION_RE =
-  /\b(?:restaurants?|taverns?|taps?|bars?|grills?|cafes?|caf\u00e9s?|coffee|pizza|pizzerias?|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|vets?|veterinar(?:y|ian|ians)|libraries?|places?|locations?|businesses)\s+in\s+[a-z]/i;
+  /\b(?:restaurants?|taverns?|taps?|bars?|grills?|cafes?|caf\u00e9s?|coffee|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|vets?|veterinar(?:y|ian|ians)|libraries?|places?|locations?|businesses)\s+in\s+[a-z]/i;
 
 /** Category word + informational topic — not a place lookup ("pizza calories", "pizza recipe"). */
 export const PLACE_TOPIC_INFO_RE =
