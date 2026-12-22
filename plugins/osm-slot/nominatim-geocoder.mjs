@@ -17,6 +17,8 @@ function normalizeEndpoint(value) {
 }
 
 const AREA_CATEGORIES = new Set(["boundary", "place", "natural"]);
+// OpenStreetMap calls London "Greater London".
+const OFFICIAL_PREFIX_RE = /^(?:greater|(?:city|town|village) of) /;
 // How much better known a place elsewhere must be to win over one nearby.
 const FAME_MARGIN = 0.1;
 
@@ -35,7 +37,7 @@ function readPlaces(items, query) {
       type: item.addresstype || item.type || null,
       score: tokens.length ? matched / tokens.length : 0,
       importance: Number(item.importance) || 0,
-      isNamedArea: AREA_CATEGORIES.has(item.category) && String(item.name || "").toLowerCase() === wanted,
+      isNamedArea: AREA_CATEGORIES.has(item.category) && String(item.name || "").toLowerCase().replace(OFFICIAL_PREFIX_RE, "") === wanted,
     }];
   });
 }
@@ -65,7 +67,7 @@ export function createNominatimGeocoder(options = {}) {
   async function geocodeUnqueued(query, requestOptions = {}) {
     const normalized = String(query || "").trim().replace(/\s+/g, " ");
     if (!normalized || typeof doFetch !== "function") return null;
-    const key = `geo:nominatim:v2:${endpoint}:${normalized.toLowerCase()}`;
+    const key = `geo:nominatim:v3:${endpoint}:${normalized.toLowerCase()}`;
     const cached = cache ? await cache.get(key) : null;
     if (cached != null) {
       return cached.empty ? null : { ...cached, cached: true };

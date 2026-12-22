@@ -84,12 +84,14 @@ test("a famous city wins over a building or village of the same name nearby", as
     bigtown: [place("Bigtown", "Far Region", { lat: "30", importance: 0.71 })],
     twinville: [place("Twinville", "Far Region", { lat: "31", importance: 0.71 })],
     oldquarter: [place("Oldquarter", "Far Region", { lat: "32", importance: 0.56 })],
+    capital: [place("Greater Capital", "Far Region", { lat: "34", importance: 0.89 }), place("Capital", "Other Region", { lat: "35", importance: 0.61 })],
     "example station": [place("Example Station", "Far Region", { lat: "33", category: "railway", importance: 0.6 })],
   };
   const near = {
     bigtown: [place("Bigtown Jones House", "Near Region", { lat: "1", category: "building", importance: 0.36 })],
     twinville: [place("Twinville", "Near Region", { lat: "2", importance: 0.45 })],
     oldquarter: [place("Oldquarter", "Near Region", { lat: "3", category: "place", importance: 0.53 })],
+    capital: [],
     "example station": [place("1st Street-Example Station", "Near Region", { lat: "4", category: "railway", importance: 0.46 })],
   };
   const geocoder = createNominatimGeocoder({
@@ -103,5 +105,6 @@ test("a famous city wins over a building or village of the same name nearby", as
   assert.equal(await latitude("bigtown"), 30);
   assert.equal(await latitude("twinville"), 31);
   assert.equal(await latitude("oldquarter"), 3);
+  assert.equal(await latitude("capital"), 34);
   assert.equal(await latitude("example station"), 4);
 });
