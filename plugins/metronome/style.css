@@ -141,7 +141,9 @@
   box-sizing: border-box;
   height: 24px;
   border-block: 9px solid transparent;
-  border-radius: var(--theme-radius-pill, 999px);
+  /* The clipped track loses the 9px borders from the vertical radius, so this
+     leaves round 3px ends where a pill radius would leave points. */
+  border-radius: 3px / 12px;
   background: color-mix(in srgb, var(--text-primary) 20%, transparent);
   background-clip: content-box;
   outline: none;
