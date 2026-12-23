@@ -267,7 +267,7 @@
       "path": "plugins/media-strips",
       "name": "Image & Video Strips",
       "description": "Google-style Images and Videos rows above web results for searches like 'cat pictures' or 'how to tie a tie', from your own image and video engines.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },

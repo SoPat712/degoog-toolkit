@@ -73,7 +73,7 @@
       } else {
         const thumb = proxied(result.thumbnail) || proxied(result.imageUrl);
         if (!thumb) continue;
-        picked.push({ href, title, thumb });
+        picked.push({ href, title, thumb, favicon: proxied(result.favicon), site: siteName(href) });
       }
       seen.add(href);
     }
@@ -209,11 +209,26 @@
     return element("a", className, { href, target: "_blank", rel: "noopener noreferrer" });
   }
 
+  function sourceLine(item) {
+    const source = element("span", "mstrips__source");
+    if (item.favicon) {
+      source.append(element("img", "mstrips__favicon", {
+        src: item.favicon, alt: "", width: "16", height: "16", loading: "lazy", decoding: "async",
+      }));
+    }
+    const name = element("span", "mstrips__source-name");
+    name.textContent = item.site;
+    source.append(name);
+    return source;
+  }
+
   function imageItem(item) {
     const node = element("li", "mstrips__item mstrips__item--image");
-    const link = externalLink("mstrips__tile", item.href);
+    const link = externalLink("mstrips__image", item.href);
     if (item.title) link.title = item.title;
-    link.append(element("img", "", { src: item.thumb, alt: item.title, loading: "lazy", decoding: "async" }));
+    const tile = element("span", "mstrips__tile");
+    tile.append(element("img", "", { src: item.thumb, alt: item.title, loading: "lazy", decoding: "async" }));
+    link.append(tile, sourceLine(item));
     node.append(link);
     return node;
   }
@@ -230,16 +245,7 @@
     }
     const headline = element("span", "mstrips__headline");
     headline.textContent = item.title;
-    const source = element("span", "mstrips__source");
-    if (item.favicon) {
-      source.append(element("img", "mstrips__favicon", {
-        src: item.favicon, alt: "", width: "16", height: "16", loading: "lazy", decoding: "async",
-      }));
-    }
-    const name = element("span", "mstrips__source-name");
-    name.textContent = item.site;
-    source.append(name);
-    link.append(thumb, headline, source);
+    link.append(thumb, headline, sourceLine(item));
     node.append(link);
     return node;
   }

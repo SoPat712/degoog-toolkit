@@ -73,8 +73,9 @@ test("placeholders escape the query and link View all to the matching tab", () =
   assert.match(html, /^<div class="mstrips" data-slot-bare data-mstrips-query="cats &quot;and&quot; &lt;dogs&gt; \$&amp; pictures" hidden>/);
   assert.doesNotMatch(html, /<dogs>/);
   assert.match(html, /href="search\?q=cats\+%22and%22\+%3Cdogs%3E\+%24%26\+pictures&amp;type=images"/);
-  // A heading, then the row, then "View all" in the footer.
-  assert.match(html, /mstrips__title[\s\S]*mstrips__carousel[\s\S]*mstrips__foot[\s\S]*data-mstrips-all="images"/);
+  // "View all" sits beside the heading, above the row.
+  assert.match(html, /mstrips__head[\s\S]*mstrips__title[\s\S]*data-mstrips-all="images"[\s\S]*mstrips__carousel/);
+  assert.doesNotMatch(html, /mstrips__foot/);
   assert.match(html, /data-mstrips-kind="images"[\s\S]*data-mstrips-kind="videos"/);
   assert.equal(html.match(/mstrips__item--skeleton/g)?.length, 11);
   assert.match(html, /\{\{ t:plugin-media-strips\.viewAllImages \}\}/);
