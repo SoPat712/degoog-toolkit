@@ -107,11 +107,11 @@
     line-height: 1.3;
 }
 
+/* Links are 24px tall for touch; plain values use the same line so they align. */
 .music-fact-value {
-    margin-top: 2px;
     font-size: 1rem;
     font-weight: 500;
-    line-height: 1.3;
+    line-height: 1.5rem;
 }
 
 .music-tags {
