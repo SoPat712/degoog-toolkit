@@ -127,17 +127,19 @@ test("custom tile maps share corner styling without inventing a provider credit"
 });
 
 const client = await readFile(new URL("card.js", import.meta.url), "utf8");
-function browserHarness({ theme = null, systemDark = false, settings = {} } = {}) {
+function browserHarness({ theme = null, systemDark = false, settings = {}, points = [], here } = {}) {
   const root = { getAttribute: () => theme };
   const callbacks = [];
   const media = { matches: systemDark, addEventListener: (_name, callback) => { media.change = callback; } };
   let renders = 0;
   const layer = { style: {}, set innerHTML(value) { this.html = value; renders++; } };
+  const pins = { style: {}, innerHTML: "" };
   const tiles = mapTiles(settings);
   const map = {
-    dataset: { tileTemplate: tiles.light, darkTileTemplate: tiles.dark, filterDark: String(tiles.filterDark), baseMapDark: String(tiles.baseDark), mapAppearance: settings.mapAppearance || "auto", lat: "41.9", lon: "12.5", zoom: "13" },
+    _placesHere: here,
+    dataset: { tileTemplate: tiles.light, darkTileTemplate: tiles.dark, filterDark: String(tiles.filterDark), baseMapDark: String(tiles.baseDark), mapAppearance: settings.mapAppearance || "auto", lat: "41.9", lon: "12.5", zoom: "13", fitBounds: "1", placesPoints: JSON.stringify(points) },
     clientWidth: 512, clientHeight: 280,
-    querySelector: (selector) => selector === ".places-tile-layer" ? layer : null,
+    querySelector: (selector) => ({ ".places-tile-layer": layer, ".places-pin-layer": pins })[selector] || null,
   };
   let ready = false;
   const context = {
@@ -151,7 +153,7 @@ function browserHarness({ theme = null, systemDark = false, settings = {} } = {}
   const state = context.testMap.state(map);
   const render = () => context.testMap.render(map, state);
   const flush = () => { while (callbacks.length) callbacks.shift()(); };
-  return { map, layer, state, render, renders: () => renders, system: (dark) => { media.matches = dark; media.change(); flush(); }, theme: (value) => { theme = value; root.changed(); flush(); } };
+  return { map, layer, pins, state, render, renders: () => renders, system: (dark) => { media.matches = dark; media.change(); flush(); }, theme: (value) => { theme = value; root.changed(); flush(); } };
 }
 
 test("default dark switching reuses loaded tiles, keeps pan/zoom, and follows system only when unforced", () => {
@@ -176,6 +178,30 @@ test("default dark switching reuses loaded tiles, keeps pan/zoom, and follows sy
   assert.equal(h.map.dataset.mapDarkened, "false");
   h.theme(null);
   assert.equal(h.map.dataset.mapDarkened, "true");
+});
+
+test("the visitor's position is marked only when the browser gave one, and framed only when nearby", () => {
+  const points = [{ index: 0, lat: 41.9, lon: 12.5, name: "Example Coffee" }];
+  const without = browserHarness({ points });
+  without.render();
+  assert.doesNotMatch(without.pins.innerHTML, /places-here/);
+
+  const near = browserHarness({ points, here: { lat: 41.94, lon: 12.56 } });
+  near.render();
+  assert.match(near.pins.innerHTML, /class="places-here" role="img"[^>]*aria-label="You are here"/);
+  assert.ok(Math.abs(near.state.lat - 41.92) < 1e-9 && Math.abs(near.state.lon - 12.53) < 1e-9);
+  const [, left, top] = near.pins.innerHTML.match(/places-here"[^>]*left:(-?\d+)px;top:(-?\d+)px/).map(Number);
+  assert.ok(left > 0 && left < 512 && top > 0 && top < 280, "the dot starts inside the map");
+
+  const far = browserHarness({ points, here: { lat: 40.7, lon: -74 } });
+  far.render();
+  assert.equal(far.state.lat, 41.9);
+  assert.equal(far.state.zoomFloat, 13);
+});
+
+test("refreshed cards never carry the position they were searched from", async () => {
+  const html = await renderedMap({ defaultLat: "41.98765", defaultLon: "12.54321" });
+  assert.doesNotMatch(html, /41\.98765|12\.54321|places-here/);
 });
 
 test("MapTiler theme switches replace tile URLs but preserve map state", () => {

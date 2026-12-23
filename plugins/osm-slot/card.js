@@ -63,6 +63,10 @@
               temp.innerHTML = data.html.trim();
               var newWrap = temp.firstElementChild;
               if (newWrap) {
+                // Only the browser's own position is marked. An estimated or
+                // configured one stays on the server: it can be the owner's home.
+                var newMap = hasCoords ? newWrap.querySelector(".places-tile-map") : null;
+                if (newMap) newMap._placesHere = { lat: lat, lon: lon };
                 wrap.replaceWith(newWrap);
                 _initGeoButtons();
                 _initPlaceCards();
@@ -283,10 +287,18 @@
         return p && isFinite(p.lat) && isFinite(p.lon);
       });
 
+      var here = mapEl._placesHere || null;
+      var fitPoints = here && _isNearAny(here, points) ? points.concat(here) : points;
+      var center = fitPoints === points
+        ? { lat: Number(mapEl.dataset.lat), lon: Number(mapEl.dataset.lon) }
+        : _boundsCenter(fitPoints);
+
       mapEl._mapState = {
         points: points,
-        lat: Number(mapEl.dataset.lat),
-        lon: Number(mapEl.dataset.lon),
+        here: here,
+        fitPoints: fitPoints,
+        lat: center.lat,
+        lon: center.lon,
         zoom: Number(mapEl.dataset.zoom || 15),
         zoomFloat: Number(mapEl.dataset.zoom || 15),
         lastRenderKey: null,
@@ -301,6 +313,26 @@
       };
     }
     return mapEl._mapState;
+  }
+
+  // A visitor far from every result would zoom the map out to a continent.
+  var HERE_FIT_KM = 80;
+  function _isNearAny(here, points) {
+    var rad = Math.PI / 180;
+    return points.some(function (p) {
+      var x = (p.lon - here.lon) * rad * Math.cos(((p.lat + here.lat) / 2) * rad);
+      var y = (p.lat - here.lat) * rad;
+      return Math.sqrt(x * x + y * y) * 6371 <= HERE_FIT_KM;
+    });
+  }
+
+  function _boundsCenter(points) {
+    var lats = points.map(function (p) { return p.lat; });
+    var lons = points.map(function (p) { return p.lon; });
+    return {
+      lat: (Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2,
+      lon: (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2,
+    };
   }
 
   function _clampZoomFloat(value) {
@@ -730,8 +762,8 @@
     }
 
     // Fit all pins on the first render once the container has a real size.
-    if (!state.fitDone && mapEl.clientWidth > 0 && state.points && state.points.length > 1) {
-      state.zoom = _fitZoom(state.points, width, height, Number(mapEl.dataset.zoom || 15));
+    if (!state.fitDone && mapEl.clientWidth > 0 && state.fitPoints.length > 1) {
+      state.zoom = _fitZoom(state.fitPoints, width, height, Number(mapEl.dataset.zoom || 15));
       state.zoomFloat = state.zoom;
       mapEl.dataset.zoom = String(state.zoom);
       state.fitDone = true;
@@ -834,6 +866,16 @@
         '" aria-label="' + _escapeAttr(pt.name || "") + '"><span class="places-pin-label">' +
         label + "</span></button>";
     });
+
+    if (state.here) {
+      var hereTile = _latLonToTile(state.here.lat, state.here.lon, geom.tileZoom);
+      var hereLabel = _escapeAttr(translate("youAreHere", mapEl, "You are here"));
+      html +=
+        '<span class="places-here" role="img" style="left:' +
+        Math.round(hereTile.x * TILE_SIZE - geom.centerPxX + geom.viewCenterX) + "px;top:" +
+        Math.round(hereTile.y * TILE_SIZE - geom.centerPxY + geom.viewCenterY) + 'px" title="' +
+        hereLabel + '" aria-label="' + hereLabel + '"></span>';
+    }
 
     layer.innerHTML = html;
   }

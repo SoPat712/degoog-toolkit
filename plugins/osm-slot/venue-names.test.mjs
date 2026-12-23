@@ -53,6 +53,27 @@ test("a named place without a nearby match gets one wider search", async () => {
   assert.doesNotMatch(html, /Corner Hardware/);
 });
 
+test("a wider search puts the nearest good match first", async () => {
+  configure();
+  const mile = 1609.34;
+  const order = async (query, found) => {
+    const { html } = await places.execute(query, {
+      fetch: async (url) => Response.json({
+        items: String(url).includes("circle") ? [] : found.map(([name, miles]) => item(name, miles * mile)),
+      }),
+    });
+    return [...html.matchAll(/data-place-card[^>]*data-place-name="([^"]+)"/g)].map((m) => m[1]);
+  };
+  // "Lil" is how many shops write "Little".
+  const treats = await order("where is little sweet treat", [
+    ["Sweet Little Treat", 1050], ["Sweet Treat", 140], ["Lil Sweet Treat", 45],
+  ]);
+  assert.equal(treats[0], "Lil Sweet Treat");
+  assert.equal(treats.length, 3);
+  // The right name a little farther away still beats a similar one.
+  assert.equal((await order("where is little lantern", [["Little Lantern Lane", 60], ["Little Lantern", 70]]))[0], "Little Lantern");
+});
+
 const venueResults = {
   directory: [{ title: "LITTLE LANTERN - 51 Reviews - Yelp", url: "https://www.yelp.com/biz/little-lantern", snippet: "" }],
   ownSite: [{ title: "Little Lantern | Indian Restaurant", url: "https://littlelantern.example/", snippet: "" }],

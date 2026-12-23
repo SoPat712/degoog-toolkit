@@ -24,7 +24,7 @@ function t(key, context) {
 }
 
 const PLUGIN_NAME = "Places";
-const PLUGIN_VERSION = "4.13.1";
+const PLUGIN_VERSION = "4.14.0";
 const PLUGIN_DESCRIPTION =
   "Local place recognition — shows nearby businesses and POIs with address, hours, phone, directions, and interactive map.";
 
@@ -58,6 +58,8 @@ const HERE_GEOCODE = "https://geocode.search.hereapi.com/v1/geocode";
 /** Result ordering: closer places win, but name similarity can reorder (e.g. YMCA vs park). */
 const PLACE_RANK_DISTANCE_WEIGHT = 0.6;
 const PLACE_RANK_NAME_WEIGHT = 0.4;
+// Past the radius an exact name should still beat a similar one a bit closer.
+const PLACE_RANK_WIDE_DISTANCE_WEIGHT = 0.5;
 
 // HERE /geocode `types` filter (v7) — NOT the same strings as item.resultType in responses.
 const HERE_GEO_TYPES_CITY = "city,area,postalCode";
@@ -1465,7 +1467,7 @@ function _processHerePlaces(rawPlaces, radiusM, limit, opts = {}) {
 
   let ranked = candidates;
   if (opts.query && ranked.length > 1) {
-    ranked = _rankPlacesByQuery(ranked, opts.query, radiusM);
+    ranked = _rankPlacesByQuery(ranked, opts.query, radiusM, opts.preferNearest);
   }
 
   return ranked.slice(0, limit);
@@ -1673,7 +1675,7 @@ function _renderCard(places, rawQuery, locationLabel, showGeoBtn, apiStatus, con
     : "";
 
   return `
-<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" class="places-wrap" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
+<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" class="places-wrap" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
   <div class="places-header">
     <span class="places-label">${_esc(t("places", context))}</span>
     <span class="places-subhead">${t("nearLabel", context)} ${_esc(locationLabel)}</span>
@@ -1708,7 +1710,7 @@ function _renderCard(places, rawQuery, locationLabel, showGeoBtn, apiStatus, con
 function _renderDebugEmptyCard(query, locationLabel, apiStatus, context) {
   const debugAttributes = ` data-places-debug="true" data-places-apis="${_esc(JSON.stringify(apiStatus || {}))}"`;
   return `
-<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" class="places-wrap" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
+<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" class="places-wrap" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
   <div class="places-header">
     <span class="places-label">${_esc(t("places", context))} (${_esc(t("debugMode", context))})</span>
     <span class="places-subhead">${t("nearLabel", context)} ${_esc(locationLabel)}</span>
@@ -2003,7 +2005,11 @@ async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, a
     if (plan.confidence === "name") {
       matching = places.filter((p) => _isConfidentNameMatchForPlan(plan, text, p, radiusMeters));
     }
-    const ranked = _processHerePlaces(matching, radiusMeters, limit, { noRadiusFilter: global, query: text });
+    const ranked = _processHerePlaces(matching, radiusMeters, limit, {
+      noRadiusFilter: global,
+      query: text,
+      preferNearest: global && plan.mode !== "global",
+    });
     // Late at night everything may be shut; the list with its opening times
     // still helps more than no card.
     const open = plan.wantsOpenNow ? _filterOpenNow(ranked) : [];
@@ -2042,6 +2048,7 @@ function _normalizeMatchText(value) {
     .replace(/&/g, " and ")
     .replace(/['’.]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\blil\b/g, "little")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -2231,20 +2238,36 @@ function _distanceRankScore(distanceMeters, radiusM, minDist, maxDist) {
   return 1 - (distanceMeters - minDist) / (maxDist - minDist);
 }
 
-function _rankPlacesByQuery(places, query, radiusM) {
+// Everything past the radius scores 0 above, so a wider search needs its own
+// scale. Each doubling of the distance costs the same: 50 miles against 1,000
+// matters, 1,000 against 1,050 does not.
+const FARTHEST_METERS = 20_040_000;
+function _wideDistanceRankScore(distanceMeters, radiusM) {
+  if (!Number.isFinite(distanceMeters)) return 0;
+  const near = Number.isFinite(radiusM) && radiusM > 0 ? Math.min(radiusM, FARTHEST_METERS / 2) : 1609.34;
+  const steps = Math.log(Math.max(distanceMeters, near) / near);
+  return Math.max(0, 1 - steps / Math.log(FARTHEST_METERS / near));
+}
+
+function _rankPlacesByQuery(places, query, radiusM, preferNearest = false) {
   if (!Array.isArray(places) || places.length <= 1 || !query) return places;
 
+  const distanceWeight = preferNearest ? PLACE_RANK_WIDE_DISTANCE_WEIGHT : PLACE_RANK_DISTANCE_WEIGHT;
+  const nameWeight = preferNearest ? 1 - PLACE_RANK_WIDE_DISTANCE_WEIGHT : PLACE_RANK_NAME_WEIGHT;
   const distances = places.map((p) => p.distanceMeters).filter(Number.isFinite);
   const minDist = distances.length ? Math.min(...distances) : 0;
   const maxDist = distances.length ? Math.max(...distances) : 0;
 
   return [...places].sort((a, b) => {
-    const aDist = _distanceRankScore(a.distanceMeters, radiusM, minDist, maxDist);
-    const bDist = _distanceRankScore(b.distanceMeters, radiusM, minDist, maxDist);
+    const distanceScore = (place) => preferNearest
+      ? _wideDistanceRankScore(place.distanceMeters, radiusM)
+      : _distanceRankScore(place.distanceMeters, radiusM, minDist, maxDist);
+    const aDist = distanceScore(a);
+    const bDist = distanceScore(b);
     const aName = _placeNameMatchScore(query, a);
     const bName = _placeNameMatchScore(query, b);
-    const aComposite = PLACE_RANK_DISTANCE_WEIGHT * aDist + PLACE_RANK_NAME_WEIGHT * aName;
-    const bComposite = PLACE_RANK_DISTANCE_WEIGHT * bDist + PLACE_RANK_NAME_WEIGHT * bName;
+    const aComposite = distanceWeight * aDist + nameWeight * aName;
+    const bComposite = distanceWeight * bDist + nameWeight * bName;
     if (bComposite !== aComposite) return bComposite - aComposite;
     if (bDist !== aDist) return bDist - aDist;
     return bName - aName;
