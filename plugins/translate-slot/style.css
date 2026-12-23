@@ -164,9 +164,9 @@
 }
 
 .trc-pane {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  align-content: start;
   gap: 8px;
   min-height: 190px;
   padding: 12px 14px 10px;
