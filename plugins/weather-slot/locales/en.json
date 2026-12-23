@@ -47,7 +47,7 @@
     "temperature": "Temperature",
     "hourlyForecast": "24-hour forecast",
     "weeklyForecast": "7-day forecast",
-    "weeklyHint": "· tap a day to see its hourly breakdown",
+    "weeklyHint": "Tap a day to see its hourly breakdown",
     "currentConditions": "Current conditions",
     "windGusts": "Wind gusts",
     "uvIndex": "UV index",

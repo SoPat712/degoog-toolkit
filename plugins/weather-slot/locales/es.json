@@ -47,7 +47,7 @@
     "temperature": "Temperatura",
     "hourlyForecast": "Pronóstico de 24 horas",
     "weeklyForecast": "Pronóstico de 7 días",
-    "weeklyHint": "· toca un día para ver su desglose por hora",
+    "weeklyHint": "Toca un día para ver su desglose por hora",
     "currentConditions": "Condiciones actuales",
     "windGusts": "Ráfagas de viento",
     "uvIndex": "Índice UV",
