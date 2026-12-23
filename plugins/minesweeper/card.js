@@ -174,17 +174,14 @@
   function updateSoundButtonUI() {
     const soundBtn = qs('[data-ms-action="toggle-sound"]');
     if (soundBtn) {
-      const iconEl = soundBtn.querySelector(".ms-sound-icon");
       const textEl = soundBtn.querySelector(".ms-sound-text");
       if (soundEnabled) {
         soundBtn.classList.remove("ms-muted");
         soundBtn.setAttribute("aria-pressed", "true");
-        if (iconEl) iconEl.textContent = "🔊";
         if (textEl) textEl.textContent = getTranslation("soundOn", "Sound: On");
       } else {
         soundBtn.classList.add("ms-muted");
         soundBtn.setAttribute("aria-pressed", "false");
-        if (iconEl) iconEl.textContent = "🔇";
         if (textEl) textEl.textContent = getTranslation("soundOff", "Sound: Off");
       }
     }

@@ -158,9 +158,9 @@
 .ms-card .ms-grid {
   /* Shrink cells to fit the card (100cqi is the card's content box, minus the
      container's padding, the grid's padding and the gaps), between a 20px
-     touch floor and the 32px desktop size. Past the floor the container
+     touch floor and the 40px desktop size. Past the floor the container
      scrolls. */
-  --ms-cell: clamp(20px, calc((100cqi - 20px - (var(--ms-cols, 8) - 1) * 2px) / var(--ms-cols, 8)), 32px);
+  --ms-cell: clamp(20px, calc((100cqi - 20px - (var(--ms-cols, 8) - 1) * 2px) / var(--ms-cols, 8)), 40px);
   display: grid;
   flex: none;
   margin-inline: auto;
@@ -286,9 +286,13 @@
   color: color-mix(in srgb, var(--danger) 72%, var(--text-primary));
 }
 
-.ms-card .ms-control-btn[data-ms-action="toggle-flag"]:not(.ms-flagging) .ms-flag-mode-icon {
-  filter: grayscale(1);
-  opacity: 0.6;
+.ms-card .ms-control-btn svg {
+  flex: none;
+}
+
+.ms-card .ms-control-btn.ms-muted .ms-sound-waves,
+.ms-card .ms-control-btn:not(.ms-muted) .ms-sound-cross {
+  display: none;
 }
 
 .ms-card .ms-control-btn[data-ms-action="toggle-flag"].ms-flagging .ms-flag-mode-icon {
