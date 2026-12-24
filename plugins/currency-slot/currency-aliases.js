@@ -172,6 +172,7 @@ export const MANUAL_CURRENCY_ALIASES = {
   TWD: ["taiwan dollar", "new taiwan dollar"],
   BTC: ["bitcoin"],
   ETH: ["ethereum", "ether"],
+  XNO: ["nano"],
 };
 
 export function normalizeCurrencyText(text) {

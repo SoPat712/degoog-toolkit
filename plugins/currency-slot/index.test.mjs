@@ -266,3 +266,40 @@ test("the card fits long numbers and keeps the chart at its drawn size", async (
   assert.match(source, /function fmtAmount\(n, code\)/);
   assert.match(template, /type="text"\s+inputmode="decimal"/);
 });
+
+test("Nano (XNO) converts through CoinGecko like the other coins", async () => {
+  const requests = [];
+  await slot.init({
+    template:
+      '<div data-from="{{from_code}}" data-to="{{to_code}}" data-amount="{{amount_for_js}}">{{result}}</div>',
+    fetch: async (url) => {
+      requests.push(String(url));
+      const parsedUrl = new URL(url);
+      if (parsedUrl.hostname === "api.coingecko.com") {
+        const id = parsedUrl.searchParams.get("ids");
+        const vs = parsedUrl.searchParams.get("vs_currencies");
+        return new Response(JSON.stringify({ [id]: { [vs]: 0.5 } }), { status: 200 });
+      }
+      return new Response("[]", { status: 200 });
+    },
+  });
+
+  for (const query of ["100 xno to usd", "10 nano in eur", "nano price", "xno price"]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+
+  let output = await slot.execute("100 xno to usd", { tab: "all" });
+  assert.match(output.html, /data-from="XNO" data-to="USD" data-amount="100"/);
+  assert.match(output.html, />50\.00</);
+  assert.ok(
+    requests.some((url) => /ids=nano&vs_currencies=usd/.test(url)),
+    requests.join("\n"),
+  );
+
+  output = await slot.execute("nano price", { tab: "all" });
+  assert.match(output.html, /data-from="XNO" data-to="USD" data-amount="1"/);
+
+  const picker = slot.settingsSchema.find((field) => field.key === "defaultTo");
+  assert.ok(!picker.options.includes("XNO"));
+  assert.ok(!picker.options.includes("BTC"));
+});

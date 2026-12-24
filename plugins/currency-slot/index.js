@@ -18,11 +18,12 @@ const COINGECKO_SIMPLE_PRICE =
 const FETCH_TIMEOUT_MS = 8_000;
 const RATE_CACHE_TTL_MS = 5 * 60_000;
 const HISTORY_CACHE_TTL_MS = 15 * 60_000;
-const CRYPTO_CODES = new Set(["BTC", "ETH"]);
+const CRYPTO_CODES = new Set(["BTC", "ETH", "XNO"]);
 const AMBIGUOUS_WORD_CODES = new Set(["ALL", "TRY", "MAD", "TOP"]);
 const COIN_IDS = {
   BTC: "bitcoin",
   ETH: "ethereum",
+  XNO: "nano",
 };
 const HISTORY_PERIODS = new Set(["1", "5", "30", "365", "1825", "max"]);
 
@@ -212,6 +213,7 @@ const CURRENCIES = {
   ZWG: "Zimbabwe Gold",
   BTC: "Bitcoin",
   ETH: "Ethereum",
+  XNO: "Nano",
 };
 
 const KNOWN_SYMBOLS = {
@@ -382,6 +384,7 @@ const KNOWN_SYMBOLS = {
   ZWG: "ZiG",
   BTC: "₿",
   ETH: "Ξ",
+  XNO: "Ӿ",
 };
 
 const CODES = Object.keys(CURRENCIES);
@@ -435,7 +438,7 @@ const COUNTRY_CURRENCY = {
 };
 const COUNTRY_TARGET_RE = new RegExp(`\\s+in\\s+(${Object.keys(COUNTRY_CURRENCY).join("|")})\\s*\\??$`, "i");
 const CRYPTO_PRICE_RE =
-  /^(?:(?:current|live)\s+)?(?:(?:price|value)\s+of\s+)?(?:an?\s+|one\s+)?(bitcoin|btc|ethereum|eth)(?:\s+(?:price|value|rate))?(?:\s+(?:today|now|live))?(?:\s+(?:in\s+)?(?:usd|dollars?))?\s*\??$/i;
+  /^(?:(?:current|live)\s+)?(?:(?:price|value)\s+of\s+)?(?:an?\s+|one\s+)?(bitcoin|btc|ethereum|eth|nano|xno)(?:\s+(?:price|value|rate))?(?:\s+(?:today|now|live))?(?:\s+(?:in\s+)?(?:usd|dollars?))?\s*\??$/i;
 
 // Spoken forms of the plain "1 euro in dollars" the parser reads.
 function plainCurrencyQuery(query) {
@@ -446,7 +449,7 @@ function plainCurrencyQuery(query) {
   const crypto = text.match(CRYPTO_PRICE_RE);
   // A bare "bitcoin" is a topic; it takes a price word to ask for the rate.
   if (crypto && /\b(?:price|value|rate|usd|dollars?)\b/i.test(text)) {
-    return `1 ${/^b/i.test(crypto[1]) ? "BTC" : "ETH"} to USD`;
+    return `1 ${/^b/i.test(crypto[1]) ? "BTC" : /^[nx]/i.test(crypto[1]) ? "XNO" : "ETH"} to USD`;
   }
   return text
     .replace(/^(?:one|an?)\s+(?=\p{L}+\s+(?:in|to|into)\s)/iu, "1 ")
@@ -913,7 +916,7 @@ export const slot = {
       key: "defaultTo",
       label: "Default target currency",
       type: "select",
-      options: CODES.filter((c) => c !== "BTC" && c !== "ETH"),
+      options: CODES.filter((c) => !CRYPTO_CODES.has(c)),
       default: "USD",
       description: "Currency to convert to when not specified in the query.",
     },
@@ -1069,7 +1072,7 @@ function _fmtRate(n, bigDecimals = 2) {
 // Converted amounts read like money, as Google shows them: two decimals,
 // except that small results keep two significant digits (1 JPY = 0.0067 USD).
 // Metals and crypto trade in fractions, so they keep the rate precision.
-const FRACTIONAL_CODES = new Set(["BTC", "ETH", "XAU", "XAG", "XPD", "XPT"]);
+const FRACTIONAL_CODES = new Set(["BTC", "ETH", "XNO", "XAU", "XAG", "XPD", "XPT"]);
 function _fmtAmount(n, code) {
   const value = Number(n);
   if (FRACTIONAL_CODES.has(code)) return _fmtRate(value);

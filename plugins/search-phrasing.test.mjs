@@ -31,6 +31,7 @@ const PHRASINGS = {
     "what is 40 dollars in euros", "ethereum to usd", "euro to dollar exchange rate", "£250 in dollars",
     "how much is 20 pounds in dollars", "5 dollars in yen", "convert 80 euros to usd", "200 aed to usd",
     "how many pesos is 50 dollars", "one pound in dollars", "price of ethereum",
+    "nano price", "100 xno to usd",
   ],
   "calculator": [
     "2+2", "12x12", "15% of 80", "sqrt(144)", "square root of 81", "cube root of 27", "half of 90",

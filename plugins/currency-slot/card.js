@@ -87,7 +87,7 @@
   // Converted amounts read like money: two decimals, or two significant
   // digits when tiny (1 JPY = 0.0067 USD). Metals and crypto keep rate
   // precision. Mirrors _fmtAmount() in index.js.
-  const FRACTIONAL_CODES = new Set(["BTC", "ETH", "XAU", "XAG", "XPD", "XPT"]);
+  const FRACTIONAL_CODES = new Set(["BTC", "ETH", "XNO", "XAU", "XAG", "XPD", "XPT"]);
   function fmtAmount(n, code) {
     n = parseFloat(n);
     if (isNaN(n)) return "0.00";
@@ -373,11 +373,12 @@
       { code: "ZWG", name: "Zimbabwe Gold", symbol: "ZiG" },
       { code: "BTC", name: "Bitcoin", symbol: "₿" },
       { code: "ETH", name: "Ethereum", symbol: "Ξ" },
+      { code: "XNO", name: "Nano", symbol: "Ӿ" },
     ];
 
     const currencyNames = new Intl.DisplayNames([document.documentElement.lang || "en"], { type: "currency", fallback: "none" });
     for (const currency of CURRENCIES) {
-      if (currency.code === "BTC" || currency.code === "ETH") continue;
+      if (currency.code === "BTC" || currency.code === "ETH" || currency.code === "XNO") continue;
       currency.name = currencyNames.of(currency.code) || currency.name;
     }
 
@@ -800,7 +801,7 @@
 
   async function fetchHistory(from, to, days) {
     try {
-      if (from === "BTC" || from === "ETH" || to === "BTC" || to === "ETH")
+      if ([from, to].some((code) => code === "BTC" || code === "ETH" || code === "XNO"))
         return null;
       const key = historyKey(from, to, days);
       if (historyCache.has(key)) return historyCache.get(key);
