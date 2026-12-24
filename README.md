@@ -84,7 +84,10 @@ are never stored. See [setup and metric definitions](plugins/engine-quality-dash
 
 ![Weather plugin](plugins/weather-slot/screenshots/1.png)
 
-![Weather forecast](plugins/weather-slot/screenshots/2.png)
+![Weather in light mode](plugins/weather-slot/screenshots/2.png)
+
+Try `weather in paris`, `will it rain tomorrow`, or `do i need an umbrella`.
+Questions without a place use your default city.
 
 </details>
 
@@ -94,6 +97,9 @@ are never stored. See [setup and metric definitions](plugins/engine-quality-dash
 ![Calculator](plugins/calculator/screenshots/1.png)
 
 ![Calculator graphing](plugins/calculator/screenshots/2.png)
+
+Plain words work too: `a third of 90`, `double 45`, `three times seven`,
+`4 to the 3rd power`, or `20% off 120`.
 
 </details>
 
@@ -122,6 +128,9 @@ The native category picker groups measurements into everyday, time and motion, c
 
 ![Currency rates](plugins/currency-slot/screenshots/2.png)
 
+Try `how much is 50 euros in dollars`, `how many yen is 20 dollars`,
+`20 dollars in india`, or `bitcoin price`.
+
 </details>
 
 <details>
@@ -129,7 +138,7 @@ The native category picker groups measurements into everyday, time and motion, c
 
 ![Translate](plugins/translate-slot/screenshots/1.png)
 
-![Translate providers](plugins/translate-slot/screenshots/2.png)
+![Translate in light mode](plugins/translate-slot/screenshots/2.png)
 
 </details>
 
@@ -154,7 +163,10 @@ from Power Thesaurus and never substitute silently for a missing definition.
 
 ![Places](plugins/osm-slot/screenshots/1.png)
 
-![Places map](plugins/osm-slot/screenshots/2.png)
+![Places in light mode](plugins/osm-slot/screenshots/2.png)
+
+**Use my location** marks where you are on the map with a dot. Your browser draws
+it from its own position; an estimated or configured location is never marked.
 
 The default map uses OpenStreetMap standard tiles with no account or key.
 It follows degoog's light/dark appearance; dark mode recolors only the map imagery.
@@ -321,7 +333,7 @@ below the results.
 ![Image & Video Strips](plugins/media-strips/screenshots/1.png)
 
 Try `cat pictures`, `mountain wallpaper`, `eiffel tower photos`, `how to tie a
-tie`, `dune trailer`, or `python tutorial`. Each strip is a scrolling row from
+tie`, `dune trailer`, or `python tutorial`. Each picture shows the site it comes from. Each strip is a scrolling row from
 your instance's own image or video engines, under the same heading and divider
 as Top Stories, with **View all** opening the Images or Videos tab. Tool and
 technical searches such as `photo editor`, `docker image`, `video card`, or
@@ -371,6 +383,10 @@ Google-style clock card with geocoded timezone lookup and a live-updating displa
 <summary><strong>Until</strong> — Countdown answers (`years until 3000`, `!until 5pm`)</summary>
 
 ![Until](plugins/until/screenshots/1.png)
+
+Try `shortest day of the year 2026`, `days until summer`, `days until ramadan`, or
+`days until my birthday june 3`. Season dates follow the hemisphere and time zone
+of your **Holiday calendar**.
 
 Until also accepts `whens christmas`, `when is Christmas`, `how long to Easter`, `days to Arbor Day`, `time to hannukah`, or a holiday name alone (`Diwali`, `Boxing Day`, `Ganesh Chaturti`). Holiday matching is exact after spelling/punctuation normalization: `Diwali recipes` stays an ordinary search. Time and Places yield to recognized holiday names; `time in Rome` remains a clock query.
 
@@ -464,8 +480,9 @@ Triggers on `periodic table`, `periodic table of elements`, `!periodic`, `!eleme
 ![Sports](plugins/sports-slot/screenshots/1.png)
 
 Example queries: `cowboys vs eagles`, `arsenal vs chelsea`, `lakers against celtics`,
-`brazil x argentina`, and `premier league standings`. ESPN works without an API
-key. Optional **football-data.org** and **BALLDONTLIE** keys in Settings → Plugins
+`brazil x argentina`, and `premier league standings`. A team name alone, such as `lakers` or
+`arsenal`, opens its team card, and `when do the lakers play` finds the next game.
+ESPN works without an API key. Optional **football-data.org** and **BALLDONTLIE** keys in Settings → Plugins
 provide backups when ESPN is unavailable.
 
 Matchups use the live game, a just-finished meeting, or the next scheduled meeting
@@ -673,6 +690,9 @@ The SearXNG engines connect to your instance via its JSON API.
 - **Safe Search** — 0 (off), 1 (moderate), 2 (strict)
 
 ## Installation
+
+The cards follow your theme's colors, and they work when degoog runs in a
+subfolder (`DEGOOG_BASE_URL`).
 
 1. Open degoog **Settings > Store**
 2. Add this repository URL:
