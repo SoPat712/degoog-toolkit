@@ -28,7 +28,7 @@
 .eq-dashboard__button { cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .eq-dashboard__button:hover, .eq-dashboard__periods button:hover, .eq-dashboard__live:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 .eq-dashboard__button:disabled { opacity: .5; cursor: default; }
-.eq-dashboard__button--primary { background: var(--primary); color: var(--bg); border-color: transparent; }
+.eq-dashboard__button--primary { background: var(--primary, var(--text-primary)); color: var(--bg); border-color: transparent; }
 .eq-dashboard__button--primary:hover { background: var(--primary-hover, var(--primary)); }
 .eq-dashboard__button--danger { color: color-mix(in srgb, var(--danger) 60%, var(--text-primary)); }
 .eq-dashboard :is(button, input, select, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

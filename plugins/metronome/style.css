@@ -194,7 +194,7 @@
   height: 60px;
   border: none;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--primary, var(--text-primary));
   color: var(--bg);
   display: flex;
   align-items: center;

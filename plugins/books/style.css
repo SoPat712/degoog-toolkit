@@ -263,7 +263,7 @@
 
 .books-card__links .books-card__primary {
   border-color: var(--primary);
-  background: var(--primary);
+  background: var(--primary, var(--text-primary));
   color: var(--bg);
 }
 

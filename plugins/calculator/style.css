@@ -8,9 +8,9 @@
   gap: 12px;
   color: var(--text-primary);
   font-family: inherit;
-  --calc-accent: var(--primary);
+  --calc-accent: var(--primary, var(--text-primary));
   /* Graph series are data, drawn from the theme palette. */
-  --calc-graph-1: var(--primary);
+  --calc-graph-1: var(--calc-accent);
   --calc-graph-2: var(--danger);
   --calc-graph-3: var(--success);
   --calc-graph-4: var(--warning);

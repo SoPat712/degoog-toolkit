@@ -363,7 +363,7 @@
 }
 
 .ttt-btn-primary {
-  background: var(--primary);
+  background: var(--primary, var(--text-primary));
   color: var(--bg);
 }
 

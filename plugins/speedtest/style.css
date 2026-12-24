@@ -89,7 +89,7 @@
 
 .speedtest-card__action--start {
     border-color: var(--primary);
-    background: var(--primary);
+    background: var(--primary, var(--text-primary));
     color: var(--bg);
 }
 
