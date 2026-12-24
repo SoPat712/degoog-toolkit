@@ -19,7 +19,7 @@
   const PLUGIN_API_BASE =
     typeof __PLUGIN_ID__ === "undefined"
       ? ""
-      : `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+      : `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const CHART_CACHE_TTL_MS = 60_000;
   const REQUEST_TIMEOUT_MS = 8_000;
   const LIVE_MIN_INTERVAL_MS = 5_000;

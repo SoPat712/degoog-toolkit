@@ -5,7 +5,7 @@
 
   function pluginBase() {
     const id = typeof __PLUGIN_ID__ !== "undefined" ? __PLUGIN_ID__ : "color-translator";
-    return `/api/plugin/${encodeURIComponent(id)}`;
+    return `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(id)}`;
   }
 
   function ensureHexToName() {

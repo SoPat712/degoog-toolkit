@@ -1164,6 +1164,17 @@ let preferredSoccerCompetitions = [...DEFAULT_SOCCER_COMPETITIONS];
 
 let debugMode = false;
 let pluginRouteBase = "";
+
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
 let pluginFetch = (...args) => fetch(...args);
 
 const LOGO_CACHE_NAMESPACE = "ext:sports-slot:logos";
@@ -1603,7 +1614,7 @@ function getJerseyImageUrl(jerseyHref = "") {
     sport: "jersey",
     src: jerseyHref,
   });
-  return `${pluginRouteBase}/logo?${params.toString()}`;
+  return `${basePath()}${pluginRouteBase}/logo?${params.toString()}`;
 }
 
 function getEspnSoccerCrestUrl(espnTeamId = "") {
@@ -1627,7 +1638,7 @@ function getLogoUrlForTeam(sport, abbreviation, crestUrl = "", espnTeamId = "") 
     if (allowedCrest) {
       params.set("crest", allowedCrest);
     }
-    return `${pluginRouteBase}/logo?${params.toString()}`;
+    return `${basePath()}${pluginRouteBase}/logo?${params.toString()}`;
   }
 
   return getRemoteLogoUrlForTeam(sport, abbreviation, crestUrl);

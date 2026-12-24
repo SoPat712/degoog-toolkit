@@ -1,6 +1,6 @@
 (() => {
   const PANEL_SELECTOR = ".sports-slot[data-sports-query]";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const REFRESH_ENDPOINT = `${PLUGIN_API_BASE}/refresh`;
   const REFRESH_TIMEOUT_MS = 12_000;
 

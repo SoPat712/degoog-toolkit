@@ -8,7 +8,7 @@ function historyText(key, values = {}) {
 const STORAGE_KEY = "search_history";
 const CONFIG_STORAGE_KEY = "search_history_max_entries";
 const DEFAULT_MAX_ENTRIES = 1000;
-const HISTORY_CONFIG_URL = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}/config`;
+const HISTORY_CONFIG_URL = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}/config`;
 const HISTORY_DROPDOWN_LIMIT = 10;
 const HISTORY_PAGE_SIZE = 20;
 
@@ -184,7 +184,7 @@ function renderHistoryPage(root, requestedPage = 1) {
   const items = pageEntries
     .map((item) => {
       const entry = String(item.entry ?? "");
-      const searchUrl = `/search?q=${encodeURIComponent(entry)}`;
+      const searchUrl = `${window.__DEGOOG_BASE_URL__ || ""}/search?q=${encodeURIComponent(entry)}`;
       return `<article class="search-history-result__item"><div class="search-history-result__meta"><span class="search-history-result__clock">${CLOCK_ICON}</span><time class="search-history-result__timestamp">${escapeHtml(formatTimestamp(item.timestamp))}</time><button type="button" class="history-delete-btn" data-id="${escapeAttr(String(item.id))}" aria-label="${escapeAttr(historyText("deleteEntry"))}">${TRASH_ICON}</button></div><a class="search-history-result__title" href="${escapeAttr(searchUrl)}">${escapeHtml(entry)}</a></article>`;
     })
     .join("");

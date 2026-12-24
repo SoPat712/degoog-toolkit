@@ -114,6 +114,17 @@ function departmentLabel(value, ctx) {
 
 let pluginRouteBase = "";
 
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
+
 // ── Constants ─────────────────────────────────────────────────────────────────
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const LOCAL_BRAND_ICON_PREFIX = "tmdb-brand-icon:";
@@ -412,13 +423,13 @@ const _normalizeAssetUrl = (url) => {
 };
 
 const _localAssetProxyUrl = (url) =>
-  `${pluginRouteBase}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
+  `${basePath()}${pluginRouteBase}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
 
 const _proxiedAssetUrl = (url, ctx) => {
   if (url?.startsWith(LOCAL_BRAND_ICON_PREFIX)) {
     const name = url.slice(LOCAL_BRAND_ICON_PREFIX.length);
     return localBrandIcons.has(name)
-      ? `${pluginRouteBase}/brand-icon?name=${encodeURIComponent(name)}`
+      ? `${basePath()}${pluginRouteBase}/brand-icon?name=${encodeURIComponent(name)}`
       : "";
   }
   const clean = _normalizeAssetUrl(url);

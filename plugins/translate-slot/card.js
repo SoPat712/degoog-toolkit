@@ -1,6 +1,6 @@
 (function () {
   const CARD_SELECTOR = ".trc-card[data-trc-card]";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const AUTO_TRANSLATE_DELAY_MS = 450;
   const cardState = new WeakMap();
 

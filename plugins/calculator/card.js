@@ -77,7 +77,7 @@
       script.async = true;
       script.dataset.calcParser = "1";
       script.src =
-        "/api/plugin/" + encodeURIComponent(__PLUGIN_ID__) + "/parser";
+        (window.__DEGOOG_BASE_URL__ || "") + "/api/plugin/" + encodeURIComponent(__PLUGIN_ID__) + "/parser";
       script.onload = function () {
         if (window.safeMathParser && window.safeMathParser.Parser) resolve(window.safeMathParser);
         else reject(new Error("Parser failed to load"));
@@ -108,7 +108,7 @@
     var retry = graphEngineAttempts ? "?retry=" + graphEngineAttempts : "";
     graphEngineAttempts += 1;
     graphEngineLoad = import(
-      "/api/plugin/" +
+      (window.__DEGOOG_BASE_URL__ || "") + "/api/plugin/" +
         encodeURIComponent(__PLUGIN_ID__) +
         "/graph-engine" +
         retry

@@ -699,12 +699,23 @@ function lyricsSignature(recording, parsed) {
   };
 }
 
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
+
 function lyricsRouteSrc(signature) {
   if (!lyricsRoute || !signature.title || !signature.artist) return "";
   const params = new URLSearchParams({ track: signature.title, artist: signature.artist });
   if (signature.album) params.set("album", signature.album);
   if (signature.duration) params.set("duration", String(signature.duration));
-  return `${lyricsRoute}?${params}`;
+  return `${basePath()}${lyricsRoute}?${params}`;
 }
 
 // Lyrics queries embed the lyrics; other song cards load them from the plugin

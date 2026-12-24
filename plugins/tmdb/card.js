@@ -3,7 +3,7 @@
 
   const STACK_PROP = "__tmdbNavStack";
   const LOADING_CLASS = "tmdb-loading";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
 
   function translate(key, element, values = {}) {
     const root = element?.closest?.(".tmdb-result") || document;

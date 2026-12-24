@@ -44,7 +44,7 @@
             isFinite(lat) && isFinite(lon);
 
           try {
-            var res = await fetch("/api/plugin/" + __PLUGIN_ID__ + "/refresh", {
+            var res = await fetch((window.__DEGOOG_BASE_URL__ || "") + "/api/plugin/" + __PLUGIN_ID__ + "/refresh", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               signal: controller.signal,

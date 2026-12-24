@@ -87,7 +87,18 @@ const _fill = (tpl, values) =>
     key in values ? _esc(values[key]) : match,
   );
 
-const _searchUrl = (q) => `/search?q=${encodeURIComponent(q)}`;
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
+
+const _searchUrl = (q) => `${basePath()}/search?q=${encodeURIComponent(q)}`;
 
 const _wordOf = (q, fix) => q.slice(fix.pos, fix.pos + fix.len);
 

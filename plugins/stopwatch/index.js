@@ -14,6 +14,17 @@ let enabled = true;
 let stopwatchCycleSeconds = DEFAULT_STOPWATCH_CYCLE_SECONDS;
 let pluginDir = "";
 let pluginRouteBase = "";
+
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
 /** @type {{ id: string, file: string, label: string }[]} */
 let alarmSounds = [];
 let alarmTone = "";
@@ -130,7 +141,7 @@ function syncDefaultAlarmTone() {
 }
 
 function soundUrl(file) {
-  return `${pluginRouteBase}/sounds/file?f=${encodeURIComponent(file)}`;
+  return `${basePath()}${pluginRouteBase}/sounds/file?f=${encodeURIComponent(file)}`;
 }
 
 function alarmSoundsPayload() {

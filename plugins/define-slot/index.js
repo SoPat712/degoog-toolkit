@@ -2,6 +2,17 @@
 let template = "";
 let pluginFetch = (...args) => fetch(...args);
 let pluginRouteBase = "";
+
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
 let dictionaryCache = null;
 
 const DICTIONARY_API_BASE =
@@ -1256,7 +1267,7 @@ async function fetchDictionaryJson(fetcher, url, init) {
 
 function renderEntry(entry, intent, definitionStatus) {
   const audioRoute = entry.audioUrl
-    ? `${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
+    ? `${basePath()}${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
     : "";
 
   return applyTemplate({
