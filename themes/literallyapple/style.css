@@ -2784,6 +2784,13 @@ label.lg-image-sources-row:hover {
         padding-inline: 1rem;
     }
 
+    /* The side panel's wrappers have no box here, so this gap is all that
+       separates it from the card below. */
+    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+        #results-layout {
+        gap: 1rem;
+    }
+
     /* Core's 40.75rem column cap would end the results short of the bar and
        the sidebar panels at 684-767px. */
     #results-main,
