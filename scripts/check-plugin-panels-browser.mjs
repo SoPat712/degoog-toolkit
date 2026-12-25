@@ -159,6 +159,8 @@ try {
         assert.equal(await toggle.getAttribute("aria-expanded"), String(!wasOpen));
         assert.equal(await panel.locator(":scope > .sidebar-accordion-body").isVisible(), !wasOpen);
         assert.equal(await panel.evaluate(el => getComputedStyle(el).rowGap), "2px");
+        // Closing the panel moves the page; let that settle before the next key.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
         await toggle.press("Space");
         assert.equal(await toggle.getAttribute("aria-expanded"), String(wasOpen), `${theme}/${width}/${await panel.getAttribute("class")}: Space`);
         if (!wasOpen) await toggle.click();
