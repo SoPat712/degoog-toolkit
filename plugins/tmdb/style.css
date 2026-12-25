@@ -172,10 +172,12 @@
     min-height: 0;
 }
 
-/* Poster + backdrop: poster column sizes itself to the poster's natural aspect ratio at
-   the collage height — no forced width. Backdrops take the remaining space. */
+/* Poster + backdrop: the poster column is as wide as a 2:3 poster of the collage's
+   height, and backdrops take the rest. The width is written out where the height
+   is known: Safari only learns it from the loaded picture, and a lazy picture
+   with no width never loads. */
 .tmdb-img-combo.tmdb-img-combo--double.tmdb-img-combo--poster-first {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: var(--tmdb-poster-column, auto) minmax(0, 1fr);
 }
 
 .tmdb-img-combo--double.tmdb-img-combo--poster-first > .tmdb-combo-tile-wrap {
@@ -196,7 +198,7 @@
 }
 
 .tmdb-img-combo.tmdb-img-combo--triple.tmdb-img-combo--poster-first {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: var(--tmdb-poster-column, auto) minmax(0, 1fr);
 }
 
 .tmdb-img-combo--triple > .tmdb-img-main {
@@ -216,11 +218,14 @@
     gap: 2px;
 }
 
-/* Poster-leading hero column: poster drives its own width from intrinsic aspect ratio. */
+/* Poster-leading hero column: as wide as a 2:3 poster of the row's height. The
+   ratio sits on the tile, because Safari sizes the column from the picture's
+   natural width, which left no room for the pictures beside it. */
 .tmdb-img-combo--poster-first > .tmdb-img-main,
 .tmdb-img-combo--double.tmdb-img-combo--poster-first
     > .tmdb-combo-tile-wrap:first-child {
     display: flex;
+    aspect-ratio: 2 / 3;
     min-width: 0;
     min-height: 0;
     align-items: stretch;
@@ -234,7 +239,7 @@
 .tmdb-img-combo--double.tmdb-img-combo--poster-first
     > .tmdb-combo-tile-wrap:first-child
     > .tmdb-combo-placeholder {
-    width: auto;
+    width: 100%;
     height: 100%;
     min-height: 0;
     object-fit: contain;
@@ -1495,6 +1500,7 @@
 }
 
 .tmdb-hero-media .tmdb-img-combo {
+    --tmdb-poster-column: calc(280px * 2 / 3);
     height: 280px;
     width: 100%;
     border-radius: var(--tmdb-radius);
@@ -1518,6 +1524,7 @@
 }
 
 .tmdb-hero--movie-split .tmdb-hero-media .tmdb-img-combo {
+    --tmdb-poster-column: auto;
     flex: 1 1 auto;
     align-self: stretch;
     width: 100%;
@@ -1907,6 +1914,7 @@
 /* TV: taller stacked collage on wide containers. */
 @container (min-width: 720px) {
     .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(400px * 2 / 3);
         height: 400px;
         min-height: 320px;
     }
@@ -1920,6 +1928,7 @@
 
 @container (min-width: 900px) {
     .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(488px * 2 / 3);
         height: 488px;
         min-height: 400px;
     }
@@ -1933,6 +1942,7 @@
 
 @container (min-width: 1100px) {
     .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(568px * 2 / 3);
         height: 568px;
         min-height: 440px;
     }

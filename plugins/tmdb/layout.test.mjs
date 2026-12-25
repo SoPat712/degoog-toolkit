@@ -121,3 +121,11 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
   // Fact tiles only go four across when the details column is wide enough.
   assert.match(css, /@container tmdb-hero-info \(min-width: 520px\)/);
 });
+
+test("the collage's poster column has a width before its picture loads", () => {
+  // Safari gives an unloaded lazy picture no width, and then never loads it.
+  assert.equal(css.match(/grid-template-columns: var\(--tmdb-poster-column, auto\) minmax\(0, 1fr\)/g)?.length, 2);
+  for (const height of [280, 400, 488, 568]) {
+    assert.match(css, new RegExp(`--tmdb-poster-column: calc\\(${height}px \\* 2 / 3\\);\\s*height: ${height}px`), `${height}px`);
+  }
+});
