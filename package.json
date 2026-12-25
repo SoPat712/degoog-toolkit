@@ -312,19 +312,19 @@
       "path": "engines/purili",
       "name": "Purili",
       "description": "Search Purili's independent web index with !puri. No API key required; supports pagination and an exact-match option.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "path": "engines/marginalia",
       "name": "Marginalia",
       "description": "Search Marginalia's independent small-web index with !marg. Works with the shared public key or your own free API key.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "path": "engines/staan",
       "name": "Staan",
       "description": "Search Staan's European web index with !staan. Requires a free Staan API key; supports markets and pagination.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "path": "engines/selfhst-icons",
