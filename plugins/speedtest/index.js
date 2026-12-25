@@ -1,6 +1,7 @@
 let templateHtml = "";
 let debugMode = false;
 let mlabEnabled = false;
+let staleNaturalLanguage = false;
 
 
 const PLUGIN_NAME = "Speedtest";
@@ -98,6 +99,7 @@ function escapeHtml(value) {
 }
 
 function configureSettings(settings) {
+  staleNaturalLanguage = String(settings?.naturalLanguage) === "true";
   debugMode = settings?.debugMode === true || settings?.debugMode === "true";
   mlabEnabled = settings?.enableMlab === true || settings?.enableMlab === "true";
 }
@@ -164,6 +166,16 @@ const command = {
 
   configure(settings) {
     configureSettings(settings);
+  },
+
+  // Older versions had a "Natural language" setting that was on by default, and
+  // a saved "on" outlives the setting. degoog would then turn any search that
+  // starts with "speed" or "speedtest" into `!speed`: the test starts unasked
+  // and the results wait for the slowest engine. degoog matches plain searches
+  // only against configured commands, so this opts out of that (and of the
+  // `!help` list); the bangs themselves don't depend on it.
+  async isConfigured() {
+    return !staleNaturalLanguage;
   },
 
   async execute() {
