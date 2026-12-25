@@ -752,8 +752,10 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 
 /* Merged bar + dropdown only when an AC pane is visibly open (explicit display
    block/flex/grid). Do not key off `.ac-open` alone — core adds that class on
-   focus even when the dropdown is empty/hidden on first load. */
-[data-theme="light"] :is(.results-search-bar, .search-bar).lg-ac-open {
+   focus even when the dropdown is empty/hidden on first load. The search page's
+   script marks the bar with `.lg-ac-open`; the home page doesn't load that script,
+   so the open pane's own inline display is matched too. */
+[data-theme="light"] :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
     border-color: #dadce0;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
@@ -762,14 +764,14 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 }
 
 /* Dark / default: merged bar + dropdown — bar carries elevation, pane stays flush (no top shadow). */
-[data-theme="dark"] :is(.results-search-bar, .search-bar).lg-ac-open {
+[data-theme="dark"] :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
     border-end-start-radius: 0;
     border-end-end-radius: 0;
     box-shadow: var(--lg-search-shadow);
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) :is(.results-search-bar, .search-bar).lg-ac-open {
+    :root:not([data-theme="light"]) :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
         border-end-start-radius: 0;
         border-end-end-radius: 0;
         box-shadow: var(--lg-search-shadow);
@@ -818,7 +820,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 }
 
 /* Short rule between bar and list when an AC pane is visibly open (not full width). */
-:is(.results-search-bar, .search-bar).lg-ac-open::after {
+:is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])))::after {
     content: "";
     position: absolute;
     top: 100%;
@@ -910,7 +912,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 
 /* OS “follow system” light: same merged-bar shadow when AC panel is open. */
 @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]):not([data-theme="light"]) :is(.results-search-bar, .search-bar).lg-ac-open {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
         border-color: #dadce0;
         border-end-start-radius: 0;
         border-end-end-radius: 0;
