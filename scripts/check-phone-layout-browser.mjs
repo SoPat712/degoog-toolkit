@@ -71,6 +71,31 @@ try {
   assert.equal(await height(tab, other), 48);
   assert.ok(await tab.locator("#small").isVisible());
 
+  // A pressed row lights up inside its card and Safari's own grey box stays away.
+  // An extension's card may have no padding; there the page's margin is the limit.
+  for (const row of await tab.locator(".lg-row:visible, [data-lg-kind=engines] > .sidebar-accordion-toggle:visible").all()) {
+    await row.hover();
+    await tab.mouse.down();
+    await tab.waitForTimeout(200);
+    const look = await row.evaluate((node) => {
+      const fill = getComputedStyle(node, "::before");
+      const panel = node.closest("[data-lg-kind]");
+      const [box, card] = [node, panel.dataset.lgKind === "answer" ? document.body : panel].map((el) => el.getBoundingClientRect());
+      const side = (name) => parseFloat(fill[name]);
+      return {
+        name: node.innerText,
+        color: fill.backgroundColor,
+        own: getComputedStyle(node).webkitTapHighlightColor ?? "rgba(0, 0, 0, 0)",
+        room: [box.top + side("top") - card.top, card.bottom - box.bottom + side("bottom"), box.left + side("left") - card.left, card.right - box.right + side("right")],
+      };
+    });
+    await tab.mouse.move(1, 1);
+    await tab.mouse.up();
+    assert.notEqual(look.color, "rgba(0, 0, 0, 0)", `${look.name}: no pressed look`);
+    assert.equal(look.own, "rgba(0, 0, 0, 0)", look.name);
+    assert.ok(look.room.every((gap) => gap >= 4), `${look.name}: ${look.room}`);
+  }
+
   // With an answer on the page the quick answer steps aside.
   assert.ok(!(await tab.locator("#at-a-glance .glance-box").isVisible()));
   assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);

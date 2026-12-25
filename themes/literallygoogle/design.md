@@ -158,6 +158,8 @@ Never crop or fade a card to make it shorter: it is a short version, a row, or w
 - `data-compact-only hidden` on parts only the short version has. Always ship them with `hidden`, so other themes never show them.
 - The theme sets `data-compact-state="closed"` or `"open"` on the card root. Scope a card's short-version styles to that attribute.
 
+A pressed row draws its own highlight (`::before`: 4px inside the row, 8px past its text, `--theme-radius-sm`) and turns off the browser's tap highlight, whose box doesn't fit the card.
+
 Opening a row fires `resize` on the window, so charts, maps and carousels that had no size while hidden can measure themselves again. A panel core replaces while its row is open stays open.
 
 Pictures in a closed row are fetched before it is opened: once the page is quiet, up to 5 of each kind (same `class`) and 16 per panel, at low priority, and not when the visitor saves data. Cards need nothing for this but ordinary `loading="lazy"` images. A card that asks its server for more when something is pressed should fetch that ahead itself.

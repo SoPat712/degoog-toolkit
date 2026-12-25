@@ -342,6 +342,10 @@
         });
     }
 
+    // iPhones only apply :active, the look of a pressed row, inside something that
+    // listens for touches.
+    page.addEventListener("touchstart", () => {}, { passive: true });
+
     page.addEventListener("click", event => {
         const row = event.target?.closest?.(".lg-row");
         if (row) toggle(row);
