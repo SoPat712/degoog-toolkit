@@ -87,22 +87,51 @@ function unique(values) {
   return [...new Set(values.map((value) => normalize(value)).filter(Boolean))];
 }
 
+// Reading a sentence takes milliseconds, and this runs for every search on the
+// instance. Each part is read when a rule first asks for it, so a search the
+// plain rules already turn away is never parsed.
 function compromiseEnglish(query) {
-  const doc = nlp(query);
-  return {
-    locale: "en",
-    places: unique(doc.places().out("array")),
-    organizations: unique(doc.organizations().out("array")),
-    topics: unique(doc.topics().out("array")),
-    nouns: unique(doc.nouns().out("array")),
-    adjectives: unique(doc.adjectives().out("array")),
-    isQuestion: doc.questions().found,
-    isImperative: doc.match("#Imperative").found,
-  };
+  let doc;
+  const parts = new Map();
+  const part = (name, read) => ({
+    enumerable: true,
+    get() {
+      if (!parts.has(name)) parts.set(name, read(doc ??= nlp(query)));
+      return parts.get(name);
+    },
+  });
+  return Object.defineProperties({ locale: "en" }, {
+    places: part("places", (d) => unique(d.places().out("array"))),
+    organizations: part("organizations", (d) => unique(d.organizations().out("array"))),
+    topics: part("topics", (d) => unique(d.topics().out("array"))),
+    nouns: part("nouns", (d) => unique(d.nouns().out("array"))),
+    adjectives: part("adjectives", (d) => unique(d.adjectives().out("array"))),
+    isQuestion: part("isQuestion", (d) => d.questions().found),
+    isImperative: part("isImperative", (d) => d.match("#Imperative").found),
+  });
+}
+
+// One search is judged several times: by trigger(), by execute() and as a bare
+// name. The last few readings are kept.
+const READINGS_KEPT = 50;
+const readings = new Map();
+
+function readingOf(locale, query) {
+  const key = `${locale}\n${query}`;
+  let reading = readings.get(key);
+  if (!reading) {
+    reading = adapterFor(locale)(query);
+    readings.set(key, reading);
+    if (readings.size > READINGS_KEPT) readings.delete(readings.keys().next().value);
+  }
+  return reading;
 }
 
 export function registerIntentAdapter(locale, adapter) {
-  if (locale && typeof adapter === "function") adapters.set(locale.toLowerCase(), adapter);
+  if (locale && typeof adapter === "function") {
+    adapters.set(locale.toLowerCase(), adapter);
+    readings.clear();
+  }
 }
 
 registerIntentAdapter("en", compromiseEnglish);
@@ -265,13 +294,13 @@ function isCollapsedNonBusinessNounPhrase(query, tokens, parsed, hasExplicitInte
 }
 
 function isLikelyPersonName(query, parsed) {
-  if (parsed.organizations && parsed.organizations.length > 0) return false;
   const raw = String(query || "").trim();
   const tokens = raw.split(/\s+/).filter(Boolean);
   if (tokens.length !== 2) return false;
 
   const isCapitalized = (str) => /^[A-Z][a-zA-Z]*$/.test(str);
   if (!isCapitalized(tokens[0]) || !isCapitalized(tokens[1])) return false;
+  if (parsed.organizations && parsed.organizations.length > 0) return false;
 
   const t0 = tokens[0].toLowerCase();
   const t1 = tokens[1].toLowerCase();
@@ -383,7 +412,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   if (tokens.some(token => NON_PLACE_COMPOUND_HEADWORDS.has(token)
     && !/^(?:library|libraries)$/i.test(token))) return null;
   const locale = options.locale || "en";
-  const parsed = adapterFor(locale)(query);
+  const parsed = readingOf(locale, query);
   const categoryMatch = query.match(CATEGORY_RE);
   const detailSubject = query.replace(BUSINESS_DETAIL_RE, "");
   const physicalDetail = detailSubject !== query && (CATEGORY_RE.test(detailSubject)
@@ -398,13 +427,18 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     openNow: /\bopen(?:\s+now)?\b/i.test(query),
     nearest: /\b(?:nearest|closest)\b/i.test(query),
   };
+  // Why a search counts as a place, in order. Only a search that becomes one
+  // needs the list, so what the parser adds is filled in at the end.
   const evidence = [];
-  if (explicitWhere) evidence.push("explicit:where");
-  if (explicitLocal) evidence.push("explicit:local");
-  if (categoryMatch) evidence.push("nlp:category");
-  if (parsed.organizations.length) evidence.push("nlp:organization");
-  if (parsed.places.length) evidence.push("nlp:place");
-  if (parsed.isImperative) evidence.push("nlp:imperative");
+  const reasons = () => [
+    ...(explicitWhere ? ["explicit:where"] : []),
+    ...(explicitLocal ? ["explicit:local"] : []),
+    ...(categoryMatch ? ["nlp:category"] : []),
+    ...(parsed.organizations.length ? ["nlp:organization"] : []),
+    ...(parsed.places.length ? ["nlp:place"] : []),
+    ...(parsed.isImperative ? ["nlp:imperative"] : []),
+    ...evidence,
+  ];
 
   let working = (physicalDetail ? detailSubject : query)
     .replace(WHERE_PREFIX_RE, "")
@@ -454,7 +488,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
       searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText && !/\bnear\b/i.test(relation.relation || "")),
       locale,
     };
@@ -475,7 +509,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     return {
       kind: "landmark", mode: "global", confidence: "high",
       searchText: searchText.replace(/^mt\.?\s/i, "mount "), locationText: null,
-      qualifiers, evidence: [...evidence, "nlp:natural-feature"], validationRequired: false, locale,
+      qualifiers, evidence: [...reasons(), "nlp:natural-feature"], validationRequired: false, locale,
       isFeature: true,
     };
   }
@@ -489,7 +523,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
       searchText: abbreviated || searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText),
       locale,
     };
@@ -508,7 +542,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
       searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText && !/\bnear\b/i.test(relation.relation || "")),
       locale,
     };
@@ -529,7 +563,7 @@ export function analyzeBareName(rawQuery) {
   if (query.length < 4 || query.length > 60 || tokens.length > 5) return null;
   if (/^(?:what|which|who|whose|why|when|where|how|please|is|are|was|were|do|does|did|can|should|will|i|my)\b/.test(query)) return null;
   if (!tokens.every((token) => /^[\p{L}\d&][\p{L}\d'’&.-]*$/u.test(token)) || !/\p{L}{3}/u.test(query)) return null;
-  if (blockedQuery(query, false, CATEGORY_RE.test(query), compromiseEnglish(query))) return null;
+  if (blockedQuery(query, false, CATEGORY_RE.test(query), readingOf("en", query))) return null;
   const intent = analyzePlaceIntent(`${query} near me`);
   return intent?.kind === "business" && !intent.locationText ? intent : null;
 }

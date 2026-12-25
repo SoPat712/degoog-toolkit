@@ -61,3 +61,12 @@ test("unambiguous cheap negatives do not invoke the NLP adapter", () => {
   }
   assert.equal(parses, 0);
 });
+
+test("a search is parsed once, however often it is judged", () => {
+  let parses = 0;
+  const nothing = { places: [], organizations: [], topics: [], nouns: [], adjectives: [], isQuestion: false, isImperative: false };
+  registerIntentAdapter("once", (query) => ((parses += 1), { locale: "once", ...nothing, nouns: [query] }));
+  const first = analyzePlaceIntent("pizza near me", { locale: "once" });
+  assert.deepEqual(analyzePlaceIntent("pizza near me", { locale: "once" }), first);
+  assert.ok(parses <= 1, `parsed ${parses} times`);
+});
