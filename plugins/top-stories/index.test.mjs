@@ -91,6 +91,20 @@ test("trigger asks only for short topic searches", () => {
   }
 });
 
+test("searches another card answers don't cost a second search", () => {
+  for (const query of [
+    "banana calories", "protein in eggs", "100lb to kg", "cm to inches", "how many cups in a gallon",
+    "english to spanish", "hello in korean", "color picker", "solitaire", "roll a d20", "internet speed",
+    "1Z999AA10123456784", "track 9400111206206406260787", "boiling point of water", "square root of 81",
+  ]) {
+    assert.equal(parseNewsQuery(query), null, query);
+  }
+  for (const query of ["snake island", "sunrise movement", "covid 19 vaccine", "boeing 737 max", "g7 summit",
+    "potassium iodide shortage", "nutrition guidelines change", "calorie label law", "internet speed law", "iran talks", "starlink outage"]) {
+    assert.ok(parseNewsQuery(query), query);
+  }
+});
+
 test("explicit mode looks only when the search mentions news", () => {
   assert.equal(parseNewsQuery("nasa", "explicit"), null);
   assert.deepEqual(parseNewsQuery("nasa news", "explicit"), { query: "nasa news", explicit: true, question: false });

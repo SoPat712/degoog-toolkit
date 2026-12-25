@@ -54,9 +54,26 @@ const OFF_TOPIC_RX = new RegExp(
     "schedule", "fixtures", "stocks?$", "share price", "time", "clock", "temperature",
     "in english", "origin", "etymology", "pronounce", "questions", "algorithm",
     "probability", "generator", "recommend",
+    // Other cards answer these: food, colors, parcels, games and small tools.
+    "calories? (?:in|per|burned)", "calories$", "nutrition(?:al)? (?:facts?|values?|info(?:rmation)?)", "nutrition$", "protein in", "carbs? in", "vitamins? in", "sugars? in", "sodium in",
+    "calcium in", "potassium (?:in|content)", "iron in", "colou?rs? (?:picker|code|wheel)", "(?:hex|rgb|cmyk|hsl) codes?",
+    "(?:to|in) (?:hex|rgb|cmyk|hsl)", "tracking \\S*\\d{6}\\S*", "awb", "solitaire", "solitario",
+    "google snake", "noughts and crosses", "heads or tails", "yes or no", "magic (?:8|eight) ball",
+    "pick a number", "roll a", "flip coin", "tap tempo", "bpm", "(?:internet|wi-?fi) speed(?: (?:test|check))?$",
+    "bandwidth test", "another word for", "opposite of", "boiling point", "melting point",
+    "electron configuration", "symbol for", "sun(?:rise|set) in", "set an? alarm",
+    "square root", "cube root", "sqrt",
   ].join("|")})\\b`,
   "i",
 );
+// "cm to inches", "100lb to kg", "how many cups in a gallon".
+const UNIT = "(?:mm|cm|m|km|in|inch(?:es)?|ft|feet|foot|yards?|miles?|mph|kph|mg|g|grams?|kg|kilos?|kilograms?|lbs?|pounds?|oz|ounces?|stones?|ml|l|lit(?:er|re)s?|cups?|pints?|quarts?|gallons?|tbsp|tsp|tablespoons?|teaspoons?|kb|mb|gb|tb|[kmg]bps|celsius|fahrenheit|kelvin)";
+const UNIT_PAIR_RX = new RegExp(`(?:\\b|\\d)${UNIT} (?:to|in|into) (?:an? )?${UNIT}$|^how many ${UNIT} `, "i");
+// "english to spanish", "hello in korean", "in korean hello".
+const LANGUAGE = "(?:arabic|chinese|dutch|english|french|german|greek|hebrew|hindi|italian|japanese|korean|latin|mandarin|polish|portuguese|russian|spanish|swedish|turkish|ukrainian|vietnamese)";
+const TRANSLATION_RX = new RegExp(`^(?:from )?${LANGUAGE} to ${LANGUAGE}\\b|\\b(?:in|to) ${LANGUAGE}$|\\btranslator?\\b`, "i");
+// A parcel number: one long code with digits in it.
+const CODE_RX = /^(?=(?:\S*\d){6})[A-Z0-9-]{9,}$/i;
 
 const escapeHtml = (value) =>
   String(value ?? "")
@@ -87,6 +104,7 @@ export function parseNewsQuery(query, mode = settings.triggerMode) {
   if (explicit) return { query: text, explicit: true, question: false };
   if (mode === "explicit") return null;
   if (TOOL_LEAD_RX.test(text) || OFF_TOPIC_RX.test(text)) return null;
+  if (UNIT_PAIR_RX.test(text) || TRANSLATION_RX.test(text) || words.some((word) => CODE_RX.test(word))) return null;
   return { query: text, explicit: false, question: QUESTION_LEAD_RX.test(text) };
 }
 
