@@ -121,6 +121,10 @@ const settingsSchema = [
   },
 ];
 
+// Nobody asks about an element in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "periodic-table",
   name: "Periodic Table",
@@ -142,6 +146,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (!enabled) return false;
     if (isPeriodicTableQuery(query)) return true;
     return Boolean(parseElementQuery(query));

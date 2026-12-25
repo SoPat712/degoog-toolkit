@@ -326,3 +326,14 @@ test("weather strips natural question wording before geocoding", async () => {
   });
   assert.equal(new URL(requestUrl).searchParams.get("q"), "Rome");
 });
+
+test("a page of pasted text never reaches a card's patterns", async () => {
+  for (const id of ["color-translator", "currency-slot", "periodic-table", "sports-slot", "tic-tac-toe", "time", "unit-slot"]) {
+    const { slotPlugin } = await import(`./${id}/index.js`);
+    // Reading the text would call toString more than the one time its length takes.
+    let reads = 0;
+    const page = { toString: () => ((reads += 1), `5 usd to eur${" ".repeat(5000)}`) };
+    assert.equal(slotPlugin.trigger(page), false, id);
+    assert.equal(reads, 1, id);
+  }
+});

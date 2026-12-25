@@ -444,6 +444,10 @@ function renderColorCard(color, _context) {
   return { title: "", html };
 }
 
+// Nobody asks about a color in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "color-translator",
   name: "Color Translator",
@@ -457,6 +461,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return Boolean(parseColorForTrigger(query));
   },
 

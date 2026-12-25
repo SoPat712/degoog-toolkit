@@ -535,6 +535,10 @@ const settingsSchema = [
   },
 ];
 
+// Nobody asks the time in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 const slot = {
   id: "time",
   name: "Time",
@@ -560,6 +564,7 @@ const slot = {
   configure: configureSettings,
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return isTimeQuery(query);
   },
 

@@ -29,6 +29,10 @@ const settingsSchema = [
   },
 ];
 
+// Nobody asks for a game in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "tic-tac-toe",
   name: "Tic-Tac-Toe",
@@ -54,6 +58,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     const q = String(query || "")
       .trim()
       .toLowerCase()

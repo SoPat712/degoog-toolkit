@@ -458,6 +458,10 @@ function isTranslation(q) {
          /how (do|would|can) you say\b/i.test(q);
 }
 
+// Nobody asks for a conversion in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "unit-slot",
   name: "Unit Converter",
@@ -475,6 +479,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     const q = query.trim();
     if (q.length < 3) return false;
     if (COMMAND_PREFIX_RE.test(q)) return true;

@@ -55,7 +55,7 @@
       "path": "plugins/unit-slot",
       "name": "Unit Converter",
       "description": "Unit conversion with decimal/binary storage, data rates, quick comparisons, and a remembered compact view. Supports natural queries like '25.4oz toml'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "type": "slot"
     },
     {
@@ -176,7 +176,7 @@
       "path": "plugins/time",
       "name": "Time",
       "description": "Google-style world clock for cities and countries. Supports natural phrases like \"time in France\" and trailing queries like \"Tokyo time\".\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.14",
+      "version": "1.0.15",
       "type": "slot"
     },
     {
@@ -191,7 +191,7 @@
       "path": "plugins/color-translator",
       "name": "Color Translator",
       "description": "Translates colors between hex, RGB/RGBA, HSL/HSLA, HSB/HSV, CMYK, UIColor, NSColor, and 1000+ named colors.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -229,7 +229,7 @@
       "path": "plugins/tic-tac-toe",
       "name": "Tic-Tac-Toe",
       "description": "Tic-Tac-Toe game with AI difficulty settings, local multiplayer, score tracking, and win-line animation.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "type": "slot"
     },
     {
@@ -244,7 +244,7 @@
       "path": "plugins/periodic-table",
       "name": "Periodic Table",
       "description": "Interactive periodic table of elements with symbol/name search, element group filters, dynamic temperature state simulator, and element details modal.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
