@@ -137,6 +137,7 @@
     "hourlySub": "24小时预报",
     "usage": "用法：",
     "cityPlaceholder": "城市",
-    "cityNotFound": "未找到该城市。"
+    "cityNotFound": "未找到该城市。",
+    "compactMore": "7 天预报和详情"
   }
 }

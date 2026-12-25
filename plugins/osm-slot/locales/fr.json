@@ -91,6 +91,7 @@
         "description": "Modèle facultatif pour le mode sombre."
       }
     },
-    "debugMode": "Mode débogage"
+    "debugMode": "Mode débogage",
+    "compactMap": "Carte"
   }
 }

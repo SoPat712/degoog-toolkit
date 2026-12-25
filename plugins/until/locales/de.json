@@ -41,6 +41,7 @@
     "noteDayOfDead": "Wird am 1.–2. November gefeiert; der Countdown endet am ersten Kalendertag. Regionale Traditionen variieren.",
     "noteSunset": "Beginnt an diesem Tag bei örtlichem Sonnenuntergang; der Countdown bezieht sich auf den Kalendertag, nicht die genaue Uhrzeit.",
     "noteMoon": "Geschätztes Kalenderdatum; die örtliche Mondsichtung kann das Datum ändern. Der Countdown bezieht sich auf den Kalendertag.",
-    "noteCalendar": "Kalenderdatum; örtliche Feierlichkeiten können abweichen."
+    "noteCalendar": "Kalenderdatum; örtliche Feierlichkeiten können abweichen.",
+    "compactMore": "In anderen Einheiten"
   }
 }

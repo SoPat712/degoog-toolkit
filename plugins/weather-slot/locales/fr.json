@@ -137,6 +137,7 @@
     "hourlySub": "Prévisions sur 24h",
     "usage": "Utilisation :",
     "cityPlaceholder": "ville",
-    "cityNotFound": "Ville introuvable."
+    "cityNotFound": "Ville introuvable.",
+    "compactMore": "7 jours et détails"
   }
 }

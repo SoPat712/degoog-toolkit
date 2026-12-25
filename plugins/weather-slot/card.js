@@ -569,6 +569,13 @@
     let activeDayIndex = 0;
     let activeTab = "temp";
 
+    card.querySelectorAll("[data-weather-small-icon]").forEach((spot) => {
+      spot.innerHTML = smallIconSvg(
+        spot.getAttribute("data-weather-small-icon"),
+        Number(spot.getAttribute("data-weather-small-size")) || 20,
+      );
+    });
+
     const heroIconSlot = card.querySelector("[data-weather-icon-slot]");
     const heroTemp = card.querySelector("[data-weather-temp]");
     const heroFeels = card.querySelector("[data-weather-feels]");

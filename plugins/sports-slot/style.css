@@ -2711,3 +2711,108 @@
     background: transparent;
     padding: 0;
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.sports-short:not([hidden]) {
+    display: grid;
+    gap: 12px;
+}
+
+.sports-short__head {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.sports-short__head > strong {
+    flex: 0 1 auto;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__head > span {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 6.5rem);
+    align-items: center;
+}
+
+.sports-short__teams {
+    display: grid;
+    gap: 12px;
+    padding-inline-end: 16px;
+    border-inline-end: 1px solid var(--sports-divider);
+}
+
+.sports-short__team {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+}
+
+.sports-short__team > span:not(.sports-slot__team-mark) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__team > strong {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.sports-short .sports-slot__team-mark {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    border-radius: var(--sports-radius-control);
+}
+
+.sports-short .sports-slot__team-mark-image {
+    padding: 2px;
+}
+
+.sports-short .sports-slot__team-mark-fallback {
+    font-size: 0.625rem;
+}
+
+.sports-short__status {
+    padding-inline-start: 16px;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+}
+
+/* Opened, the tabs and tables follow the short version, which has the title. */
+[data-compact-state] > .sports-slot__toolbar {
+    display: none;
+}
+
+[data-compact-state] :is(.sports-slot__split, .sports-slot__footer) {
+    padding-inline: 0;
+}
+
+/* The game above stays in view, so its teams and score aren't repeated. */
+[data-compact-state="open"]:has(.sports-short__game) :is(.sports-slot__scoreboard-header, .sports-slot__scoreboard-body) {
+    display: none;
+}

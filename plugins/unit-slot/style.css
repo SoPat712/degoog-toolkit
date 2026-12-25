@@ -508,3 +508,95 @@
         transition: none !important;
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.uxs-wrap[data-compact-state] {
+    padding: 16px;
+    border-radius: var(--theme-radius-lg, 16px);
+    background: var(--bg-light);
+}
+
+.uxs-wrap[data-compact-state] .uxs-main {
+    gap: 0;
+}
+
+#results-page .uxs-wrap[data-compact-state] .uxs-body {
+    display: contents !important;
+}
+
+.uxs-wrap[data-compact-state] :is(.uxs-formula-bar, .uxs-quick, .uxs-storage-hint) {
+    order: 2;
+}
+
+.uxs-wrap[data-compact-state] .uxs-row {
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+}
+
+.uxs-wrap[data-compact-state] :is(.uxs-label, .uxs-toggle) {
+    display: none !important;
+}
+
+#results-page .uxs-wrap[data-compact-state] :is(.uxs-amount, .uxs-result) {
+    font-size: min(1.75rem, calc(100cqi / (var(--uxs-amount-chars, var(--uxs-result-chars, 8)) * 0.6))) !important;
+    line-height: 2.25rem;
+}
+
+.uxs-wrap[data-compact-state] .uxs-select-wrap {
+    width: 50%;
+}
+
+.uxs-wrap[data-compact-state] .uxs-unit-select {
+    padding-inline: 12px 28px;
+}
+
+.uxs-wrap[data-compact-state] .uxs-divider {
+    margin-block: 12px;
+}
+
+.uxs-wrap[data-compact-state] .uxs-swap {
+    width: 32px;
+    height: 32px;
+}
+
+/* The category belongs with the other units, under the row. */
+#results-page .uxs-wrap[data-compact-state] .uxs-top-bar {
+    display: none;
+}
+
+#results-page .uxs-wrap[data-compact-state="open"] .uxs-top-bar {
+    display: block;
+    order: 1;
+    margin-top: 12px;
+    padding: 0 !important;
+    background: none !important;
+}
+
+.uxs-wrap[data-compact-state] .uxs-category-size {
+    font-size: 1rem;
+}
+
+.uxs-wrap[data-compact-state] .uxs-category-wrap {
+    position: relative;
+    inset: auto;
+    width: fit-content;
+    max-width: 100%;
+    transform: none;
+}
+
+.uxs-wrap[data-compact-state] :is(.uxs-formula-bar, .uxs-quick) {
+    padding-inline: 0;
+}
+
+.uxs-wrap[data-compact-state] .uxs-formula-bar {
+    border: 0;
+}
+
+.uxs-wrap[data-compact-state] .uxs-quick {
+    padding-bottom: 0;
+}

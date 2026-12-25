@@ -151,6 +151,7 @@ test("a missed signature falls back to search, and missing lyrics keep the card"
   });
   const { html } = await slot.execute("mirrors by justin timberlake lyrics", { results: [], fetch: fallback.fetch });
   assert.match(html, /music-lyrics-line">Right length</);
+  assert.match(html, /music-short-lyrics" data-compact-only hidden>Right length</, "the short version starts the lyrics");
 
   slot.init({ template: '<div class="music-card">{{content}}</div>', useCache: memoryCache });
   const offline = services({ lrclib: () => { throw new Error("offline"); } });

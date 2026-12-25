@@ -1,4 +1,4 @@
-<div data-t-loading="{{ t:plugin-stocks.loading }}" data-t-noChartData="{{ t:plugin-stocks.noChartData }}" data-t-low="{{ t:plugin-stocks.low }}" data-t-high="{{ t:plugin-stocks.high }}" data-t-last="{{ t:plugin-stocks.last }}" data-t-change="{{ t:plugin-stocks.change }}" class="stocks-card stocks-card-{{trend}}" data-symbol="{{symbol_attr}}" data-live-updates="{{live_updates}}" data-live-interval="{{live_interval_ms}}" data-market-open="{{market_open}}" data-last-price="{{initial_price}}">
+<div data-t-loading="{{ t:plugin-stocks.loading }}" data-t-noChartData="{{ t:plugin-stocks.noChartData }}" data-t-low="{{ t:plugin-stocks.low }}" data-t-high="{{ t:plugin-stocks.high }}" data-t-last="{{ t:plugin-stocks.last }}" data-t-change="{{ t:plugin-stocks.change }}" class="stocks-card stocks-card-{{trend}}" data-symbol="{{symbol_attr}}" data-live-updates="{{live_updates}}" data-live-interval="{{live_interval_ms}}" data-market-open="{{market_open}}" data-last-price="{{initial_price}}" data-compact-label="{{ t:plugin-stocks.compactMore }}">
     <div class="stocks-summary">
         <div class="stocks-header-row">
             <div class="stocks-identity">
@@ -21,10 +21,13 @@
                 </div>
                 <div class="stocks-change">{{change}}</div>
             </div>
+
+            <div class="stocks-mini" data-compact-only hidden>{{mini}}</div>
         </div>
 
         <div
             class="stocks-chart stocks-chart-{{trend}}"
+            data-compact-more
             data-symbol="{{symbol_attr}}"
             data-currency="{{currency}}"
             data-price-hint="{{price_hint}}"
@@ -47,8 +50,8 @@
             <div class="stocks-chart-stats" aria-live="polite">{{stats}}</div>
         </div>
 
-        <div class="stocks-details">{{details}}</div>
+        <div class="stocks-details" data-compact-more>{{details}}</div>
     </div>
 
-    <div class="stocks-source">{{ t:plugin-stocks.source }}: <a class="stocks-detail-link" href="{{source_url}}" target="_blank" rel="noopener">{{source_label}}</a></div>
+    <div class="stocks-source" data-compact-more>{{ t:plugin-stocks.source }}: <a class="stocks-detail-link" href="{{source_url}}" target="_blank" rel="noopener">{{source_label}}</a></div>
 </div>

@@ -91,6 +91,7 @@
         "description": "Modello facoltativo per modalità scura."
       }
     },
-    "debugMode": "Modalità debug"
+    "debugMode": "Modalità debug",
+    "compactMap": "Mappa"
   }
 }

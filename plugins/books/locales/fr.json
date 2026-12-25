@@ -39,6 +39,8 @@
     },
     "hardcoverFormat": "Le format du jeton Hardcover est invalide. Collez le jeton hc_pat_ complet depuis les paramètres de votre compte. Les jetons OAuth et les anciens JWT sont aussi acceptés. Affichage d’Open Library.",
     "hardcoverScope": "Hardcover signale des autorisations insuffisantes (HTTP 403). Activez read:catalog:search, puis enregistrez à nouveau les paramètres du plugin. Affichage d’Open Library.",
-    "hardcoverForbidden": "Hardcover a refusé la recherche (HTTP 403). Cela ne signifie pas forcément que le jeton est invalide. Affichage d’Open Library."
+    "hardcoverForbidden": "Hardcover a refusé la recherche (HTTP 403). Cela ne signifie pas forcément que le jeton est invalide. Affichage d’Open Library.",
+    "compactMore": "Résumé, éditions et liens",
+    "compactAuthor": "Titres et autres livres"
   }
 }

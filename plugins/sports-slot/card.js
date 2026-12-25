@@ -591,6 +591,16 @@
       updateRefreshTrigger(panel);
     }
 
+    // The short version shows the top of the table: its details start there too.
+    if (panel.querySelector(".sports-short .sports-slot__table")) {
+      const opened = new MutationObserver(() => {
+        if (panel.getAttribute("data-compact-state") !== "open") return;
+        opened.disconnect();
+        panel.querySelector('.sports-slot__tab[data-tab="standings"]')?.click();
+      });
+      opened.observe(panel, { attributes: true, attributeFilter: ["data-compact-state"] });
+    }
+
     const initialActiveTab = panel.querySelector(".sports-slot__tab--active")?.dataset.tab;
     if (initialActiveTab) {
       panel.dataset.activeTab = initialActiveTab;

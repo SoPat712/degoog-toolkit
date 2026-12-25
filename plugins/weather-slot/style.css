@@ -774,3 +774,82 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.weather-short:not([hidden]) {
+    display: grid;
+    gap: 16px;
+}
+
+.weather-short-now {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+}
+
+.weather-short [data-weather-small-icon] {
+    display: block;
+    line-height: 0;
+}
+
+.weather-short-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.weather-short-copy > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.weather-short-copy > strong {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+}
+
+.weather-short-copy > span {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.weather-short-temp {
+    font-size: 2.5rem;
+    line-height: 3rem;
+}
+
+.weather-short-hours {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    text-align: center;
+}
+
+.weather-short-hour {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.weather-short-hour > span {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.weather-short-hour > strong {
+    font-weight: 500;
+}
+
+/* Opened, the details leave out what the short version already says. */
+[data-compact-state] :is(.weather-header, .weather-hero) {
+    display: none;
+}

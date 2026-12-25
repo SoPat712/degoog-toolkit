@@ -39,6 +39,8 @@
     },
     "hardcoverFormat": "El formato del token de Hardcover no es válido. Pega el token hc_pat_ completo desde los ajustes de tu cuenta. También se admiten tokens OAuth y JWT antiguos. Se muestra Open Library.",
     "hardcoverScope": "Hardcover informa de permisos insuficientes (HTTP 403). Activa read:catalog:search y vuelve a guardar los ajustes del complemento. Se muestra Open Library.",
-    "hardcoverForbidden": "Hardcover denegó la búsqueda (HTTP 403). Esto no significa necesariamente que el token sea inválido. Se muestra Open Library."
+    "hardcoverForbidden": "Hardcover denegó la búsqueda (HTTP 403). Esto no significa necesariamente que el token sea inválido. Se muestra Open Library.",
+    "compactMore": "Sinopsis, ediciones y enlaces",
+    "compactAuthor": "Títulos y más libros"
   }
 }

@@ -33,6 +33,7 @@
     "average": "Promedio",
     "change": "Cambio",
     "noData": "Sin datos de gráfico disponibles para este par",
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "compactMore": "Gráfico y otras monedas"
   }
 }

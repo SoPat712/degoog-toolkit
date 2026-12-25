@@ -958,6 +958,7 @@
       "electricityEnergy": "Electricity and energy",
       "scienceEngineering": "Science and engineering",
       "other": "Other measurements"
-    }
+    },
+    "compactMore": "Other units and formula"
   }
 }

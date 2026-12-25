@@ -292,3 +292,84 @@
     transition: none;
   }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.books-card__short:not([hidden]) {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+}
+
+.books-card__short > .books-card__cover {
+    width: 72px;
+    height: 108px;
+    max-width: none;
+    margin: 0;
+    object-fit: cover;
+}
+
+.books-card__short > div:last-child {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.books-card__short :is(h2, p) {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.books-card__short h2 {
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.books-card__short p {
+    color: var(--text-secondary);
+}
+
+.books-card[data-compact-state="open"] .books-card__layout {
+    display: block;
+}
+
+.books-card[data-compact-state="open"] .books-card__layout :is(.books-card__media, h2, .books-card__authors, .books-card__rating) {
+    display: none;
+}
+
+.books-card__short-covers:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.books-card__short-covers .books-card__cover {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    margin: 0;
+    object-fit: cover;
+}
+
+.books-card[data-compact-state="open"] .books-card__short-covers,
+.books-card[data-compact-state]:has(> .books-card__short-covers) > .books-card__eyebrow {
+    display: none;
+}
+
+.books-card[data-compact-state]:has(> .books-card__short-covers) > h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.625rem;
+}
+
+.books-card[data-compact-state] > .books-card__authors {
+    margin: 0;
+}

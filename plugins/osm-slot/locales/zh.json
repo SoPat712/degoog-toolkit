@@ -91,6 +91,7 @@
         "description": "深色模式的可选瓦片模板。"
       }
     },
-    "debugMode": "调试模式"
+    "debugMode": "调试模式",
+    "compactMap": "地图"
   }
 }

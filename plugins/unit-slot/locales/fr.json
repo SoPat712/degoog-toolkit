@@ -1185,6 +1185,7 @@
       "electricityEnergy": "Électricité et énergie",
       "scienceEngineering": "Sciences et ingénierie",
       "other": "Autres mesures"
-    }
+    },
+    "compactMore": "Autres unités et formule"
   }
 }

@@ -20,6 +20,7 @@
     "lightness": "Светлота",
     "alpha": "Непрозрачность",
     "moreFormats": "Другие форматы",
-    "fewerFormats": "Меньше форматов"
+    "fewerFormats": "Меньше форматов",
+    "compactMore": "Палитра и другие форматы"
   }
 }

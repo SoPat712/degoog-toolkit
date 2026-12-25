@@ -2937,3 +2937,131 @@
     background: transparent;
     cursor: pointer;
 }
+
+/* ── Short version ────────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.tmdb-short:not([hidden]) {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.tmdb-short:not(:has(> .tmdb-short-picture)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.tmdb-short-picture {
+    display: block;
+    width: 88px;
+    height: 132px;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+    object-fit: cover;
+}
+
+.tmdb-short-copy {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tmdb-short .tmdb-title,
+.tmdb-panel--person .tmdb-short .tmdb-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.tmdb-short-line {
+    margin: -4px 0 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One line of scores; whatever does not fit waits in the details. */
+.tmdb-short .tmdb-ratings {
+    height: 32px;
+    margin: 0;
+    overflow: hidden;
+}
+
+.tmdb-short-plot {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--tmdb-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tmdb-short:not(:has(.tmdb-ratings)) .tmdb-short-plot {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+}
+
+/* Opened, the details leave out what the short version already says. */
+[data-compact-state="open"] .tmdb-short-plot {
+    display: block;
+    grid-column: 1 / -1;
+}
+
+[data-compact-state] :is(.tmdb-header, .tmdb-hero .tmdb-ratings, .tmdb-hero .tmdb-plot, .tmdb-person-portrait, .tmdb-person-heading),
+[data-compact-state] .tmdb-img-combo--poster-first > :first-child,
+[data-compact-state] .tmdb-hero-media:has(> .tmdb-img-combo--single) {
+    display: none;
+}
+
+.tmdb-result.tmdb-result:has(> [data-compact-state]) {
+    padding-bottom: 0;
+}
+
+[data-compact-state] .tmdb-hero.tmdb-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+[data-compact-state] .tmdb-hero > * {
+    width: 100%;
+}
+
+[data-compact-state] .tmdb-hero-media {
+    height: auto;
+    min-height: 0;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-img-combo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-img-side {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    height: auto;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-combo-tile-wrap {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+}

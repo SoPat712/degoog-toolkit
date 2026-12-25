@@ -781,3 +781,18 @@
     margin: 0 16px;
   }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.places-wrap[data-compact-state] .places-layout {
+  gap: 0;
+}
+
+.places-wrap[data-compact-state] .places-list-col {
+  padding-bottom: 2px;
+}
+
+.places-wrap[data-compact-state] .places-geo-btn {
+  min-height: 40px;
+}

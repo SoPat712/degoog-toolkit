@@ -1668,14 +1668,14 @@ function _renderCard(places, rawQuery, locationLabel, showGeoBtn, apiStatus, con
   const mapHtml = _renderMap(places, context);
   const osmAttribution =
     apiStatus?.osm?.status === "success"
-      ? `<div class="places-osm-attribution">${_esc(t("locationResolvedByOsm", context))} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></div>`
+      ? `<div class="places-osm-attribution" data-compact-more>${_esc(t("locationResolvedByOsm", context))} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></div>`
       : "";
   const debugAttributes = _settings.debugMode
     ? ` data-places-debug="true" data-places-apis="${_esc(JSON.stringify(apiStatus || {}))}"`
     : "";
 
   return `
-<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" class="places-wrap" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
+<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" class="places-wrap" data-compact-label="${_esc(t("compactMap", context))}" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
   <div class="places-header">
     <span class="places-label">${_esc(t("places", context))}</span>
     <span class="places-subhead">${t("nearLabel", context)} ${_esc(locationLabel)}</span>
@@ -1742,6 +1742,7 @@ function _renderMap(places, context) {
   return `
     <aside
       class="places-map"
+      data-compact-more
       data-map-panel
       data-place-name="${_esc(firstName)}"
       data-lat="${_esc(String(centerLat))}"

@@ -1689,35 +1689,44 @@ const _renderPerson = (details, images, credits, imdbId, ctx) => {
     ) +
     `</div>`;
 
+  const titleButton = _buildTitleButton(
+    `<span class="tmdb-title-text">${name}</span>`,
+    details.name || "",
+    [
+      {
+        id: "tmdb",
+        name: "TMDB",
+        href: tmdbHref,
+        icon: TMDB_LOGO,
+      },
+      {
+        id: "imdb",
+        name: "IMDb",
+        href: imdbId ? `https://www.imdb.com/name/${imdbId}/` : null,
+        icon: IMDB_LOGO,
+      },
+    ],
+    ctx,
+  );
+
   const nameHeader =
     `<div class="tmdb-person-heading">` +
     `<span class="tmdb-person-eyebrow">${_esc(knownFor || t("personProfile", ctx))}</span>` +
-    `<h3 class="tmdb-title">` +
-    _buildTitleButton(
-      `<span class="tmdb-title-text">${name}</span>`,
-      details.name || "",
-      [
-        {
-          id: "tmdb",
-          name: "TMDB",
-          href: tmdbHref,
-          icon: TMDB_LOGO,
-        },
-        {
-          id: "imdb",
-          name: "IMDb",
-          href: imdbId ? `https://www.imdb.com/name/${imdbId}/` : null,
-          icon: IMDB_LOGO,
-        },
-      ],
-      ctx,
-    ) +
-    `</h3>` +
+    `<h3 class="tmdb-title">${titleButton}</h3>` +
     `</div>`;
 
   return (
-    `<div class="tmdb-panel tmdb-panel--person" data-tmdb-label="${name}"${clientLabels(ctx)}>` +
-    `<div class="tmdb-person-hero">` +
+    `<div class="tmdb-panel tmdb-panel--person" data-tmdb-label="${name}" data-compact-label="${_esc(t("compactPerson", ctx))}"${clientLabels(ctx)}>` +
+    _buildShort(
+      {
+        picture: primaryProfile?.file_path,
+        titleHtml: titleButton,
+        line: _joinLine([knownFor, birthday]),
+        plot: bio,
+      },
+      ctx,
+    ) +
+    `<div class="tmdb-person-hero" data-compact-more>` +
     `<div class="tmdb-person-portrait">${portraitHtml}</div>` +
     `<div class="tmdb-person-content">` +
     nameHeader +
@@ -1930,6 +1939,28 @@ const _buildEntityFacts = (facts) => {
   );
 };
 
+// The short version for themes with a compact phone layout: hidden here, shown
+// by the theme with the rest of the panel folded behind one row.
+const _buildShort = ({ picture, titleHtml, line, ratingsHtml = "", plot }, ctx) => {
+  const src = _imgUrl(picture, "w185", ctx);
+  const pictureHtml = src
+    ? `<img class="tmdb-short-picture" src="${_esc(src)}" alt="" width="88" height="132" loading="lazy" data-tmdb-image-fallback="cast">`
+    : "";
+  return (
+    `<div class="tmdb-short" data-compact-only hidden>` +
+    pictureHtml +
+    `<div class="tmdb-short-copy">` +
+    `<h3 class="tmdb-title">${titleHtml}</h3>` +
+    (line ? `<p class="tmdb-short-line">${_esc(line)}</p>` : "") +
+    ratingsHtml +
+    (plot ? `<p class="tmdb-short-plot">${_esc(plot)}</p>` : "") +
+    `</div>` +
+    `</div>`
+  );
+};
+
+const _joinLine = (parts) => parts.filter(Boolean).join(" \u00b7 ");
+
 const _renderMovie = (
   details,
   credits,
@@ -2019,14 +2050,14 @@ const _renderMovie = (
     trailerEmbed || _buildHeroBackdrop(backdrop ? _imgUrl(backdrop, "w780", ctx) : "", ctx);
 
   const heroMain = sideMedia
-    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-split">` +
+    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-split" data-compact-more>` +
       `<div class="tmdb-hero-media">${imageCombo}</div>` +
       `<div class="tmdb-hero-side">` +
       `<div class="tmdb-hero-trailer">${sideMedia}</div>` +
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>` +
       `</div>`
-    : `<div class="tmdb-hero tmdb-hero--movie">` +
+    : `<div class="tmdb-hero tmdb-hero--movie" data-compact-more>` +
       `<div class="tmdb-hero-media">${imageCombo}</div>` +
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>`;
@@ -2073,8 +2104,18 @@ const _renderMovie = (
   );
 
   return (
-    `<div class="tmdb-panel" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-    `<div class="tmdb-header">` +
+    `<div class="tmdb-panel" data-tmdb-label="${labelText}" data-compact-label="${_esc(t("compactMovie", ctx))}"${clientLabels(ctx)}>` +
+    _buildShort(
+      {
+        picture: details.poster_path || (images?.posters || [])[0]?.file_path,
+        titleHtml: titleButton,
+        line: _joinLine([(details.release_date || "").slice(0, 4), details.genres?.[0]?.name, runtime]),
+        ratingsHtml,
+        plot: overview,
+      },
+      ctx,
+    ) +
+    `<div class="tmdb-header" data-compact-more>` +
     `<div class="tmdb-header-primary">` +
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
@@ -2085,7 +2126,7 @@ const _renderMovie = (
     `</div>` +
     `</div>` +
     heroMain +
-    castSection +
+    (castSection ? `<div data-compact-more>${castSection}</div>` : "") +
     `</div>`
   );
 };
@@ -2208,7 +2249,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     `</div>`;
 
   const tvMainStacked =
-    `<div class="tmdb-tv-main">` + tvHeroBlock + castSection + `</div>`;
+    `<div class="tmdb-tv-main" data-compact-more>` + tvHeroBlock + castSection + `</div>`;
 
   const tvMainHeroOnly = `<div class="tmdb-tv-main">` + tvHeroBlock + `</div>`;
   const titleButton = _buildTitleButton(
@@ -2244,7 +2285,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
   );
 
   const tvHeaderBlock =
-    `<div class="tmdb-header">` +
+    `<div class="tmdb-header" data-compact-more>` +
     `<div class="tmdb-header-primary">` +
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
@@ -2256,7 +2297,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     `</div>`;
 
   const tvBodyWithRail =
-    `<div class="tmdb-tv-body">` +
+    `<div class="tmdb-tv-body" data-compact-more>` +
     `<div class="tmdb-tv-band tmdb-tv-band--with-head">` +
     `<div class="tmdb-tv-band-head">` +
     tvHeaderBlock +
@@ -2267,18 +2308,20 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     castSection +
     `</div>`;
 
-  if (seasonsRail) {
-    return (
-      `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-      tvBodyWithRail +
-      `</div>`
-    );
-  }
-
+  const short = _buildShort(
+    {
+      picture: details.poster_path || (images?.posters || [])[0]?.file_path,
+      titleHtml: titleButton,
+      line: _joinLine([_airYears(details), details.genres?.[0]?.name, seasons]),
+      ratingsHtml,
+      plot: overview,
+    },
+    ctx,
+  );
   return (
-    `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-    tvHeaderBlock +
-    tvMainStacked +
+    `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}" data-compact-label="${_esc(t("compactTv", ctx))}"${clientLabels(ctx)}>` +
+    short +
+    (seasonsRail ? tvBodyWithRail : tvHeaderBlock + tvMainStacked) +
     `</div>`
   );
 };

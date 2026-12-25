@@ -213,6 +213,8 @@
     "booked": "Averti",
     "replaces": "remplace",
     "home": "Domicile",
-    "away": "Extérieur"
+    "away": "Extérieur",
+    "compactMore": "Scores et calendrier",
+    "compactTable": "Classement complet et scores"
   }
 }

@@ -39,6 +39,8 @@
     },
     "hardcoverFormat": "Неверный формат токена Hardcover. Вставьте полный токен hc_pat_ из настроек аккаунта. Также поддерживаются токены OAuth и старые JWT. Показаны данные Open Library.",
     "hardcoverScope": "Hardcover сообщает о недостаточных разрешениях (HTTP 403). Включите read:catalog:search и снова сохраните настройки плагина. Показаны данные Open Library.",
-    "hardcoverForbidden": "Hardcover отклонил поисковый запрос (HTTP 403). Это не обязательно означает, что токен недействителен. Показаны данные Open Library."
+    "hardcoverForbidden": "Hardcover отклонил поисковый запрос (HTTP 403). Это не обязательно означает, что токен недействителен. Показаны данные Open Library.",
+    "compactMore": "Описание, издания и ссылки",
+    "compactAuthor": "Названия и другие книги"
   }
 }

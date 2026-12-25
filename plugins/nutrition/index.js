@@ -34,6 +34,9 @@ const MACROS = [
   { key: "addedSugar", number: ["539"], unit: "g", dv: 50, sub: true, extra: true },
   { key: "protein", number: ["203"], unit: "g", dv: 50 },
 ];
+// What the short version shows next to the calories.
+const SHORT_KEYS = ["fat", "carbs", "protein"];
+
 const MICROS = [
   { key: "vitaminA", number: ["320"], unit: "µg", dv: 900 },
   { key: "vitaminC", number: ["401"], unit: "mg", dv: 90 },
@@ -275,6 +278,14 @@ export function renderNutritionCard(food, parsed) {
     .map((option) => `<option value="${option.grams}"${option === selected ? " selected" : ""}>${escapeHtml(option.label)}</option>`)
     .join("");
   const micros = MICROS.map((item) => microItem(item, per100, grams, parsed.focus)).join("");
+  // Calories and the main nutrients, plus the one the search names.
+  const short = [{ key: "calories", unit: "" }, ...[...MACROS, ...MICROS].filter(({ key }) => SHORT_KEYS.includes(key) || key === parsed.focus)]
+    .filter(({ key }) => Number.isFinite(per100[key]))
+    .map(({ key, unit }) => {
+      const amount = (per100[key] * grams) / 100;
+      return `<div${key === parsed.focus ? ' class="nutr-short-focus"' : ""}><strong data-nutr-value="${key}" data-nutr-unit="${unit}">${unit ? amountText(amount, unit) : Math.round(amount)}</strong><span>{{ t:plugin-nutrition.${key} }}</span></div>`;
+    })
+    .join("");
   const sourceUrl = `https://fdc.nal.usda.gov/food-details/${encodeURIComponent(food.fdcId)}/nutrients`;
   const content = `<div class="nutr-head">
       <div class="nutr-heading">
@@ -286,7 +297,8 @@ export function renderNutritionCard(food, parsed) {
         <select class="nutr-serving-select" id="${id}" data-nutr-serving>${optionHtml}</select>
       </div>
     </div>
-    <div class="nutr-body">
+    ${short ? `<div class="nutr-short" data-compact-only hidden>${short}</div>` : ""}
+    <div class="nutr-body" data-compact-more>
       <div class="nutr-main">
         <div class="nutr-calories${parsed.focus === "calories" ? " nutr-row-focus" : ""}">
           <span class="nutr-calories-label">{{ t:plugin-nutrition.calories }}</span>
@@ -299,7 +311,7 @@ export function renderNutritionCard(food, parsed) {
       </div>
       ${micros ? `<section class="nutr-side"><h3 class="nutr-side-title">{{ t:plugin-nutrition.vitaminsMinerals }}</h3><ul class="nutr-micros">${micros}</ul></section>` : ""}
     </div>
-    <div class="nutr-foot">
+    <div class="nutr-foot" data-compact-more>
       <span>{{ t:plugin-nutrition.dvNote }}</span>
       <span>{{ t:plugin-nutrition.source }} <a href="${sourceUrl}" target="_blank" rel="noopener">USDA FoodData Central</a> · ${escapeHtml(food.dataType)}</span>
     </div>`;

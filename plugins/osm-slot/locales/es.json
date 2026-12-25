@@ -91,6 +91,7 @@
         "description": "Plantilla opcional para el modo oscuro."
       }
     },
-    "debugMode": "Modo de depuración"
+    "debugMode": "Modo de depuración",
+    "compactMap": "Mapa"
   }
 }

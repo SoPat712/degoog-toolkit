@@ -731,6 +731,7 @@
       "electricityEnergy": "电学与能量",
       "scienceEngineering": "科学与工程",
       "other": "其他测量"
-    }
+    },
+    "compactMore": "其他单位和公式"
   }
 }

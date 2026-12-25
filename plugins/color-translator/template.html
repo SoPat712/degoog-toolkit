@@ -1,5 +1,32 @@
-<div class="clrtr-card" data-color-translator-card data-source-cmyk="{{source_cmyk}}">
-  <div class="clrtr-panel">
+<div class="clrtr-card" data-color-translator-card data-source-cmyk="{{source_cmyk}}" data-compact-label="{{ t:plugin-color-translator.compactMore }}">
+  <div class="clrtr-short" data-compact-only hidden>
+    <div class="clrtr-short-swatch" data-clrtr-short-swatch style="background-color: {{color_css}}"></div>
+    <div class="clrtr-short-copy">
+      <strong data-clrtr-short="name">{{color_name}}</strong>
+      <div class="clrtr-short-row">
+        <span data-clrtr-short="hex">{{color_hex}}</span>
+        <button type="button" class="clrtr-copy-btn" data-copy="{{color_hex}}" aria-label="{{ t:plugin-color-translator.copy }} {{ t:plugin-color-translator.cssHex }}">
+          <svg class="clrtr-copy-icon" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <svg class="clrtr-check-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </button>
+      </div>
+      <div class="clrtr-short-row">
+        <span data-clrtr-short="rgb">{{color_rgb}}</span>
+        <button type="button" class="clrtr-copy-btn" data-copy="{{color_rgb}}" aria-label="{{ t:plugin-color-translator.copy }} {{ t:plugin-color-translator.cssRgb }}">
+          <svg class="clrtr-copy-icon" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <svg class="clrtr-check-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </button>
+      </div>
+      <div class="clrtr-short-row">
+        <span data-clrtr-short="hsl">{{color_hsl}}</span>
+        <button type="button" class="clrtr-copy-btn" data-copy="{{color_hsl}}" aria-label="{{ t:plugin-color-translator.copy }} {{ t:plugin-color-translator.cssHsl }}">
+          <svg class="clrtr-copy-icon" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <svg class="clrtr-check-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="clrtr-panel" data-compact-more>
     <div class="clrtr-preview-container">
       <div class="clrtr-preview-box" style="background-color: {{color_css}}">
         <div class="clrtr-preview-badge">

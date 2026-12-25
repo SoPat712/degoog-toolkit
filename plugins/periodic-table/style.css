@@ -901,3 +901,47 @@
   line-height: 0;
   margin-left: 0.5px;
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout, which set data-compact-state and
+   fill the row: the table alone, or the element that was asked for. */
+.pt-card[data-compact-state] {
+  display: flex;
+  flex-direction: column;
+}
+
+.pt-card[data-compact-state] :is(.pt-header, .pt-title-row, .pt-table-frame) {
+  display: contents;
+}
+
+.pt-card[data-compact-state] .pt-compact-row {
+  order: 2;
+}
+
+.pt-card[data-compact-state] :is(.pt-search-wrap, .pt-controls) {
+  order: 3;
+}
+
+.pt-card[data-compact-state] .pt-search-wrap {
+  flex: none;
+  width: 100%;
+}
+
+.pt-card[data-compact-state] .pt-controls {
+  margin-top: 12px;
+}
+
+.pt-card[data-compact-state] :is(.pt-detail-display, .pt-table-container) {
+  order: 1;
+  margin: 12px 0 0;
+}
+
+.pt-card[data-compact-state][data-default-element=""] .pt-detail-display,
+.pt-card[data-compact-state]:not([data-default-element=""]) .pt-table-container {
+  order: 4;
+}
+
+.pt-card[data-compact-state="closed"][data-default-element=""] .pt-detail-display,
+.pt-card[data-compact-state="closed"]:not([data-default-element=""]) .pt-table-container {
+  display: none;
+}

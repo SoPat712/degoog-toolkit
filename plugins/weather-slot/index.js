@@ -605,6 +605,8 @@ const slotDef = {
         "cloud_cover",
         "visibility",
         "relative_humidity_2m",
+        "weather_code",
+        "is_day",
       ].join(",");
 
       const dailyVars = [
@@ -912,8 +914,26 @@ const slotDef = {
 
       const payloadJson = _escAttr(JSON.stringify(payload));
 
+      // The short version's next hours: now, then one every two hours.
+      const shortHours = [];
+      for (let h = nowIdx; shortHours.length < 6 && hourly.time?.[h]; h += 2) {
+        const at = _safeApiDate(hourly.time[h], utcOffsetSeconds);
+        const degrees = Number(hourly.temperature_2m?.[h]);
+        if (!at || !Number.isFinite(degrees)) break;
+        const icon = WMO_ICON[hourly.weather_code?.[h]] ?? iconType;
+        const night = (hourly.is_day?.[h] ?? Number(isDay)) === 0;
+        shortHours.push(
+          `<div class="weather-short-hour"><span>${_esc(_timeFmtAt(at, utcOffsetSeconds, true, context))}</span>` +
+            `<i data-weather-small-icon="${night && icon === "sun" ? "moon" : icon}"></i>` +
+            `<strong>${Math.round(degrees)}°</strong></div>`,
+        );
+      }
+
       const html = template
         .replaceAll("{{location}}", _esc(displayName))
+        .replaceAll("{{short_location}}", _esc(displayName.split(", ").slice(0, 2).join(", ")))
+        .replaceAll("{{short_icon}}", iconType === "sun" && !isDay ? "moon" : iconType)
+        .replaceAll("{{short_hours}}", shortHours.join(""))
         .replaceAll("{{date_label}}", _esc(dateLabel))
         .replaceAll("{{now_label}}", _esc(nowLabel))
         .replaceAll("{{temp}}", String(temp))

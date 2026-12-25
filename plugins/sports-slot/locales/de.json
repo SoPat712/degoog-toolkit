@@ -213,6 +213,8 @@
     "booked": "Verwarnt",
     "replaces": "ersetzt",
     "home": "Heim",
-    "away": "Auswärts"
+    "away": "Auswärts",
+    "compactMore": "Ergebnisse und Spielplan",
+    "compactTable": "Ganze Tabelle und Ergebnisse"
   }
 }

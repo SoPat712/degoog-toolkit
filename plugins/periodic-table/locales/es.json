@@ -42,6 +42,8 @@
       }
     },
     "name": "Tabla periódica de los elementos",
-    "description": "Mostrar la tabla periódica interactiva en búsquedas coincidentes."
+    "description": "Mostrar la tabla periódica interactiva en búsquedas coincidentes.",
+    "compactMore": "Búsqueda, filtros y detalles",
+    "compactElement": "Tabla completa y filtros"
   }
 }

@@ -51,6 +51,16 @@
     statusEl.textContent = message || "";
   }
 
+  // The short version repeats the two text boxes, so it follows them.
+  function syncShort(card) {
+    const pairs = [
+      [".trc-short-source", card.querySelector(".trc-source-input")?.value],
+      [".trc-short-output", card.querySelector(".trc-output")?.value],
+      [".trc-short-romanization", card.querySelector(".trc-target-romanization")?.textContent],
+    ];
+    for (const [selector, value] of pairs) setRomanization(card, selector, value?.trim());
+  }
+
   function setLoading(card, loading) {
     card.dataset.trcLoading = loading ? "1" : "0";
     card
@@ -117,6 +127,7 @@
       setRomanization(card, ".trc-source-romanization", "");
       setRomanization(card, ".trc-target-romanization", "");
       setStatus(card, "available", "");
+      syncShort(card);
       return;
     }
 
@@ -168,6 +179,7 @@
       if (state.requestId === requestId) {
         state.controller = null;
         setLoading(card, false);
+        syncShort(card);
       }
     }
   }
@@ -288,7 +300,7 @@
     const sourceSelect = card.querySelector(".trc-source-select");
     const targetSelect = card.querySelector(".trc-target-select");
     const providerSelect = card.querySelector(".trc-provider-select");
-    const copyButton = card.querySelector(".trc-copy-button");
+    const copyButtons = card.querySelectorAll(".trc-copy-button");
     const swapButton = card.querySelector(".trc-swap-button");
     const audioButtons = card.querySelectorAll(".trc-audio-button");
 
@@ -312,7 +324,9 @@
         translate(card);
       }
     });
-    copyButton?.addEventListener("click", () => copyOutput(card, copyButton));
+    copyButtons.forEach((button) => {
+      button.addEventListener("click", () => copyOutput(card, button));
+    });
     audioButtons.forEach((button) => {
       button.addEventListener("click", () =>
         speak(card, button.dataset.trcSpeak, button),

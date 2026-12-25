@@ -2512,7 +2512,7 @@ function renderToolbar(model) {
     : "";
 
   return `
-    <header class="sports-slot__toolbar">
+    <header class="sports-slot__toolbar" data-compact-more>
       <div class="sports-slot__toolbar-copy">
         ${
           model.eyebrow
@@ -2537,7 +2537,7 @@ function renderToolbar(model) {
   `;
 }
 
-function renderSlotRootAttrs(model) {
+function renderSlotRootAttrs(model, short = "") {
   const awayColor = model.focusGame?.awayBrand?.color || "var(--primary)";
   const homeColor = model.focusGame?.homeBrand?.color || "var(--primary)";
   const styleAttr = ` style="--sports-away-color:${escapeHtml(
@@ -2547,6 +2547,7 @@ function renderSlotRootAttrs(model) {
   return `
       class="sports-slot sports-slot--${escapeHtml(model.sport)} sports-slot--full-width"
       data-theme-panel-title="${escapeHtml(t("sportsResults"))}"
+      ${short ? `data-compact-label="${escapeHtml(t(short.includes("sports-short__game") ? "compactMore" : "compactTable"))}"` : ""}
       data-sports-query="${escapeHtml(model.query || "")}"
       data-sports-lang="${escapeHtml(currentLocale())}"
       data-sports-provider="${escapeHtml(model.provider || "")}"
@@ -2641,6 +2642,53 @@ function renderFocusScoreboard(
       ${scorersHtml}
       ${venueHtml}
     </section>
+  `;
+}
+
+// The short version for themes with a compact phone layout: the game that
+// matters, or the top of the table when the search asks for standings. Hidden
+// here; the theme shows it and folds the rest of the card behind one row.
+function renderShort(model) {
+  const tables = [model.standings ?? []].flat().filter((table) => table?.rows?.length);
+  const wantsTable = model.intent === "standings" || !model.focusGame;
+  const table = wantsTable ? tables[0] : null;
+  const game = table ? null : model.focusGame;
+  if (!table && !game) return "";
+
+  const team = (brand, name, abbr, score) => `
+    <div class="sports-short__team">
+      ${renderTeamMark(brand, name, abbr)}
+      <span>${escapeHtml(name)}</span>
+      ${game.state === "scheduled" ? "" : `<strong>${escapeHtml(score)}</strong>`}
+    </div>`;
+  const status = game
+    ? game.state === "live"
+      ? renderLiveIndicator(ui(formatMaybeTimestamp(game.status || "")), {
+          clock: true,
+          game,
+          refreshable: model.refreshable,
+        })
+      : renderGameStatusText(game.status || "", game)
+    : "";
+  const body = table
+    ? renderStandingsTableRows(table.rows.slice(0, 3), model.sport)
+    : `<div class="sports-short__game">
+        <div class="sports-short__teams">
+          ${team(game.homeBrand, game.homeTeam, game.homeAbbr, game.homeScore)}
+          ${team(game.awayBrand, game.awayTeam, game.awayAbbr, game.awayScore)}
+        </div>
+        <div class="sports-short__status">${status}</div>
+      </div>`;
+  const note = table ? table.title : model.subtitle || game.competitionLabel;
+
+  return `
+    <div class="sports-short" data-compact-only hidden>
+      <div class="sports-short__head">
+        <strong>${escapeHtml(model.title || t("sportsResults"))}</strong>
+        ${note ? `<span>${escapeHtml(note)}</span>` : ""}
+      </div>
+      ${body}
+    </div>
   `;
 }
 
@@ -4240,14 +4288,16 @@ function renderCard(model) {
       ? "sports-slot__split sports-slot__split--active"
       : "sports-slot__split";
 
+  const short = renderShort(model);
   return `
     <div
-      ${renderSlotRootAttrs(model)}
+      ${renderSlotRootAttrs(model, short)}
     >
+      ${short}
       ${renderToolbar(model)}
       ${
         scoreboardHtml || factsHtml || secondaryHtml
-          ? `<div class="sports-slot__body">
+          ? `<div class="sports-slot__body" data-compact-more>
         <div class="${splitClass}">
           ${
             scoreboardHtml || factsHtml
@@ -5110,6 +5160,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
         sport: "soccer",
         provider: "football-data",
         query: parsed.query,
+        intent: parsed.intent,
         eyebrow: t("sportsResults"),
         badge: t("standings"),
         badgeTone: "scheduled",
@@ -5146,6 +5197,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       sport: "soccer",
       provider: "football-data",
       query: parsed.query,
+      intent: parsed.intent,
       eyebrow: t("sportsResults"),
       badge:
         focus.state === "live"
@@ -5236,6 +5288,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       sport: "soccer",
       provider: "football-data",
       query: parsed.query,
+      intent: parsed.intent,
       eyebrow: t("sportsResults"),
       badge:
         focus.state === "live"
@@ -5307,6 +5360,7 @@ async function handleSoccerQuery(parsedQuery, _context) {
       sport: "soccer",
       provider: "football-data",
       query: parsed.query,
+      intent: parsed.intent,
       eyebrow: t("sportsResults"),
       badge:
         normalized.state === "live"
@@ -5409,6 +5463,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
       sport,
       provider: "balldontlie",
       query: parsed.query,
+      intent: parsed.intent,
       refreshable: true,
       refreshMinIntervalMs: BALLDONTLIE_FREE_REFRESH_MS,
       eyebrow: t("sportsResults"),
@@ -5497,6 +5552,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
       sport,
       provider: "balldontlie",
       query: parsed.query,
+      intent: parsed.intent,
       refreshable: true,
       refreshMinIntervalMs: BALLDONTLIE_FREE_REFRESH_MS,
       eyebrow: t("sportsResults"),
@@ -5593,6 +5649,7 @@ async function handleBalldontlieTeamOrLeagueQuery(parsed, sport, _context) {
       sport,
       provider: "balldontlie",
       query: parsed.query,
+      intent: parsed.intent,
       refreshable: true,
       refreshMinIntervalMs: BALLDONTLIE_FREE_REFRESH_MS,
       eyebrow: t("sportsResults"),
@@ -7372,6 +7429,27 @@ function normalizeEspnEvent(event, sport, leagueName = "") {
   };
 }
 
+// ESPN sends some tables worst team first (the NBA's), so the order comes from
+// the numbers: its own rank, else win percentage or points, then playoff seed.
+function sortEspnStandings(entries) {
+  const stat = (entry, name) => {
+    const value = (entry.stats || []).find((item) => item.name === name)?.value;
+    return value === undefined || value === null || value === "" ? NaN : Number(value);
+  };
+  const by = (name, direction) => (left, right) => {
+    const difference = stat(left, name) - stat(right, name);
+    return Number.isFinite(difference) ? difference * direction : 0;
+  };
+  const steps = [by("rank", 1), by("winPercent", -1), by("points", -1), by("playoffSeed", 1)];
+  return [...entries].sort((left, right) => {
+    for (const step of steps) {
+      const order = step(left, right);
+      if (order) return order;
+    }
+    return 0;
+  });
+}
+
 function normalizeEspnStandings(standingsData, sport) {
   const children = standingsData?.children || [];
   return children.map(child => {
@@ -7429,27 +7507,6 @@ function findEspnTeamId(parsed, standings) {
         (targetAbbr && teamAbbr === targetAbbr) ||
         teamName === targetName ||
         targetAliases.includes(teamName) ||
-// ESPN sends some tables worst team first (the NBA's), so the order comes from
-// the numbers: its own rank, else win percentage or points, then playoff seed.
-function sortEspnStandings(entries) {
-  const stat = (entry, name) => {
-    const value = (entry.stats || []).find((item) => item.name === name)?.value;
-    return value === undefined || value === null || value === "" ? NaN : Number(value);
-  };
-  const by = (name, direction) => (left, right) => {
-    const difference = stat(left, name) - stat(right, name);
-    return Number.isFinite(difference) ? difference * direction : 0;
-  };
-  const steps = [by("rank", 1), by("winPercent", -1), by("points", -1), by("playoffSeed", 1)];
-  return [...entries].sort((left, right) => {
-    for (const step of steps) {
-      const order = step(left, right);
-      if (order) return order;
-    }
-    return 0;
-  });
-}
-
         targetAliases.includes(teamAbbr)
       ) {
         return row.teamId;
@@ -7609,7 +7666,7 @@ function renderEspnCard(model) {
     .join("");
 
   const tabsNavHtml = tabsHeaders
-    ? `<nav class="sports-slot__tabs">${tabsHeaders}</nav>`
+    ? `<nav class="sports-slot__tabs" data-compact-more>${tabsHeaders}</nav>`
     : "";
 
   const gamesHtml = (model.games ?? [])
@@ -7848,13 +7905,15 @@ function renderEspnCard(model) {
     `;
   }
 
+  const short = renderShort(cardModel);
   return `
     <div
-      ${renderSlotRootAttrs(cardModel)}
+      ${renderSlotRootAttrs(cardModel, short)}
     >
+      ${short}
       ${renderToolbar(cardModel)}
       ${tabsNavHtml}
-      <div class="sports-slot__body sports-slot__tab-panels">
+      <div class="sports-slot__body sports-slot__tab-panels" data-compact-more>
         ${matchesTabPanel}
         ${timelineTabPanel}
         ${statsTabPanel}
@@ -7863,7 +7922,7 @@ function renderEspnCard(model) {
         ${groupsTabPanel}
         ${bracketTabPanel}
       </div>
-      ${model.footer ? `<div class="sports-slot__footer">${model.footer}</div>` : ""}
+      ${model.footer ? `<div class="sports-slot__footer" data-compact-more>${model.footer}</div>` : ""}
     </div>
   `;
 }
@@ -7949,6 +8008,7 @@ async function handleEspnQuery(parsed, context) {
     return renderEspnCard({
       sport: parsed.sport,
       query: parsed.query,
+      intent: parsed.intent,
       provider: "espn",
       eyebrow: "Matchup Results",
       title: `${focusGame.homeTeam} vs ${focusGame.awayTeam}`,
@@ -8030,6 +8090,7 @@ async function handleEspnQuery(parsed, context) {
     return renderEspnCard({
       sport: parsed.sport,
       query: parsed.query,
+      intent: parsed.intent,
       provider: "espn",
       eyebrow: "Team Summary",
       title: parsed.team.canonicalName,
@@ -8114,6 +8175,7 @@ async function handleEspnQuery(parsed, context) {
   return renderEspnCard({
     sport: parsed.sport,
     query: parsed.query,
+    intent: parsed.intent,
     provider: "espn",
     eyebrow: "League Summary",
     title: isWC ? "FIFA World Cup 2026" : title,

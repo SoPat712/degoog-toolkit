@@ -213,6 +213,8 @@
     "booked": "Ammonito",
     "replaces": "sostituisce",
     "home": "Casa",
-    "away": "Trasferta"
+    "away": "Trasferta",
+    "compactMore": "Risultati e calendario",
+    "compactTable": "Classifica completa e risultati"
   }
 }

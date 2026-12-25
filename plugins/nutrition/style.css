@@ -276,3 +276,62 @@
         width: 100%;
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.nutr-short:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 12px 8px;
+    margin-top: 16px;
+}
+
+.nutr-short > div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.nutr-short > .nutr-short-focus {
+    order: -1;
+}
+
+.nutr-short strong {
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.625rem;
+    white-space: nowrap;
+}
+
+.nutr-short span {
+    color: var(--text-secondary);
+    font-size: .8125rem;
+    line-height: 1.125rem;
+}
+
+.nutr-card[data-compact-state] :is(.nutr-kicker, .nutr-serving-label) {
+    display: none;
+}
+
+.nutr-card[data-compact-state] .nutr-head {
+    display: grid;
+    gap: 8px;
+    justify-content: stretch;
+}
+
+.nutr-card[data-compact-state] .nutr-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.nutr-card[data-compact-state] .nutr-serving {
+    justify-self: start;
+    max-width: 100%;
+}
+
+.nutr-card[data-compact-state] .nutr-serving-select {
+    min-height: 40px;
+}

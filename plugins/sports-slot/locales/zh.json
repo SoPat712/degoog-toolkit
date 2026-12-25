@@ -213,6 +213,8 @@
     "booked": "已被警告",
     "replaces": "替换",
     "home": "主场",
-    "away": "客场"
+    "away": "客场",
+    "compactMore": "比分和赛程",
+    "compactTable": "完整排名和比分"
   }
 }

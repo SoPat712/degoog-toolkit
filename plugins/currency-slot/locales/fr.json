@@ -33,6 +33,7 @@
     "average": "Moyenne",
     "change": "Variation",
     "noData": "Aucune donnée de graphique disponible pour cette paire",
-    "copied": "Copié !"
+    "copied": "Copié !",
+    "compactMore": "Graphique et autres devises"
   }
 }

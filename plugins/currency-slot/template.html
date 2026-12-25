@@ -9,6 +9,7 @@
   data-t-copied="{{ t:plugin-currency-slot.copied }}"
   data-t-live-rate="{{ t:plugin-currency-slot.liveRate }}"
   data-t-search-placeholder="{{ t:plugin-currency-slot.searchCurrency }}"
+  data-compact-label="{{ t:plugin-currency-slot.compactMore }}"
 >
     <div class="cxs-layout">
         <div class="cxs-main">
@@ -122,7 +123,7 @@
                 </button>
             </div>
 
-            <div class="cxs-rate-bar">
+            <div class="cxs-rate-bar" data-compact-more>
                 <span
                     >1 <span id="cxs-rate-from">{{from_code}}</span> =
                     <span class="cxs-rate-val" id="cxs-rate-val"
@@ -136,7 +137,7 @@
             </div>
         </div>
 
-        <div class="cxs-chart-panel" id="cxs-chart-panel">
+        <div class="cxs-chart-panel" data-compact-more id="cxs-chart-panel">
             <div class="cxs-chart-header">
                 <div class="cxs-chart-title" id="cxs-chart-title">
                     {{from_code}} / {{to_code}}
@@ -162,7 +163,7 @@
         </div>
     </div>
 
-    <div class="cxs-quick">
+    <div class="cxs-quick" data-compact-more>
         <button type="button" class="cxs-q" data-v="10">10</button>
         <button type="button" class="cxs-q" data-v="25">25</button>
         <button type="button" class="cxs-q" data-v="50">50</button>
@@ -175,8 +176,8 @@
         <button type="button" class="cxs-q" data-v="10000">10,000</button>
     </div>
 
-    <div class="cxs-pairs-label">{{ t:plugin-currency-slot.popularPairs }}</div>
-    <div class="cxs-pairs" id="cxs-pairs">{{pairs_html}}</div>
+    <div class="cxs-pairs-label" data-compact-more>{{ t:plugin-currency-slot.popularPairs }}</div>
+    <div class="cxs-pairs" data-compact-more id="cxs-pairs">{{pairs_html}}</div>
 
     <!-- Currency picker dropdown -->
     <div class="cxs-picker" id="cxs-picker" style="display: none">

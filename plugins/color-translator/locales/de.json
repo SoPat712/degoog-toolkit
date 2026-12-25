@@ -20,6 +20,7 @@
     "lightness": "Helligkeit",
     "alpha": "Deckkraft",
     "moreFormats": "Weitere Formate",
-    "fewerFormats": "Weniger Formate"
+    "fewerFormats": "Weniger Formate",
+    "compactMore": "Farbwähler und weitere Formate"
   }
 }

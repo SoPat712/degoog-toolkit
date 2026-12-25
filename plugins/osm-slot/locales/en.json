@@ -91,6 +91,7 @@
         "description": "Optional tile template for dark mode."
       }
     },
-    "debugMode": "Debug mode"
+    "debugMode": "Debug mode",
+    "compactMap": "Map"
   }
 }

@@ -213,6 +213,8 @@
     "booked": "Advertido",
     "replaces": "substitui",
     "home": "Casa",
-    "away": "Fora"
+    "away": "Fora",
+    "compactMore": "Resultados e calendário",
+    "compactTable": "Tabela completa e resultados"
   }
 }

@@ -213,6 +213,8 @@
     "booked": "Booked",
     "replaces": "replaces",
     "home": "Home",
-    "away": "Away"
+    "away": "Away",
+    "compactMore": "Scores and schedule",
+    "compactTable": "Full table and scores"
   }
 }

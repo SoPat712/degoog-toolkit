@@ -39,6 +39,8 @@
     },
     "hardcoverFormat": "Hardcover 令牌格式无效。请粘贴账户设置中的完整 hc_pat_ 令牌。也支持 OAuth 和旧版 JWT 令牌。现显示 Open Library 数据。",
     "hardcoverScope": "Hardcover 报告权限不足（HTTP 403）。请启用 read:catalog:search，然后重新保存插件设置。现显示 Open Library 数据。",
-    "hardcoverForbidden": "Hardcover 拒绝了搜索请求（HTTP 403），这不一定表示令牌无效。现显示 Open Library 数据。"
+    "hardcoverForbidden": "Hardcover 拒绝了搜索请求（HTTP 403），这不一定表示令牌无效。现显示 Open Library 数据。",
+    "compactMore": "简介、版本和链接",
+    "compactAuthor": "书名和更多图书"
   }
 }

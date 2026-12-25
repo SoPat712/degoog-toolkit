@@ -120,6 +120,9 @@
         "placeholder": "在 omdbapi.com 获取免费密钥"
       }
     },
-    "close": "关闭"
+    "close": "关闭",
+    "compactTv": "演员、季数和详情",
+    "compactMovie": "演员和详情",
+    "compactPerson": "简介和作品"
   }
 }

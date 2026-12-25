@@ -818,3 +818,51 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they add the "more" row and set
+   data-compact-state. Both amounts and both pickers stay in reach. */
+.cxs-wrap[data-compact-state] .cxs-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "input button";
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+}
+
+.cxs-wrap[data-compact-state] .cxs-main > .cxs-row:last-of-type {
+    margin-top: 4px;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-flag, .cxs-label) {
+    display: none;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-cur-btn, .cxs-amount, .cxs-result, .cxs-result-line) {
+    align-self: center;
+    align-items: center;
+    margin-block: 0;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-amount, .cxs-result) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+}
+
+.cxs-wrap[data-compact-state] .cxs-divider {
+    margin-block: 12px;
+}
+
+.cxs-wrap[data-compact-state] .cxs-swap {
+    width: 32px;
+    height: 32px;
+}
+
+.cxs-wrap[data-compact-state] .cxs-layout {
+    gap: 0;
+    margin-bottom: 0;
+}
+
+.cxs-wrap[data-compact-state="open"] .cxs-layout {
+    margin-bottom: 16px;
+}

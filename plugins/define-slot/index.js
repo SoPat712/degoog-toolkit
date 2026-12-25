@@ -1270,6 +1270,14 @@ function renderEntry(entry, intent, definitionStatus) {
     ? `${basePath()}${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
     : "";
 
+  // The part the search asks for stays in the short version; the rest folds.
+  const asked = {
+    synonym: entry.synonyms.length ? "related" : "",
+    antonym: entry.antonyms.length ? "related" : "",
+    origin: entry.origin ? "origin" : "",
+  }[intent] || "definitions";
+  const more = (part) => (part === asked ? "" : " data-compact-more");
+
   return applyTemplate({
     word: esc(entry.word),
     phonetic_html: entry.phonetic
@@ -1277,10 +1285,10 @@ function renderEntry(entry, intent, definitionStatus) {
       : "",
     audio_button: audioRoute ? renderAudioButton(audioRoute, entry.word) : "",
     body_html: entry.definitions.length
-      ? renderDefinitions(entry.definitions)
+      ? renderDefinitions(entry.definitions, more("definitions"))
       : intent === "definition" ? renderDefinitionNotice(definitionStatus) : "",
-    related_html: renderRelated(entry.synonyms, entry.antonyms, intent),
-    origin_html: entry.origin ? renderOrigin(entry.origin) : "",
+    related_html: renderRelated(entry.synonyms, entry.antonyms, intent, more("related")),
+    origin_html: entry.origin ? renderOrigin(entry.origin, more("origin")) : "",
     dictionary_source: renderDictionarySource(entry.word, entry.source),
   });
 }
@@ -1371,7 +1379,7 @@ function pickDefinitions(definitions, max) {
   return order.flatMap(group => group.items.filter(item => picked.has(item)));
 }
 
-function renderDefinitions(definitions) {
+function renderDefinitions(definitions, more = "") {
   const visibleDefinitions = pickDefinitions(definitions, settings.maxDefinitions);
   const rows = visibleDefinitions
     .map((item, index) => {
@@ -1393,10 +1401,10 @@ function renderDefinitions(definitions) {
     })
     .join("");
 
-  return `<ol class="dslot-definitions">${rows}</ol>`;
+  return `<ol class="dslot-definitions"${more}>${rows}</ol>`;
 }
 
-function renderRelated(synonyms, antonyms, intent) {
+function renderRelated(synonyms, antonyms, intent, more = "") {
   const groups = [];
   const synonymGroup = renderRelatedGroup(t("synonyms"), synonyms, "synonym");
   const antonymGroup = renderRelatedGroup(t("antonyms"), antonyms, "antonym");
@@ -1410,7 +1418,7 @@ function renderRelated(synonyms, antonyms, intent) {
   }
 
   if (!groups.length) return "";
-  return `<div class="dslot-related">${groups.join("")}</div>`;
+  return `<div class="dslot-related"${more}>${groups.join("")}</div>`;
 }
 
 function renderRelatedGroup(label, terms, kind) {
@@ -1460,8 +1468,8 @@ function renderTerm(term, kind) {
   </span>`;
 }
 
-function renderOrigin(origin) {
-  return `<div class="dslot-origin">
+function renderOrigin(origin, more = "") {
+  return `<div class="dslot-origin"${more}>
     <div class="dslot-label">${esc(t("origin"))}</div>
     <p>${esc(origin)}</p>
   </div>`;

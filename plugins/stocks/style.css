@@ -621,3 +621,53 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the small line, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.stocks-card[data-compact-state],
+.stocks-card[data-compact-state] .stocks-summary {
+    gap: 0;
+}
+
+.stocks-card[data-compact-state="open"] .stocks-summary {
+    row-gap: 12px;
+}
+
+.stocks-card[data-compact-state] .stocks-header-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 24px;
+    align-items: end;
+}
+
+.stocks-card[data-compact-state] .stocks-identity {
+    grid-column: 1 / -1;
+}
+
+.stocks-card-up .stocks-mini {
+    --stocks-line: var(--stocks-up);
+}
+
+.stocks-card-down .stocks-mini {
+    --stocks-line: var(--stocks-down);
+}
+
+.stocks-mini:not([hidden]) {
+    height: 56px;
+    line-height: 0;
+}
+
+.stocks-mini svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.stocks-mini path {
+    fill: none;
+    stroke: var(--stocks-line);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}

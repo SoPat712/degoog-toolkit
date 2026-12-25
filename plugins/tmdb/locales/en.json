@@ -120,6 +120,9 @@
     "department9": "Visual effects",
     "department10": "Lighting",
     "department11": "Crew",
-    "close": "Close"
+    "close": "Close",
+    "compactTv": "Cast, seasons and details",
+    "compactMovie": "Cast and details",
+    "compactPerson": "Biography and films"
   }
 }

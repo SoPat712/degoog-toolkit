@@ -19,6 +19,8 @@
     "lyrics": "Testo",
     "showMore": "Mostra altro",
     "showLess": "Mostra meno",
-    "lyricsFrom": "Testo da"
+    "lyricsFrom": "Testo da",
+    "compactAlbums": "Album e link",
+    "compactSong": "Testo, dettagli e link"
   }
 }

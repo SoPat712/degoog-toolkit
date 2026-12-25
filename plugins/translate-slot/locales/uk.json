@@ -34,6 +34,7 @@
     "translated": "Перекладено",
     "speechUnavailable": "Озвучення недоступне",
     "ready": "Готово",
-    "providerDisabled": "Адресу LibreTranslate не налаштовано"
+    "providerDisabled": "Адресу LibreTranslate не налаштовано",
+    "compactMore": "Мови та інший текст"
   }
 }

@@ -1188,6 +1188,10 @@ function renderCard(view, context) {
     : t("ready", context);
 
   return fillTemplate(html, {
+    // With an answer there is a short version; an empty translator shows whole.
+    compact_attribute: view.translatedText
+      ? 'data-compact-label="{{ t:plugin-translate-slot.compactMore }}"'
+      : 'data-compact="answer"',
     source_text: esc(view.text || ""),
     translated_text: esc(view.translatedText || ""),
     source_romanized: esc(view.sourceRomanization || ""),

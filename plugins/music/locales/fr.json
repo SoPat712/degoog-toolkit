@@ -19,6 +19,8 @@
     "lyrics": "Paroles",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
-    "lyricsFrom": "Paroles fournies par"
+    "lyricsFrom": "Paroles fournies par",
+    "compactAlbums": "Albums et liens",
+    "compactSong": "Paroles, détails et liens"
   }
 }

@@ -120,6 +120,9 @@
         "placeholder": "Kostenloser Schlüssel unter omdbapi.com"
       }
     },
-    "close": "Schließen"
+    "close": "Schließen",
+    "compactTv": "Besetzung, Staffeln und Details",
+    "compactMovie": "Besetzung und Details",
+    "compactPerson": "Biografie und Filme"
   }
 }

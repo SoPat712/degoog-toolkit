@@ -436,3 +436,101 @@
         display: inline-flex;
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.music-short:not([hidden]) {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+}
+
+.music-short .music-song-cover {
+    width: 72px;
+    height: 72px;
+    font-size: 2rem;
+}
+
+.music-short-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: .875rem;
+    line-height: 1.25rem;
+}
+
+.music-short-copy > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.music-short-copy > strong {
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.music-short-covers:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.music-short-covers .music-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.music-card[data-compact-state] > .music-heading .music-kicker:not(:only-child) {
+    display: none;
+}
+
+.music-card[data-compact-state] > .music-heading .music-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.625rem;
+}
+
+.music-card[data-compact-state="open"] :is(.music-short-covers, .music-song-cover + .music-song-content > :is(.music-kicker, .music-song-title, .music-song-subtitle)) {
+    display: none;
+}
+
+.music-card[data-compact-state="open"] > .music-song {
+    display: block;
+}
+
+.music-card[data-compact-state="open"] > .music-song > .music-song-cover {
+    display: none;
+}
+
+.music-card[data-compact-state="open"] > .music-song .music-facts {
+    margin-top: 4px;
+}
+
+.music-short-lyrics:not([hidden]) {
+    margin: 12px 0 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+/* Opened, the words asked for come before the song's facts. */
+.music-card[data-compact-state="open"]:has(> .music-lyrics-asked) {
+    display: flex;
+    flex-direction: column;
+}
+
+.music-card[data-compact-state="open"] > .music-short-lyrics {
+    display: none;
+}
+
+.music-card[data-compact-state="open"] > .music-lyrics-asked ~ *,
+.music-card[data-compact-state="open"]:has(> .music-lyrics-asked) > .music-song {
+    order: 1;
+}

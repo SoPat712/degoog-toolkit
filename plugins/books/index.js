@@ -2,7 +2,7 @@ import { parseBookResultHint, selectHintedBook, shouldConsiderBookResults } from
 import { bookSubjects, editionDates, plainDescription, selectAuthorBooks } from "./catalog.mjs";
 import { createHardcoverClient } from "./hardcover.mjs";
 
-let template = '<article class="books-card" data-theme-panel-title="{{ t:plugin-books.name }}" aria-label="{{ t:plugin-books.information }}">{{CONTENT}}</article>';
+let template = '<article class="books-card" data-theme-panel-title="{{ t:plugin-books.name }}" data-compact-label="{{ t:plugin-books.compactMore }}" aria-label="{{ t:plugin-books.information }}">{{CONTENT}}</article>';
 let pluginFetch = (...args) => fetch(...args);
 let bookCache = null;
 let proxyCover = null;
@@ -253,7 +253,16 @@ function renderBook(doc, parsed, context, description = "") {
     ? `<details class="books-card__synopsis"><summary>{{ t:plugin-books.contentWarnings }}</summary><div class="books-card__chips">${doc._warnings.slice(0, 10).map((warning) => `<span>${escapeHtml(warning)}</span>`).join("")}</div></details>` : "";
 
   return `
-    <div class="books-card__layout">
+    <div class="books-card__short" data-compact-only hidden>
+      ${coverMarkup}
+      <div>
+        <h2>${escapeHtml(title)}</h2>
+        ${authorMarkup}
+        ${ratingMarkup}
+        ${metadata.length ? `<p>${metadata.slice(0, 2).map(escapeHtml).join(" · ")}</p>` : ""}
+      </div>
+    </div>
+    <div class="books-card__layout" data-compact-more>
       <div class="books-card__media">${coverMarkup}</div>
       <div class="books-card__content">
         <p class="books-card__eyebrow">${source}</p>
@@ -303,11 +312,16 @@ function renderAuthorBooks(docs, parsed, context) {
       ${Number.isInteger(year) && year > 0 ? `<span class="books-card__slide-meta">${year}</span>` : ""}
     </a>`;
   }).join("");
+  const covers = books.slice(0, 4).map((doc) => {
+    const cover = proxiedCover(doc, context);
+    return cover ? `<a href="${escapeHtml(bookUrl(doc, `${doc.title} ${author}`))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(doc.title)}"><img class="books-card__cover" src="${escapeHtml(cover)}" alt="${escapeHtml(doc.title)}" loading="lazy"></a>` : "";
+  }).join("");
   return `<p class="books-card__eyebrow">{{ t:plugin-books.author }}</p>
     <h2>${escapeHtml(author)}</h2>
     <p class="books-card__authors">{{ t:plugin-books.booksByAuthor }}</p>
-    <div class="books-card__carousel" tabindex="0" role="region" aria-label="{{ t:plugin-books.booksByAuthor }}">${slides}</div>
-    <nav class="books-card__links"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">{{ t:plugin-books.viewAll }}</a></nav>`;
+    ${covers ? `<div class="books-card__short-covers" data-compact-only hidden>${covers}</div>` : ""}
+    <div class="books-card__carousel"${covers ? " data-compact-more" : ""} tabindex="0" role="region" aria-label="{{ t:plugin-books.booksByAuthor }}">${slides}</div>
+    <nav class="books-card__links"${covers ? " data-compact-more" : ""}><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">{{ t:plugin-books.viewAll }}</a></nav>`;
 }
 
 export const slot = {
@@ -389,7 +403,8 @@ export const slot = {
         }
       }
       if (!data) data = await cachedJson(cacheKey, `${OPEN_LIBRARY_SEARCH}?${params}`, fetcher);
-      const wrap = (content) => ({ title: "Books / ISBN", html: content ? template.replace("{{CONTENT}}", content +
+      const cardTemplate = parsed.kind === "author" ? template.replace("books.compactMore", "books.compactAuthor") : template;
+      const wrap = (content) => ({ title: "Books / ISBN", html: content ? cardTemplate.replace("{{CONTENT}}", content +
         (note ? `<p class="books-card__note">{{ t:plugin-books.${note} }}</p>` : "")) : "" });
       if (parsed.kind === "author") {
         const content = renderAuthorBooks(data?.docs, parsed, context);

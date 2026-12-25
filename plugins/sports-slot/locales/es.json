@@ -213,6 +213,8 @@
     "booked": "Amonestado",
     "replaces": "sustituye a",
     "home": "Local",
-    "away": "Visitante"
+    "away": "Visitante",
+    "compactMore": "Resultados y calendario",
+    "compactTable": "Tabla completa y resultados"
   }
 }

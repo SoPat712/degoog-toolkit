@@ -91,6 +91,7 @@
         "description": "Optionale Kachelvorlage für den Dunkelmodus."
       }
     },
-    "debugMode": "Debug-Modus"
+    "debugMode": "Debug-Modus",
+    "compactMap": "Karte"
   }
 }

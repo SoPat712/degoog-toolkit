@@ -151,7 +151,9 @@ export const slot = {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
 
     const parsedElement = parseElementQuery(query) || "";
-    const html = (template || "").replaceAll("{{default_element}}", parsedElement);
+    const html = (template || "")
+      .replaceAll("{{default_element}}", parsedElement)
+      .replace("{{compact_label}}", parsedElement ? "compactElement" : "compactMore");
 
     return {
       title: "",

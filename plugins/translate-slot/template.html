@@ -1,4 +1,4 @@
-<div class="trc-card"
+<div class="trc-card" {{compact_attribute}}
      data-trc-card
      data-detected-source="{{detected_source}}"
      data-t-copied="{{ t:plugin-translate-slot.copied }}"
@@ -8,7 +8,26 @@
      data-t-translated="{{ t:plugin-translate-slot.translated }}"
      data-t-speech-unavailable="{{ t:plugin-translate-slot.speechUnavailable }}"
 >
-  <div class="trc-toolbar">
+  <div class="trc-short" data-compact-only hidden>
+    <div class="trc-short-copy">
+      <span class="trc-short-source">{{source_text}}</span>
+      <strong class="trc-short-output">{{translated_text}}</strong>
+      <span class="trc-romanization trc-short-romanization">{{target_romanized}}</span>
+    </div>
+    <button class="trc-icon-button trc-copy-button" type="button" title="{{ t:plugin-translate-slot.copy }}" aria-label="{{ t:plugin-translate-slot.copy }}">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h6A1.5 1.5 0 0 1 16 5.5v6A1.5 1.5 0 0 1 14.5 13H13M5.5 7h6A1.5 1.5 0 0 1 13 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 4 14.5v-6A1.5 1.5 0 0 1 5.5 7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <button class="trc-icon-button trc-audio-button" type="button" data-trc-speak="target" title="{{ t:plugin-translate-slot.audioTarget }}" aria-label="{{ t:plugin-translate-slot.audioTarget }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="trc-toolbar" data-compact-more>
     <div class="trc-title">{{ t:plugin-translate-slot.translate }}</div>
 
     <label class="trc-provider-field">
@@ -23,7 +42,7 @@
     {{provider_status}}
   </div>
 
-  <div class="trc-language-row">
+  <div class="trc-language-row" data-compact-more>
     <label class="trc-field">
       <span class="trc-label">{{ t:plugin-translate-slot.from }}</span>
       <select class="trc-source-select" aria-label="{{ t:plugin-translate-slot.from }}">
@@ -45,7 +64,7 @@
     </label>
   </div>
 
-  <div class="trc-text-grid">
+  <div class="trc-text-grid" data-compact-more>
     <div class="trc-pane">
       <span class="trc-label">{{ t:plugin-translate-slot.source }}</span>
       <textarea class="trc-source-input" spellcheck="true" aria-label="{{ t:plugin-translate-slot.source }}">{{source_text}}</textarea>

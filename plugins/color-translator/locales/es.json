@@ -20,6 +20,7 @@
     "lightness": "Luminosidad",
     "alpha": "Opacidad",
     "moreFormats": "Más formatos",
-    "fewerFormats": "Menos formatos"
+    "fewerFormats": "Menos formatos",
+    "compactMore": "Selector de color y más formatos"
   }
 }

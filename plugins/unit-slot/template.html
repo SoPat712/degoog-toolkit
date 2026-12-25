@@ -1,4 +1,4 @@
-<div class="uxs-wrap" data-measure="{{measure}}" data-collapsed="false">
+<div class="uxs-wrap" data-measure="{{measure}}" data-collapsed="false" data-compact-label="{{ t:plugin-unit-slot.compactMore }}">
   <div class="uxs-main">
     <div class="uxs-top-bar uxs-pane sidebar-panel degoog-panel degoog-panel--accordion">
       <button type="button" class="degoog-accordion-toggle uxs-toggle" aria-expanded="true" aria-controls="uxs-body" aria-label="{{ t:plugin-unit-slot.collapseConverter }}" title="{{ t:plugin-unit-slot.collapseConverter }}">
@@ -54,11 +54,11 @@
       </div>
     </div>
 
-    <div class="uxs-formula-bar" id="uxs-formula">
+    <div class="uxs-formula-bar" data-compact-more id="uxs-formula">
       {{amount_short}} {{from_label}} = {{result}} {{to_label}}
     </div>
-    <div class="uxs-quick" role="group" aria-label="{{ t:plugin-unit-slot.quickConversions }}"></div>
-    <p class="uxs-storage-hint" hidden>{{ t:plugin-unit-slot.storageHint }}</p>
+    <div class="uxs-quick" data-compact-more role="group" aria-label="{{ t:plugin-unit-slot.quickConversions }}"></div>
+    <p class="uxs-storage-hint" data-compact-more hidden>{{ t:plugin-unit-slot.storageHint }}</p>
     </div>
   </div>
 </div>

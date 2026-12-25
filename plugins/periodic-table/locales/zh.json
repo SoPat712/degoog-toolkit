@@ -42,6 +42,8 @@
       }
     },
     "name": "元素周期表",
-    "description": "在匹配的搜索中显示交互式元素周期表。"
+    "description": "在匹配的搜索中显示交互式元素周期表。",
+    "compactMore": "搜索、筛选和详情",
+    "compactElement": "完整周期表和筛选"
   }
 }

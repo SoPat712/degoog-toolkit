@@ -91,6 +91,7 @@
         "description": "Modelo opcional para modo escuro."
       }
     },
-    "debugMode": "Modo de depuração"
+    "debugMode": "Modo de depuração",
+    "compactMap": "Mapa"
   }
 }

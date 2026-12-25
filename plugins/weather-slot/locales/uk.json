@@ -137,6 +137,7 @@
     "hourlySub": "Прогноз на 24 години",
     "usage": "Використання:",
     "cityPlaceholder": "місто",
-    "cityNotFound": "Місто не знайдено."
+    "cityNotFound": "Місто не знайдено.",
+    "compactMore": "7 днів і подробиці"
   }
 }

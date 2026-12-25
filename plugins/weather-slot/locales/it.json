@@ -137,6 +137,7 @@
     "hourlySub": "Previsioni orarie",
     "usage": "Uso:",
     "cityPlaceholder": "città",
-    "cityNotFound": "Città non trovata."
+    "cityNotFound": "Città non trovata.",
+    "compactMore": "7 giorni e dettagli"
   }
 }

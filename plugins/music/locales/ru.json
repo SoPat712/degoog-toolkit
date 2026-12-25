@@ -19,6 +19,8 @@
     "lyrics": "Текст песни",
     "showMore": "Показать ещё",
     "showLess": "Свернуть",
-    "lyricsFrom": "Текст из"
+    "lyricsFrom": "Текст из",
+    "compactAlbums": "Альбомы и ссылки",
+    "compactSong": "Текст, сведения и ссылки"
   }
 }

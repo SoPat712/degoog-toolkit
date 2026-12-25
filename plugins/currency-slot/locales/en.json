@@ -33,6 +33,7 @@
     "average": "Average",
     "change": "Change",
     "noData": "No chart data available for this pair",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "compactMore": "Chart and other currencies"
   }
 }

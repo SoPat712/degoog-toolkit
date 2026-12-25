@@ -3,6 +3,7 @@
   data-t-antonyms="{{ t:plugin-define-slot.antonyms }}"
   data-t-for="{{ t:plugin-define-slot.for }}"
   data-t-close="{{ t:plugin-define-slot.close }}"
+  data-compact-label="{{ t:plugin-define-slot.compactMore }}"
 >
   <div class="dslot-head">
     <div class="dslot-kicker">{{ t:plugin-define-slot.dictionary }}</div>
@@ -15,5 +16,5 @@
   {{body_html}}
   {{related_html}}
   {{origin_html}}
-  <div class="dslot-source">Data: {{dictionary_source}} · Related: <a href="https://www.powerthesaurus.org/" target="_blank" rel="noopener">Power Thesaurus</a></div>
+  <div class="dslot-source" data-compact-more>Data: {{dictionary_source}} · Related: <a href="https://www.powerthesaurus.org/" target="_blank" rel="noopener">Power Thesaurus</a></div>
 </div>

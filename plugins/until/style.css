@@ -602,3 +602,32 @@
         transform: rotateX(180deg);
     }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.until-card[data-compact-state] .until-card__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.until-card[data-compact-state] .until-card__header {
+    display: none;
+}
+
+/* Four parts share one line on a phone. */
+.until-card[data-compact-state] .until-card__answer {
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.until-card[data-compact-state] .until-card__part {
+    --until-flap-width: 52px;
+    --until-flap-height: 48px;
+    --until-part-value-size: 1.375rem;
+}
+
+.until-card[data-compact-state] .until-card__flap-sizer {
+    padding-inline: 10px;
+}

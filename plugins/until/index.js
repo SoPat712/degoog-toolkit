@@ -23,7 +23,7 @@ const TOP_UNITS_SETTING = {
 };
 
 const FALLBACK_TEMPLATE = `
-<div class="until-card {{state_class}}" data-until-card data-until-target="{{target_iso}}" {{target_wall_attrs}} data-until-unit="{{requested_unit}}" data-until-top-units="{{top_units}}">
+<div class="until-card {{state_class}}" data-until-card data-until-target="{{target_iso}}" {{target_wall_attrs}} data-until-unit="{{requested_unit}}" data-until-top-units="{{top_units}}" data-compact-label="{{ t:plugin-until.compactMore }}">
   <div class="until-card__panel">
     <div class="until-card__header">
       <span class="until-card__kicker">{{ t:plugin-until.countdownBoard }}</span>
@@ -37,14 +37,14 @@ const FALLBACK_TEMPLATE = `
       <div class="until-card__caption" data-until-caption>{{primary_caption}}</div>
       {{holiday_note}}
     </div>
-    <dl class="until-card__details">
+    <dl class="until-card__details" data-compact-more>
       {{details_html}}
     </dl>
   </div>
 </div>`;
 
 const USAGE_HTML = `
-<div class="until-card until-card--usage">
+<div class="until-card until-card--usage" data-compact="answer">
   <div class="until-card__panel">
     <div class="until-card__header">
       <span class="until-card__kicker">{{ t:plugin-until.countdownBoard }}</span>

@@ -1398,6 +1398,7 @@ function renderQuote(quote) {
     source_label: escapeHtml(quote.sourceLabel || t("source")),
     source_url: escapeHtml(quote.sourceUrl),
     sparkline: renderSparkline(quote.chartPoints, trend, quote.chartLabel),
+    mini: renderMiniLine(quote.chartPoints),
     stats: renderStats(quote, trend),
     details: renderDetails(quote),
     live_updates: liveUpdatesEnabled ? "true" : "false",
@@ -1574,6 +1575,20 @@ function renderSparkline(points, trend, _label) {
       <circle class="stocks-sparkline-dot" cx="${last[0]}" cy="${last[1]}" r="3"></circle>
     </svg>
   `;
+}
+
+// The day's line on its own, for the short version.
+function renderMiniLine(points) {
+  const prices = (Array.isArray(points) ? points : [])
+    .map((point) => Number(point.price))
+    .filter(Number.isFinite);
+  if (prices.length < 2) return "";
+  const min = Math.min(...prices);
+  const span = Math.max(...prices) - min || 1;
+  const path = prices
+    .map((price, index) => `${index ? "L" : "M"}${round((index / (prices.length - 1)) * 100)} ${round(38 - ((price - min) / span) * 36)}`)
+    .join("");
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"></path></svg>`;
 }
 
 function formatPrice(value, priceHint) {
