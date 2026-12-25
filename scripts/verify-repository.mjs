@@ -52,6 +52,7 @@ if (!isBun) {
 }
 
 runNode(
-  isBun ? ["test", ...testFiles] : ["--test", ...testFiles],
+  // Bun stops a test after 5 seconds; Music's wait out MusicBrainz's real pauses.
+  isBun ? ["test", "--timeout", "20000", ...testFiles] : ["--test", ...testFiles],
   "Repository test suite",
 );
