@@ -61,9 +61,11 @@ await page.locator('[data-tmdb-nav="person"]').click();await page.waitForSelecto
 await page.getByRole('tab',{name:'Film & Fernsehen'}).click();
 await page.screenshot({path:'/tmp/tmdb-mobile-films.png',fullPage:true});
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-// The short card's scores are one clipped line: a pill that lifts on hover or
-// shows its focus ring has to stay whole, and a second line has to stay hidden.
+// The short card's scores are one clipped line: a pill showing its focus ring has
+// to stay whole, and a second line has to stay hidden. Hover may only change
+// colours, because a score hops inside a pill that moves.
 const pills=['tmdb','imdb','rt','jellyfin','seerr'].map(k=>`<a href="#${k}" class="tmdb-rating-item tmdb-rating-item--link tmdb-rating-item--${k}"><span class="tmdb-rating-score">8.4</span></a>`).join('');
+const spot=()=>page.evaluate(()=>['.tmdb-rating-item','.tmdb-rating-score'].map(s=>{const {x,y}=document.querySelector(s).getBoundingClientRect();return [x,y];}));
 await page.setContent(`<style>${await readFile(base+'style.css','utf8')} .tmdb-rating-item{transition:none!important}</style><div class="tmdb-result"><div class="tmdb-panel" style="width:150px"><div class="tmdb-short"><div class="tmdb-short-copy"><div class="tmdb-ratings">${pills}</div><p class="tmdb-short-plot">Text</p></div></div></div></div>`);
 const room=()=>page.evaluate(()=>{
  const row=document.querySelector('.tmdb-ratings'),r=row.getBoundingClientRect(),all=[...row.children],top=all[0].offsetTop;
@@ -71,9 +73,11 @@ const room=()=>page.evaluate(()=>{
  const ring=lit.matches(':focus')?parseFloat(cs.outlineWidth)+parseFloat(cs.outlineOffset):0;
  return {cut:Math.max(r.top-(b.top-ring),b.bottom+ring-r.bottom,r.left-(b.left-ring)),second:all.filter(el=>el.offsetTop>top).map(el=>el.getBoundingClientRect().top-r.bottom),plot:document.querySelector('.tmdb-short-plot').getBoundingClientRect().top-all[0].offsetHeight-r.top-parseFloat(getComputedStyle(row).paddingTop)};
 });
+const still=await spot();
 for(const act of ['hover','focus']){
  if(act==='focus'){await page.mouse.move(0,600);await page.keyboard.press('Tab');await page.locator('.tmdb-rating-item').first().focus();} // Safari's Tab skips links
  else await page.locator('.tmdb-rating-item').first().hover();
+ assert.deepEqual(await spot(),still,`${act}: the score pill moves`);
  const {cut,second,plot}=await room();
  assert.ok(cut<=0,`${act}: ${cut}px of the score pill is cut off`);
  assert.ok(second.length&&second.every(gap=>gap>=0),`${act}: the second line of scores shows`);

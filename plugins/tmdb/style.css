@@ -618,10 +618,7 @@
     align-items: center;
     text-align: center;
     border: 0;
-    transition:
-        transform 0.15s ease,
-        border-color 0.15s ease,
-        background 0.15s ease;
+    transition: background 0.15s ease;
 }
 
 /* Clickable cast cards navigate to the person's slot (see script.js). */
@@ -632,17 +629,12 @@
 
 .tmdb-cast-card--clickable:hover,
 .tmdb-cast-card--clickable:focus-visible {
-    transform: translateY(-2px);
     background: var(--tmdb-hover);
 }
 
 .tmdb-cast-card--clickable:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
-}
-
-.tmdb-cast-card--clickable:active {
-    transform: translateY(0);
 }
 
 .tmdb-cast-photo-wrap {
@@ -752,11 +744,6 @@
     color: inherit;
     border-radius: var(--tmdb-radius);
     overflow: hidden;
-    transition: transform 0.15s ease;
-}
-
-.tmdb-film-card:hover {
-    transform: scale(1.03);
 }
 
 .tmdb-film-poster {
@@ -1781,16 +1768,15 @@
     cursor: pointer;
     transition:
         border-color 0.15s ease,
-        background 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.15s ease;
+        background 0.15s ease;
 }
 
+/* Hover changes colour only, here and on the cards: browsers move text in whole
+   pixels, so words hop inside a box that glides up. */
 .tmdb-rating-item--link:hover,
 .tmdb-rating-item--link:focus-visible {
     border-color: var(--tmdb-rating-accent);
     background: color-mix(in srgb, var(--tmdb-rating-accent) 7%, var(--bg));
-    transform: translateY(-1px);
 }
 
 .tmdb-rating-item--link:focus-visible {
@@ -2791,16 +2777,11 @@
     border: 0;
     border-radius: var(--tmdb-radius);
     background: var(--tmdb-surface);
-    transform: translateY(0);
-    transition:
-        transform 160ms ease,
-        border-color 160ms ease,
-        box-shadow 160ms ease;
+    transition: background 160ms ease;
 }
 
 .tmdb-panel--person .tmdb-film-card:hover,
 .tmdb-panel--person .tmdb-film-card:focus-visible {
-    transform: translateY(-2px);
     background: var(--tmdb-hover);
 }
 
@@ -2986,8 +2967,8 @@
 }
 
 /* One line of scores; whatever does not fit waits in the details. The 5px
-   around it are for the lift on hover and the focus ring, which the clipping
-   cut off. The next line starts 6px down, so it stays hidden. */
+   around it are for the focus ring, which the clipping cut off. The next line
+   starts 6px down, so it stays hidden. */
 .tmdb-short .tmdb-ratings {
     height: 42px;
     margin: -5px;
