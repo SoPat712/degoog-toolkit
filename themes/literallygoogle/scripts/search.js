@@ -2146,6 +2146,17 @@ document.addEventListener("click", event => {
         nextBtn.disabled = atEnd;
     }
 
+    // The rail is checked again with every engine that answers. Measuring it
+    // each time would lay out the page each time; once per frame is enough.
+    let navFrame = 0;
+    function scheduleTabsNavState() {
+        if (navFrame) return;
+        navFrame = requestAnimationFrame(() => {
+            navFrame = 0;
+            updateTabsNavState();
+        });
+    }
+
     function initTabsRail(rail) {
         if (!rail || rail.dataset.lgTabsRailInit === "1") return;
         const scrollEl = rail.querySelector(TABS_SCROLL_SELECTOR);
@@ -2154,7 +2165,7 @@ document.addEventListener("click", event => {
         if (!scrollEl || !prevBtn || !nextBtn) return;
         rail.dataset.lgTabsRailInit = "1";
 
-        const refresh = () => updateTabsNavState();
+        const refresh = scheduleTabsNavState;
         scrollEl.addEventListener("scroll", refresh, { passive: true });
         scrollEl.addEventListener("scroll", placeMoreMenu, { passive: true });
         // A tapped item (More, Filter) comes out from under the faded edges.
@@ -2246,9 +2257,21 @@ document.addEventListener("click", event => {
             }
         }
 
+        watchToolsBar(toolsBar);
         initTabsRail(rail);
         syncTabOverflow();
-        updateTabsNavState();
+        scheduleTabsNavState();
+    }
+
+    // Core hides Filter while the filters panel is pinned; the result count then
+    // moves into its place (style.css).
+    function watchToolsBar(toolsBar) {
+        if (!toolsBar || toolsBar.dataset.lgWatched) return;
+        toolsBar.dataset.lgWatched = "1";
+        const sync = () =>
+            getResultsPage()?.toggleAttribute("data-lg-filter-hidden", toolsBar.style.display === "none");
+        new MutationObserver(sync).observe(toolsBar, { attributes: true, attributeFilter: ["style"] });
+        sync();
     }
 
     function tabKey(tab) {
@@ -4939,8 +4962,10 @@ onReady(() => {
     let lastIsDesktop = null;
     let sidebarSyncFrame = 0;
 
+    // Unlike innerWidth, this doesn't make the browser lay out the page.
+    const desktopQuery = window.matchMedia(`(min-width: ${DESKTOP_MIN}px)`);
     function isDesktopViewport() {
-        return window.innerWidth >= DESKTOP_MIN;
+        return desktopQuery.matches;
     }
 
     function sidebarRoots() {

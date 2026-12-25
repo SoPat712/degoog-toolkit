@@ -752,10 +752,13 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 
 /* Merged bar + dropdown only when an AC pane is visibly open (explicit display
    block/flex/grid). Do not key off `.ac-open` alone — core adds that class on
-   focus even when the dropdown is empty/hidden on first load. The search page's
-   script marks the bar with `.lg-ac-open`; the home page doesn't load that script,
-   so the open pane's own inline display is matched too. */
-[data-theme="light"] :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
+   focus even when the dropdown is empty/hidden on first load. search.js marks
+   the bar with `.lg-ac-open`; the home page doesn't load that script, so
+   home.css matches the open pane's own inline display there.
+   Keep [style] out of :has() in this file: with it, every card that moves by
+   inline style makes the browser restyle the whole results page each frame.
+   The class is repeated to outrank the bar's resting styles. */
+[data-theme="light"] :is(.results-search-bar, .search-bar).lg-ac-open.lg-ac-open.lg-ac-open {
     border-color: #dadce0;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
@@ -764,14 +767,14 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 }
 
 /* Dark / default: merged bar + dropdown — bar carries elevation, pane stays flush (no top shadow). */
-[data-theme="dark"] :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
+[data-theme="dark"] :is(.results-search-bar, .search-bar).lg-ac-open.lg-ac-open.lg-ac-open {
     border-end-start-radius: 0;
     border-end-end-radius: 0;
     box-shadow: var(--lg-search-shadow);
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
+    :root:not([data-theme="light"]) :is(.results-search-bar, .search-bar).lg-ac-open.lg-ac-open.lg-ac-open {
         border-end-start-radius: 0;
         border-end-end-radius: 0;
         box-shadow: var(--lg-search-shadow);
@@ -820,7 +823,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 }
 
 /* Short rule between bar and list when an AC pane is visibly open (not full width). */
-:is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])))::after {
+:is(.results-search-bar, .search-bar).lg-ac-open.lg-ac-open.lg-ac-open::after {
     content: "";
     position: absolute;
     top: 100%;
@@ -912,7 +915,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
 
 /* OS “follow system” light: same merged-bar shadow when AC panel is open. */
 @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]):not([data-theme="light"]) :is(.results-search-bar, .search-bar):is(.lg-ac-open, :has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))) {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) :is(.results-search-bar, .search-bar).lg-ac-open.lg-ac-open.lg-ac-open {
         border-color: #dadce0;
         border-end-start-radius: 0;
         border-end-end-radius: 0;
@@ -1109,7 +1112,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
         outline: none;
     }
 
-    #results-list .result-item:has(a.result-title:focus-visible) {
+    #results-list .result-item:where(:focus-within):has(a.result-title:focus-visible) {
         --lg-result-focus-pad: 0.75rem;
         margin-inline: calc(-1 * var(--lg-result-focus-pad));
         padding-inline: var(--lg-result-focus-pad);
@@ -1120,7 +1123,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
     }
 
     @media (max-width: 767px) {
-        #results-list .result-item:has(a.result-title:focus-visible) {
+        #results-list .result-item:where(:focus-within):has(a.result-title:focus-visible) {
             --lg-result-focus-pad: 0.625rem;
         }
     }
@@ -4487,9 +4490,7 @@ label.lg-image-sources-row:hover {
     }
 
     /* Core hides Filter while the filters panel is pinned. */
-    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode):has(
-            #tools-bar[style*="none"]
-        )
+    #results-page[data-lg-filter-hidden]:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-meta
         > .results-meta-stats {
         inset-inline-end: 0;

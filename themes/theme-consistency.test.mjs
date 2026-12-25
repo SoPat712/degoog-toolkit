@@ -342,7 +342,10 @@ test("the results count sits in the two-column tabs row, in CSS only", async () 
     }
     assert.match(wide, new RegExp(`${web}\\s*#results-meta \\{\\s*position: relative;`));
     // Pinned filters hide Filter; the count then ends the row.
-    assert.match(wide, new RegExp(`${web}:has\\(\\s*#tools-bar\\[style\\*="none"\\]\\s*\\)\\s*#results-meta\\s*> \\.results-meta-stats \\{\\s*inset-inline-end: 0;`));
+    assert.match(wide, new RegExp(`${web.replace("#results-page", String.raw`#results-page\[data-lg-filter-hidden\]`)}\\s*#results-meta\\s*> \\.results-meta-stats \\{\\s*inset-inline-end: 0;`));
+    // [style] inside :has() makes every card that moves by inline style restyle
+    // the whole results page on every frame.
+    assert.doesNotMatch(style.replace(/\/\*[\s\S]*?\*\//g, ""), /:has\([^{}]*\[style/);
     // Without spell-check or engine chrome the meta row keeps only its top padding.
     assert.match(wide, new RegExp(`${web}\\s*#results-meta:not\\(:has\\(> :not\\(\\.results-meta-stats\\)\\)\\) \\{\\s*padding-block: ${top} 0;`));
     // Narrower layouts, Images and command pages keep the meta row as before.
@@ -805,7 +808,10 @@ test("themes keep the results column, tool cards and pager usable", async () => 
     // Below 1000px the image preview is a bottom sheet, not a docked column.
     assert.match(style, /@media \(min-width: 768px\) and \(max-width: 999px\)\s*\{\s*#results-page:has\(#results-layout\.media-mode\) #media-preview-panel\s*\{[^}]*position:\s*fixed;/, theme);
     const about = await readTheme(theme, "scripts/result-about.js");
-    assert.match(about, /new ResizeObserver\(entries => entries\.forEach\(entry => fitCrumbs\(entry\.target\)\)\)/, theme);
+    // All lines are measured together; one by one, each would lay out the page again.
+    assert.match(about, /new ResizeObserver\(entries => fitCrumbs\(entries\.map\(entry => entry\.target\)\)\)/, theme);
+    assert.match(about, /const widths = cites\.map\(crumbExtent\);\s*cites\.forEach/, theme);
+    assert.doesNotMatch(await readTheme(theme, "scripts/search.js"), /function isDesktopViewport\(\) \{\s*return window\.innerWidth/, theme);
   }
   const apple = await readTheme("literallyapple", "style.css");
   assert.match(apple, /#results-page\s*\{[^}]*--literallyapple-results-rail-inline-size:\s*var\(\s*--literallyapple-results-main-col-max\s*\);/);

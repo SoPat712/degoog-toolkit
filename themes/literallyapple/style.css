@@ -486,39 +486,12 @@ body {
     box-shadow: var(--la-glass-highlight), var(--la-shadow-md);
 }
 
-/* Merged bar + dropdown when the AC panel is visibly open. Inline display toggles
-   are brittle; extra :has() branches cover common open values. If core moves to
-   hidden/class-only, revisit against degoog autocomplete markup. */
-[data-theme="light"]
-    .results-search-bar:is(
-        :has(> .ac-dropdown:not([style*="display: none"])),
-        :has(> .bang-ac-dropdown:not([style*="display: none"])),
-        :has(> .ac-dropdown[style*="display: block"]),
-        :has(> .bang-ac-dropdown[style*="display: block"]),
-        :has(> .ac-dropdown[style*="display: flex"]),
-        :has(> .bang-ac-dropdown[style*="display: flex"]),
-        :has(> .ac-dropdown[style*="display:flex"]),
-        :has(> .bang-ac-dropdown[style*="display:flex"]),
-        :has(> .ac-dropdown[style*="display: grid"]),
-        :has(> .bang-ac-dropdown[style*="display: grid"]),
-        :has(> .ac-dropdown[style*="display:grid"]),
-        :has(> .bang-ac-dropdown[style*="display:grid"])
-    ),
-[data-theme="light"]
-    .search-bar:is(
-        :has(> .ac-dropdown:not([style*="display: none"])),
-        :has(> .bang-ac-dropdown:not([style*="display: none"])),
-        :has(> .ac-dropdown[style*="display: block"]),
-        :has(> .bang-ac-dropdown[style*="display: block"]),
-        :has(> .ac-dropdown[style*="display: flex"]),
-        :has(> .bang-ac-dropdown[style*="display: flex"]),
-        :has(> .ac-dropdown[style*="display:flex"]),
-        :has(> .bang-ac-dropdown[style*="display:flex"]),
-        :has(> .ac-dropdown[style*="display: grid"]),
-        :has(> .bang-ac-dropdown[style*="display: grid"]),
-        :has(> .ac-dropdown[style*="display:grid"]),
-        :has(> .bang-ac-dropdown[style*="display:grid"])
-    ) {
+/* Merged bar + dropdown while an AC pane is visibly open. search.js marks the bar
+   with .lg-ac-open; the home page doesn't load it, so home.css matches the pane's
+   own inline display there. Keep [style] out of :has() in this file: with it,
+   every card that moves by inline style makes the browser restyle the whole
+   results page each frame. The class is repeated to outrank the resting styles. */
+[data-theme="light"] .results-search-bar.lg-ac-open.lg-ac-open {
     border-color: var(--la-separator);
     border-end-start-radius: 0;
     border-end-end-radius: 0;
@@ -567,27 +540,11 @@ body {
  * pane that is “active” should cast elevation; the other drops shadow (merged bar shadow on light
  * already carries depth).
  */
-.results-search-bar:has(> .ac-dropdown[style*="display: block"])
-    > .bang-ac-dropdown,
-.results-search-bar:has(> .ac-dropdown[style*="display:block"])
-    > .bang-ac-dropdown,
-.results-search-bar:has(> .ac-dropdown[style*="display: flex"])
-    > .bang-ac-dropdown,
-.search-bar:has(> .ac-dropdown[style*="display: block"]) > .bang-ac-dropdown,
-.search-bar:has(> .ac-dropdown[style*="display:block"]) > .bang-ac-dropdown,
-.search-bar:has(> .ac-dropdown[style*="display: flex"]) > .bang-ac-dropdown {
+.results-search-bar.lg-ac-dropdown-open > .bang-ac-dropdown {
     box-shadow: none !important;
 }
 
-.results-search-bar:has(> .bang-ac-dropdown[style*="display: block"])
-    > .ac-dropdown,
-.results-search-bar:has(> .bang-ac-dropdown[style*="display:block"])
-    > .ac-dropdown,
-.results-search-bar:has(> .bang-ac-dropdown[style*="display: flex"])
-    > .ac-dropdown,
-.search-bar:has(> .bang-ac-dropdown[style*="display: block"]) > .ac-dropdown,
-.search-bar:has(> .bang-ac-dropdown[style*="display:block"]) > .ac-dropdown,
-.search-bar:has(> .bang-ac-dropdown[style*="display: flex"]) > .ac-dropdown {
+.results-search-bar.lg-bang-ac-dropdown-open > .ac-dropdown {
     box-shadow: none !important;
 }
 
@@ -612,12 +569,7 @@ body {
 }
 
 /* If `.ac-open` lingers while both panes are hidden/absent, restore rounded bar. */
-.results-search-bar.ac-open:not(
-        :has(> .ac-dropdown:not([style*="display: none"]))
-    ):not(:has(> .bang-ac-dropdown:not([style*="display: none"]))),
-.search-bar.ac-open:not(:has(> .ac-dropdown:not([style*="display: none"]))):not(
-        :has(> .bang-ac-dropdown:not([style*="display: none"]))
-    ) {
+.results-search-bar.ac-open:not(.lg-ac-open.lg-ac-open):not(.lg-ac-open.lg-ac-open) {
     border-end-start-radius: var(--theme-radius-search);
     border-end-end-radius: var(--theme-radius-search);
 }
@@ -716,36 +668,7 @@ body {
 
 /* OS “follow system” light: same merged-bar shadow when AC panel is open. */
 @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]):not([data-theme="light"])
-        .results-search-bar:is(
-            :has(> .ac-dropdown:not([style*="display: none"])),
-            :has(> .bang-ac-dropdown:not([style*="display: none"])),
-            :has(> .ac-dropdown[style*="display: block"]),
-            :has(> .bang-ac-dropdown[style*="display: block"]),
-            :has(> .ac-dropdown[style*="display: flex"]),
-            :has(> .bang-ac-dropdown[style*="display: flex"]),
-            :has(> .ac-dropdown[style*="display:flex"]),
-            :has(> .bang-ac-dropdown[style*="display:flex"]),
-            :has(> .ac-dropdown[style*="display: grid"]),
-            :has(> .bang-ac-dropdown[style*="display: grid"]),
-            :has(> .ac-dropdown[style*="display:grid"]),
-            :has(> .bang-ac-dropdown[style*="display:grid"])
-        ),
-    :root:not([data-theme="dark"]):not([data-theme="light"])
-        .search-bar:is(
-            :has(> .ac-dropdown:not([style*="display: none"])),
-            :has(> .bang-ac-dropdown:not([style*="display: none"])),
-            :has(> .ac-dropdown[style*="display: block"]),
-            :has(> .bang-ac-dropdown[style*="display: block"]),
-            :has(> .ac-dropdown[style*="display: flex"]),
-            :has(> .bang-ac-dropdown[style*="display: flex"]),
-            :has(> .ac-dropdown[style*="display:flex"]),
-            :has(> .bang-ac-dropdown[style*="display:flex"]),
-            :has(> .ac-dropdown[style*="display: grid"]),
-            :has(> .bang-ac-dropdown[style*="display: grid"]),
-            :has(> .ac-dropdown[style*="display:grid"]),
-            :has(> .bang-ac-dropdown[style*="display:grid"])
-        ) {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) .results-search-bar.lg-ac-open.lg-ac-open {
         border-color: var(--la-separator);
         border-end-start-radius: 0;
         border-end-end-radius: 0;
@@ -851,7 +774,7 @@ body {
         outline: none;
     }
 
-    #results-list .result-item:has(a.result-title:focus-visible) {
+    #results-list .result-item:where(:focus-within):has(a.result-title:focus-visible) {
         --la-result-focus-pad: 0.875rem;
         margin-inline: calc(-1 * var(--la-result-focus-pad));
         padding-inline: var(--la-result-focus-pad);
@@ -863,7 +786,7 @@ body {
     }
 
     @media (max-width: 767px) {
-        #results-list .result-item:has(a.result-title:focus-visible) {
+        #results-list .result-item:where(:focus-within):has(a.result-title:focus-visible) {
             --la-result-focus-pad: 0.625rem;
         }
     }
@@ -3189,9 +3112,7 @@ label.lg-image-sources-row:hover {
     }
 
     /* Core hides Filter while the filters panel is pinned. */
-    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode):has(
-            #tools-bar[style*="none"]
-        )
+    #results-page[data-lg-filter-hidden]:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-meta
         > .results-meta-stats {
         inset-inline-end: 0;

@@ -116,13 +116,13 @@ function setSheetScrim(owner, on) {
     }
 
     // A wrapped flex row spans its whole container, which would strand the ⋮
-    // far from the visible URL. Shrink the crumbs to their first line.
-    const fitObserver = new ResizeObserver(entries => entries.forEach(entry => fitCrumbs(entry.target)));
+    // far from the visible URL. Shrink the crumbs to their first line. A page
+    // holds hundreds of results, so all are measured before any is changed: one
+    // at a time, each would make the browser lay out the whole page again. The
+    // observer also reports a line when it first appears, before it is painted.
+    const fitObserver = new ResizeObserver(entries => fitCrumbs(entries.map(entry => entry.target)));
 
-    function fitCrumbs(line) {
-        const cite = line.querySelector(".lg-result-crumbs");
-        if (!cite?.firstElementChild) return;
-        cite.style.maxWidth = "";
+    function crumbExtent(cite) {
         const box = cite.getBoundingClientRect();
         const top = cite.firstElementChild.getBoundingClientRect().top;
         const rtl = getComputedStyle(cite).direction === "rtl";
@@ -132,7 +132,18 @@ function setSheetScrim(owner, on) {
             if (rect.top - top > 1) break;
             extent = Math.max(extent, rtl ? box.right - rect.left : rect.right - box.left);
         }
-        if (extent && extent < box.width - 1) cite.style.maxWidth = `${Math.ceil(extent)}px`;
+        return extent && extent < box.width - 1 ? `${Math.ceil(extent)}px` : "";
+    }
+
+    function fitCrumbs(lines) {
+        const cites = lines.map(line => line.querySelector(".lg-result-crumbs")).filter(cite => cite?.firstElementChild);
+        cites.forEach(cite => {
+            cite.style.maxWidth = "";
+        });
+        const widths = cites.map(crumbExtent);
+        cites.forEach((cite, index) => {
+            cite.style.maxWidth = widths[index];
+        });
     }
 
     function ensureToggle(item) {
@@ -163,7 +174,8 @@ function setSheetScrim(owner, on) {
             item.querySelector(".lg-result-about-content")?.remove();
             const line = item.querySelector(".lg-result-site-line");
             if (line) {
-                fitCrumbs(line);
+                // Again for a line whose address changed.
+                fitObserver.unobserve(line);
                 fitObserver.observe(line);
             }
         }
@@ -253,10 +265,13 @@ function setSheetScrim(owner, on) {
 
     function syncPanel(panel) {
         const item = panel.closest(".result-item");
+        const open = !panel.hidden;
+        // Core closes the menu of every result on every tap anywhere, so nearly
+        // all of these were closed already.
+        if (!open && !item?.classList.contains(OPEN_CLASS)) return;
         const wrap = panel.closest(".lg-result-about");
         const toggle = wrap?.querySelector(".lg-result-about-toggle");
         if (!item || !toggle) return;
-        const open = !panel.hidden;
         item.classList.toggle(OPEN_CLASS, open);
         toggle.setAttribute("aria-expanded", String(open));
         if (!open) {

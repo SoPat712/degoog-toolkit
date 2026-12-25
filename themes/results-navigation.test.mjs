@@ -254,7 +254,7 @@ for (const theme of THEMES) {
   test(`${theme}: keyboard focus rings the whole result`, async () => {
     const style = await readTheme(theme, "style.css");
     const rules = cssRules(style);
-    const ring = rules.find((r) => r.selector === "#results-list .result-item:has(a.result-title:focus-visible)");
+    const ring = rules.find((r) => r.selector === "#results-list .result-item:where(:focus-within):has(a.result-title:focus-visible)");
     assert.ok(ring, "result ring rule");
     assert.match(ring.body, /outline:\s*\dpx solid/);
     assert.match(ring.body, /border-radius:\s*var\(--theme-radius-/);
