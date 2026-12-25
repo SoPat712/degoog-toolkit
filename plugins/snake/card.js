@@ -66,6 +66,27 @@
     return audioCtx;
   }
 
+  // Chrome and Firefox stand still for about 0.3 seconds the first time a page
+  // asks for sound. That happens here, while the page is quiet, and not at a
+  // press. Nothing plays until something is pressed.
+  function prepareSound() {
+    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!state.soundEnabled || audioCtx || !AudioContextClass || typeof window.requestIdleCallback !== "function") return;
+    function prepare() {
+      try {
+        if (audioCtx) return;
+        audioCtx = new AudioContextClass();
+        audioCtx.suspend().catch(() => {});
+      } catch {
+        // The press itself reports missing sound.
+      }
+    }
+    // The results are still coming in at first.
+    setTimeout(function () {
+      window.requestIdleCallback(prepare);
+    }, 1500);
+  }
+
   function resumeAudioContext() {
     var ctx = getAudioContext();
     if (!ctx) return null;
@@ -944,6 +965,7 @@
     }
     if (w !== currentWidget) {
       initFromWidget(w);
+      prepareSound();
     }
   }
 
