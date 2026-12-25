@@ -1,4 +1,5 @@
 import { load } from "cheerio";
+import { solveChallenge } from "./challenge.js";
 
 export const type = "web";
 export const site = "https://neosearch.org";
@@ -7,9 +8,7 @@ export const outgoingHosts = ["neosearch.org"];
 // Neosearch issues public search tokens for one hour. Refresh before expiry.
 const TOKEN_TTL_MS = 45 * 60 * 1000;
 const MAX_STREAM_BYTES = 4 * 1024 * 1024;
-const MAX_CHALLENGE_BYTES = 64 * 1024;
-const PROOF_FIELD = /^[a-f0-9]{8,128}$/i;
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const MAX_CHALLENGE_BYTES = 16 * 1024;
 // The page owns its POST token in browser mode; 4play need only navigate.
 const BROWSER_READY = "#container:not([v-cloak]):not(:has(.loading-skeleton)) #resultContainer, #container:not([v-cloak]) .error-message";
 
@@ -93,26 +92,17 @@ function readBrowserResults(html, context) {
   return results;
 }
 
-/** Evaluate the small module NeoSearch returns as a search proof. */
+/** Read the small proof module NeoSearch returns without executing it. */
 async function readChallengeProof(response, context, wait) {
   const source = await wait(response.text());
   if (new TextEncoder().encode(source).byteLength > MAX_CHALLENGE_BYTES) {
     throw fail(context, "parse_error", "NeoSearch search challenge is too large", response.status);
   }
-  let proof;
   try {
-    if (!/^\s*export\s+default\s+/m.test(source)) throw new Error("missing default export");
-    const body = source.replace(/^\s*export\s+default\s+/m, "return ");
-    const evaluate = new AsyncFunction("crypto", "TextEncoder", "TextDecoder", body);
-    proof = await wait(evaluate(globalThis.crypto, TextEncoder, TextDecoder));
+    return solveChallenge(source);
   } catch {
     throw fail(context, "parse_error", "NeoSearch returned an invalid search challenge", response.status);
   }
-  if (!proof || typeof proof.id !== "string" || typeof proof.answer !== "string"
-    || !PROOF_FIELD.test(proof.id) || !PROOF_FIELD.test(proof.answer)) {
-    throw fail(context, "parse_error", "NeoSearch returned an invalid search challenge", response.status);
-  }
-  return proof;
 }
 
 /** Read the complete lenses message without waiting for summaries or plugins. */
