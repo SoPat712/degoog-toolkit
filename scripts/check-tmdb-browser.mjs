@@ -61,7 +61,26 @@ await page.locator('[data-tmdb-nav="person"]').click();await page.waitForSelecto
 await page.getByRole('tab',{name:'Film & Fernsehen'}).click();
 await page.screenshot({path:'/tmp/tmdb-mobile-films.png',fullPage:true});
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+// The short card's scores are one clipped line: a pill that lifts on hover or
+// shows its focus ring has to stay whole, and a second line has to stay hidden.
+const pills=['tmdb','imdb','rt','jellyfin','seerr'].map(k=>`<a href="#${k}" class="tmdb-rating-item tmdb-rating-item--link tmdb-rating-item--${k}"><span class="tmdb-rating-score">8.4</span></a>`).join('');
+await page.setContent(`<style>${await readFile(base+'style.css','utf8')} .tmdb-rating-item{transition:none!important}</style><div class="tmdb-result"><div class="tmdb-panel" style="width:150px"><div class="tmdb-short"><div class="tmdb-short-copy"><div class="tmdb-ratings">${pills}</div><p class="tmdb-short-plot">Text</p></div></div></div></div>`);
+const room=()=>page.evaluate(()=>{
+ const row=document.querySelector('.tmdb-ratings'),r=row.getBoundingClientRect(),all=[...row.children],top=all[0].offsetTop;
+ const lit=all.find(el=>el.matches(':hover,:focus')),b=lit.getBoundingClientRect(),cs=getComputedStyle(lit);
+ const ring=lit.matches(':focus')?parseFloat(cs.outlineWidth)+parseFloat(cs.outlineOffset):0;
+ return {cut:Math.max(r.top-(b.top-ring),b.bottom+ring-r.bottom,r.left-(b.left-ring)),second:all.filter(el=>el.offsetTop>top).map(el=>el.getBoundingClientRect().top-r.bottom),plot:document.querySelector('.tmdb-short-plot').getBoundingClientRect().top-all[0].offsetHeight-r.top-parseFloat(getComputedStyle(row).paddingTop)};
+});
+for(const act of ['hover','focus']){
+ if(act==='focus'){await page.mouse.move(0,600);await page.keyboard.press('Tab');await page.locator('.tmdb-rating-item').first().focus();} // Safari's Tab skips links
+ else await page.locator('.tmdb-rating-item').first().hover();
+ const {cut,second,plot}=await room();
+ assert.ok(cut<=0,`${act}: ${cut}px of the score pill is cut off`);
+ assert.ok(second.length&&second.every(gap=>gap>=0),`${act}: the second line of scores shows`);
+ assert.equal(Math.round(plot),8,`${act}: the text keeps its distance`);
+ if(process.env.TMDB_SCREENSHOT_DIR)await page.screenshot({path:`${process.env.TMDB_SCREENSHOT_DIR}/pills-${act}.png`,clip:{x:0,y:0,width:260,height:100}});
+}
 assert.deepEqual(errors,[]);
-console.log('PASS: keyboard, movie/person/TV, back stack, overlapping clicks, error/retry, mobile width.');
+console.log('PASS: keyboard, movie/person/TV, back stack, overlapping clicks, error/retry, mobile width, short scores.');
 
 } finally { await browser.close(); }

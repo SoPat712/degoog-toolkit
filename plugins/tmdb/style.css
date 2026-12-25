@@ -2985,10 +2985,14 @@
     white-space: nowrap;
 }
 
-/* One line of scores; whatever does not fit waits in the details. */
+/* One line of scores; whatever does not fit waits in the details. The 5px
+   around it are for the lift on hover and the focus ring, which the clipping
+   cut off. The next line starts 6px down, so it stays hidden. */
 .tmdb-short .tmdb-ratings {
-    height: 32px;
-    margin: 0;
+    height: 42px;
+    margin: -5px;
+    padding: 5px;
+    box-sizing: border-box;
     overflow: hidden;
 }
 
