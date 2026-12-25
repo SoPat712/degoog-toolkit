@@ -360,7 +360,7 @@
   min-width: 0;
   border: 1px solid transparent;
   border-radius: var(--theme-radius-pill, 999px);
-  padding: 0 6px;
+  padding: 0 2px;
   color: var(--text-primary);
   background: var(--bg-hover);
   font: inherit;
