@@ -5,8 +5,8 @@ import path from "node:path";
 import { slot } from "../plugins/unit-slot/index.js";
 import convert from "../plugins/unit-slot/convert-units.js";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
+import { launchBrowser } from "./browser-engine.mjs";
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = new URL("../plugins/unit-slot/", import.meta.url);
 const themeName = process.env.UNIT_THEME || "literallygoogle";
 assert.ok(["literallygoogle", "literallyapple"].includes(themeName));
@@ -31,7 +31,7 @@ const screenshotDir = process.env.UNIT_SCREENSHOT_DIR || path.join(tmpdir(), the
 await mkdir(screenshotDir, { recursive: true });
 const origin = "https://unit-converter.test";
 const storageKey = "degoog:unit-slot:collapsed";
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 const parityRecords = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 1000 } });

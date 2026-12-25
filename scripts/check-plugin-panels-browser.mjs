@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
+import { launchBrowser } from "./browser-engine.mjs";
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 const { slot: books } = await import(new URL("plugins/books/index.js", root));
@@ -65,7 +65,7 @@ const pluginCss = (await Promise.all([
   read("plugins/sports-slot/style.css"),
 ])).join("\n");
 const coreStyles = await loadCoreFixtureStyles();
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   for (const theme of ["literallygoogle", "literallyapple"]) {
     const source = await read(`themes/${theme}/scripts/search.js`);
@@ -110,7 +110,7 @@ try {
           return {
             font: Object.fromEntries(properties.map(property => [property, label[property]])),
             padding: style.padding,
-            height: button.getBoundingClientRect().height,
+            height: Math.round(button.getBoundingClientRect().height * 100) / 100,
             border: [style.borderTopWidth, style.borderBottomWidth],
             background: style.backgroundColor,
             color: style.color,
@@ -163,7 +163,9 @@ try {
         if (!wasOpen) await toggle.click();
         const separation = await panel.evaluate(panel => {
           const toggle = panel.querySelector(":scope > button"), body = panel.querySelector(":scope > .sidebar-accordion-body");
-          return { gap: body.getBoundingClientRect().top - toggle.getBoundingClientRect().bottom, background: getComputedStyle(panel).backgroundColor };
+          const gap = body.getBoundingClientRect().top - toggle.getBoundingClientRect().bottom;
+          // Firefox reports 1.99997.
+          return { gap: Math.round(gap * 100) / 100, background: getComputedStyle(panel).backgroundColor };
         });
         assert.deepEqual(separation, { gap: 2, background: "rgba(0, 0, 0, 0)" }, `${theme}/${width}: visible native header gap`);
         const rootGeometry = await panel.locator(":scope > .sidebar-accordion-body").evaluate(body => {

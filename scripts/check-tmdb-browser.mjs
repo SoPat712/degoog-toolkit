@@ -1,7 +1,7 @@
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { launchBrowser } from "./browser-engine.mjs";
 const base = new URL('../plugins/tmdb/', import.meta.url).pathname;
 const {default:slot,routes}=await import(pathToFileURL(base+'index.js'));
 slot.configure({apiKey:'fixture'});
@@ -16,7 +16,7 @@ await slot.init({template:'<div class="tmdb-result">{{content}}</div>',apiBase:'
 }});
 async function panel(type,id){const r=await routes.find(r=>r.path===type).handler(new Request(`https://local.test/api/plugin/store-tmdb/${type}?id=${id}&lang=de-DE`));return await r.json();}
 const initial=await panel('movie',10);
-const browser=await chromium.launch({headless:true});
+const browser=await launchBrowser();
 try {
 const page=await browser.newPage({viewport:{width:1200,height:900}});
 let failures=false, calls=0;

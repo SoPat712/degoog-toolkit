@@ -28,10 +28,14 @@ build step.
   runs every `*.test.mjs`. `npm run test:bun` runs the tests under Bun, which degoog itself uses.
 - One item: `node --test plugins/<folder>/*.test.mjs`. Run the smallest set that proves a change, then the full
   suite once.
-- Browser checks (`scripts/check-*-browser.mjs`) render panels in Chromium with Playwright. They import
-  `playwright`, or the module path in `PLAYWRIGHT_MODULE`, and read degoog's own styles from a checkout of
-  https://github.com/degoog-org/degoog at `source/degoog`. `DEGOOG_CORE_CSS` can point them at a stylesheet saved
-  from a running instance instead.
+- `npm run test:browser` runs the browser checks (`scripts/check-*-browser.mjs`), which render cards and layouts at
+  phone, tablet and desktop sizes with Playwright. `PLAYWRIGHT_BROWSER` picks the engine: `chromium` (the default),
+  `webkit` (Safari's) or `firefox`. They import `playwright`, or the module path in `PLAYWRIGHT_MODULE`, and read
+  degoog's own styles from a checkout of https://github.com/degoog-org/degoog at `source/degoog`. `DEGOOG_CORE_CSS`
+  can point them at a stylesheet saved from a running instance instead.
+- A new card that needs no outside service belongs in the list in `scripts/check-cards-devices-browser.mjs`.
+- GitHub runs `npm test` and the browser checks in all three engines on every push to `main` or `develop` and on
+  every pull request (`.github/workflows/test.yml`).
 - `scripts/build-holiday-vendor.mjs` rebuilds Until's vendored holiday data; its header lists the exact steps.
 
 ## Layout
@@ -65,13 +69,13 @@ build step.
   settings session before serving admin data (see `plugins/engine-quality-dashboard/auth.js`).
 - Scope CSS under the plugin's own class or `[data-slot="<id>"]`, and use degoog's CSS variables rather than fixed
   colors. A `full-width-above-results` slot gets only width and padding from degoog and draws its own card.
+- Give a tall card a short version for phones: `data-compact-label` on its root, `data-compact-more` on the details,
+  `data-compact-only hidden` on parts only the short version has. `themes/literallygoogle/design.md` ("Phone layout")
+  has the contract. Themes without a compact layout ignore it.
 - Every Store plugin ships all nine languages (en, de, es, fr, it, pt, ru, uk, zh); `plugins/localization.test.mjs`
   checks the keys match.
 - `plugins/speedtest` keeps `speed` as its trigger and `speedtest` as an alias, because degoog's built-in
   `!speedtest` claims that trigger first.
-- Give a tall card a short version for phones: `data-compact-label` on its root, `data-compact-more` on the details,
-  `data-compact-only hidden` on parts only the short version has. `themes/literallygoogle/design.md` ("Phone layout")
-  has the contract. Themes without a compact layout ignore it.
 - Comments explain why the code is the way it is. Keep them about the code: no names, conversation dates or chat
   references.
 
@@ -79,7 +83,7 @@ build step.
 
 Nothing tied to one machine or person lives in the repository. API keys and server addresses are plugin settings
 that each instance enters in Settings; never give them defaults in code. The browser checks read
-`PLAYWRIGHT_MODULE`, `DEGOOG_CORE_CSS`, `UNIT_THEME` and `UNIT_SCREENSHOT_DIR` from the environment.
+`PLAYWRIGHT_BROWSER`, `PLAYWRIGHT_MODULE`, `DEGOOG_CORE_CSS`, `UNIT_THEME` and `UNIT_SCREENSHOT_DIR` from the environment.
 
 ## Commits and privacy
 
