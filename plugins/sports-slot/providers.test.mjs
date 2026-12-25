@@ -24,6 +24,23 @@ test("standings use the correct logo routes and preserve zero-valued statistics"
   }
 });
 
+test("standings list the best team first, whatever order ESPN sends", () => {
+  const table = (rows) => ({ children: [{ name: "Table", standings: { entries: rows.map(([displayName, stats]) => ({
+    team: { displayName }, stats: Object.entries(stats).map(([name, value]) => ({ name, value })),
+  })) } }] });
+  const order = (rows, sport) => sportsDataTestHelpers.normalizeEspnStandings(table(rows), sport)[0].rows.map((row) => row.team);
+
+  // The NBA table arrives worst team first.
+  assert.deepEqual(order([["Third", { winPercent: 0.2 }], ["Second", { winPercent: 0.5 }], ["First", { winPercent: 0.8 }]], "nba"), ["First", "Second", "Third"]);
+  // Level teams keep ESPN's tie-break, the playoff seed.
+  assert.deepEqual(order([["B", { winPercent: 0.5, playoffSeed: 4 }], ["A", { winPercent: 0.5, playoffSeed: 3 }]], "nba"), ["A", "B"]);
+  // Football tables come ranked, and points lead when there is no rank.
+  assert.deepEqual(order([["Two", { rank: 2, points: 40 }], ["One", { rank: 1, points: 40 }]], "soccer"), ["One", "Two"]);
+  assert.deepEqual(order([["Low", { points: 10 }], ["High", { points: 30 }]], "hockey"), ["High", "Low"]);
+  // Before a season starts nothing separates the teams, so the order stays.
+  assert.deepEqual(order([["X", { winPercent: 0 }], ["Y", { winPercent: 0 }]], "nba"), ["X", "Y"]);
+});
+
 test("new matchup connectors resolve both teams and search their schedule when absent from the scoreboard", async () => {
   for (const connector of ["vs", "v", "against", "x", "contra", "-"]) {
     const calls = [];

@@ -895,7 +895,7 @@
     display: grid;
     gap: 1rem;
     padding: 1rem 1.15rem 1.15rem;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .sports-slot__table {
@@ -2596,7 +2596,7 @@
 
 .sports-slot__lineup-lists {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 1.5rem;
     padding: 0.5rem;
     background: transparent;

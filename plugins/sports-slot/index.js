@@ -7376,7 +7376,7 @@ function normalizeEspnStandings(standingsData, sport) {
   const children = standingsData?.children || [];
   return children.map(child => {
     const title = child.name || child.abbreviation || "Table";
-    const entries = child.standings?.entries || [];
+    const entries = sortEspnStandings(child.standings?.entries || []);
     const rows = entries.map(entry => {
       const stats = entry.stats || [];
       return {
@@ -7429,6 +7429,27 @@ function findEspnTeamId(parsed, standings) {
         (targetAbbr && teamAbbr === targetAbbr) ||
         teamName === targetName ||
         targetAliases.includes(teamName) ||
+// ESPN sends some tables worst team first (the NBA's), so the order comes from
+// the numbers: its own rank, else win percentage or points, then playoff seed.
+function sortEspnStandings(entries) {
+  const stat = (entry, name) => {
+    const value = (entry.stats || []).find((item) => item.name === name)?.value;
+    return value === undefined || value === null || value === "" ? NaN : Number(value);
+  };
+  const by = (name, direction) => (left, right) => {
+    const difference = stat(left, name) - stat(right, name);
+    return Number.isFinite(difference) ? difference * direction : 0;
+  };
+  const steps = [by("rank", 1), by("winPercent", -1), by("points", -1), by("playoffSeed", 1)];
+  return [...entries].sort((left, right) => {
+    for (const step of steps) {
+      const order = step(left, right);
+      if (order) return order;
+    }
+    return 0;
+  });
+}
+
         targetAliases.includes(teamAbbr)
       ) {
         return row.teamId;
