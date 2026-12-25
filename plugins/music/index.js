@@ -2,7 +2,11 @@ import { findLyrics, findLyricsRecord, lyricsIdentity, lyricsSectionHtml } from 
 import { artistKey, normalizeMusicText, resultsNameArtist, streamingRecordingHint } from "./result-hints.mjs";
 
 const MUSICBRAINZ_BASE = "https://musicbrainz.org/ws/2";
-const CACHE_TTL_MS = 10 * 60 * 1000;
+// Songs and albums hardly change, and MusicBrainz is often too busy to answer
+// twice, so an answer is kept for a week.
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// "Nothing found" is asked again soon: a new song may have been added.
+const NOTHING_TTL_MS = 60 * 60 * 1000;
 const DISCOGRAPHY_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8 * 1000;
 const MIN_REQUEST_INTERVAL_MS = 1000;
@@ -11,7 +15,12 @@ const MIN_REQUEST_INTERVAL_MS = 1000;
 const SLOT_BUDGET_MS = 8500;
 // A lyrics card keeps this much of the budget for LRCLIB when MusicBrainz is slow.
 const LYRICS_RESERVE_MS = 2000;
-// MusicBrainz answers 503 when its rate limit trips; one spaced retry usually lands.
+// A busy MusicBrainz turns most requests away. Its allowance for everyone
+// starts again at one moment of each second and is gone soon after, so a retry
+// exactly a second later meets the same closed door. Each retry comes a little
+// later in the second than the one before.
+const MUSICBRAINZ_TRIES = 6;
+const RETRY_SHIFT_MS = 300;
 const MUSICBRAINZ_RETRY_STATUSES = new Set([429, 502, 503, 504]);
 const USER_AGENT =
   "degoog-toolkit/1.0 (https://github.com/SoPat712/degoog-toolkit)";
@@ -454,11 +463,11 @@ function withDeadline(fetcher, deadline) {
   };
 }
 
-function fetchMusicBrainz(fetcher, url, deadline = Infinity) {
+function fetchMusicBrainz(fetcher, url, deadline = Infinity, shift = 0) {
   // ponytail: process-local queue; use a shared Valkey lease if this plugin is
   // ever deployed across multiple replicas behind one outbound IP.
   const request = musicBrainzQueue.then(async () => {
-    const delay = Math.max(0, nextMusicBrainzRequestAt - Date.now());
+    const delay = Math.max(0, nextMusicBrainzRequestAt + shift - Date.now());
     if (Date.now() + delay >= deadline) throw new Error("MusicBrainz budget spent");
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     nextMusicBrainzRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
@@ -481,18 +490,26 @@ function fetchMusicBrainz(fetcher, url, deadline = Infinity) {
   return request;
 }
 
-async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity, select = (payload) => payload } = {}) {
+async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity, tries = MUSICBRAINZ_TRIES, onBusy, select = (payload) => payload } = {}) {
   const cached = await cacheGet(musicCache, key);
   if (cached) return cached;
-  let response = await fetchMusicBrainz(fetcher, url, deadline);
-  if (MUSICBRAINZ_RETRY_STATUSES.has(response?.status) && deadline - Date.now() > MIN_REQUEST_INTERVAL_MS * 2) {
-    response = await fetchMusicBrainz(fetcher, url, deadline);
+  let response = null;
+  for (let left = tries; left > 0; left--) {
+    const mayRetry = () => left > 1 && deadline - Date.now() > MIN_REQUEST_INTERVAL_MS + RETRY_SHIFT_MS * 2;
+    try {
+      response = await fetchMusicBrainz(fetcher, url, deadline, left < tries ? RETRY_SHIFT_MS : 0);
+      if (!MUSICBRAINZ_RETRY_STATUSES.has(response?.status) || !mayRetry()) break;
+    } catch (error) {
+      if (!mayRetry()) throw error;
+    }
+    onBusy?.();
   }
   if (!response?.ok) return null;
   const raw = await response.json();
   if (!raw || typeof raw !== "object") return null;
   const payload = select(raw);
-  await cacheSet(musicCache, key, payload, ttlMs);
+  const found = Object.values(payload).some((list) => Array.isArray(list) && list.length);
+  await cacheSet(musicCache, key, payload, found ? ttlMs : Math.min(ttlMs, NOTHING_TTL_MS));
   return payload;
 }
 
@@ -512,7 +529,12 @@ async function artistDiscography(artist, fetcher, deadline) {
   if (!validMbid(id)) return [];
   try {
     const browse = await cachedMusicBrainz(
-      fetcher, `release-groups:${id}`, buildReleaseGroupsUrl(id), { ttlMs: DISCOGRAPHY_TTL_MS, deadline },
+      fetcher, `release-groups:${id}`, buildReleaseGroupsUrl(id), {
+        ttlMs: DISCOGRAPHY_TTL_MS,
+        deadline,
+        // The artist card waits for this; without albums it is still a card.
+        tries: 4,
+      },
     );
     return selectDiscography(browse?.["release-groups"]);
   } catch {
@@ -854,17 +876,22 @@ async function renderLyricsQuery(parsed, context, doFetch, deadline) {
     if (!identity) return empty;
     parsed = { ...parsed, ...identity };
   }
+  let byName = null;
+  const recordByName = () => (byName ??= findLyricsRecord(
+    { title: parsed.recordingTitle, artist: parsed.artist }, doFetch, musicCache,
+  ).catch(() => null));
   const payload = await cachedMusicBrainz(doFetch, musicBrainzKey(parsed), buildSearchUrl(parsed), {
     deadline: deadline - LYRICS_RESERVE_MS,
+    tries: 2,
+    // The words arrive while MusicBrainz is asked again.
+    onBusy: recordByName,
   }).catch(() => null);
   const recording = selectRecording(Array.isArray(payload?.recordings) ? payload.recordings : [], parsed);
   if (recording) {
     const lyrics = await findLyrics(lyricsSignature(recording, parsed), doFetch, musicCache).catch(() => null);
     return { title: "", html: wrapTemplate(renderSong(recording, parsed, context, lyrics), parsed) };
   }
-  const found = await findLyricsRecord(
-    { title: parsed.recordingTitle, artist: parsed.artist }, doFetch, musicCache,
-  ).catch(() => null);
+  const found = await recordByName();
   if (!found) return empty;
   const song = { ...parsed, recordingTitle: found.title, artist: found.artist };
   return { title: "", html: wrapTemplate(renderSong(lrclibSong(found), song, context, found.lines), parsed) };
