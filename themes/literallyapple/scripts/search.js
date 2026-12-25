@@ -573,6 +573,7 @@ document.addEventListener("click", event => {
     const RESULTS_PER_PAGE_HINT = 10;
     const MIN_DEGOOG_PAGES = 2;
     const MAX_DEGOOG_PAGES = 10;
+    const NEAR_PAGES = 5;
     const PAGE_JUMP = MAX_DEGOOG_PAGES;
 
     function getSearchQueryKey() {
@@ -727,10 +728,10 @@ document.addEventListener("click", event => {
         return Number.isFinite(page) && page > 0 ? page : null;
     }
 
-    function getPageNodes(pagination) {
     // The pager's own Previous and Next also name a page. They are not one of the
     // numbers: counted as such, Previous took the place of the page before, and
     // the total grew with every sync to pages degoog never offered.
+    function getPageNodes(pagination) {
         return [
             ...pagination.querySelectorAll("[data-page]:not(.lg-pager-control)"),
             ...pagination.querySelectorAll(".pagination-current")
@@ -833,6 +834,8 @@ document.addEventListener("click", event => {
         const windowStart = Math.floor((activePage - 1) / visibleCount) * visibleCount + 1;
         const loops = totalPages > MAX_DEGOOG_PAGES;
         const displayPages = [];
+        // Narrow pagers show the five pages around the current one.
+        const nearStart = Math.max(0, Math.min(activeOIndex - 2, visibleCount - NEAR_PAGES));
 
         for (let i = 0; i < visibleCount; i++) {
             const page = loops
@@ -843,6 +846,7 @@ document.addEventListener("click", event => {
                 page,
                 node: existing?.node || null,
                 oActive: i === activeOIndex,
+                near: i >= nearStart && i < nearStart + NEAR_PAGES,
             });
         }
 
@@ -979,7 +983,7 @@ document.addEventListener("click", event => {
             const oClass = item.oActive
                 ? "lg-pager-o lg-pager-o--active"
                 : "lg-pager-o";
-            oTrack.appendChild(makeLetter("o", oClass));
+            oTrack.appendChild(makeLetter("o", item.near ? `${oClass} lg-pager-near` : oClass));
         }
     }
 
@@ -1000,6 +1004,7 @@ document.addEventListener("click", event => {
                 node.classList.add("lg-pager-page");
             }
             node.classList.toggle("lg-pager-page--active", item.page === activePage);
+            node.classList.toggle("lg-pager-near", item.near);
             node.textContent = String(item.page);
             numberRow.appendChild(node);
         }

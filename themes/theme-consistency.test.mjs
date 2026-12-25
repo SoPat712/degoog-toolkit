@@ -790,7 +790,7 @@ test("themes keep the results column, tool cards and pager usable", async () => 
     // The glance placeholder has a height for each layout band.
     assert.match(style, /@media \(max-width: 599px\)\s*\{\s*#results-page #at-a-glance > \.glance-box:has\(> \.skeleton-glance\)\s*\{\s*height:/, theme);
     // Page numbers keep a 24px pitch on narrow pagers.
-    assert.match(style, /@container lg-pagination \(max-width: 34rem\)[\s\S]*?--lg-pager-page-size:\s*1\.5rem;/, theme);
+    assert.match(style, /@container lg-pagination \(max-width: 34rem\)[\s\S]*?--lg-pager-page-size:\s*(?:clamp\()?1\.5rem\b/, theme);
     if (theme === "literallygoogle") {
       assert.doesNotMatch(style, /\.lg-pager-control\s*\{[^}]*grid-row:\s*2;/, theme);
       assert.match(style, /\.lg-pager-control--prev10,\s*\.lg-pager-control--next10\s*\{\s*display:\s*none;/, theme);

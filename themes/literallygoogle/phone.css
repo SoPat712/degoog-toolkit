@@ -151,7 +151,7 @@
 }
 
 #results-page.lg-compact [data-lg-kind="related"] {
-    --lg-block-order: 10;
+    --lg-block-order: 8;
     --lg-block-gap: 24px;
 }
 
@@ -165,12 +165,15 @@
     margin-top: 0;
 }
 
+/* Another search to try, then the next page, then the numbers behind it. */
 #results-page.lg-compact #results-layout #pagination {
-    order: 8;
+    order: 9;
+    margin-top: 24px;
+    padding: 0;
 }
 
 #results-page.lg-compact #results-layout #slot-below-results {
-    order: 9;
+    order: 10;
 }
 
 /* Endless results: whatever sits below the list would never be reached. */
@@ -446,8 +449,8 @@
 }
 
 #results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-body {
-    display: flex !important;
-    flex-wrap: wrap;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     max-height: none !important;
     margin: 0 !important;
@@ -456,16 +459,16 @@
 }
 
 #results-page.lg-compact [data-lg-kind="related"] .related-search-link {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    width: auto;
-    max-width: 100%;
-    min-height: 40px;
+    min-width: 0;
+    min-height: 48px;
     box-sizing: border-box;
     margin: 0;
-    padding: 8px 16px;
+    padding: 6px 16px;
+    overflow-wrap: anywhere;
     border: 0;
-    border-radius: var(--theme-radius-pill) !important;
+    border-radius: 16px !important;
     background: var(--bg-light);
     color: var(--text-primary);
     font-size: 0.875rem;

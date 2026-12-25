@@ -5961,12 +5961,28 @@ label.lg-image-sources-row:hover {
 
 /* Use the results rail's width: desktop sidebars can also leave a narrow pager. */
 @container lg-pagination (max-width: 34rem) {
-    /* Keep the wordmark and navigation together. Show five nearby pages so
-       the numbers retain a 24px pitch even on a 320px phone. */
+    /* Five nearby pages, at least 24px apart so each is easy to tap. The pitch
+       follows the width, and the letters follow the pitch, so "deg" and the
+       o's are spaced as one word at any size. */
     .lg-pager-wordmark {
-        --lg-pager-page-size: 1.5rem;
-        --lg-pager-letter-height: 2rem;
-        font-size: 1.5rem;
+        --lg-pager-page-size: clamp(1.5rem, 7.5cqi, 1.75rem);
+        --lg-pager-letter-height: 1.1em;
+        --lg-pager-number-height: 2.75rem;
+        font-size: calc(var(--lg-pager-page-size) * 1.65);
+    }
+
+    .lg-pager-letters-core {
+        row-gap: 0;
+    }
+
+    .lg-pager-page {
+        height: 100%;
+        padding: 0;
+        font-size: 1rem;
+    }
+
+    .lg-pager-page--active {
+        font-weight: 700;
     }
 
     .lg-pager-o-track,
@@ -5981,21 +5997,18 @@ label.lg-image-sources-row:hover {
         justify-content: center;
     }
 
-    /* Apply the same window to letters and numbers, including the first and
-       last pages, so every visible number stays under its matching "o". */
-    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active),
-    :is(.lg-pager-o-track, .lg-pager-pages) > :has(+ :is(.lg-pager-o--active, .lg-pager-page--active)),
-    :is(.lg-pager-o-track, .lg-pager-pages) > :has(+ * + :is(.lg-pager-o--active, .lg-pager-page--active)),
-    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active) + *,
-    :is(.lg-pager-o-track, .lg-pager-pages) > :is(.lg-pager-o--active, .lg-pager-page--active) + * + *,
-    :is(.lg-pager-o-track, .lg-pager-pages):has(> :is(.lg-pager-o--active, .lg-pager-page--active):nth-child(-n+2)) > :nth-child(-n+5),
-    :is(.lg-pager-o-track, .lg-pager-pages):has(> :is(.lg-pager-o--active, .lg-pager-page--active):nth-last-child(-n+2)) > :nth-last-child(-n+5) {
+    /* search.js marks the same five letters and numbers, so every visible
+       number stays under its matching "o". */
+    :is(.lg-pager-o-track, .lg-pager-pages) > .lg-pager-near {
         display: flex;
     }
 
     .lg-pager-control {
         width: auto;
-        min-width: 2rem;
+        min-width: 2.75rem;
+        gap: 0;
+        /* The rows above are measured in the wordmark's letters. */
+        grid-template-rows: calc(var(--lg-pager-page-size) * 1.815) var(--lg-pager-number-height);
     }
 
     .lg-pager-control--prev10,
@@ -6004,10 +6017,25 @@ label.lg-image-sources-row:hover {
     }
 
     .lg-pager-control-label {
-        font-size: 0.75rem;
-        max-width: 3rem;
+        font-size: 0.875rem;
+        max-width: 4.5rem;
         white-space: normal;
         overflow-wrap: anywhere;
+    }
+}
+
+/* The narrowest phones have room for the arrows, not for their words. */
+@container lg-pagination (max-width: 19rem) {
+    .lg-pager-control {
+        min-width: 2.25rem;
+    }
+
+    .lg-pager-control-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 

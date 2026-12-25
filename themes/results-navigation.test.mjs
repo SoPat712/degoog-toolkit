@@ -135,6 +135,18 @@ for (const theme of THEMES) {
     assert.equal(nodes.map((node) => $(node).text()).join(), "1,2,3");
   });
 
+  if (theme === "literallygoogle") test("a narrow pager shows the five pages around the current one", () => {
+    const context = vm.createContext({ MIN_DEGOOG_PAGES: 2, MAX_DEGOOG_PAGES: 10, NEAR_PAGES: 5 });
+    vm.runInContext(section("    function wrapPage(", "    function resolveTotalPages("), context);
+    vm.runInContext(section("    function resolveVisibleOCount(", "    function rememberPageClickDriver("), context);
+    const near = (activePage, total) =>
+      context.buildDisplayPages({ activePage, pages: [] }, total).displayPages.filter((item) => item.near).map((item) => item.page).join();
+    assert.equal(near(1, 10), "1,2,3,4,5");
+    assert.equal(near(6, 10), "4,5,6,7,8");
+    assert.equal(near(10, 10), "6,7,8,9,10");
+    assert.equal(near(2, 3), "1,2,3");
+  });
+
   test(`${theme}: results tabs are a keyboard tab list`, () => {
     const makeEl = (props = {}) => {
       const attrs = new Map(Object.entries(props.attrs || {}));

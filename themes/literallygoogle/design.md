@@ -137,7 +137,7 @@ Below the two-column minimum (1024px), the Web layout uses a single flex column.
 
 Below 768px every tab but Images puts results on the first screen: one answer, everything else folded into rows, then the results. `scripts/phone-layout.js` sorts the panels and adds the rows; `phone.css` (loaded with `media="(max-width: 767px)"`) places them. Tablets and computers are untouched, turning a phone past 767px removes every trace, and the **Phone layout** setting's Classic option (`data-phone-layout="classic"`) turns it off. LiterallyApple doesn't have it.
 
-**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the Engine Performance row. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `48px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
+**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the page numbers, slots below the results, the Engine Performance row. "People also search for" is two columns of equal tiles, at least `48px` tall. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `48px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
 
 **What a panel becomes, for any extension** (`kindOf()`):
 
@@ -231,7 +231,7 @@ When the filter **changes** and at least one engine remains selected, the theme 
 
 Clearing all engine filters does **not** reset the page (user keeps their place).
 
-**Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a `1.5rem` (24px) tap width. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
+**Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a tap area at least `1.5rem` (24px) wide and `2.75rem` tall. The letters are sized from that pitch, so the wordmark reads as one word at every width; containers up to 19rem show the arrows without their words. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
 
 ## List styles
 
