@@ -5,6 +5,15 @@
   "css": "style.css",
   "settingsSchema": [
     {
+      "key": "phoneLayout",
+      "label": "Phone layout",
+      "description": "Compact shows one answer, folds everything else into rows that open in place, and puts results on the first screen. Classic keeps every card open above the results. Tablets and computers never change.",
+      "type": "select",
+      "options": ["compact", "classic"],
+      "optionLabels": ["Compact", "Classic"],
+      "default": "compact"
+    },
+    {
       "key": "sidebarPanelsMobile",
       "label": "Engine Performance (mobile)",
       "description": "Default open/closed state for the Engine Performance sidebar panel on the Web tab (narrow screens).",
@@ -115,6 +124,7 @@
     }
   ],
   "dataAttrsFromSettings": {
+    "phoneLayout": "phone-layout",
     "sidebarPanelsMobile": "sidebar-panels-mobile",
     "sidebarPanelsDesktop": "sidebar-panels-desktop",
     "sidebarPanelsImagesMobile": "sidebar-panels-images-mobile",

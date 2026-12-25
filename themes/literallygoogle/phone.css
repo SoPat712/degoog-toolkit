@@ -1,0 +1,487 @@
+/* Phone layout (design.md, "Phone layout"). search.html loads this file only
+   below 768px, and scripts/phone-layout.js sets the classes it relies on, so
+   wider screens and the "Classic" setting never see any of it.
+
+   One gutter (16px), one gap (12px), one card padding (16px), one corner
+   (16px), one row height (48px). !important only answers core's or the
+   theme's own !important on the same box. */
+
+/* ── Slim top ─────────────────────────────────────────────────────────── */
+
+#results-page.lg-phone #results-header {
+    padding-top: 8px;
+    gap: 8px;
+}
+
+#results-page.lg-phone #results-header > :is(.apps-pocket-wrapper, #nav-settings-results) {
+    top: 10px;
+}
+
+#results-page.lg-phone #results-header .results-search-bar {
+    height: 48px;
+    min-height: 48px;
+}
+
+#results-page.lg-phone #results-tabs {
+    height: 48px;
+    margin-top: 0;
+}
+
+#results-page.lg-phone #results-tabs .lg-results-tabs__scroll {
+    height: 47px;
+    padding-inline-end: 0;
+    mask-image: none;
+}
+
+/* Fingers swipe the row, so it needs no arrows. */
+#results-page.lg-phone #results-tabs .lg-results-tabs-rail .lg-media-engine-nav {
+    display: none;
+}
+
+/* The filter keeps its place at the end as an icon; its name stays for
+   screen readers. */
+#results-page.lg-phone #results-tabs .lg-filters-wrap {
+    position: sticky;
+    inset-inline-end: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    background: var(--bg);
+}
+
+#results-page.lg-phone #results-tabs .tools-wrap::before {
+    display: none;
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: -12px;
+    padding: 0;
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle > * {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle:is(*, .is-open)::after {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 0;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='3'/%3E%3Ccircle cx='8' cy='17' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: none;
+}
+
+/* ── One column, one gap ──────────────────────────────────────────────── */
+
+#results-page.lg-compact {
+    --lg-compact-gap: 12px;
+}
+
+/* The result count moves to the Engine Performance row. */
+#results-page.lg-compact #results-meta:not([data-lg-says]),
+#results-page.lg-compact #results-meta .results-meta-stats {
+    display: none !important;
+}
+
+#results-page.lg-compact #results-meta {
+    justify-content: flex-start;
+    padding-block: var(--lg-compact-gap) 0;
+}
+
+#results-page.lg-compact #slot-full-width-above-results {
+    gap: var(--lg-compact-gap);
+    margin-block: var(--lg-compact-gap) 0;
+}
+
+#results-page.lg-compact #results-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0 !important;
+}
+
+/* Every block takes its own place in the column, whichever slot it came from. */
+#results-page.lg-compact
+    #results-layout
+    :is(
+        #results-main,
+        #at-a-glance,
+        #slot-above-results,
+        #sidebar-col,
+        #sidebar-col > .sticky,
+        #slot-above-sidebar,
+        #results-sidebar,
+        #slot-below-sidebar
+    ) {
+    display: contents !important;
+}
+
+#results-page.lg-compact
+    #results-layout#results-layout
+    :is(#at-a-glance, #slot-above-results, #slot-above-sidebar, #results-sidebar, #slot-below-sidebar)
+    > * {
+    align-self: stretch;
+    order: var(--lg-block-order, 3) !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-block: var(--lg-block-gap, var(--lg-compact-gap)) 0 !important;
+}
+
+#results-page.lg-compact [data-lg-kind="answer"] {
+    --lg-block-order: 1;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"] {
+    --lg-block-order: 2;
+}
+
+#results-page.lg-compact [data-lg-kind="row"] {
+    --lg-block-order: 4;
+}
+
+#results-page.lg-compact [data-lg-kind="strip"] {
+    --lg-block-order: 6;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] {
+    --lg-block-order: 10;
+    --lg-block-gap: 24px;
+}
+
+#results-page.lg-compact [data-lg-kind="engines"] {
+    --lg-block-order: 11;
+    --lg-block-gap: 24px;
+}
+
+#results-page.lg-compact #results-layout #results-list {
+    order: 5;
+    margin-top: 0;
+}
+
+#results-page.lg-compact #results-layout #pagination {
+    order: 8;
+}
+
+#results-page.lg-compact #results-layout #slot-below-results {
+    order: 9;
+}
+
+/* Endless results: whatever sits below the list would never be reached. */
+#results-page.lg-compact.lg-compact-endless :is([data-lg-kind="related"], [data-lg-kind="engines"]) {
+    --lg-block-order: 4;
+    --lg-block-gap: var(--lg-compact-gap);
+}
+
+/* Stories and pictures that fill in later go below the third result, so they
+   never push the first results away. */
+#results-page.lg-compact.lg-compact-split #results-list {
+    display: contents;
+}
+
+#results-page.lg-compact.lg-compact-split #results-list > * {
+    order: 5;
+}
+
+#results-page.lg-compact.lg-compact-split #results-list > .result-item ~ .result-item ~ .result-item ~ * {
+    order: 7;
+}
+
+/* "See results about": one line of 40px chips, with its label for screen
+   readers only. */
+#results-page.lg-compact [data-lg-kind="chips"] .sra-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-chips {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-chip {
+    max-width: none;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: var(--theme-radius-pill);
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-thumb {
+    display: none;
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+}
+
+/* ── Answers ──────────────────────────────────────────────────────────── */
+
+/* The card carries its own name, so the group heading above it goes. */
+#results-page.lg-compact [data-lg-kind="answer"].sidebar-accordion > .sidebar-accordion-toggle,
+#results-page.lg-compact [data-lg-kind="answer"] .theme-plugin-panel > .sidebar-accordion-toggle {
+    display: none !important;
+}
+
+#results-page.lg-compact #results-layout [data-lg-kind="answer"].sidebar-accordion > .sidebar-accordion-body,
+#results-page.lg-compact [data-lg-kind="answer"] .theme-plugin-panel > .sidebar-accordion-body {
+    display: block !important;
+    max-height: none !important;
+    padding: 16px;
+    border-start-start-radius: 16px !important;
+    border-start-end-radius: 16px !important;
+    border-end-start-radius: 16px !important;
+    border-end-end-radius: 16px !important;
+}
+
+/* The card inside closes with its own row. */
+#results-page.lg-compact [data-lg-kind="answer"] :is(.sidebar-accordion-body, .results-slot-panel-body):has([data-compact-state]) {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-compact-state="closed"] [data-compact-more] {
+    display: none !important;
+}
+
+/* The quick answer steps back once a card has the answer. */
+#results-page.lg-compact[data-lg-answered] [data-lg-kind="glance"] {
+    display: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:not([data-lg-open]) .glance-snippet {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:not([data-lg-open]) .glance-sources {
+    display: none;
+}
+
+#results-page.lg-compact #at-a-glance > .glance-box:has(> .skeleton-glance) {
+    height: 9.5rem;
+}
+
+/* ── Rows that open in place ──────────────────────────────────────────── */
+
+#results-page.lg-compact :is(.lg-row, [data-lg-kind="row"] > .sidebar-accordion-toggle, [data-lg-kind="engines"] > .sidebar-accordion-toggle) {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: none !important;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: start;
+    cursor: pointer;
+}
+
+#results-page.lg-compact :is(.lg-row, [data-lg-kind] > .sidebar-accordion-toggle) > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#results-page.lg-compact .lg-row-icon {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+#results-page.lg-compact .lg-row-side {
+    flex: none;
+    max-width: 55%;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#results-page.lg-compact [data-lg-kind] > .sidebar-accordion-toggle > .accordion-chevron {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+#results-page.lg-compact .lg-row-chevron {
+    transition: transform 0.15s ease;
+}
+
+#results-page.lg-compact .lg-row[aria-expanded="true"] > .lg-row-chevron {
+    transform: rotate(180deg);
+}
+
+#results-page.lg-compact .lg-row:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+/* The row that ends a card: a full-width line above, details below. */
+#results-page.lg-compact [data-compact-state] {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-compact-state="open"] {
+    padding-bottom: 16px !important;
+}
+
+#results-page.lg-compact :is([data-compact-state], [data-lg-kind="glance"]) .lg-row {
+    margin-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(> .lg-row) {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"] > .lg-row {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    margin-inline: 16px;
+}
+
+/* Rows on their own: neighbours share one card and a hairline. */
+#results-page.lg-compact [data-lg-kind]:is([data-lg-kind="row"], [data-lg-kind="engines"]) {
+    display: block;
+    box-sizing: border-box;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--bg-light) !important;
+    box-shadow: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="first"], [data-lg-row-place="only"]) {
+    border-start-start-radius: 16px !important;
+    border-start-end-radius: 16px !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="last"], [data-lg-row-place="only"]) {
+    border-end-start-radius: 16px !important;
+    border-end-end-radius: 16px !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="middle"], [data-lg-row-place="last"]) {
+    --lg-block-gap: 0px;
+    box-shadow: inset 0 1px 0 var(--border-light) !important;
+}
+
+#results-page.lg-compact [data-lg-kind="row"]:has(> .lg-row):not([data-lg-open]) > :not(.lg-row),
+#results-page.lg-compact [data-lg-kind="row"] > .results-slot-panel-title {
+    display: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="row"][data-lg-open] > :not(.lg-row) {
+    margin: 0;
+    padding: 0 0 16px;
+}
+
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai {
+    padding: 0;
+}
+
+/* Its row already says "AI Summary". */
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai-title {
+    display: none;
+}
+
+#results-page.lg-compact :is([data-lg-kind="row"], [data-lg-kind="engines"]) > .sidebar-accordion-body {
+    margin: 0 !important;
+    padding: 0 0 16px !important;
+    border-radius: 0 !important;
+    background: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="engines"] .engine-stat-row {
+    margin: 0;
+    padding: 10px 0;
+    border-radius: 0;
+    background: none;
+}
+
+/* ── After the results ────────────────────────────────────────────────── */
+
+#results-page.lg-compact [data-lg-kind="related"] {
+    display: block !important;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-toggle {
+    display: block !important;
+    padding: 0 0 12px;
+    background: none !important;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: start;
+    pointer-events: none;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-toggle > .accordion-chevron {
+    display: none;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-body {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] .related-search-link {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    max-width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: var(--theme-radius-pill) !important;
+    background: var(--bg-light);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-decoration: none;
+}
+
+/* Every card and row gets the full-width slots' plain edge, in light mode too. */
+#results-page.lg-compact #results-layout :is([data-lg-kind="answer"], [data-lg-kind="box"], [data-lg-kind="glance"]),
+#results-page.lg-compact #results-layout [data-lg-kind] :is(.sidebar-accordion-toggle, .sidebar-accordion-body) {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #results-page.lg-compact .lg-row-chevron {
+        transition: none;
+    }
+}

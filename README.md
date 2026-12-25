@@ -26,6 +26,11 @@ Click a theme to expand screenshots.
 Both themes show image-engine filters in a swipeable row on mobile. Engine
 failure reasons remain visible in those controls, including timeouts and blocks.
 
+On phones, LiterallyGoogle shows one answer card, folds everything else into rows
+that open in place, and starts the results on the first screen. Set **Phone
+layout** to **Classic** in the theme's settings to keep every card open instead.
+Tablets and computers look the same either way.
+
 Toolkit knowledge panels use the same full-width collapse headers and chevrons
 as Engine Performance in both themes. Their controls stay independently usable,
 and a manual open or closed choice survives streamed panel replacement.

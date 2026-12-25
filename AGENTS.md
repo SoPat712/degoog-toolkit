@@ -69,6 +69,9 @@ build step.
   checks the keys match.
 - `plugins/speedtest` keeps `speed` as its trigger and `speedtest` as an alias, because degoog's built-in
   `!speedtest` claims that trigger first.
+- Give a tall card a short version for phones: `data-compact-label` on its root, `data-compact-more` on the details,
+  `data-compact-only hidden` on parts only the short version has. `themes/literallygoogle/design.md` ("Phone layout")
+  has the contract. Themes without a compact layout ignore it.
 - Comments explain why the code is the way it is. Keep them about the code: no names, conversation dates or chat
   references.
 

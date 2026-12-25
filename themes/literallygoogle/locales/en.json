@@ -58,6 +58,10 @@
     "moreFromSite": "More results from {site}",
     "translatePage": "Translate this page",
     "archivedCopy": "Open archived copy",
-    "yourInstance": "Your instance"
+    "yourInstance": "Your instance",
+    "readAll": "Read it all",
+    "showLess": "Show less",
+    "resultCount": "{count} results",
+    "secondsShort": "{time} s"
   }
 }

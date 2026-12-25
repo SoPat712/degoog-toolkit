@@ -133,6 +133,35 @@ The Web tab switches between **single-column and two-column layouts** at 1024px,
 
 Below the two-column minimum (1024px), the Web layout uses a single flex column. The 768–1023px tablet band preserves the desktop content-rail alignment without the legacy grid/class machinery; below 768px compact mobile gutters take over. Images and bang-command pages keep their specialized full-width layouts. Videos render as a web-style list in core, so they use the Web grid, fluid columns and the full sidebar (Engine Performance, retry links, related searches, sidebar slots); never hide `#sidebar-col` for the Videos tab.
 
+### Phone layout (<768px)
+
+Below 768px every tab but Images puts results on the first screen: one answer, everything else folded into rows, then the results. `scripts/phone-layout.js` sorts the panels and adds the rows; `phone.css` (loaded with `media="(max-width: 767px)"`) places them. Tablets and computers are untouched, turning a phone past 767px removes every trace, and the **Phone layout** setting's Classic option (`data-phone-layout="classic"`) turns it off. LiterallyApple doesn't have it.
+
+**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the Engine Performance row. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `48px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
+
+**What a panel becomes, for any extension** (`kindOf()`):
+
+| Panel | Becomes |
+| --- | --- |
+| Has `data-compact-label` | Answer: its short version plus one row that opens the rest in place |
+| Has `data-compact="answer"`, or anything to type in, pick from or play | Answer, shown whole |
+| Taller than 160px | A closed row named after its title (or first heading) |
+| Up to 160px | Shown as it is |
+| Quick answer (at a glance) | Shown only when no card answers; long text gets a "Read it all" row |
+
+Never crop or fade a card to make it shorter: it is a short version, a row, or whole.
+
+**Giving a card a short version** needs no theme code:
+
+- `data-compact-label="Cast and details"` on the card root: the row's name, translated.
+- `data-compact-more` on each part the row opens. The row goes before the first one, or into an optional empty `data-compact-row` element.
+- `data-compact-only hidden` on parts only the short version has. Always ship them with `hidden`, so other themes never show them.
+- The theme sets `data-compact-state="closed"` or `"open"` on the card root. Scope a card's short-version styles to that attribute.
+
+Opening a row fires `resize` on the window, so charts, maps and carousels that had no size while hidden can measure themselves again. A panel core replaces while its row is open stays open.
+
+`scripts/check-phone-layout-browser.mjs` checks all of this with invented extensions; `plugins/compact-cards.test.mjs` checks this repository's cards.
+
 ### Centered mode (`#results-page.centered-mode`)
 
 Core's Settings toggle adds `.centered-mode`. Instead of core's 64.5rem column, the theme centers the page block: `--literallygoogle-results-content-inline-start` becomes `max(base, (100vw − --literallygoogle-results-page-max) / 2)`, where `--literallygoogle-results-page-max` is the block from the logo edge to the sidebar's end (main column + gap + sidebar column) at the widest column sizes. It is resolved on `:root` so the fluid-column JS cannot feed back into it. Every rail reads the start token, so internal alignment never changes. The header starts at the same token and keeps its icons at the viewport's end (1.25rem), as in Google's centered results test, where the content block has equal margins and the header icons stay at the far right. Until the viewport is wider than the block plus its normal edge, the layout is identical to normal mode. Images and bang-command pages keep their full-width layout and normal header padding.
