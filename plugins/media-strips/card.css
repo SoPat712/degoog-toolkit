@@ -74,7 +74,7 @@
 }
 
 /* The row fades out where it continues, so no picture ends in a hard cut. The
-   arrows' hidden state says which side has more, also where touch hides them. */
+   arrows' hidden state says which side has more. */
 .mstrips__carousel:has(.mstrips__nav--next:not([hidden])) .mstrips__track {
     --mstrips-fade-end: var(--mstrips-fade);
 }
@@ -375,6 +375,16 @@
 @media (hover: none), (pointer: coarse) {
     .mstrips__nav {
         display: none;
+    }
+
+    /* The fade leads up to the arrows; without them it only blurs the pictures. */
+    .mstrips .mstrips__carousel:has(.mstrips__nav:not([hidden])) .mstrips__track {
+        mask-image: none;
+    }
+
+    /* A tap would leave the hover underline behind. */
+    .mstrips__image:hover .mstrips__source-name {
+        text-decoration: none;
     }
 }
 
