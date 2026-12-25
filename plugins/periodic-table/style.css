@@ -795,7 +795,7 @@
   .pt-card *::before,
   .pt-card *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 

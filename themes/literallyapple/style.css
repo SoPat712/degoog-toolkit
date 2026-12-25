@@ -5907,7 +5907,9 @@ button.mp2-item[hidden] {
     *::before,
     *::after {
         animation-duration: 0.001ms !important;
-        transition-duration: 0.001ms !important;
+        /* Exactly zero: with any length, even 0.001ms, every element animates each
+           inherited change, and Safari never finishes when the window is resized. */
+        transition-duration: 0s !important;
         scroll-behavior: auto !important;
     }
 }

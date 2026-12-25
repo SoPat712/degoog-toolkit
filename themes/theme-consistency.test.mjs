@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { load } from "cheerio";
 
@@ -821,4 +821,18 @@ test("themes keep the results column, tool cards and pager usable", async () => 
   assert.match(google, /\.lg-results-tabs__list > \.results-tab:first-child\s*\{\s*margin-inline-start:\s*0;/);
   assert.match(google, /#results-page #results-tabs\s*\{\s*padding-inline-start:\s*1rem;/);
   assert.match(google, /@media \(hover: hover\)\s*\{\s*#results-page #results-tabs \.results-tab:not\(\.active\):not\(\[aria-selected="true"\]\):hover/);
+});
+
+test("no stylesheet asks for almost-zero transitions", async () => {
+  // With Reduce Motion, "0.01ms on every element" animates each inherited change
+  // separately, and Safari can hang when the window is resized. Zero is instant.
+  const root = new URL("../", import.meta.url);
+  const sheets = (await readdir(root, { recursive: true })).filter(
+    (path) => /^(plugins|themes)\/.*\.css$/.test(path),
+  );
+  assert.ok(sheets.length > 30);
+  for (const path of sheets) {
+    const css = await readFile(new URL(path, root), "utf8");
+    assert.doesNotMatch(css, /transition(-duration)?:[^;}]*\b0?\.(\d+ms|00\d*s)/, path);
+  }
 });
