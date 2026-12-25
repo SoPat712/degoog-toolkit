@@ -70,6 +70,8 @@
 /* Live status chip. The state color is pulled toward the text color so it
    stays legible as text on light and dark panels. */
 .until-card__status {
+    position: relative;
+    isolation: isolate;
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
@@ -90,9 +92,23 @@
     height: 7px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
-    transform-origin: center;
     animation: until-status-pulse 1.8s ease-out infinite;
+}
+
+/* The ring around the dot. It grows and fades by transform and opacity only,
+   which costs nothing while the card is open; a growing shadow is drawn again on
+   every frame. */
+.until-card__status::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block-start: calc(50% - 6.5px);
+    inset-inline-start: 7px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 22%, transparent);
+    animation: until-status-ring 1.8s ease-out infinite;
 }
 
 .until-card--past .until-card__status {
@@ -484,17 +500,16 @@
 }
 
 @keyframes until-status-pulse {
-    0% {
-        transform: scale(1);
-        box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
-    }
     45% {
         transform: scale(1.12);
-        box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent);
     }
+}
+
+@keyframes until-status-ring {
+    45%,
     100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent);
+        transform: scale(1.81);
+        opacity: 0;
     }
 }
 
@@ -587,6 +602,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .until-card__status::before,
+    .until-card__status::after,
     .until-card__flap-card--flip-upper,
     .until-card__flap-card--flip-lower,
     .until-card__detail-half--flip-upper,

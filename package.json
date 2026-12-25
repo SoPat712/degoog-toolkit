@@ -161,7 +161,7 @@
       "path": "plugins/until",
       "name": "Until",
       "description": "Countdowns and elapsed time for worldwide holidays: 'when is Christmas', 'when was Ganesh Chaturthi', or 'how long ago was Easter'. Free offline regional calendars; no holiday API needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "type": "slot",
       "minDegoogVersion": "0.24.0"
     },
@@ -252,7 +252,7 @@
       "path": "plugins/sports-slot",
       "name": "Sports",
       "description": "Live scores, schedules, and standings from ESPN, with optional backup providers. Try 'cowboys vs eagles' or 'premier league standings'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },

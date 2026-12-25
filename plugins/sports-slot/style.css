@@ -263,7 +263,17 @@
     background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
+/* As wide as the track, so that moving it by its own width takes the bar inside
+   from edge to edge. A transform costs the page nothing; moving `left` laid it
+   out again on every frame, for as long as a game was on. */
 .sports-slot__live-bar {
+    position: absolute;
+    inset: 0;
+    animation: sports-slot-live-sweep 2.5s ease-in-out infinite;
+}
+
+.sports-slot__live-bar::before {
+    content: "";
     position: absolute;
     top: 0;
     left: 0;
@@ -272,8 +282,6 @@
     border-radius: var(--sports-radius-pill);
     background: currentColor;
     box-shadow: 0 0 4px color-mix(in srgb, currentColor 45%, transparent);
-    animation: sports-slot-live-sweep 2.5s ease-in-out infinite;
-    will-change: left;
 }
 
 .sports-slot__badge--final {
@@ -295,11 +303,11 @@
 @keyframes sports-slot-live-sweep {
     0%,
     100% {
-        left: calc(-1 * var(--sports-live-bar-size));
+        transform: translateX(calc(-1 * var(--sports-live-bar-size)));
     }
 
     50% {
-        left: 100%;
+        transform: translateX(100%);
     }
 }
 
