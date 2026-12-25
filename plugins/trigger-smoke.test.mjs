@@ -282,7 +282,7 @@ test("command plugins expose their expected triggers", async () => {
   assert.ok(speedtestCommand.aliases.includes("speedtest"));
   assert.deepEqual(
     speedtestCommand.settingsSchema.map((field) => field.key),
-    ["enableMlab", "debugMode"],
+    ["enableMlab", "mlabAutomatic", "debugMode"],
   );
 
   assert.equal(speedtestCommand.naturalLanguagePhrases, undefined);

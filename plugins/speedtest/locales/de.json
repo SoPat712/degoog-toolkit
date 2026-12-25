@@ -5,7 +5,11 @@
     "settings": {
       "enableMlab": {
         "label": "M-Lab-Server anbieten",
-        "description": "Fügt den nächsten M-Lab-Server zur Serverliste hinzu. M-Lab veröffentlicht jeden Test, einschließlich der IP-Adresse, als offene Forschungsdaten."
+        "description": "Fügt den nächsten M-Lab-Server zur Serverliste hinzu. M-Lab veröffentlicht jeden Test, einschließlich der IP-Adresse, als offene Forschungsdaten. „Automatisch“ lässt ihn aus, solange die nächste Option nicht aktiviert ist."
+      },
+      "mlabAutomatic": {
+        "label": "M-Lab für „Automatisch“ verwenden",
+        "description": "„Automatisch“ vergleicht dann auch den nächsten M-Lab-Server und nutzt ihn, wenn er die geringste Latenz hat. Auch diese Tests werden einschließlich der IP-Adresse veröffentlicht."
       },
       "debugMode": {
         "label": "Debugmodus",
@@ -62,6 +66,7 @@
     "cloudflareServer": "Cloudflare (nächster)",
     "mlabServer": "M-Lab (nächster)",
     "mlabNotice": "M-Lab veröffentlicht jeden Test als offene Daten, einschließlich deiner IP-Adresse.",
+    "mlabAutoNotice": "„Automatisch“ kann M-Lab wählen. M-Lab veröffentlicht jeden Test als offene Daten, einschließlich deiner IP-Adresse.",
     "locatingMlab": "Nächsten M-Lab-Server suchen…"
   }
 }

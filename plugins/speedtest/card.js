@@ -1,6 +1,6 @@
 (() => {
   const CARD_SELECTOR = ".speedtest-card[data-speedtest-card]";
-  const CLIENT_PLUGIN_VERSION = "1.7.1";
+  const CLIENT_PLUGIN_VERSION = "1.8.0";
 
   const SP_LANG_DICT = {
   "en": {
@@ -52,6 +52,7 @@
     "cloudflareServer": "Cloudflare (nearest)",
     "mlabServer": "M-Lab (nearest)",
     "mlabNotice": "M-Lab publishes every test as open data, including your IP address.",
+    "mlabAutoNotice": "Automatic may pick M-Lab, which publishes every test as open data, including your IP address.",
     "locatingMlab": "Finding the nearest M-Lab server…"
   }
 };
@@ -70,6 +71,7 @@
   // connection to pick the winner.
   const SERVER_SELECTION_TIMEOUT_MS = 1500;
   const SERVER_SELECTION_GRACE_MS = 300;
+  const MLAB_SELECTION_WAIT_MS = 2000;
   const SERVER_SELECTION_FINALISTS = 3;
   const LATENCY_SAMPLE_COUNT = 5;
   const LATENCY_MAX_FAILURES = 2;
@@ -108,8 +110,8 @@
   }
 
   // Automatic picks the lowest-latency server among Cloudflare and the
-  // LibreSpeed servers. M-Lab is only used when chosen: it publishes every
-  // test, including the client's IP address, as open data.
+  // LibreSpeed servers. M-Lab publishes every test, including the client's IP
+  // address, as open data, so Automatic skips it unless the instance opts in.
   // The LibreSpeed entries follow the public list at
   // librespeed.org/backend-servers/servers.php, keeping only servers that
   // answer browser (CORS) requests.
@@ -862,6 +864,17 @@
     return card._speedtestServers;
   }
 
+  function mlabJoinsAutomatic(card) {
+    return card.dataset.speedtestMlab === "true" && card.dataset.speedtestMlabAuto === "true";
+  }
+
+  function getAutoCandidates(card) {
+    const mlab = mlabJoinsAutomatic(card);
+    return getServers(card).filter(
+      (server) => !server.auto && (!server.manualOnly || (mlab && server.kind === "ndt7"))
+    );
+  }
+
   function populateServerSelect(card) {
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
     if (!serverSelect) {
@@ -986,12 +999,15 @@
     const nextValue = Math.max(0, Number(value) || 0);
     if (immediate) {
       card.dataset.displayMbps = String(nextValue);
+      card.dataset.arcMbps = String(nextValue);
       valueNode.textContent = formatMbps(nextValue);
       setArc(card, nextValue);
       return;
     }
 
     const startValue = Number(card.dataset.displayMbps || 0);
+    const arcStart = Number(card.dataset.arcMbps || 0);
+    const arcEnd = options.emptyGauge ? 0 : nextValue;
     const startedAt = nowMs();
     const duration = options.emptyGauge ? 600 : 220;
 
@@ -999,15 +1015,14 @@
       const elapsed = frameAt - startedAt;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      card.dataset.arcMbps = String(nextValue);
       const current = startValue + (nextValue - startValue) * eased;
+      const arc = arcStart + (arcEnd - arcStart) * eased;
       card.dataset.displayMbps = String(current);
+      card.dataset.arcMbps = String(arc);
       valueNode.textContent = formatMbps(current);
       setArc(card, arc);
 
       if (progress < 1) {
-    const arcStart = Number(card.dataset.arcMbps || 0);
-    const arcEnd = options.emptyGauge ? 0 : nextValue;
         card._speedtestFrame = window.requestAnimationFrame(update);
       }
     };
@@ -1016,9 +1031,7 @@
   }
 
   // One action shows at a time: Start, then Cancel while running, then Run again.
-      const arc = arcStart + (arcEnd - arcStart) * eased;
   function updateButton(card, state) {
-      card.dataset.arcMbps = String(arc);
     const button = card.querySelector("[data-speedtest-action]");
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
@@ -1067,6 +1080,7 @@
 
     setDisplayValue(card, state.currentMbps || 0, {
       immediate: Boolean(state.running),
+      emptyGauge: state.phase === "complete",
     });
 
     // A muted dash marks a result that hasn't been measured yet.
@@ -1080,7 +1094,6 @@
     showStat(latencyNode, state.latencyMs, String(Math.round(state.latencyMs)));
 
     if (serverNode) {
-      emptyGauge: state.phase === "complete",
       serverNode.textContent =
         state.serverLabel || getSpTranslation("autoServer");
     }
@@ -1267,7 +1280,9 @@
 
     for (let index = 0; index < sampleCount; index += 1) {
       try {
-        samples.push(await measurePing(server.pingUrl, run, timeoutMs));
+        samples.push(
+          await measurePing(server.pingUrl, run, timeoutMs, { noCors: server.noCorsPing === true })
+        );
         if (stopOnAnswer) {
           break;
         }
@@ -1288,10 +1303,25 @@
     };
   }
 
+  // M-Lab names its nearest server on request, so it has to be looked up before
+  // it can be pinged. The lookup isn't part of the measured latency.
+  async function pingCandidate(server, run) {
+    let candidate = server;
+    if (server.kind === "ndt7") {
+      const target = await locateMlabServer(run);
+      candidate = { ...server, target, pingUrl: target.pingUrl, noCorsPing: true };
+    }
+    const latencyMs = await measurePing(candidate.pingUrl, run, SERVER_SELECTION_TIMEOUT_MS, {
+      noCors: candidate.noCorsPing === true,
+    });
+    return { server: candidate, latencyMs };
+  }
+
   // Pings every candidate at once. The first ping to each server includes its
   // TLS handshake, so it ranks servers roughly; the closest few are then pinged
   // again over the open connection and the lowest wins. Slow or dead servers
   // stop counting shortly after the first answer instead of holding up the run.
+  // M-Lab gets a little longer, because it is looked up first.
   async function selectBestServer(card, run, servers) {
     if (!servers.length) {
       throw new Error(getSpTranslation("noServers"));
@@ -1302,6 +1332,9 @@
       let pending = servers.length;
       let graceTimer = null;
       let settled = false;
+      let graceOver = false;
+      let awaitingMlab = servers.some((server) => server.kind === "ndt7");
+      let mlabTimer = null;
       const settle = () => {
         if (settled) return;
         settled = true;
@@ -1309,13 +1342,28 @@
           window.clearTimeout(graceTimer);
           run.timeouts.delete(graceTimer);
         }
+        if (mlabTimer !== null) {
+          window.clearTimeout(mlabTimer);
+          run.timeouts.delete(mlabTimer);
+        }
         resolve(answered.slice());
       };
+      const stopAwaitingMlab = () => {
+        awaitingMlab = false;
+        if (graceOver) settle();
+      };
+      const endGrace = () => {
+        graceOver = true;
+        if (!awaitingMlab) settle();
+      };
+      if (awaitingMlab) {
+        mlabTimer = registerTimeout(run, stopAwaitingMlab, MLAB_SELECTION_WAIT_MS);
+      }
 
       servers.forEach((server) => {
-        measurePing(server.pingUrl, run, SERVER_SELECTION_TIMEOUT_MS)
-          .then((latencyMs) => {
-            answered.push({ server, latencyMs });
+        pingCandidate(server, run)
+          .then(({ server: candidate, latencyMs }) => {
+            answered.push({ server: candidate, latencyMs });
             appendDebugEvent(card, `Checked ${serverName(server)}: ${formatLatency(latencyMs)}.`);
             applyState(card, {
               status: getSpTranslation("checkingServers")
@@ -1323,7 +1371,7 @@
                 .replace("{total}", servers.length),
             });
             if (graceTimer === null) {
-              graceTimer = registerTimeout(run, settle, SERVER_SELECTION_GRACE_MS);
+              graceTimer = registerTimeout(run, endGrace, SERVER_SELECTION_GRACE_MS);
             }
           })
           .catch((error) => {
@@ -1337,6 +1385,7 @@
           .finally(() => {
             pending -= 1;
             if (pending === 0 || run.aborted) settle();
+            else if (server.kind === "ndt7") stopAwaitingMlab();
           });
       });
     });
@@ -2287,7 +2336,7 @@
       phase: "preflight",
       status: getSpTranslation("locatingMlab"),
     });
-    const target = await locateMlabServer(run);
+    const target = server.target || (await locateMlabServer(run));
     const serverLabel = target.place ? `M-Lab · ${target.place}` : serverName(server);
     setDebugServerSelection(card, { selectedServerLabel: `${serverLabel} (${target.machine})` });
     appendDebugEvent(card, `M-Lab located ${target.machine || "a server"}.`);
@@ -2375,7 +2424,7 @@
       serverSelect?.selectedOptions?.[0]?.textContent?.trim() || "";
     const servers = getServers(card);
     const actualServers = servers.filter((server) => !server.auto);
-    const autoCandidates = actualServers.filter((server) => !server.manualOnly);
+    const autoCandidates = getAutoCandidates(card);
     const requestedServerLabel =
       selectedServerId === AUTO_SERVER_ID
         ? getSpTranslation("autoServer")
@@ -2607,9 +2656,14 @@
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
     const mlabNotice = card.querySelector("[data-speedtest-mlab-notice]");
+    const mlabAutoNotice = card.querySelector("[data-speedtest-mlab-auto-notice]");
     if (serverSelect && mlabNotice) {
       const syncNotice = () => {
         mlabNotice.hidden = serverSelect.value !== "mlab";
+        if (mlabAutoNotice) {
+          mlabAutoNotice.hidden =
+            serverSelect.value !== AUTO_SERVER_ID || !mlabJoinsAutomatic(card);
+        }
       };
       serverSelect.addEventListener("change", syncNotice);
       syncNotice();
