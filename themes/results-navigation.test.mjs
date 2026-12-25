@@ -123,6 +123,18 @@ for (const theme of THEMES) {
     assert.equal(context.classifyControls([]).activePage, 1);
   });
 
+  test(`${theme}: the pager's own Previous and Next are not page numbers`, () => {
+    const $ = load(`<div id="pagination">
+      <button class="lg-pager-control lg-pager-control--prev" data-page="1">Previous</button>
+      <button class="lg-pager-page" data-page="1">1</button><button class="lg-pager-page" data-page="2">2</button>
+      <button class="lg-pager-page" data-page="3">3</button>
+      <button class="lg-pager-control lg-pager-control--next" data-page="3">Next</button></div>`);
+    const context = vm.createContext({ getPageNumber: (node) => Number($(node).attr("data-page")) || null });
+    vm.runInContext(section("    function getPageNodes(", "    function isActivePage("), context);
+    const nodes = context.getPageNodes({ querySelectorAll: (selector) => $("#pagination").find(selector).toArray() });
+    assert.equal(nodes.map((node) => $(node).text()).join(), "1,2,3");
+  });
+
   test(`${theme}: results tabs are a keyboard tab list`, () => {
     const makeEl = (props = {}) => {
       const attrs = new Map(Object.entries(props.attrs || {}));

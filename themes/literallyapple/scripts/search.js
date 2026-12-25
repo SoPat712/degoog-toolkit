@@ -728,8 +728,11 @@ document.addEventListener("click", event => {
     }
 
     function getPageNodes(pagination) {
+    // The pager's own Previous and Next also name a page. They are not one of the
+    // numbers: counted as such, Previous took the place of the page before, and
+    // the total grew with every sync to pages degoog never offered.
         return [
-            ...pagination.querySelectorAll("[data-page]"),
+            ...pagination.querySelectorAll("[data-page]:not(.lg-pager-control)"),
             ...pagination.querySelectorAll(".pagination-current")
         ].filter(node => getPageNumber(node) !== null);
     }
