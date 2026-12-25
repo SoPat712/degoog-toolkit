@@ -1322,13 +1322,13 @@ const _renderEpisodes = (seasonData, tvId, ctx) => {
       const name = _esc(
         ep.name || (num != null ? `${t("episode", ctx)} ${num}` : t("episode", ctx)),
       );
-      const air = ep.air_date || "";
+      const air = _formatMediumDate(ep.air_date, ctx) || ep.air_date || "";
       const runtime = ep.runtime ? _formatRuntime(ep.runtime, ctx) : "";
       const rating = ep.vote_average ? _ratingStr(ep.vote_average) : "";
       const stillUrl = _imgUrl(ep.still_path, "w300", ctx);
       const stillHtml = stillUrl
         ? `<img src="${_esc(stillUrl)}" alt="" loading="lazy" class="tmdb-episode-still">`
-        : `<div class="tmdb-episode-still tmdb-episode-still--empty"></div>`;
+        : "";
       const overviewRaw = ep.overview ? String(ep.overview).trim() : "";
       const overviewEscaped = overviewRaw ? _esc(overviewRaw) : "";
       const overviewHtml = overviewEscaped

@@ -84,7 +84,22 @@ for(const act of ['hover','focus']){
  assert.equal(Math.round(plot),8,`${act}: the text keeps its distance`);
  if(process.env.TMDB_SCREENSHOT_DIR)await page.screenshot({path:`${process.env.TMDB_SCREENSHOT_DIR}/pills-${act}.png`,clip:{x:0,y:0,width:260,height:100}});
 }
+// Episode rows keep the same space around the picture and the text at every
+// width, whatever shape the still has and whether or not there is a description.
+const stillSvg=(w,h)=>`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"/>`)}`;
+const episode=(title,still,plot)=>`<div class="tmdb-episode"><div class="tmdb-episode-flow"><a href="#e" class="tmdb-episode-thumb tmdb-episode-thumb--link">${still?`<img alt="" class="tmdb-episode-still" src="${still}">`:''}</a><div class="tmdb-episode-copy"><a href="#e" class="tmdb-episode-head"><div class="tmdb-episode-header"><span class="tmdb-episode-num">E1</span><span class="tmdb-episode-title">${title}</span></div><div class="tmdb-episode-meta">Oct 2, 2001 · 23min</div></a>${plot?`<p class="tmdb-episode-overview">${plot}</p>`:''}</div></div></div>`;
+const plot='Each intern looks after patients with various illnesses, and one of them will not get better. '.repeat(3);
+const list=[episode('Pilot',stillSvg(300,169),plot),episode('Tall still',stillSvg(200,600),plot),episode('A long episode title that needs more than one line of the row',stillSvg(300,169),plot),episode('No still','',plot),episode('No description',stillSvg(300,169),'')].join('');
+await page.setContent(`<style>*{box-sizing:border-box}${await readFile(base+'style.css','utf8')}</style>${[264,338,720].map(w=>`<div style="width:${w}px"><div class="tmdb-result"><div class="tmdb-tv-rail"><div class="tmdb-episodes"><div class="tmdb-episodes-list" style="max-height:none">${list}</div></div></div></div></div>`).join('')}`);
+const rows=await page.evaluate(()=>[...document.querySelectorAll('.tmdb-episodes-list')].map(l=>[...l.children].map(row=>{
+ const r=row.getBoundingClientRect(),t=row.querySelector('.tmdb-episode-thumb').getBoundingClientRect(),c=row.querySelector('.tmdb-episode-copy').getBoundingClientRect();
+ return {height:r.height,gaps:[t.top-r.top,r.bottom-t.bottom,t.left-r.left,r.right-c.right,c.top-r.top].map(Math.round),below:Math.round(r.bottom-c.bottom),beside:c.left>t.right};
+})));
+for(const column of rows){
+ for(const row of column){assert.deepEqual(row.gaps,[8,8,8,8,8]);assert.ok(row.below>=8&&row.beside,'the text stays inside its row, beside the picture');}
+ assert.equal(column[1].height,column[0].height,'a tall still does not stretch its row');
+}
 assert.deepEqual(errors,[]);
-console.log('PASS: keyboard, movie/person/TV, back stack, overlapping clicks, error/retry, mobile width, short scores.');
+console.log('PASS: keyboard, movie/person/TV, back stack, overlapping clicks, error/retry, mobile width, short scores, episode rows.');
 
 } finally { await browser.close(); }

@@ -818,9 +818,7 @@
 .tmdb-episodes-list {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--tmdb-edge);
+    gap: 0.5rem;
     max-height: min(280px, 42vh);
     overflow-y: auto;
     overflow-x: hidden;
@@ -838,48 +836,36 @@
 .tmdb-episode {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding-block: 0;
-    padding-inline-start: 0;
-    padding-inline-end: 0.55rem;
+    padding: 0.5rem;
     border-radius: var(--tmdb-radius);
     background: var(--tmdb-surface);
     border: 0;
     color: inherit;
     overflow: hidden;
-    transition:
-        border-color 0.15s ease,
-        background 0.15s ease,
-        transform 0.1s ease;
+    transition: background 0.15s ease;
 }
 
-/* Grid: row height = max(thumb, copy). Stretch thumb so the still fills the cell (cover)
-   when copy is taller — no dead band below a short still. */
+/* Picture beside the text at every width. The text sets the row's height and the
+   still covers its cell, so an odd-shaped still cannot stretch the row. */
 .tmdb-episode-flow {
+    --tmdb-episode-thumb-w: clamp(92px, 34cqi, 120px);
     display: grid;
     grid-template-columns: var(--tmdb-episode-thumb-w) minmax(0, 1fr);
-    column-gap: 0.65rem;
+    column-gap: 0.75rem;
     align-items: stretch;
     min-width: 0;
-    padding-top: 0;
-    --tmdb-episode-thumb-w: 118px;
 }
 
 .tmdb-episode-thumb {
     grid-column: 1;
     grid-row: 1;
     width: 100%;
-    max-width: var(--tmdb-episode-thumb-w);
     margin: 0;
-    border-start-start-radius: var(--tmdb-radius);
-    border-end-start-radius: var(--tmdb-radius);
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
+    border-radius: var(--theme-radius-sm, 8px);
     overflow: hidden;
     background: color-mix(in srgb, var(--tmdb-edge) 28%, var(--bg-light));
+    position: relative;
     align-self: stretch;
-    display: flex;
-    flex-direction: column;
     min-height: calc(var(--tmdb-episode-thumb-w) * 9 / 16);
 }
 
@@ -890,7 +876,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    padding-inline-end: 0.35rem;
 }
 
 .tmdb-episode-head {
@@ -905,13 +890,6 @@
     text-decoration: none;
 }
 
-.tmdb-episode-thumb--link {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    height: 100%;
-}
-
 .tmdb-episode-head--link:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
@@ -921,10 +899,6 @@
 .tmdb-episode-thumb--link:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
-    border-start-start-radius: var(--tmdb-radius);
-    border-end-start-radius: var(--tmdb-radius);
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
 }
 
 .tmdb-episode--clickable {
@@ -936,10 +910,6 @@
     background: var(--tmdb-hover);
 }
 
-.tmdb-episode-head--link:active {
-    transform: translateY(1px);
-}
-
 .tmdb-episode--clickable .tmdb-episode-head--link:hover .tmdb-episode-title,
 .tmdb-episode--clickable
     .tmdb-episode-head--link:focus-visible
@@ -949,20 +919,13 @@
 }
 
 .tmdb-episode-still {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    flex: 1 1 auto;
-    min-height: 0;
     height: 100%;
     object-fit: cover;
     object-position: center top;
     display: block;
-}
-
-.tmdb-episode-still--empty {
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: calc(var(--tmdb-episode-thumb-w) * 9 / 16);
-    opacity: 0.25;
 }
 
 .tmdb-episode-header {
@@ -982,20 +945,21 @@
 .tmdb-episode-title {
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.25rem;
     color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .tmdb-episode-meta {
     font-size: 0.75rem;
+    line-height: 1rem;
     color: var(--text-secondary);
-}
-
-.tmdb-episode-header + .tmdb-episode-meta {
-    margin-top: 0.25rem;
 }
 
 /* ~2 lines; full copy available on TMDB via existing episode links.
@@ -1003,64 +967,30 @@
    which collapsed the grid row and clipped the still + meta. */
 .tmdb-episode-overview {
     margin: 0;
-    padding-top: 0.1rem;
     font-size: 0.8125rem;
-    line-height: 1.45;
+    line-height: 1.125rem;
     color: var(--text-primary);
-    word-break: break-word;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    min-height: calc(1.45em * 2);
+    min-height: 1.125rem;
 }
 
 .tmdb-episodes-loading,
 .tmdb-episodes-error,
 .tmdb-episodes-empty {
     padding: 0.75rem;
-    margin: 0.5rem 0 0;
+    margin: 0;
     font-size: 0.8125rem;
     color: var(--text-secondary);
     text-align: center;
-    border-top: 1px solid var(--tmdb-edge);
 }
 
 .tmdb-episodes-error {
     color: color-mix(in srgb, var(--danger) 60%, var(--text-primary));
-}
-
-/* Stack episode cards only on very narrow viewports — not when the slot alone is narrow.
-   Otherwise default themes keep a ~480px slot but LiterallyGoogle reads “wide”; episode rows
-   must stay thumb | copy inside the rail. */
-@media (max-width: 420px) {
-    .tmdb-episode {
-        padding-inline-start: 0.45rem;
-        border: 0;
-        background: var(--tmdb-surface);
-}
-
-    .tmdb-episode-flow {
-        grid-template-columns: 1fr;
-        row-gap: 0.45rem;
-    }
-
-    .tmdb-episode-thumb {
-        grid-column: 1;
-        grid-row: 1;
-        max-width: 100%;
-        border-radius: var(--tmdb-radius);
-        border-start-start-radius: var(--tmdb-radius);
-        border-end-start-radius: var(--tmdb-radius);
-}
-
-    .tmdb-episode-copy {
-        grid-column: 1;
-        grid-row: 2;
-        padding-inline-end: 0;
-    }
 }
 
 /* ── Season detail row ────────────────────────────────────────────────────── */
@@ -2315,12 +2245,10 @@
 .tmdb-season-facts {
     margin-block: 0 0.5rem;
     margin-inline: 0;
-    padding-block: 0 0.45rem;
-    padding-inline: 0;
+    padding: 0;
     font-size: 0.75rem;
     line-height: 1.4;
     color: var(--text-secondary);
-    border-bottom: 1px solid var(--tmdb-edge);
     /* Inherit document `direction` so the row packs to inline-start in RTL; each segment stays `dir=ltr` for numbers/dates. */
     display: flex;
     flex-wrap: wrap;
@@ -2386,6 +2314,13 @@
     padding-inline-end: 0.3rem;
 }
 
+/* A touch screen's scrollbar floats over the list, so the tiles keep the full width. */
+@media (hover: none) {
+    .tmdb-tv-rail .tmdb-episodes-list {
+        padding-inline-end: 0;
+    }
+}
+
 /* Episode list: scroll inside a viewport cap on stacked layouts (phones still scroll the page). */
 @container (max-width: 559px) {
     .tmdb-tv-rail .tmdb-episodes-list {
@@ -2407,7 +2342,6 @@
 .tmdb-result .tmdb-tv-rail,
 .tmdb-result .tmdb-cast-card,
 .tmdb-result .tmdb-episode,
-.tmdb-result .tmdb-episode-thumb,
 .tmdb-result .tmdb-film-card,
 .tmdb-result .tmdb-film-poster,
 .tmdb-result
