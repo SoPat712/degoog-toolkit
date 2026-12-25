@@ -1684,6 +1684,15 @@ function normalizeText(value) {
     .replace(/\s+/g, " ");
 }
 
+// Hundreds of team and league names, compared with every search and always the
+// same: each is normalized once.
+const aliasTexts = new Map();
+function aliasText(alias) {
+  let text = aliasTexts.get(alias);
+  if (text === undefined) aliasTexts.set(alias, (text = normalizeText(alias)));
+  return text;
+}
+
 function normalizeSoccerName(value) {
   return normalizeText(value)
     .replace(
@@ -1931,7 +1940,7 @@ function resolveCompetition(queryText) {
 
   for (const competition of SOCCER_COMPETITIONS) {
     for (const alias of competition.aliases) {
-      const normalizedAlias = normalizeText(alias);
+      const normalizedAlias = aliasText(alias);
       const exact = normalized === normalizedAlias;
       const contains = ` ${normalized} `.includes(` ${normalizedAlias} `);
       if (!exact && !contains) continue;
@@ -1957,7 +1966,7 @@ function resolveEntity(queryText, preferredSport) {
     if (preferredSport && entity.sport !== preferredSport) continue;
 
     for (const alias of entity.aliases) {
-      const normalizedAlias = normalizeText(alias);
+      const normalizedAlias = aliasText(alias);
       const exact = normalized === normalizedAlias;
       const contains = ` ${normalized} `.includes(` ${normalizedAlias} `);
       const reverseContains = ` ${normalizedAlias} `.includes(
@@ -3079,7 +3088,7 @@ function expandTimelineMatchNeedles(...labels) {
     }
 
     for (const alias of entity.aliases || []) {
-      needles.add(normalizeText(alias));
+      needles.add(aliasText(alias));
       needles.add(normalizeSoccerName(alias));
     }
   }
@@ -8435,6 +8444,10 @@ export const routes = [
   },
 ];
 
+// Nobody asks for a score in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "sports-results",
   name: PLUGIN_NAME,
@@ -8445,6 +8458,7 @@ export const slot = {
   init: initRuntime,
   configure: configureSharedSettings,
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     // Slot-only plugin: natural-language triggering IS the plugin
     // (there's no bang-command capability). A user-facing "Natural
     // language" toggle would only ever mean "disable the plugin
