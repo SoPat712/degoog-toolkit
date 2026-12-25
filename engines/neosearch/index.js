@@ -9,6 +9,7 @@ const TOKEN_TTL_MS = 45 * 60 * 1000;
 const MAX_STREAM_BYTES = 4 * 1024 * 1024;
 const MAX_CHALLENGE_BYTES = 64 * 1024;
 const PROOF_FIELD = /^[a-f0-9]{8,128}$/i;
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 // The page owns its POST token in browser mode; 4play need only navigate.
 const BROWSER_READY = "#container:not([v-cloak]):not(:has(.loading-skeleton)) #resultContainer, #container:not([v-cloak]) .error-message";
 
@@ -100,8 +101,10 @@ async function readChallengeProof(response, context, wait) {
   }
   let proof;
   try {
-    const module = await wait(import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`));
-    proof = module?.default;
+    if (!/^\s*export\s+default\s+/m.test(source)) throw new Error("missing default export");
+    const body = source.replace(/^\s*export\s+default\s+/m, "return ");
+    const evaluate = new AsyncFunction("crypto", "TextEncoder", "TextDecoder", body);
+    proof = await wait(evaluate(globalThis.crypto, TextEncoder, TextDecoder));
   } catch {
     throw fail(context, "parse_error", "NeoSearch returned an invalid search challenge", response.status);
   }
