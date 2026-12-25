@@ -485,6 +485,9 @@
     border-radius: var(--theme-radius-sm, 8px);
     cursor: pointer;
     transition: background-color 160ms ease;
+    /* The list holds every currency; rows below the fold wait until scrolled to. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2.1875rem;
 }
 
 .cxs-picker-item:hover {

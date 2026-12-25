@@ -587,9 +587,9 @@
       const sorted = [...selected, ...others];
 
       pickerList.innerHTML = sorted
-        .map((c, i) => {
+        .map((c) => {
           const isSelected = c.code === selectedCode;
-          return `<div class="cxs-picker-item${isSelected ? " cxs-picker-item--selected" : ""}" data-code="${c.code}" style="animation-delay: ${i * 0.02}s">
+          return `<div class="cxs-picker-item${isSelected ? " cxs-picker-item--selected" : ""}" data-code="${c.code}">
           <span class="cxs-picker-flag">${makeFlag(c.symbol, c.code)}</span>
           <div class="cxs-picker-info">
             <span class="cxs-picker-name">${c.name}</span>
@@ -759,15 +759,19 @@
       renderChart(chartBody, chartStats, data, activeFrom, activeTo, days);
     }
 
+    const periodDays = (btn) => (btn.dataset.days === "max" ? "max" : parseInt(btn.dataset.days, 10));
+    if (chartBody) {
+      fetchAhead([...wrap.querySelectorAll(".cxs-period")], "cxs-period--active", (btn) =>
+        fetchHistory(fromCode, toCode, periodDays(btn)),
+      );
+    }
     wrap.querySelectorAll(".cxs-period").forEach((btn) => {
       btn.addEventListener("click", () => {
         wrap
           .querySelectorAll(".cxs-period")
           .forEach((b) => b.classList.remove("cxs-period--active"));
         btn.classList.add("cxs-period--active");
-        loadChart(
-          btn.dataset.days === "max" ? "max" : parseInt(btn.dataset.days, 10),
-        );
+        loadChart(periodDays(btn));
       });
     });
 
@@ -796,6 +800,26 @@
       });
     });
     observer.observe(body);
+  }
+
+  // Fetches what a button would show before it is pressed: as the finger or
+  // mouse arrives, and for the buttons beside the active one once they are seen.
+  function fetchAhead(buttons, active, load) {
+    buttons.forEach((button) => {
+      ["pointerenter", "pointerdown", "focus"].forEach((type) =>
+        button.addEventListener(type, () => load(button), { passive: true }),
+      );
+    });
+    const connection = navigator.connection;
+    if (connection?.saveData || /2g/.test(connection?.effectiveType || "")) return;
+    if (!buttons.length || typeof IntersectionObserver !== "function") return;
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      const at = buttons.findIndex((button) => button.classList.contains(active));
+      setTimeout(() => [buttons[at + 1], buttons[at + 2], buttons[at - 1]].filter(Boolean).forEach(load), 600);
+    });
+    seen.observe(buttons[0]);
   }
 
   async function fetchHistory(from, to, days) {

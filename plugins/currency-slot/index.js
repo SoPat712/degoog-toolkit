@@ -900,6 +900,10 @@ function isTranslationQuery(q) {
   return /\b(translate|translation|say|говорить|mean|meaning)\b/i.test(q) || /how (do|would|can) you say\b/i.test(q);
 }
 
+// Nobody asks for an exchange rate in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "currency-slot",
   name: "Currency",
@@ -936,6 +940,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     const q = plainCurrencyQuery(query);
     if (q.length < 3) return false;
     if (isInformationalQuestion(q) && !/\d/.test(q)) return false;

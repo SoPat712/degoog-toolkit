@@ -290,6 +290,8 @@ function findCurrencyMatches(
   const matches = [];
 
   for (const alias of index.sortedAliases) {
+    // Hundreds of names, and a search holds one or two of them.
+    if (!lower.includes(alias)) continue;
     const re = new RegExp(`\\b${escapeRegex(alias)}\\b`, "gi");
     for (const match of lower.matchAll(re)) {
       const code = index.aliasToCode.get(alias);
