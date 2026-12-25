@@ -1255,10 +1255,10 @@ const _buildCastStrip = (cast, ctx) => {
 };
 
 /** Horizontal cast strip + overlay carousel arrows (see script.js + style.css). */
-const _buildCastCarousel = (stripHtml, ctx) => {
+const _buildCastCarousel = (stripHtml, ctx, moreAttrs = "") => {
   if (!stripHtml) return "";
   return (
-    `<div class="tmdb-cast-carousel">` +
+    `<div class="tmdb-cast-carousel"${moreAttrs}>` +
     `<button type="button" class="tmdb-cast-nav tmdb-cast-nav--prev" data-tmdb-cast-nav="prev" aria-label="${_esc(t("previousCast", ctx))}">` +
     `<span class="tmdb-cast-nav-icon" aria-hidden="true">\u2039</span>` +
     `</button>` +
@@ -1270,9 +1270,16 @@ const _buildCastCarousel = (stripHtml, ctx) => {
   );
 };
 
+// A long-running show lists everyone who ever appeared, 800 people and more.
+// Laying them all out takes phones seconds, so a panel starts with the first
+// ones and card.js asks for the next batch as the strip is swiped.
+const CAST_FIRST = 24;
+const CAST_BATCH = 60;
+
 /** Cast heading + horizontal carousel in a rounded panel. */
-const _buildCastSection = (cast, ctx) => {
-  const castStrip = _buildCastStrip(cast, ctx);
+const _buildCastSection = (cast, ctx, source = null) => {
+  const batched = source && cast.length > CAST_FIRST + 6;
+  const castStrip = _buildCastStrip(batched ? cast.slice(0, CAST_FIRST) : cast, ctx);
   if (!castStrip) return "";
   const castCountLabel = _formatCastCountLabel(cast.length, ctx);
   return (
@@ -1281,7 +1288,13 @@ const _buildCastSection = (cast, ctx) => {
     `<div class="tmdb-section-heading">${_esc(t("cast", ctx))}` +
     ` <span class="tmdb-section-count">${castCountLabel}</span>` +
     `</div>` +
-    _buildCastCarousel(castStrip, ctx) +
+    _buildCastCarousel(
+      castStrip,
+      ctx,
+      batched
+        ? ` data-tmdb-cast-type="${source.type}" data-tmdb-cast-id="${_esc(source.id)}" data-tmdb-cast-next="${CAST_FIRST}"`
+        : "",
+    ) +
     `</div>` +
     `</div>`
   );
@@ -2062,7 +2075,7 @@ const _renderMovie = (
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>`;
 
-  const castSection = _buildCastSection(credits?.cast || [], ctx);
+  const castSection = _buildCastSection(credits?.cast || [], ctx, { type: "movie", id: details.id });
 
   const labelText = `${title}${year ? ` (${year})` : ""}`;
   const titleButton = _buildTitleButton(
@@ -2225,7 +2238,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     },
   ]);
 
-  const castSection = _buildCastSection(credits?.cast || [], ctx);
+  const castSection = _buildCastSection(credits?.cast || [], ctx, { type: "tv", id: details.id });
 
   const seasonsAccordion = _buildSeasonsRail(details, ctx);
   const seasonCount =
@@ -2327,22 +2340,61 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
 };
 
 // ── Panel Builders (shared between slot execute() and plugin routes) ──────────
+// Starts several lookups now and hands them over later. One that fails before
+// anyone waits for it must not count as an unhandled error.
+const _together = (lookups) => {
+  const all = Promise.all(lookups);
+  all.catch(() => {});
+  return all;
+};
+
+// Everyone who appeared in a show, most episodes first, plus the crew.
+const _tvCredits = async (id, ctx) => {
+  const [credits, aggregateCredits] = await Promise.all([
+    _tmdb(`tv/${id}/credits`, ctx),
+    _tmdb(`tv/${id}/aggregate_credits`, ctx),
+  ]);
+  return {
+    cast:
+      Array.isArray(aggregateCredits?.cast) && aggregateCredits.cast.length
+        ? aggregateCredits.cast.map((c) => {
+            const roles = Array.isArray(c.roles) ? c.roles : [];
+            const firstRole = roles[0] || {};
+            return {
+              id: c.id,
+              name: c.name,
+              profile_path: c.profile_path,
+              character: firstRole.character || "",
+              total_episode_count: c.total_episode_count || 0,
+              order: c.order,
+            };
+          })
+        : credits?.cast || [],
+    crew: credits?.crew || [],
+  };
+};
+
 const _buildMoviePanel = async (id, ctx) => {
-  const details = await _tmdb(`movie/${id}`, ctx);
-  if (!details) return null;
-  const [credits, images, jellyfinItem, ext, videos, seerrData] = await Promise.all([
+  // Whatever needs only the id starts together with the details.
+  const ids = _tmdb(`movie/${id}/external_ids`, ctx);
+  const early = _together([
     _tmdb(`movie/${id}/credits`, ctx),
     _tmdb(`movie/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
-    (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
-      ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
-      : Promise.resolve(null),
-    _tmdb(`movie/${id}/external_ids`, ctx),
-    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
+    ids,
     seerrUrl && seerrApiKey
       ? _withTimeout((signal) => _seerrLookup("movie", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for movie/${id} at ${seerrUrl}`)
-      : Promise.resolve(null),
+      : null,
   ]);
-  let omdbRatings = await _withTimeout((signal) => _loadOmdbRatings(details, ext, "movie", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings");
+  const details = await _tmdb(`movie/${id}`, ctx);
+  if (!details) return null;
+  let [[credits, images, ext, seerrData], jellyfinItem, videos, omdbRatings] = await Promise.all([
+    early,
+    (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
+      ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
+      : null,
+    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
+    _withTimeout(async (signal) => _loadOmdbRatings(details, await ids, "movie", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings"),
+  ]);
   if (seerrData) {
     if (!omdbRatings) {
       omdbRatings = {
@@ -2386,22 +2438,25 @@ const _buildMoviePanel = async (id, ctx) => {
 };
 
 const _buildTvPanel = async (id, ctx) => {
+  const ids = _tmdb(`tv/${id}/external_ids`, ctx);
+  const early = _together([
+    _tvCredits(id, ctx),
+    _tmdb(`tv/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
+    ids,
+    seerrUrl && seerrApiKey
+      ? _withTimeout((signal) => _seerrLookup("tv", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for tv/${id} at ${seerrUrl}`)
+      : null,
+  ]);
   const details = await _tmdb(`tv/${id}`, ctx);
   if (!details) return null;
-  const [credits, aggregateCredits, images, jellyfinItem, ext, seerrData] =
+  let [[credits, images, ext, seerrData], jellyfinItem, omdbRatings] =
     await Promise.all([
-      _tmdb(`tv/${id}/credits`, ctx),
-      _tmdb(`tv/${id}/aggregate_credits`, ctx),
-      _tmdb(`tv/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
+      early,
       (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
         ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "tv", tmdbId: id, title: details.name || details.original_name || "", year: (details.first_air_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.name || details.original_name || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
-        : Promise.resolve(null),
-      _tmdb(`tv/${id}/external_ids`, ctx),
-      seerrUrl && seerrApiKey
-        ? _withTimeout((signal) => _seerrLookup("tv", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for tv/${id} at ${seerrUrl}`)
-        : Promise.resolve(null),
+        : null,
+      _withTimeout(async (signal) => _loadOmdbRatings(details, await ids, "tv", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings"),
     ]);
-  let omdbRatings = await _withTimeout((signal) => _loadOmdbRatings(details, ext, "tv", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings");
   if (seerrData) {
     if (!omdbRatings) {
       omdbRatings = {
@@ -2429,30 +2484,11 @@ const _buildTvPanel = async (id, ctx) => {
     omdbRatings.seerrStatus = seerrData.statusKey;
   }
   const imdbId = ext?.imdb_id || omdbRatings?.imdbId || null;
-  const normalizedCredits = {
-    cast:
-      Array.isArray(aggregateCredits?.cast) && aggregateCredits.cast.length
-        ? aggregateCredits.cast.map((c) => {
-            const roles = Array.isArray(c.roles) ? c.roles : [];
-            const firstRole = roles[0] || {};
-            return {
-              id: c.id,
-              name: c.name,
-              profile_path: c.profile_path,
-              character: firstRole.character || "",
-              total_episode_count: c.total_episode_count || 0,
-              order: c.order,
-            };
-          })
-        : credits?.cast || [],
-    crew: credits?.crew || [],
-  };
-
   return {
     title: details.name || "TV Show",
     html: _renderTv(
       details,
-      normalizedCredits,
+      credits,
       images,
       jellyfinItem,
       omdbRatings,
@@ -2512,6 +2548,32 @@ const _routeContext = (request) => {
   };
 };
 
+// The next people of a long cast strip, for card.js.
+const _castHandler = async (request) => {
+  try {
+    const ctx = _routeContext(request);
+    const params = new URL(request.url).searchParams;
+    const type = params.get("type");
+    const id = parseInt(params.get("id") || "", 10);
+    const from = parseInt(params.get("from") || "", 10);
+    if (!["movie", "tv"].includes(type) || !(id > 0) || !(from >= 0)) {
+      return _jsonResponse({ error: "Missing or invalid type/id/from" }, 400);
+    }
+    if (!tmdbApiKey) {
+      return _jsonResponse({ error: "TMDB API key not configured" }, 503);
+    }
+    const credits = type === "tv" ? await _tvCredits(id, ctx) : await _tmdb(`movie/${id}/credits`, ctx);
+    const cast = Array.isArray(credits?.cast) ? credits.cast : [];
+    const next = from + CAST_BATCH;
+    return _jsonResponse({
+      html: _buildCastStrip(cast.slice(from, next), ctx),
+      next: next < cast.length ? next : null,
+    });
+  } catch {
+    return _jsonResponse({ error: "Internal error" }, 500);
+  }
+};
+
 const _entityHandler = (builder) => async (request) => {
   try {
     const ctx = _routeContext(request);
@@ -2542,7 +2604,8 @@ function _jsonResponse(body, status = 200) {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "no-store",
+      // A film someone comes back to within minutes needn't be asked for again.
+      "Cache-Control": status === 200 ? "private, max-age=600" : "no-store",
     },
   });
 }
@@ -2676,6 +2739,11 @@ export const routes = [
     path: "season",
     method: "get",
     handler: _seasonHandler,
+  },
+  {
+    path: "cast",
+    method: "get",
+    handler: _castHandler,
   },
 ];
 
