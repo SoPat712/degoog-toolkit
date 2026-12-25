@@ -160,6 +160,8 @@ Never crop or fade a card to make it shorter: it is a short version, a row, or w
 
 Opening a row fires `resize` on the window, so charts, maps and carousels that had no size while hidden can measure themselves again. A panel core replaces while its row is open stays open.
 
+Pictures in a closed row are fetched before it is opened: once the page is quiet, up to 5 of each kind (same `class`) and 16 per panel, at low priority, and not when the visitor saves data. Cards need nothing for this but ordinary `loading="lazy"` images. A card that asks its server for more when something is pressed should fetch that ahead itself.
+
 `scripts/check-phone-layout-browser.mjs` checks all of this with invented extensions; `plugins/compact-cards.test.mjs` checks this repository's cards.
 
 ### Centered mode (`#results-page.centered-mode`)

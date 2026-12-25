@@ -210,6 +210,41 @@
         if (open) window.dispatchEvent(new Event("resize"));
     }
 
+    /* ── Pictures ── */
+
+    // Pictures in a closed row load lazily, so not one would be there when it is
+    // opened. Once the page is quiet a few of each kind are fetched, after
+    // everything else, and the row opens complete.
+    const AHEAD_PER_KIND = 5;
+    const AHEAD_PER_PANEL = 16;
+    const AHEAD = "data-lg-ahead";
+    let aheadTimer = 0;
+
+    function fetchAhead(panel) {
+        const done = [...panel.querySelectorAll(`img[${AHEAD}]`)];
+        const perKind = new Map();
+        const count = image => perKind.set(image.className, (perKind.get(image.className) || 0) + 1);
+        done.forEach(count);
+        let left = AHEAD_PER_PANEL - done.length;
+        for (const image of panel.querySelectorAll('img[loading="lazy"]')) {
+            if (left <= 0) return;
+            if (image.getClientRects().length || (perKind.get(image.className) || 0) >= AHEAD_PER_KIND) continue;
+            count(image);
+            left -= 1;
+            image.setAttribute(AHEAD, "");
+            image.fetchPriority = "low";
+            image.loading = "eager";
+        }
+    }
+
+    function fetchAheadSoon() {
+        if (navigator.connection?.saveData) return;
+        clearTimeout(aheadTimer);
+        aheadTimer = setTimeout(() => {
+            if (page.classList.contains(ON_CLASS)) page.querySelectorAll(`[${KIND}]`).forEach(fetchAhead);
+        }, 400);
+    }
+
     /* ── Page ── */
 
     // Rows that touch share one rounded card.
@@ -263,14 +298,17 @@
         holdEngines(true);
         syncMeta();
         const panels = [...document.querySelectorAll(PANELS)].filter(node => !node.matches("style, script, link"));
-        for (const panel of panels) {
-            const kind = kindOf(panel);
-            if (panel.getAttribute(KIND) !== kind) panel.setAttribute(KIND, kind);
-            if (kind === "box") boxes.observe(panel);
-        }
-        const of = kind => panels.filter(panel => panel.getAttribute(KIND) === kind);
+        // Everything is read before anything is changed, so the browser works out
+        // the page once per pass and not once per panel.
+        const kinds = panels.map(kindOf);
+        panels.forEach((panel, index) => {
+            if (panel.getAttribute(KIND) !== kinds[index]) panel.setAttribute(KIND, kinds[index]);
+            if (kinds[index] === "box") boxes.observe(panel);
+        });
+        const of = kind => panels.filter((_, index) => kinds[index] === kind);
+        const shown = new Set([...of("answer"), ...of("row")].filter(isShown));
         const answers = of("answer");
-        page.toggleAttribute("data-lg-answered", answers.some(isShown));
+        page.toggleAttribute("data-lg-answered", answers.some(panel => shown.has(panel)));
         answers.forEach(dressCard);
         of("glance").forEach(dressGlance);
         page.classList.toggle(SPLIT_CLASS, of("strip").some(panel => panel.querySelector("[data-slot-bare]:not([hidden])")));
@@ -282,9 +320,10 @@
         [...rows, ...engines].forEach(dressRow);
         const wide = panel => Boolean(panel.closest("#slot-full-width-above-results"));
         placeRows(rows.filter(wide));
-        const inline = rows.filter(panel => !wide(panel) && isShown(panel));
+        const inline = rows.filter(panel => !wide(panel) && shown.has(panel));
         placeRows(endless ? [...inline, ...engines] : inline);
         if (!endless) placeRows(engines);
+        fetchAheadSoon();
     }
 
     // Turning a phone sideways, or the Images tab, brings the usual layout back.
@@ -307,6 +346,12 @@
         const row = event.target?.closest?.(".lg-row");
         if (row) toggle(row);
     });
+
+    // The finger lands a moment before the tap counts.
+    page.addEventListener("pointerdown", event => {
+        const panel = event.target?.closest?.(".lg-row, .sidebar-accordion-toggle")?.closest(`[${KIND}]`);
+        if (panel) fetchAhead(panel);
+    }, { passive: true });
 
     // Core swaps a panel for its finished version; keep it open if it was.
     function carryOpen(records) {
@@ -335,6 +380,7 @@
             if (!wanted()) return;
             carryOpen(records);
             if (records.some(matters)) sync();
+            else fetchAheadSoon();
         });
         const hosts = PANELS.replaceAll(" > *", "").split(",");
         for (const host of [...hosts, "#results-meta"]) {
