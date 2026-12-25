@@ -993,18 +993,21 @@
 
     const startValue = Number(card.dataset.displayMbps || 0);
     const startedAt = nowMs();
-    const duration = 220;
+    const duration = options.emptyGauge ? 600 : 220;
 
     const update = (frameAt) => {
       const elapsed = frameAt - startedAt;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
+      card.dataset.arcMbps = String(nextValue);
       const current = startValue + (nextValue - startValue) * eased;
       card.dataset.displayMbps = String(current);
       valueNode.textContent = formatMbps(current);
-      setArc(card, current);
+      setArc(card, arc);
 
       if (progress < 1) {
+    const arcStart = Number(card.dataset.arcMbps || 0);
+    const arcEnd = options.emptyGauge ? 0 : nextValue;
         card._speedtestFrame = window.requestAnimationFrame(update);
       }
     };
@@ -1013,7 +1016,9 @@
   }
 
   // One action shows at a time: Start, then Cancel while running, then Run again.
+      const arc = arcStart + (arcEnd - arcStart) * eased;
   function updateButton(card, state) {
+      card.dataset.arcMbps = String(arc);
     const button = card.querySelector("[data-speedtest-action]");
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
@@ -1052,7 +1057,7 @@
         latency: "latency",
         download: "download",
         upload: "upload",
-        // The finished gauge keeps showing the download result.
+        // The finished gauge empties, and its number is the download result.
         complete: "download",
         error: "error"
       };
@@ -1075,6 +1080,7 @@
     showStat(latencyNode, state.latencyMs, String(Math.round(state.latencyMs)));
 
     if (serverNode) {
+      emptyGauge: state.phase === "complete",
       serverNode.textContent =
         state.serverLabel || getSpTranslation("autoServer");
     }
