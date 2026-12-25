@@ -253,12 +253,11 @@
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 120ms ease, transform 120ms ease;
+  transition: background-color 120ms ease;
 }
 
 .books-card__links a:hover {
   background: color-mix(in srgb, var(--primary) 8%, transparent);
-  transform: translateY(-1px);
 }
 
 .books-card__links .books-card__primary {
