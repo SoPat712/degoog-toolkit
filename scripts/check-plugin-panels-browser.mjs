@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 import { launchBrowser } from "./browser-engine.mjs";
 
@@ -213,8 +214,8 @@ try {
       await toggle.click();
       if (await bookPanel.locator(":scope > .sidebar-accordion-toggle").getAttribute("aria-expanded") === "false") await bookPanel.locator(":scope > .sidebar-accordion-toggle").click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      await page.screenshot({ path: `/private/tmp/${theme}-plugin-panels-${width}.png`, fullPage: true, animations: "disabled" });
-      await bookPanel.screenshot({ path: `/private/tmp/${theme}-books-gap-${width}.png`, animations: "disabled" });
+      await page.screenshot({ path: `${tmpdir()}/${theme}-plugin-panels-${width}.png`, fullPage: true, animations: "disabled" });
+      await bookPanel.screenshot({ path: `${tmpdir()}/${theme}-books-gap-${width}.png`, animations: "disabled" });
       assert.deepEqual(errors, []);
       await page.close();
     }

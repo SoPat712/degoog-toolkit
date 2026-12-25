@@ -94,6 +94,12 @@ const inspect = () => {
   };
 };
 
+// A page hears of its new width with the next frame, which can take a slow
+// machine a while.
+const settle = (tab) => tab.evaluate(() => new Promise((done) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)));
+}));
+
 const browser = await launchBrowser();
 const problems = [];
 let looks = 0;
@@ -130,15 +136,17 @@ try {
       };
       for (const width of WIDTHS) {
         await tab.setViewportSize({ width, height: 900 });
-        await tab.waitForTimeout(80);
+        await settle(tab);
         const seen = await check(`${width}px`);
         if ((width >= 768 || !google) && (seen.phoneParts || seen.shortParts)) problems.push(`${where}, ${width}px: phone parts showing`);
         const row = tab.locator("[data-compact-state] .lg-row");
         if (width >= 768 || !google || !(await row.count())) continue;
         await row.click();
+        await settle(tab);
         const open = await check(`${width}px opened`);
         if (open.height <= seen.height) problems.push(`${where}, ${width}px: the row opened nothing`);
         await row.click();
+        await settle(tab);
         const closed = await check(`${width}px closed again`);
         if (closed.height !== seen.height) problems.push(`${where}, ${width}px: ${seen.height}px became ${closed.height}px`);
       }
