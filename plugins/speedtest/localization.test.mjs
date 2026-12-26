@@ -61,7 +61,7 @@ async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
       calls.fetch += 1;
       return new Promise(() => {});
     }),
-    t: (key) => data[key.replace("plugin-speedtest.", "")] || key,
+    t: (key) => key.replace("plugin-speedtest.", "").split(".").reduce((value, part) => value?.[part], data) ?? key,
     window: {
       requestAnimationFrame: (callback) => calls.frames.push(callback),
       cancelAnimationFrame: () => {},
@@ -76,7 +76,7 @@ async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
       querySelector() { return null; },
     },
   });
-  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS, measurePing, measureLatency, probeServer, locateMlabServer, getAutoCandidates, selectBestServer, setDisplayValue, createRunContext };\n  if (document.readyState === "loading")'), context);
+  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS, measurePing, measureLatency, probeServer, locateMlabServer, getAutoCandidates, selectBestServer, setDisplayValue, createRunContext, buildDebugText };\n  if (document.readyState === "loading")'), context);
   return { check: context.check, data, calls, HTMLElement };
 }
 
@@ -115,6 +115,32 @@ test("Speedtest shows one translated action at a time", async () => {
     assert.equal(button.textContent, data.runAgain);
     assert.equal(button.hidden, false);
     assert.ok(!button.classes.has("speedtest-card__action--start"));
+  }
+});
+
+test("the diagnostics report names every line in the reader's language", async () => {
+  const phase = {
+    source: "test", finalMbps: 90, bestSustainedMbps: 90, tailAverageMbps: 80, finalCumulativeMbps: 70, finalRollingMbps: 60,
+    peakRollingMbps: 95, transferredBytes: 5 * 1024 * 1024, measuredSeconds: 3, bestWindowSeconds: 2, tailWindowSeconds: 1, tailSampleCount: 4,
+  };
+  const label = (line) => line.split(":")[0].trim();
+  let english;
+  for (const lang of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
+    const { check, data } = await loadRuntime(lang);
+    assert.equal(check.buildDebugText({}), `${data.runToCapture}\n\n${data.report.preview}`);
+    const text = check.buildDebugText({
+      _speedtestDebugData: {
+        runStartedAt: "now", latencySamples: [12, 14], latencyMs: 13, phases: { download: phase, upload: phase }, events: ["[+0.0s] event"],
+      },
+    });
+    const labels = text.split("\n").filter((line) => line && !line.startsWith("[")).map(label);
+    const known = new Set([...Object.values(data.report), data.download, data.upload]);
+    for (const name of labels) assert.ok(known.has(name), `${lang}: ${name} is not translated`);
+    for (const [key, value] of Object.entries(data.report)) {
+      if (key !== "preview") assert.ok(text.includes(value), `${lang}: ${key} is not in the report`);
+    }
+    english ??= labels;
+    assert.equal(labels.length, english.length);
   }
 });
 

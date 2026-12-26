@@ -323,7 +323,6 @@ var pluginText = typeof t === "function" ? t : (key) => key;
       devicePixelRatio: "",
       userAgent: "",
       availableServerCount: 0,
-      serverListSource: "",
       requestedServerLabel: "",
       selectedServerLabel: "",
       selectionLatencyMs: null,
@@ -345,77 +344,77 @@ var pluginText = typeof t === "function" ? t : (key) => key;
     return card._speedtestDebugData;
   }
 
+  // The report names its lines in the reader's language. The event log at its end
+  // stays in English, like the errors it quotes.
+  function reportText(key, english) {
+    const text = getSpTranslation(`report.${key}`);
+    return text === `report.${key}` ? english : text;
+  }
+
   function buildDebugText(card) {
     const debug = ensureDebugData(card);
     if (!debug.runStartedAt) {
       return [
         getSpTranslation("runToCapture"),
         "",
-        "This panel will show the selected server, latency samples, and",
-        "the sustained-window, trailing-window, and cumulative phase calculations.",
+        reportText("preview", "This panel will show the selected server, the latency samples and how each result was calculated."),
       ].join("\n");
     }
 
+    const unknown = reportText("unknown", "Unknown");
+    const line = (key, english, value) => `${reportText(key, english)}: ${value}`;
     const lines = [
-      `Started: ${debug.runStartedAt}`,
-      `Plugin version: ${debug.pluginVersion || "Unknown"}`,
-      `Browser: ${debug.browser || "Unknown"}`,
-      `Device: ${debug.device || "Unknown"}`,
-      `Platform: ${debug.platform || "Unknown"}`,
-      `Locale: ${debug.locale || "Unknown"}`,
-      `Viewport: ${debug.viewport || "Unknown"}`,
-      `Screen: ${debug.screen || "Unknown"}`,
-      `Device pixel ratio: ${debug.devicePixelRatio || "Unknown"}`,
-      `User agent: ${debug.userAgent || "Unknown"}`,
-      `Available servers: ${debug.availableServerCount || 0}`,
-      `Server list source: ${debug.serverListSource || "Unknown"}`,
-      `Requested server: ${debug.requestedServerLabel || getSpTranslation("autoServer")}`,
-      `Selected server: ${debug.selectedServerLabel || "Pending selection"}`,
-      `Selection ping: ${formatLatency(debug.selectionLatencyMs)}`,
+      line("started", "Started", debug.runStartedAt),
+      line("pluginVersion", "Plugin version", debug.pluginVersion || unknown),
+      line("browser", "Browser", debug.browser || unknown),
+      line("device", "Device", debug.device || unknown),
+      line("platform", "Platform", debug.platform || unknown),
+      line("locale", "Locale", debug.locale || unknown),
+      line("viewport", "Viewport", debug.viewport || unknown),
+      line("screen", "Screen", debug.screen || unknown),
+      line("pixelRatio", "Device pixel ratio", debug.devicePixelRatio || unknown),
+      line("userAgent", "User agent", debug.userAgent || unknown),
+      line("availableServers", "Available servers", debug.availableServerCount || 0),
+      line("serverListSource", "Server list source", reportText("builtIn", "built-in")),
+      line("requestedServer", "Requested server", debug.requestedServerLabel || getSpTranslation("autoServer")),
+      line("selectedServer", "Selected server", debug.selectedServerLabel || reportText("pendingSelection", "Not selected yet")),
+      line("selectionPing", "Selection ping", formatLatency(debug.selectionLatencyMs)),
     ];
 
     if (debug.latencySamples.length) {
-      lines.push(
-        `Latency samples: ${debug.latencySamples
-          .map((value) => formatLatency(value))
-          .join(", ")}`
-      );
-      lines.push(`Latency median: ${formatLatency(debug.latencyMs)}`);
+      lines.push(line("latencySamples", "Latency samples", debug.latencySamples.map((value) => formatLatency(value)).join(", ")));
+      lines.push(line("latencyMedian", "Latency median", formatLatency(debug.latencyMs)));
     }
 
+    const seconds = (value) => `${Math.max(0, Number(value) || 0).toFixed(2)} s`;
     ["download", "upload"].forEach((phaseName) => {
       const phase = debug.phases[phaseName];
       if (!phase) {
         return;
       }
 
+      const detail = (key, english, value) => lines.push(`  ${line(key, english, value)}`);
       lines.push("");
-      lines.push(`${phaseName[0].toUpperCase()}${phaseName.slice(1)}:`);
+      lines.push(`${getSpTranslation(phaseName)}:`);
       if (phase.source) {
-        lines.push(`  source: ${phase.source}`);
+        detail("source", "Source", phase.source);
       }
-      lines.push(`  final result: ${formatDebugMbps(phase.finalMbps)}`);
-      lines.push(
-        `  best sustained window: ${formatDebugMbps(phase.bestSustainedMbps)}`
-      );
-      lines.push(`  trailing window average: ${formatDebugMbps(phase.tailAverageMbps)}`);
-      lines.push(`  cumulative at finish: ${formatDebugMbps(phase.finalCumulativeMbps)}`);
-      lines.push(`  rolling at finish: ${formatDebugMbps(phase.finalRollingMbps)}`);
-      lines.push(`  peak rolling: ${formatDebugMbps(phase.peakRollingMbps)}`);
-      lines.push(`  transferred after grace: ${formatDebugMegabytes(phase.transferredBytes)}`);
-      lines.push(`  measured time: ${(Number(phase.measuredSeconds) || 0).toFixed(2)} s`);
-      lines.push(
-        `  sustained window length: ${(Math.max(0, Number(phase.bestWindowSeconds) || 0)).toFixed(2)} s`
-      );
-      lines.push(
-        `  trailing window length: ${(Math.max(0, Number(phase.tailWindowSeconds) || 0)).toFixed(2)} s`
-      );
-      lines.push(`  trailing window samples: ${phase.tailSampleCount || 0}`);
+      detail("finalResult", "Final result", formatDebugMbps(phase.finalMbps));
+      detail("bestWindow", "Best sustained window", formatDebugMbps(phase.bestSustainedMbps));
+      detail("trailingAverage", "Trailing window average", formatDebugMbps(phase.tailAverageMbps));
+      detail("cumulative", "Cumulative at finish", formatDebugMbps(phase.finalCumulativeMbps));
+      detail("rolling", "Rolling at finish", formatDebugMbps(phase.finalRollingMbps));
+      detail("peakRolling", "Peak rolling", formatDebugMbps(phase.peakRollingMbps));
+      detail("transferred", "Transferred after grace period", formatDebugMegabytes(phase.transferredBytes));
+      detail("measuredTime", "Measured time", seconds(phase.measuredSeconds));
+      detail("bestWindowLength", "Sustained window length", seconds(phase.bestWindowSeconds));
+      detail("trailingWindowLength", "Trailing window length", seconds(phase.tailWindowSeconds));
+      detail("trailingWindowSamples", "Trailing window samples", phase.tailSampleCount || 0);
     });
 
     if (debug.events.length) {
       lines.push("");
-      lines.push("Events:");
+      lines.push(`${reportText("events", "Events")}:`);
       debug.events.forEach((event) => lines.push(event));
     }
 
@@ -445,7 +444,7 @@ var pluginText = typeof t === "function" ? t : (key) => key;
       return `Safari ${versionFrom(/Version\/([\d.]+)/)}`.trim();
     }
 
-    return ua || "Unknown";
+    return ua;
   }
 
   function detectDeviceLabel() {
@@ -472,27 +471,27 @@ var pluginText = typeof t === "function" ? t : (key) => key;
       return "Linux device";
     }
 
-    return "Unknown";
+    return "";
   }
 
   function detectViewportLabel() {
     if (typeof window === "undefined") {
-      return "Unknown";
+      return "";
     }
 
     const width = Number(window.innerWidth || 0);
     const height = Number(window.innerHeight || 0);
-    return width > 0 && height > 0 ? `${width} x ${height}` : "Unknown";
+    return width > 0 && height > 0 ? `${width} x ${height}` : "";
   }
 
   function detectScreenLabel() {
     if (typeof screen === "undefined") {
-      return "Unknown";
+      return "";
     }
 
     const width = Number(screen.width || 0);
     const height = Number(screen.height || 0);
-    return width > 0 && height > 0 ? `${width} x ${height}` : "Unknown";
+    return width > 0 && height > 0 ? `${width} x ${height}` : "";
   }
 
   function renderDebug(card) {
@@ -527,7 +526,6 @@ var pluginText = typeof t === "function" ? t : (key) => key;
       availableServerCount: Array.isArray(card._speedtestServers)
         ? card._speedtestServers.length
         : 0,
-      serverListSource: "built-in",
       requestedServerLabel:
         requestedServerLabel || getSpTranslation("autoServer"),
     };
