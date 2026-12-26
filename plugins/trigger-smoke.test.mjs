@@ -170,9 +170,6 @@ const negativeCases = [
   ["tip-calculator", "https%3A%2F%2Fexample.com%2Ftip%20on%2050"],
   ["tip-calculator", "20% off 120"],
   ["tip-calculator", "10% tax on 50"],
-  ["tmdb", "book Dune"],
-  ["tmdb", "lakers score"],
-  ["tmdb", "Paris time"],
   ["translate-slot", "translate 100 lb to kg"],
   ["translate-slot", "translate 100 usd to eur"],
   ["translate-slot", "100 lb to kg"],
@@ -312,7 +309,9 @@ test("result-backed slots stay silent without matching result evidence", async (
 
   tmdb.configure({ apiKey: "test" });
   assert.equal(tmdb.trigger("all to try"), true);
-  assert.deepEqual(await tmdb.execute("all to try", { results }), { html: "" });
+  for (const query of ["all to try", "book Dune", "lakers score", "Paris time"]) {
+    assert.deepEqual(await tmdb.execute(query, { results }), { html: "" }, query);
+  }
 });
 
 test("weather strips natural question wording before geocoding", async () => {

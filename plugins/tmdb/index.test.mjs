@@ -394,3 +394,34 @@ test("a plural asks for a list, so only a name in full gets a card", async () =>
   assert.equal(await render("space travel movie"), "Space Travel Girl", "one film may be named in part");
   assert.equal(await render("hurricane movie"), "Hurricane");
 });
+
+test("a title that reads like another kind of search needs its own page among the first results", async () => {
+  const names = { 1: "Green Book", 2: "About Time", 3: "How I Met Your Mother", 4: "Dune" };
+  tmdb = (url) => {
+    const found = url.pathname.match(/^\/3\/find\/tt(\d)$/);
+    if (found) return { movie_results: [{ id: Number(found[1]) }] };
+    const movie = url.pathname.match(/^\/3\/movie\/(\d)$/);
+    return movie ? movieDetails(Number(movie[1]), names[movie[1]]) : {};
+  };
+  const other = { title: "Something else", url: "https://example.com/" };
+  const page = (id, title) => ({ title, url: `https://www.imdb.com/title/tt${id}` });
+  for (const [query, id, title] of [
+    ["green book", 1, "Green Book (2018) ⭐ 8.2 | Biography, Comedy, Drama"],
+    ["about time", 2, "About Time (2013) - IMDb"],
+    ["how i met your mother", 3, "How I Met Your Mother (TV Series 2005–2014) - IMDb"],
+    ["the green book", 1, "Green Book (2018) - IMDb"],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.equal(await render(query, [other, page(id, title)]), names[id], query);
+    assert.equal(await render(query, [other, other, other, other, other, page(id, title)]), null, `${query}: too far down`);
+    assert.equal(await render(query, [other]), null, `${query}: no film page`);
+  }
+  // Another title's page is no evidence, and a color or a bang never becomes a film.
+  calls = [];
+  assert.equal(await render("dune book", [page(4, "Dune (2021) - IMDb")]), null);
+  assert.equal(await render("paris time", [page(4, "Paris (2008) - IMDb")]), null);
+  assert.equal(await render("red", [page(4, "Red (2010) - IMDb")]), null);
+  assert.equal(slot.trigger("red"), false);
+  assert.equal(slot.trigger("!time"), false);
+  assert.equal(calls.length, 0);
+});

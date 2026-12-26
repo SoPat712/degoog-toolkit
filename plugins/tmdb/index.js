@@ -214,6 +214,9 @@ const _hasMediaIntent = (query) => {
 const _isClearlyNonMediaQuery = (query) =>
   !_hasMediaIntent(query) &&
   (NON_MEDIA_PATTERN.test(query) || OTHER_PLUGIN_QUERY_PATTERN.test(query));
+// Bangs, addresses and bare colors are never meant as a title.
+const NEVER_A_TITLE_PATTERN =
+  /^(?:!|about(?::|%3a)|https?:|www\.)|^(?:black|blue|gold|green|orange|pink|purple|red|silver|white|yellow)\s*[?!.,;:]*$/i;
 
 const YEAR_WORD = /^(?:18|19|20)\d{2}$/;
 
@@ -777,6 +780,21 @@ const _detectFromResults = (results) => {
   if (allocinePerson) return { source: "allocine_person" };
 
   return null;
+};
+
+// "green book", "about time" and "how i met your mother" read like a search for a book, the clock or
+// advice. They are a title when a film site's page with exactly that name is among the first results.
+const TITLE_PAGE_PATTERNS = [TMDB_PATTERN, IMDB_TITLE_PATTERN, ALLOCINE_FILM_PATTERN, ALLOCINE_SERIES_PATTERN];
+const _titleKey = (value) => _titleWords(value).join(" ").replace(/^(?:the|an?) (?=.)/, "");
+const _findPageNamed = (query, results) => {
+  const wanted = _titleKey(query);
+  if (!wanted || !Array.isArray(results)) return null;
+  return results.slice(0, 5).find(
+    (result) =>
+      TITLE_PAGE_PATTERNS.some((pattern) => pattern.test(result?.url || "")) &&
+      // "Green Book (2018) - IMDb", "Green Book (2018) ⭐ 8.2 | Biography"
+      _titleKey(String(result.title || "").split(/\s*[(|⭐]|\s[-–—]\s/u)[0]) === wanted,
+  ) || null;
 };
 
 // ── Entity Resolution ─────────────────────────────────────────────────────────
@@ -2968,21 +2986,25 @@ export const slot = {
 
   trigger(query) {
     const q = (query || "").trim();
-    if (q.length < 2 || q.length > 150) return false;
-    if (_isClearlyNonMediaQuery(q)) return false;
-    return true;
+    return q.length >= 2 && q.length <= 150 && !NEVER_A_TITLE_PATTERN.test(q);
   },
 
   async execute(query, ctx) {
     const q = (query || "").trim();
     if (q.length < 2 || q.length > 150) return { html: "" };
     if (!tmdbApiKey) return { html: "" };
-    if (_isClearlyNonMediaQuery(q)) return { html: "" };
+    if (NEVER_A_TITLE_PATTERN.test(q)) return { html: "" };
+    let results = ctx?.results;
+    if (_isClearlyNonMediaQuery(q)) {
+      const page = _findPageNamed(q, results);
+      if (!page) return { html: "" };
+      results = [page];
+    }
 
     try {
       // 1) Fast path: detect a TMDB/IMDB/Allocine URL in the organic results.
       let entity = null;
-      const detected = _detectFromResults(ctx?.results);
+      const detected = _detectFromResults(results);
       if (detected) {
         entity = await _resolveEntity(detected, q, ctx);
       }
