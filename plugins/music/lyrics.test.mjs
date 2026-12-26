@@ -75,7 +75,7 @@ test("a lyrics query names its artist through LRCLIB and previews the lyrics", a
   const { html } = await slot.execute("mirrors justin timberlake lyrics", { results: [], fetch });
 
   const brainz = requests.find((url) => url.hostname === "musicbrainz.org");
-  assert.equal(brainz.searchParams.get("query"), 'recording:"Mirrors" AND artist:"Justin Timberlake"');
+  assert.match(brainz.searchParams.get("query"), /^\+recording:"Mirrors" \+artist:"Justin Timberlake" /);
   const get = requests.find((url) => url.pathname === "/api/get");
   assert.deepEqual(Object.fromEntries(get.searchParams), {
     track_name: "Mirrors", artist_name: "Justin Timberlake", album_name: "The 20/20 Experience", duration: "484",

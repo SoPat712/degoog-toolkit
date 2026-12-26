@@ -41,7 +41,7 @@ test("\"<artist> albums\" asks for that artist's albums, not albums named after 
 });
 
 test("an album search puts the best-known exact match first and caches only the albums shown", async () => {
-  // MusicBrainz scores all 419 albums called "Folklore" 100; Taylor Swift's was 43rd.
+  // 419 albums are called "Folklore"; by title alone Taylor Swift's was 43rd.
   const cache = memoryCache();
   const stored = [];
   slot.init({ useCache: () => ({ get: cache.get, set: async (key, value) => { stored.push(value); await cache.set(key, value); } }) });
@@ -56,7 +56,8 @@ test("an album search puts the best-known exact match first and caches only the 
     results: [],
     fetch: async (input) => { requests.push(new URL(input)); return Response.json({ count: 419, "release-groups": candidates }); },
   });
-  assert.equal(requests[0].searchParams.get("limit"), "100");
+  assert.equal(requests[0].searchParams.get("limit"), "25");
+  assert.match(requests[0].searchParams.get("query"), /^\+releasegroup:"folklore" .*releases:\[15 TO \*\]/, "asks for the well-known one first");
   const titles = [...rendered.html.matchAll(/music-release-title"[^>]*>([^<]+)</g)].map((match) => match[1]);
   assert.equal(titles.length, 8);
   assert.deepEqual(titles.slice(0, 3), ["folklore", "Folklore", "Folklore"]);

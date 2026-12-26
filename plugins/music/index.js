@@ -1,5 +1,8 @@
 import { findLyrics, findLyricsRecord, lyricsIdentity, lyricsSectionHtml } from "./lyrics.mjs";
-import { artistKey, normalizeMusicText, resultsNameArtist, streamingRecordingHint } from "./result-hints.mjs";
+import {
+  artistKey, BRACKETED, isTitleWithArtist, nameKey, normalizeMusicText, resultsNameAlbum, resultsNameArtist,
+  streamingRecordingHint, titleKeys,
+} from "./result-hints.mjs";
 
 const MUSICBRAINZ_BASE = "https://musicbrainz.org/ws/2";
 // Songs and albums hardly change, and MusicBrainz is often too busy to answer
@@ -266,7 +269,7 @@ function recordingHintFromResult(result, query, { titleOnly = false } = {}) {
   if (!RECORDING_RESULT_HOSTS.has(host)) return null;
 
   const title = String(result?.title || "")
-    .replace(/\s*[([](?:official\s+)?(?:music\s+|lyric\s+)?(?:audio|video|lyrics?|visuali[sz]er)[)\]]/gi, "")
+    .replace(/\s*[([](?:official\b[^)\]]*|(?:music\s+|lyric\s+)?(?:audio|video|lyrics?|visuali[sz]er))[)\]]/gi, "")
     .replace(/\s+(?:[-|]\s*)?(?:lyrics?(?:\s*&\s*meaning)?|official\s+(?:audio|video)|audio|video)(?:\s*[-|].*)?$/i, "")
     .replace(/\s+[-|]\s+(?:Genius|AZLyrics(?:\.com)?|YouTube(?: Music)?|Musixmatch|SongLyrics).*$/i, "")
     .trim();
@@ -298,9 +301,9 @@ function recordingHintFromResult(result, query, { titleOnly = false } = {}) {
 }
 
 /** The songs the top results name, most-cited first, with each one's first rank. */
-function resultIdentities(value, results, options = {}) {
+function resultIdentities(value, results, { depth = 8, ...options } = {}) {
   const identities = new Map();
-  results.slice(0, 8).forEach((result, index) => {
+  results.slice(0, depth).forEach((result, index) => {
     const hint = recordingHintFromResult(result, value, options);
     if (!hint) return;
     const identity = JSON.stringify([normalizeMusicText(hint.recordingTitle), normalizeMusicText(hint.artist)]);
@@ -314,7 +317,12 @@ function resultIdentities(value, results, options = {}) {
 
 export function parseMusicResultHint(value, results, options = {}) {
   if (!shouldConsiderMusicResults(value) || !Array.isArray(results)) return null;
-  const [top, second] = resultIdentities(value, results, options);
+  const identities = resultIdentities(value, results, options);
+  // The query is this title and this artist, so a misspelled upload or another
+  // credit ("Mark Ronson ft. Amy Winehouse") doesn't make it unclear.
+  const named = identities.find(({ hint }) => isTitleWithArtist(value, hint.recordingTitle, hint.artist));
+  if (named) return named.hint;
+  const [top, second] = identities;
   if (!top) return null;
   if (!second) return top.hint;
   // A lyrics query names only a title, and real results list covers and
@@ -346,7 +354,8 @@ export function implicitMusicHint(value, results) {
   const query = normalizeMusicText(value);
   if (hint && normalizeMusicText(hint.recordingTitle) !== query) return hint;
   if (!shouldConsiderMusicResults(value) || !Array.isArray(results)) return null;
-  const [top, second] = resultIdentities(value, results, { titleOnly: true });
+  // The whole first page: film and encyclopedia pages share a famous title.
+  const [top, second] = resultIdentities(value, results, { titleOnly: true, depth: 10 });
   if (!top || (second && top.count < 3 * second.count)) return null;
   if (!query.includes(" ")) return topResultsNameSong(top.hint, results) ? top.hint : null;
   return top.count >= 3 && top.first < 3 ? top.hint : null;
@@ -401,41 +410,70 @@ function musicBrainzPhrase(value) {
   return `"${String(value || "").replace(/([\\"])/g, "\\$1")}"`;
 }
 
+// MusicBrainz scores every copy of a title alike: 12,000 recordings fit "Hurt",
+// and 400 albums are called "Folklore". These signs of a well-known one add a
+// little to the score each, so the famous version is among the few candidates
+// the card asks for, and a song with none of the signs is still found.
+const KNOWN_RECORDING =
+  "tag:*^=2 isrc:*^=1 status:official^=1 primarytype:single^=1 secondarytype:compilation^=1";
+const KNOWN_ALBUM =
+  "tag:*^=1 status:official^=1 primarytype:album^=1 releases:[5 TO *]^=2 releases:[15 TO *]^=2";
+const CANDIDATES = 25;
+
+/** Each word in the title or the artist, so "hello adele" finds Adele's "Hello"; the words as one title count extra. */
+function titleOrArtist(field, term) {
+  const phrase = musicBrainzPhrase(term);
+  const words = term.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word) && !LINK_WORDS.has(word.toLowerCase()));
+  if (words.length < 2) return `+${field}:${phrase}`;
+  const each = words.map(musicBrainzPhrase).map((word) => `+(${field}:${word} artist:${word})`);
+  return `${each.join(" ")} ${field}:${phrase}^=3`;
+}
+
+function searchQuery({ kind, term, recordingTitle, artist }) {
+  if (kind === "artist") return `artist:${musicBrainzPhrase(term)}`;
+  if (kind === "release-group") return `${titleOrArtist("releasegroup", term)} ${KNOWN_ALBUM}`;
+  const wanted = recordingTitle && artist
+    ? `+recording:${musicBrainzPhrase(recordingTitle)} +artist:${musicBrainzPhrase(artist)}`
+    : titleOrArtist("recording", term);
+  return `${wanted} ${KNOWN_RECORDING}`;
+}
+
 function buildSearchUrl(parsed) {
-  const { kind, term } = parsed;
-  const endpoint =
-    kind === "artist"
-      ? "artist"
-      : kind === "release-group"
-        ? "release-group"
-        : "recording";
-  const field =
-    kind === "artist"
-      ? "artist"
-      : kind === "release-group"
-        ? "releasegroup"
-        : "recording";
-  const url = new URL(`${MUSICBRAINZ_BASE}/${endpoint}`);
-  const query =
-    kind === "recording" && parsed.recordingTitle && parsed.artist
-      ? `recording:${musicBrainzPhrase(parsed.recordingTitle)} AND artist:${musicBrainzPhrase(parsed.artist)}`
-      : `${field}:${musicBrainzPhrase(term)}`;
-  url.searchParams.set("query", query);
+  const url = new URL(`${MUSICBRAINZ_BASE}/${parsed.kind}`);
+  url.searchParams.set("query", searchQuery(parsed));
   url.searchParams.set("fmt", "json");
-  url.searchParams.set("limit", kind === "artist" ? "5" : kind === "release-group" ? String(ALBUM_CANDIDATES) : "8");
+  url.searchParams.set("limit", String(parsed.kind === "artist" ? 5 : CANDIDATES));
   return url.toString();
 }
 
-// MusicBrainz scores every album with the exact title the same (419 are called
-// "Folklore"), so the card asks for many and ranks them itself.
-const ALBUM_CANDIDATES = 100;
 const ALBUMS_SHOWN = 8;
 
-/** Best match first; among equal matches, the album with the most editions. */
-function rankReleaseGroups(payload) {
+// Words people leave out or add between a title and its artist.
+const LINK_WORDS = new Set(["&", "a", "an", "and", "by", "the"]);
+
+/** Every name an artist credit answers to: each artist, all together, and "Bob Marley" for "Bob Marley & The Wailers". */
+function creditNames(entity) {
+  const credits = Array.isArray(entity?.["artist-credit"]) ? entity["artist-credit"] : [];
+  const names = credits.map((credit) => credit?.name || credit?.artist?.name || "").filter(Boolean);
+  const leads = names.map((name) => name.split(/\s(?:&|\+|and)\s/i)[0]);
+  return [...new Set([...names, names.join(" "), ...leads])].filter(Boolean);
+}
+
+/** What a term says about a song or album: its "title", its title and "artist", or "" for something else. */
+function termMatch(entity, term) {
+  if (titleKeys(entity?.title).includes(nameKey(term))) return "title";
+  return creditNames(entity).some((name) => isTitleWithArtist(term, entity?.title, name)) ? "artist" : "";
+}
+
+const editions = (entity) => Number(entity?.count) || 0;
+
+/** The albums a term names, most editions first, then the nearest others. With an artist in the term, only theirs. */
+function rankReleaseGroups(payload, { term }) {
   const groups = Array.isArray(payload?.["release-groups"]) ? payload["release-groups"] : [];
-  const ranked = [...groups].sort((a, b) =>
-    (Number(b?.score) || 0) - (Number(a?.score) || 0) || (Number(b?.count) || 0) - (Number(a?.count) || 0));
+  const named = groups.filter((group) => termMatch(group, term)).sort((a, b) => editions(b) - editions(a));
+  const ranked = termMatch(named[0], term) === "artist"
+    ? named.filter((group) => termMatch(group, term) === "artist")
+    : [...named, ...groups.filter((group) => !named.includes(group))];
   return { ...payload, "release-groups": ranked.slice(0, ALBUMS_SHOWN) };
 }
 
@@ -664,49 +702,90 @@ function renderArtist(artist, parsed, context, groups) {
   ${platformLinks(name)}`;
 }
 
-function renderReleaseGroups(payload, context) {
+function renderReleaseGroups(payload, parsed, context) {
   const groups = Array.isArray(payload?.["release-groups"]) ? payload["release-groups"] : [];
   if (!groups.length) return "";
+  // Without the word "album", only the album by the artist the search names.
+  if (parsed.fromResults && termMatch(groups[0], parsed.term) !== "artist") return "";
   // A list of releases has no single answer: one header label line names it.
-  return `<div class="music-heading"><h2 class="music-kicker">{{ t:plugin-music.albums }}</h2></div>
+  const label = groups.length === 1 ? "{{ t:plugin-music.album }}" : "{{ t:plugin-music.albums }}";
+  return `<div class="music-heading"><h2 class="music-kicker">${label}</h2></div>
     ${shortCoversHtml(groups, context)}
     <div data-compact-more>${releasesHtml(groups.slice(0, 8), context)}</div>
-    ${platformLinks(groups[0]?.title || "")}`;
+    ${platformLinks([groups[0]?.title, creditNames(groups[0])[0]].filter(Boolean).join(" "))}`;
 }
 
+const OTHER_TAKES =
+  /\b(?:live|remix|demo|acoustic|instrumental|karaoke|cover|rehearsal|session|a cappella|dj[‐-]mix)\b/i;
+
+/** 2 when a recording is by the asked artist, 1 when their name is part of a longer one ("The Jimi Hendrix Experience"). */
+function artistMatch(recording, parsed) {
+  if (!titleKeys(recording?.title).includes(nameKey(parsed.recordingTitle || parsed.term))) return 0;
+  const names = creditNames(recording).map(nameKey);
+  const asked = nameKey(parsed.artist);
+  if (names.includes(asked)) return 2;
+  return !parsed.fromStreamingResult && names.some((name) => ` ${name} `.includes(` ${asked} `)) ? 1 : 0;
+}
+
+const releaseCount = (recording) => Number(recording?.releaseCount) || recording?.releases?.length || 0;
+
+/**
+ * How well known a take is: on how many releases, times how many listeners
+ * tagged it. A live, remixed or karaoke take counts for a third: it is rarely
+ * the one people mean, but the "No Woman, No Cry" they know is live.
+ */
+function popularity(recording) {
+  const tags = Array.isArray(recording?.tags) ? recording.tags : [];
+  const votes = tags.reduce((sum, tag) => sum + (Number(tag?.count) || 0), 0);
+  const notes = [recording?.disambiguation, ...(String(recording?.title || "").match(BRACKETED) || [])].join(" ");
+  return (releaseCount(recording) + 1) * (votes + 1) / (OTHER_TAKES.test(notes) ? 3 : 1);
+}
+
+/** The well-known take, by the asked artist when there is one. */
 function selectRecording(recordings, parsed) {
-  const targetTitle = normalizeMusicText(parsed.recordingTitle || parsed.term);
-  const targetArtist = normalizeMusicText(parsed.artist);
-  const exact = recordings.filter((recording) => {
-    if (normalizeMusicText(recording?.title) !== targetTitle) return false;
-    if (!targetArtist) return true;
-    const names = (recording?.["artist-credit"] || []).map((credit) => credit?.name || credit?.artist?.name || "");
-    return parsed.fromStreamingResult
-      ? normalizeMusicText(names.join(" ")) === targetArtist || names.some((name) => normalizeMusicText(name) === targetArtist)
-      : names.some((name) => normalizeMusicText(name).includes(targetArtist));
-  });
-  // The studio recording, not a live take or a compilation's copy of it.
-  const onStudioAlbum = (recording) => (recording?.releases || []).some(isStudioAlbum);
-  return exact.find((recording) => /album version/i.test(recording?.disambiguation || ""))
-    || exact.find((recording) => !recording?.disambiguation && onStudioAlbum(recording))
-    || exact.find((recording) => !NON_STUDIO_TAKES.test(recording?.disambiguation || "") && onStudioAlbum(recording))
-    || exact.find((recording) => !recording?.disambiguation)
-    || exact[0]
-    || null;
+  const match = (recording) => parsed.artist ? artistMatch(recording, parsed) : termMatch(recording, parsed.term) ? 2 : 0;
+  return recordings.filter(match).sort((a, b) => match(b) - match(a) || popularity(b) - popularity(a))[0] || null;
 }
 
-const NON_STUDIO_TAKES = /\b(?:live|remix|demo|instrumental|karaoke|cover|dj[‐-]mix)\b/i;
+const isByVariousArtists = (release) =>
+  (release?.["artist-credit"] || []).some((credit) => credit?.name === "Various Artists");
 
-const isOfficialAlbum = (release) =>
-  release?.status === "Official" && release?.["release-group"]?.["primary-type"] === "Album";
-const isStudioAlbum = (release) =>
-  isOfficialAlbum(release) && !(release["release-group"]["secondary-types"] || []).length;
+/** An album a song comes from, soundtracks and live albums included, not a compilation that collects it. */
+function isOwnAlbum(release) {
+  const group = release?.["release-group"];
+  const kinds = group?.["secondary-types"] || [];
+  return release?.status === "Official" && group?.["primary-type"] === "Album" &&
+    kinds.every((kind) => kind === "Soundtrack" || kind === "Live") && (kinds.length > 0 || !isByVariousArtists(release));
+}
 
+/** The release with the most editions, which is the one a song is known from: its own album, else anything by the artist. */
 function recordingRelease(recording) {
-  const releases = Array.isArray(recording?.releases) ? recording.releases : [];
-  return releases.find(isStudioAlbum)
-    || releases.find(isOfficialAlbum)
-    || releases.find((release) => release?.["release-group"]?.id) || null;
+  const releases = (Array.isArray(recording?.releases) ? recording.releases : [])
+    .filter((release) => release?.["release-group"]);
+  const own = releases.filter(isOwnAlbum);
+  const byArtist = releases.filter((release) => release.status === "Official" && !isByVariousArtists(release));
+  const pool = own.length ? own : byArtist.length ? byArtist : releases;
+  const editionsOf = new Map();
+  for (const { "release-group": { id } } of pool) editionsOf.set(id, (editionsOf.get(id) || 0) + 1);
+  return pool.sort((a, b) => editionsOf.get(b["release-group"].id) - editionsOf.get(a["release-group"].id))[0] || null;
+}
+
+/** What the card needs of each candidate: a famous song lists hundreds of releases, too much to keep. */
+function trimRecordings(payload) {
+  const recordings = Array.isArray(payload?.recordings) ? payload.recordings : [];
+  return {
+    recordings: recordings.map((recording) => ({
+      id: recording?.id,
+      title: recording?.title,
+      length: recording?.length,
+      disambiguation: recording?.disambiguation,
+      "first-release-date": recording?.["first-release-date"],
+      "artist-credit": recording?.["artist-credit"],
+      tags: recording?.tags,
+      releaseCount: releaseCount(recording),
+      releases: [recordingRelease(recording)].filter(Boolean),
+    })),
+  };
 }
 
 function songCoverHtml(group, title, context) {
@@ -805,7 +884,7 @@ function renderSong(recording, parsed, context, lyrics) {
     .map((tag) => tag?.name)
     .filter(Boolean)
     .slice(0, 3);
-  const serviceTerm = [title, parsed.artist || ""].filter(Boolean).join(" ");
+  const serviceTerm = [title, parsed.artist || creditNames(recording)[0]].filter(Boolean).join(" ");
 
   const cover = songCoverHtml(group, albumTitle || title, context);
   const line = [albumTitle ? albumHtml : "", escapeHtml(year), escapeHtml(length)].filter(Boolean).join(" · ");
@@ -846,7 +925,7 @@ function renderSong(recording, parsed, context, lyrics) {
 
 function renderPayload(payload, parsed, context, groups, lyrics) {
   if (parsed.kind === "artist") return renderArtist(selectArtist(payload, parsed), parsed, context, groups);
-  if (parsed.kind === "release-group") return renderReleaseGroups(payload, context);
+  if (parsed.kind === "release-group") return renderReleaseGroups(payload, parsed, context);
   return renderRecordings(payload, parsed, context, lyrics);
 }
 
@@ -859,9 +938,16 @@ async function lyricsQueryIdentity(parsed, results, fetcher) {
   return lyricsIdentity(parsed.term, fetcher, musicCache);
 }
 
+// "known" keeps these apart from answers kept before the well-known version came first.
 function musicBrainzKey(parsed) {
-  return [parsed.kind, parsed.recordingTitle || parsed.term, parsed.artist]
+  return [parsed.kind, parsed.kind !== "artist" && "known", parsed.recordingTitle || parsed.term, parsed.artist]
     .filter(Boolean).join(":").toLowerCase();
+}
+
+/** Trims an answer to the candidates worth keeping. */
+function candidates(parsed) {
+  if (parsed.kind === "recording") return trimRecordings;
+  return parsed.kind === "release-group" ? (payload) => rankReleaseGroups(payload, parsed) : (payload) => payload;
 }
 
 /**
@@ -883,6 +969,7 @@ async function renderLyricsQuery(parsed, context, doFetch, deadline) {
   const payload = await cachedMusicBrainz(doFetch, musicBrainzKey(parsed), buildSearchUrl(parsed), {
     deadline: deadline - LYRICS_RESERVE_MS,
     tries: 2,
+    select: candidates(parsed),
     // The words arrive while MusicBrainz is asked again.
     onBusy: recordByName,
   }).catch(() => null);
@@ -936,10 +1023,15 @@ export const slot = {
       resultsNameArtist(query, context?.results)
       ? { kind: "artist", term: String(query).trim(), exactArtist: true, fromResults: true }
       : null;
+    // A title and artist the results have an album page for: "adele 21".
+    const albumHint = !explicit && !resultHint && shouldConsiderMusicResults(query) &&
+      resultsNameAlbum(query, context?.results)
+      ? { kind: "release-group", term: String(query).trim(), fromResults: true }
+      : null;
     let parsed =
       explicit?.kind === "recording" && resultHint
         ? { ...explicit, ...resultHint }
-        : explicit || resultHint || artistHint;
+        : explicit || resultHint || albumHint || artistHint;
     if (!parsed) return { title: "", html: "" };
 
     const baseFetch =
@@ -955,7 +1047,7 @@ export const slot = {
       const key = musicBrainzKey(parsed);
       const payload = await cachedMusicBrainz(doFetch, key, buildSearchUrl(parsed), {
         deadline,
-        ...(parsed.kind === "release-group" ? { select: rankReleaseGroups } : {}),
+        select: candidates(parsed),
       });
       if (!payload) return { title: "", html: "" };
       const groups = parsed.kind === "artist"

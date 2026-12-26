@@ -45,6 +45,30 @@ export function streamingRecordingHint(result, query) {
 /** An artist name compared without a leading "the": Wikipedia writes "(Beatles album)". */
 export const artistKey = (name) => normalizeMusicText(name).replace(/^the /, "");
 
+/** A title or name as people type it: "the", "and" and apostrophes don't count. */
+export function nameKey(value) {
+  const words = normalizeMusicText(String(value || "").replace(/['’]/g, "")).split(" ");
+  const kept = words.filter((word) => word !== "the" && word !== "and");
+  return (kept.length ? kept : words).join(" ");
+}
+
+export const BRACKETED = /\s*[([][^()[\]]*[)\]]/g;
+
+/** A title in full, without its brackets and without its subtitle: "Gangnam Style (강남스타일)", "Legend: The Best of …". */
+export function titleKeys(value) {
+  const title = String(value || "");
+  const plain = title.replace(BRACKETED, "");
+  return [...new Set([title, plain, plain.split(": ")[0]].map(nameKey))].filter(Boolean);
+}
+
+/** Whether `asked` is this title and this artist and nothing else, in either order. */
+export function isTitleWithArtist(asked, title, artist) {
+  const wanted = nameKey(asked);
+  const name = nameKey(artist);
+  return Boolean(name) && titleKeys(title).some((key) =>
+    [`${key} ${name}`, `${key} by ${name}`, `${name} ${key}`].includes(wanted));
+}
+
 const parseUrl = (value) => {
   try { return new URL(String(value || "")); } catch { return null; }
 };
@@ -100,4 +124,31 @@ export function resultsNameArtist(query, results) {
     if (key && !evidence.has(key)) evidence.set(key, index);
   });
   return evidence.size >= 3 && Math.min(...evidence.values()) < 10;
+}
+
+/** The album and artist an album page is about: Wikipedia's "21 (Adele album)", Genius, Spotify and Apple Music. */
+function albumPage(result) {
+  const article = wikipediaArticle(result);
+  if (article) {
+    const artist = article.qualifier.match(/^(.+) (?:album|ep)$/)?.[1];
+    return artist ? { title: article.base, artist } : null;
+  }
+  const url = parseUrl(result?.url);
+  if (url?.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+  if (host === "genius.com") {
+    const [, artist, title] = url.pathname.match(/^\/albums\/([^/]+)\/([^/]+)\/?$/) || [];
+    return title ? { title, artist } : null;
+  }
+  const page = (host === "open.spotify.com" && /^\/(?:intl-[a-z]{2}\/)?album\/[a-zA-Z0-9]{22}\/?$/.test(url.pathname)) ||
+    (host === "music.apple.com" && /^\/[a-z]{2}\/album\/(?:[^/]+\/)?\d+\/?$/i.test(url.pathname) && !url.searchParams.has("i"));
+  const [, title, artist] = (page && String(result.title || "").replace(/\p{Cf}/gu, "").trim()
+    .match(/^(?:Listen to )?(.+?) [-–—] Album by (.+?)(?: [|–—-] (?:Spotify|Apple Music))?$/i)) || [];
+  return title ? { title, artist } : null;
+}
+
+/** Whether one of the top ten results is the page of an album whose title and artist are the whole query. */
+export function resultsNameAlbum(query, results) {
+  return Array.isArray(results) && results.slice(0, 10).map(albumPage)
+    .some((album) => album && isTitleWithArtist(query, album.title, album.artist));
 }

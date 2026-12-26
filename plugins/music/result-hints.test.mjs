@@ -78,7 +78,7 @@ test("explicit songs retain streaming evidence and use one server-side metadata 
     calls++;
     const url = new URL(input);
     assert.equal(url.origin, "https://musicbrainz.org");
-    assert.equal(url.searchParams.get("query"), 'recording:"Mirrors" AND artist:"Justin Timberlake"');
+    assert.match(url.searchParams.get("query"), /^\+recording:"Mirrors" \+artist:"Justin Timberlake" /);
     return Response.json({ recordings: [{ title: "Mirrors", "artist-credit": [{ name: "Justin Timberlake" }] }] });
   } });
   assert.equal(calls, 1);
