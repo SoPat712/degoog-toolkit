@@ -1,5 +1,5 @@
 import { isInformationalQuestion } from "./query-guards.js";
-import { isKnownPlace } from "./known-places.js";
+import { isCountry, isKnownPlace } from "./known-places.js";
 
 let template = "";
 let localeBanks = {};
@@ -318,6 +318,46 @@ function locationFromQuery(args) {
   return NEAR_ME_RX.test(city) ? "" : city;
 }
 
+// "tampa weather radar", "rain radar london", "radar tampa".
+const RADAR_WEATHER_WORDS = `${STRONG_WEATHER_WORDS}|rain|snow|storm|doppler|precipitation|regen|niederschlags|pluie|lluvia|pioggia|chuva`;
+const RADAR_RX = new RegExp(
+  `^(?:(?<before>.+?)\\s+)??(?:(?<kind>${RADAR_WEATHER_WORDS})[\\s-]*)?radar(?:\\s+maps?)?(?:\\s+(?<kindAfter>${RADAR_WEATHER_WORDS}))?(?:\\s+(?:(?<near>in|near|à|en|a|em)\\s+|for\\s+|für\\s+)?(?<after>.+))?$`,
+  "iu",
+);
+const RADAR_LEADING_RX = /^(?:(?:show\s+me|the|live|local|current|interactive|future|noaa|nws|national)\s+)+/i;
+const RADAR_TRAILING_RX = /(?:\s+(?:maps?|loop|live|online|near\s+me|nearby|right\s+now|now|today|tonight|tomorrow))+$/i;
+// Radar sets and broadcasters are not places: "aircraft weather radar", "fox 13 weather radar".
+const NON_RADAR_PLACE_RX =
+  /\b(?:aircraft|airborne|airplane|plane|aviation|cockpit|boats?|ships?|marine|drones?|cars?|band|array|polari\w+|portable|best|free|app|api|abc|cbs|nbc|fox|msn|google|channel|news|accuweather|wunderground)\b/i;
+
+// The place a radar search names ("" for none), or null when it isn't about the
+// weather. "Radar" also measures speed and finds aircraft, so without a weather
+// word it needs a well-known place, and not a country: "iran radar" is news.
+function radarQuery(query) {
+  if (!/radar/i.test(query)) return null;
+  const bang = BANG_PREFIX_RX.test(query);
+  const text = String(query)
+    .trim()
+    .replace(BANG_PREFIX_RX, "")
+    .replace(/\s*[?!.]+$/, "")
+    .replace(RADAR_LEADING_RX, "")
+    .replace(RADAR_TRAILING_RX, "");
+  const match = !isInformationalQuestion(text) && text.match(RADAR_RX);
+  if (!match) return null;
+  const { before, kind = match.groups.kindAfter, near, after } = match.groups;
+  if (before && after) return null;
+  const place = before || after || "";
+  if (!place) return bang || kind ? { place } : null;
+  if (NON_RADAR_PLACE_RX.test(place)) return null;
+
+  // "Tampa fl" is as well known as "tampa".
+  const city = place.replace(/\s+[a-z]{2}$/i, "");
+  const known = [place, city].some(hasKnownLocationSignal);
+  const strong = bang || (before ? STRONG_WEATHER_RX.test(kind) : kind && near);
+  if (known ? !kind && !bang && isCountry(place) : !strong) return null;
+  return known || isWeatherPlaceCandidate(place, before ? "end" : "start") ? { place } : null;
+}
+
 const slotDef = {
   id: "weather",
   name: "Weather",
@@ -401,6 +441,9 @@ const slotDef = {
   trigger(query) {
     const q = simplifyForecastSpan(query).trim();
     if (q.length < 2 || q.length > 200) return false;
+
+    const radar = radarQuery(query);
+    if (radar) return Boolean(radar.place || settings.defaultCity);
 
     const lower = q.toLowerCase().replace(/’/g, "'");
     const isBareTrigger =
@@ -486,7 +529,8 @@ const slotDef = {
   async execute(args, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const city = locationFromQuery(args);
+    const radar = radarQuery(args);
+    const city = radar ? radar.place : locationFromQuery(args);
 
     const targetCity = city || settings.defaultCity;
 
@@ -638,6 +682,8 @@ const slotDef = {
         `&wind_speed_unit=${settings.windUnit}` +
         `&precipitation_unit=${settings.precipUnit}` +
         `&timezone=auto&forecast_days=7`;
+
+      const radarStation = radar ? _radarStation(doFetch, loc, lat, lon) : null;
 
       const forecastCacheKey = [
         "forecast",
@@ -929,7 +975,12 @@ const slotDef = {
         );
       }
 
+      const radarHtml = radar
+        ? _radarHtml(await radarStation, loc, lat, lon, context?.signProxyUrl)
+        : "";
+
       const html = template
+        .replaceAll("{{radar}}", radarHtml)
         .replaceAll("{{location}}", _esc(displayName))
         .replaceAll("{{short_location}}", _esc(displayName.split(", ").slice(0, 2).join(", ")))
         .replaceAll("{{short_icon}}", iconType === "sun" && !isDay ? "moon" : iconType)
@@ -1025,6 +1076,53 @@ async function _fetchWithTimeout(fetcher, url, init = {}) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+// The US weather service draws a finished map for each of its radars: public
+// domain, no key, and one address answers which radar covers a point. No other
+// country's radar comes ready-made like that, so elsewhere the card only links.
+async function _radarStation(fetcher, loc, lat, lon) {
+  if (!["us", "pr", "gu", "vi"].includes(loc.address?.country_code)) return "";
+  if (loc.addresstype === "country") return "CONUS";
+  const key = `radar:${lat.toFixed(2)}:${lon.toFixed(2)}`;
+  try {
+    let station = await cacheGet(weatherCache, key);
+    if (!station) {
+      const res = await _fetchWithTimeout(
+        fetcher,
+        `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`,
+        { headers: { "User-Agent": "degoog-weather-slot/1.1" } },
+      );
+      station = res.ok ? (await res.json()).properties?.radarStation : "";
+      if (!/^[A-Z]{4}$/.test(station)) return "";
+      await cacheSet(weatherCache, key, station, 24 * 60 * 60 * 1000);
+    }
+    return station;
+  } catch {
+    return "";
+  }
+}
+
+function _radarHtml(station, loc, lat, lon, signProxyUrl) {
+  const href = station
+    ? `https://radar.weather.gov/${station === "CONUS" ? "region/conus" : `station/${station}`}/standard`
+    : `https://www.windy.com/-Weather-radar-radar?radar,${lat.toFixed(3)},${lon.toFixed(3)},${loc.addresstype === "country" ? 5 : 8}`;
+  // The image proxy lets browsers keep a picture for a day, so its address
+  // changes every five minutes.
+  const picture = (frame) =>
+    _escAttr(
+      signProxyUrl(
+        `https://radar.weather.gov/ridge/standard/${station}_${frame}.gif?t=${Math.floor(Date.now() / 300_000)}`,
+      ),
+    );
+  const map = station && typeof signProxyUrl === "function"
+    ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${picture("0")}">` +
+      `<img src="${picture("loop")}" width="600" height="${station === "CONUS" ? 392 : 550}" alt="{{ t:plugin-weather-slot.radar }}"></picture>`
+    : "";
+  return (
+    `<a class="weather-radar" href="${_escAttr(href)}" target="_blank" rel="noopener">` +
+    `${map}<span>{{ t:plugin-weather-slot.openRadar }}</span></a><div data-compact-row></div>`
+  );
 }
 
 function _convertPressure(hpa, unit) {

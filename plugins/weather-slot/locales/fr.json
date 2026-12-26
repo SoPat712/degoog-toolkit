@@ -138,6 +138,8 @@
     "usage": "Utilisation :",
     "cityPlaceholder": "ville",
     "cityNotFound": "Ville introuvable.",
-    "compactMore": "7 jours et détails"
+    "compactMore": "7 jours et détails",
+    "radar": "Radar météo",
+    "openRadar": "Ouvrir la carte radar en direct"
   }
 }

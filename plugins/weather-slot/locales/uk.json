@@ -138,6 +138,8 @@
     "usage": "Використання:",
     "cityPlaceholder": "місто",
     "cityNotFound": "Місто не знайдено.",
-    "compactMore": "7 днів і подробиці"
+    "compactMore": "7 днів і подробиці",
+    "radar": "Радар опадів",
+    "openRadar": "Відкрити карту радара"
   }
 }

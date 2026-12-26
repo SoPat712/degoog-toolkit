@@ -915,6 +915,12 @@
     const firstDay = payload.days[0];
     if (firstDay) updateHero(firstDay);
 
+    // Without its picture the radar is still a link.
+    const radar = card.querySelector(".weather-radar img");
+    const dropRadar = () => radar.closest("picture").remove();
+    if (radar?.complete && !radar.naturalWidth) dropRadar();
+    else radar?.addEventListener("error", dropRadar, { once: true });
+
     card._wxsSyncAstroTracks = syncLayout;
     card._wxsInit = true;
     bindWeatherResize(card);

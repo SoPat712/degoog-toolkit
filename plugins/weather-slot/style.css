@@ -123,6 +123,46 @@
     line-height: 1.4;
 }
 
+.weather-radar {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    margin-bottom: 16px;
+    color: var(--text-link);
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    text-decoration: none;
+}
+
+.weather-radar img {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    border-radius: var(--theme-radius-sm, 8px);
+}
+
+.weather-radar:hover > span {
+    text-decoration: underline;
+}
+
+/* A wide card has room for the map beside the temperature and the chart. */
+@container (min-width: 860px) {
+    .weather-radar:has(picture) {
+        float: inline-end;
+        width: 22rem;
+        margin-inline-start: 24px;
+    }
+
+    .weather-radar:has(picture) ~ .weather-chart-wrap {
+        display: flow-root;
+    }
+
+    .weather-radar:has(picture) ~ .weather-week-heading {
+        clear: both;
+    }
+}
+
 .weather-location {
     color: var(--text-primary);
     font-weight: 500;
@@ -847,6 +887,10 @@
 
 .weather-short-hour > strong {
     font-weight: 500;
+}
+
+[data-compact-state] > .weather-radar {
+    margin: 16px 0 12px;
 }
 
 /* Opened, the details leave out what the short version already says. */
