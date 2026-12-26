@@ -48,9 +48,11 @@ try {
     await tab.addScriptTag({ content: script });
     return { tab, errors };
   };
-  const openTabs = async (width, more) => {
+  // Letter spacing stands in for the wider or narrower fonts of other devices.
+  const openTabs = async (width, more, spacing) => {
     const tab = await browser.newPage({ viewport: { width, height: 764 }, hasTouch: true });
-    await tab.setContent(page.replace('<div id="results-meta">', `<div id="results-tabs">${tabs}</div><div id="results-meta">`));
+    await tab.setContent(page.replace('<div id="results-meta">', `<div id="results-tabs" style="padding:0 16px;letter-spacing:${spacing}px">${tabs}</div>
+      <div id="tools-panel" class="tools-panel" hidden></div><div id="results-meta">`));
     await tab.evaluate((html) => document.querySelector("#tools-bar").insertAdjacentHTML("beforebegin", html), more);
     await tab.addScriptTag({ content: search });
     await tab.addScriptTag({ content: script });
@@ -145,11 +147,12 @@ try {
   // The tab row: nothing overlaps, scrolls or leaves the screen, whatever the
   // phone's width and however long the words are.
   const extra = (names) => names.map((name) => `<div class="results-tab" data-type="tab:engine:${name.toLowerCase()}">${name}</div>`).join("");
-  for (const [width, names] of [
+  const rows = [
     [430, ["File", "Music", "Science"]], [402, ["File", "Music", "Science"]], [360, ["File", "Music", "Science"]],
     [320, ["File", "Music", "Science"]], [402, ["Wissenschaftliches", "Nachrichtendienste"]], [360, []],
-  ]) {
-    const { tab: row } = await openTabs(width, extra(names));
+  ].flatMap((row) => [-0.4, 0, 0.5, 1].map((spacing) => [...row, spacing]));
+  await Promise.all(rows.map(async ([width, names, spacing]) => {
+    const { tab: row } = await openTabs(width, extra(names), spacing);
     const look = await row.evaluate(() => {
       const box = (node) => node.getBoundingClientRect();
       const rail = document.querySelector(".lg-results-tabs__scroll");
@@ -161,13 +164,14 @@ try {
         named: shown.length, folded: document.querySelectorAll(".lg-tab-overflow").length, more: !document.querySelector("#lg-tabs-more").hidden,
       };
     });
-    const at = `tabs at ${width}px, ${names.join() || "no extra tabs"}: ${JSON.stringify(look)}`;
+    const at = `tabs at ${width}px, ${names.join() || "no extra tabs"}, spacing ${spacing}: ${JSON.stringify(look)}`;
     assert.ok(look.over <= 0 && look.starts >= 16 && look.filter[1] <= width - 15, at);
     // The icon sits at the end of its 44px button.
     assert.ok(look.ends + 8 <= look.filter[1] - 20 && look.filter[2] >= 44 && look.filter[3] >= 43, at);
     assert.equal(look.more, look.folded > 0, at);
-    assert.ok(look.named >= 3, at);
-  }
+    assert.ok(look.named >= (spacing > 0 ? 2 : 3), at);
+    await row.close();
+  }));
 
   // The top is one row, with or without Apps Pocket's launcher, and typing
   // gives the bar the room of the buttons beside it.
