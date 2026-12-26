@@ -664,6 +664,12 @@
     padding: 0;
 }
 
+/* Its "Show less" button hangs half out of the bottom edge and needs room on both sides. */
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai:has(.glance-ai-collapse:not([hidden])) {
+    margin-bottom: 0.75rem;
+    padding-bottom: 1.75rem;
+}
+
 /* Its row already says "AI Summary". */
 #results-page.lg-compact [data-lg-kind="row"] .glance-ai-title {
     display: none;

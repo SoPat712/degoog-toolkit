@@ -1015,6 +1015,12 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
     }
 }
 
+/* A text box sits on the baseline, which leaves a gap under it and makes the
+   colored frame around a focused question box thicker below. */
+#results-page .glance-ai-input {
+    vertical-align: top;
+}
+
 .results-tab {
     font-weight: 500;
 }

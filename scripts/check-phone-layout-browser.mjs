@@ -246,6 +246,25 @@ try {
   assert.ok((await height(answer, "#at-a-glance > *")) > closed + 60);
   assert.equal(await answer.locator("#at-a-glance .lg-row").innerText(), "Show less");
 
+  // An AI answer's own "Show less" hangs half out of the bottom edge: clear of
+  // the question box above it, and as far from the card's edge below it.
+  const chat = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
+  await chat.setContent(page.replace('<div class="glance-box"><div class="glance-snippet">Quick answer</div></div>', `<style>
+    .glance-ai { position: relative; padding: 16px; }
+    .glance-ai:has(.glance-ai-collapse:not([hidden])) { margin-bottom: 16px; padding-bottom: 24px; }
+    .glance-ai-collapse { position: absolute; left: 50%; bottom: 0; height: 26px; transform: translate(-50%, 50%); }</style>
+    ${slot("someone-ai", `<div class="glance-ai"><div class="glance-ai-title">AI Summary</div><div class="glance-snippet">${words}</div>
+      <textarea style="display:block;height:80px"></textarea><button class="glance-ai-collapse">Show less</button></div>`)}`));
+  await chat.addScriptTag({ content: script });
+  await chat.locator('[data-slot="someone-ai"] > .lg-row').click();
+  await settle(chat);
+  const [box, less, card] = await chat.evaluate(() => ["textarea", ".glance-ai-collapse", '[data-slot="someone-ai"]'].map((query) => {
+    const { top, bottom } = document.querySelector(query).getBoundingClientRect();
+    return { top, bottom };
+  }));
+  const room = [less.top - box.bottom, card.bottom - less.bottom];
+  assert.ok(room.every((gap) => gap >= 10 && gap <= 18), `room around Show less: ${room}`);
+
   console.log("Phone layout: any extension's cards fold, open and restore; the top and the tabs fit.");
 } finally {
   await browser.close();
