@@ -19,7 +19,11 @@
     "total": "Total de la facture",
     "split": "Diviser",
     "perPerson": "Par personne",
-    "people": "personnes",
+    "people": {
+      "one": "personne",
+      "many": "de personnes",
+      "other": "personnes"
+    },
     "tipPerPerson": "Pourboire par personne",
     "totalPerPerson": "Total par personne"
   }

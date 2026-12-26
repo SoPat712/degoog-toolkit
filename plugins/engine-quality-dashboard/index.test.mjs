@@ -480,3 +480,10 @@ test("the dashboard routes follow the open-instance option end to end (#23)", as
   answer = { required: true, valid: false };
   assert.equal((await handler("snapshot")(request())).status, 401);
 });
+
+test('failure labels stay on one line and get the room for it', async () => {
+  const css = await readFile(new URL('./style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.eq-dashboard__status \{[^}]*white-space: nowrap/);
+  // Long labels ("Превышен лимит запросов · 429") need a phone row of their own.
+  assert.match(css, /td:is\(:first-child, :last-child\) \{ grid-column: 1 \/ -1; \}/);
+});

@@ -5,7 +5,9 @@ import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 
 // This collection's own cards on phones, tablets and computers, in both themes:
 // nothing may scroll the page sideways, stick out of its card, show raw template
-// text or throw. Only cards that need no outside service are here.
+// text or throw, and the label of a selected button must be readable. Only cards
+// that need no outside service are here; plugins/selected-states.test.mjs covers
+// the rest of the stylesheets.
 const root = new URL("../", import.meta.url);
 const read = (path, type = "utf8") => readFile(new URL(path, root), type);
 const WIDTHS = [320, 360, 402, 430, 768, 820, 1024, 1180, 1440, 1920];
@@ -42,7 +44,7 @@ async function render([folder, query]) {
   assert.ok(html, `${folder} renders "${query}"`);
   const text = html.replace(/\{\{\s*t:([\w-]+)\.([\w.-]+)[^}]*\}\}/g, (whole, space, key) =>
     key.split(".").reduce((value, part) => value?.[part], strings[space]) ?? whole);
-  return { folder, query, html: text, wide: slot.position === "full-width-above-results" };
+  return { folder, query, strings, html: text, wide: slot.position === "full-width-above-results" };
 }
 
 const cards = [];
@@ -54,8 +56,9 @@ function page(theme, card) {
   const panel = card.wide
     ? `<div class="results-slot-panel-full-width" data-slot="${card.folder}">${card.html}</div>`
     : `<div class="results-slot-panel" data-slot="${card.folder}"><div class="results-slot-panel-body">${card.html}</div></div>`;
-  return `<!doctype html><html lang="en" data-theme="dark"><head><meta name="viewport" content="width=device-width">
-<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}${core}</style><link rel="stylesheet" href="/themes/${theme}/style.css">
+  return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}${core.css}${theme === "default" ? core.palette : ""}</style>
+${theme === "default" ? "" : `<link rel="stylesheet" href="/themes/${theme}/style.css">`}
 ${google ? '<link rel="stylesheet" href="/themes/literallygoogle/phone.css" media="(max-width: 767px)">' : ""}
 <link rel="stylesheet" href="/plugins/${card.folder}/style.css"></head><body class="has-results">
 <div id="results-page" data-lg-search-type="web" data-la-search-type="web"><div id="results-meta"></div>
@@ -65,6 +68,10 @@ ${google ? '<link rel="stylesheet" href="/themes/literallygoogle/phone.css" medi
 <div id="sidebar-col"><div class="sticky"><div id="results-sidebar"></div></div></div></div></div>
 <script src="/plugins/${card.folder}/script.js"></script>${google ? '<script src="/themes/literallygoogle/scripts/phone-layout.js"></script>' : ""}</body></html>`;
 }
+
+// degoog hands every plugin script its ID and a reader for the plugin's strings.
+const script = (card, code) => `(function(t){const __PLUGIN_ID__=${JSON.stringify(card.folder)};${code}
+})(((strings) => (key) => key.split(".").reduce((value, part) => value?.[part], strings) ?? key)(${JSON.stringify(card.strings)}));`;
 
 const inspect = () => {
   const card = document.querySelector("[data-slot]");
@@ -94,6 +101,36 @@ const inspect = () => {
   };
 };
 
+// WCAG contrast of the worst label on each selected button, painted on a canvas
+// so that every color syntax and see-through layer counts as it is drawn.
+const selectedLabels = () => {
+  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const flatten = (colors) => {
+    for (const color of colors) {
+      paint.fillStyle = color;
+      paint.fillRect(0, 0, 1, 1);
+    }
+    return [...paint.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  };
+  const luminance = (color) => {
+    const [red, green, blue] = color.map((value) => (value / 255 <= 0.04045 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const labels = [];
+  const selected = ':is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [class$="active"], [class*="active "])';
+  for (const button of document.querySelectorAll(`[data-slot] ${selected}`)) {
+    for (const node of [button, ...button.querySelectorAll("*")]) {
+      const text = [...node.childNodes].filter((child) => child.nodeType === 3).map((child) => child.data.trim()).join("");
+      if (!text || node.ownerSVGElement || !node.getClientRects().length) continue;
+      const layers = [];
+      for (let layer = node; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
+      const [dark, light] = [flatten(layers), flatten([...layers, getComputedStyle(node).color])].map(luminance).sort((a, b) => a - b);
+      labels.push({ text, contrast: (light + 0.05) / (dark + 0.05) });
+    }
+  }
+  return labels;
+};
+
 // A page hears of its new width with the next frame, which can take a slow
 // machine a while.
 const settle = (tab) => tab.evaluate(() => new Promise((done) => {
@@ -103,8 +140,9 @@ const settle = (tab) => tab.evaluate(() => new Promise((done) => {
 const browser = await launchBrowser();
 const problems = [];
 let looks = 0;
+const labels = { literallygoogle: 0, literallyapple: 0, default: 0 };
 try {
-  const jobs = ["literallygoogle", "literallyapple"].flatMap((theme) => cards.map((card) => [theme, card]));
+  const jobs = Object.keys(labels).flatMap((theme) => cards.map((card) => [theme, card]));
   const work = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const [theme, card] = job;
@@ -120,7 +158,7 @@ try {
         const file = /^\/(plugins|themes)\//.test(pathname) && await read(`.${pathname}`, null).catch(() => null);
         if (!file) return route.fulfill({ status: 404, body: "" });
         const js = pathname.endsWith(".js");
-        const body = js ? file.toString().replaceAll("__PLUGIN_ID__", JSON.stringify(card.folder)) : file;
+        const body = js ? script(card, file.toString()) : file;
         return route.fulfill({ body, contentType: js ? "text/javascript" : pathname.endsWith(".css") ? "text/css" : "application/octet-stream" });
       });
       await tab.goto(`${SITE}/search?q=${encodeURIComponent(card.query)}`);
@@ -134,7 +172,8 @@ try {
         if (seen.height < 40) say(`only ${seen.height}px tall`);
         return seen;
       };
-      for (const width of WIDTHS) {
+      // degoog's own layout isn't in the fixture, only its colors.
+      for (const width of theme === "default" ? [] : WIDTHS) {
         await tab.setViewportSize({ width, height: 900 });
         await settle(tab);
         const seen = await check(`${width}px`);
@@ -150,6 +189,16 @@ try {
         const closed = await check(`${width}px closed again`);
         if (closed.height !== seen.height) problems.push(`${where}, ${width}px: ${seen.height}px became ${closed.height}px`);
       }
+      await tab.setViewportSize({ width: 1440, height: 900 });
+      await tab.waitForLoadState("networkidle");
+      await tab.addStyleTag({ content: "*{transition:none!important}" });
+      for (const mode of ["light", "dark"]) {
+        await tab.evaluate((value) => { document.documentElement.dataset.theme = value; }, mode);
+        for (const { text, contrast } of await tab.evaluate(selectedLabels)) {
+          labels[theme] += 1;
+          if (contrast < 4.5) problems.push(`${where}, ${mode}: selected "${text}" has a contrast of ${contrast.toFixed(2)}, needs 4.5`);
+        }
+      }
       await tab.close();
     }
   };
@@ -158,4 +207,5 @@ try {
   await browser.close();
 }
 assert.deepEqual(problems, []);
-console.log(`Cards on devices: ${cards.length} cards, ${WIDTHS.length} widths, both themes, ${looks} looks, no problems.`);
+assert.ok(labels.default > 0 && new Set(Object.values(labels)).size === 1, `every theme shows the same selected buttons: ${JSON.stringify(labels)}`);
+console.log(`Cards on devices: ${cards.length} cards, ${WIDTHS.length} widths, both themes, ${looks} looks, ${labels.default} selected labels in each of three themes, no problems.`);

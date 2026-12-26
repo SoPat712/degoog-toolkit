@@ -9,6 +9,9 @@
   color: var(--text-primary);
   font-family: inherit;
   --calc-accent: var(--primary, var(--text-primary));
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --calc-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   /* Graph series are data, drawn from the theme palette. */
   --calc-graph-1: var(--calc-accent);
   --calc-graph-2: var(--danger);
@@ -451,7 +454,7 @@
 
 .calc-btn--toggle.calc-btn--active,
 .calc-btn--sci.calc-btn--active {
-  color: var(--calc-accent);
+  color: var(--calc-selected);
 }
 
 .calc-btn--sci.calc-btn--active {

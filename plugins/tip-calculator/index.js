@@ -65,13 +65,18 @@ export const slot = {
       1_000,
     );
     const split = Math.min(Math.max(request.split ?? 1, 1), 100);
+    // Chinese is the one language here without a singular. card.js then sets the
+    // exact form, and again whenever the number changes.
+    const singular = split === 1 && !/^zh\b/i.test(context?.locale || context?.lang || "");
+    const people = `{{ t:plugin-tip-calculator.people.${singular ? "one" : "other"} }}`;
 
     return {
       title: "",
       html: (template || "")
         .replaceAll("{{bill}}", bill.toFixed(2))
         .replaceAll("{{tip_percent}}", String(tipPercent))
-        .replaceAll("{{split}}", String(split)),
+        .replaceAll("{{split}}", String(split))
+        .replaceAll("{{people}}", people),
     };
   },
 };

@@ -57,7 +57,8 @@
 }
 
 .metro-dot.active {
-  background-color: var(--primary);
+  /* Pure --primary is too close to the panel in degoog's own dark theme. */
+  background-color: color-mix(in srgb, var(--primary) 85%, var(--text-primary));
   transform: scale(1.3);
 }
 

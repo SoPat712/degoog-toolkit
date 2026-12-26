@@ -6,10 +6,6 @@
     min-width: 0;
     margin: 0;
     color: var(--text-primary);
-    /* Mixing toward the text color darkens the fill in light mode and lightens
-       it in dark mode, so the label keeps its contrast in both. */
-    --pkgtrack-fill: color-mix(in srgb, var(--primary) 82%, var(--text-primary));
-    --pkgtrack-fill-hover: color-mix(in srgb, var(--primary) 70%, var(--text-primary));
 }
 
 /* Core draws no panel around native full-width slots, so here the root stands
@@ -154,13 +150,13 @@
 
 .pkgtrack-pill.pkgtrack-pill-primary {
     border-color: transparent;
-    background: var(--pkgtrack-fill);
+    background: var(--primary, var(--text-primary));
     color: var(--bg);
 }
 
 .pkgtrack-pill.pkgtrack-pill-primary:hover,
 .pkgtrack-pill.pkgtrack-pill-primary:focus-visible {
-    background: var(--pkgtrack-fill-hover);
+    background: var(--primary-hover, var(--primary));
 }
 
 .pkgtrack-pill:focus-visible,

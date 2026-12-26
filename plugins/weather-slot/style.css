@@ -78,6 +78,9 @@
     --weather-snow: color-mix(in srgb, var(--primary) 45%, var(--text-secondary));
     --weather-wind: color-mix(in srgb, var(--primary) 65%, var(--text-primary));
     --weather-humidity: var(--success);
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --weather-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
     --weather-glow: transparent;
 }
 
@@ -346,7 +349,7 @@
 
 .weather-tab.weather-tab-active {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--weather-selected);
 }
 
 /* Tiles: the slot panel is the card, so groups sit on borderless tiles. */
@@ -508,7 +511,7 @@
 }
 
 .weather-day-card-active .weather-day-name {
-    color: var(--primary);
+    color: var(--weather-selected);
 }
 
 .weather-day-ico {

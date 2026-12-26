@@ -60,6 +60,19 @@
     activeAnimations[key] = requestAnimationFrame(step);
   }
 
+  // degoog wraps this file in a function whose `t` reads the plugin's strings.
+  function peopleLabel(count) {
+    const language = document.documentElement.lang || "en";
+    const form = count === 1 && !/^zh\b/i.test(language) ? "one" : new Intl.PluralRules(language).select(count);
+    // A language without strings here reads the English ones, which may lack its form.
+    for (const name of [form, "other"]) {
+      const key = `plugin-tip-calculator.people.${name}`;
+      const text = t(key);
+      if (text !== key) return text;
+    }
+    return "";
+  }
+
   function calculateResults(animate) {
     if (!currentWidget) return;
 
@@ -88,7 +101,10 @@
     const tipPerPersonEl = qs("#tipcalc-tip-per-person");
     const totalPerPersonEl = qs("#tipcalc-total-per-person");
     const splitSection = qs("#tipcalc-split-section");
+    const peopleEl = qs("#tipcalc-people");
+    const people = peopleLabel(split);
 
+    if (peopleEl && people) peopleEl.textContent = people;
     if (splitSection) {
       splitSection.style.display = split > 1 ? "flex" : "none";
     }

@@ -140,3 +140,40 @@ test("a tip for a money amount is a bill, a tip for anything else is advice", as
     /\.tipcalc-input-suffix-container \{[^}]*border-radius: var\(--theme-radius-pill, 999px\)/s,
   );
 });
+
+test("the split says person or people the way each language does", async () => {
+  const labels = {
+    en: ["person", "people", "people", "people", "people"],
+    de: ["Person", "Personen", "Personen", "Personen", "Personen"],
+    es: ["persona", "personas", "personas", "personas", "personas"],
+    fr: ["personne", "personnes", "personnes", "personnes", "personnes"],
+    it: ["persona", "persone", "persone", "persone", "persone"],
+    pt: ["pessoa", "pessoas", "pessoas", "pessoas", "pessoas"],
+    ru: ["человек", "человека", "человек", "человек", "человек"],
+    uk: ["особа", "особи", "осіб", "особа", "осіб"],
+    zh: ["人", "人", "人", "人", "人"],
+    // Not shipped, so degoog hands these the English strings.
+    pl: ["person", "people", "people", "people", "people"],
+    ja: ["person", "people", "people", "people", "people"],
+  };
+  const read = async (language) => JSON.parse(await readFile(new URL(`./locales/${language}.json`, import.meta.url), "utf8"));
+  const lookup = (catalog, key) => key.split(".").reduce((node, part) => node?.[part], catalog);
+  const english = await read("en");
+  const source = await readFile(new URL("./card.js", import.meta.url), "utf8");
+  for (const [language, expected] of Object.entries(labels)) {
+    const catalog = /^(pl|ja)$/.test(language) ? english : await read(language);
+    const context = vm.createContext({
+      t: (key) => lookup(catalog, key) ?? lookup(english, key) ?? key,
+      document: { documentElement: { lang: language } },
+    });
+    vm.runInContext(extractFunction(source, "peopleLabel"), context);
+    assert.deepEqual([1, 2, 5, 21, 100].map((count) => context.peopleLabel(count)), expected, language);
+  }
+
+  // The card is readable before its script runs.
+  await slot.init({ template: "{{people}}" });
+  const text = async (query, locale) => (await slot.execute(query, { tab: "all", locale })).html;
+  assert.equal(await text("tip calculator", "en-US"), "{{ t:plugin-tip-calculator.people.one }}");
+  assert.equal(await text("120$ split 4", "en-US"), "{{ t:plugin-tip-calculator.people.other }}");
+  assert.equal(await text("tip calculator", "zh-CN"), "{{ t:plugin-tip-calculator.people.other }}");
+});

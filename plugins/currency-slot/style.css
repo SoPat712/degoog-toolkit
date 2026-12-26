@@ -13,6 +13,9 @@
     --cxs-pad: 0px;
     --cxs-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
     --cxs-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --cxs-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
 }
 
 /* Core draws no panel around native full-width slots, so here the root stands
@@ -660,7 +663,7 @@
 .cxs-period--active,
 .cxs-period--active:hover {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--cxs-selected);
 }
 
 /* The plot stays at renderChart()'s fixed H in card.js, so axis labels keep

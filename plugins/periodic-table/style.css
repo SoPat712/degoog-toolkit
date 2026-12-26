@@ -30,6 +30,9 @@
   --pt-noble-gas: var(--pt-noble);
 
   --pt-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --pt-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   --pt-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
   font-family: inherit;
   color: var(--text-primary);
@@ -168,7 +171,7 @@
 .pt-filter-btn.active {
   border-color: transparent;
   background: var(--pt-tonal);
-  color: var(--primary);
+  color: var(--pt-selected);
 }
 
 /* Temperature simulator tile */
@@ -278,7 +281,7 @@
 
 .pt-preset-btn.pt-preset-active {
   background: var(--pt-tonal);
-  color: var(--primary);
+  color: var(--pt-selected);
 }
 
 .pt-card :where(button, input, [role="button"]):focus-visible {

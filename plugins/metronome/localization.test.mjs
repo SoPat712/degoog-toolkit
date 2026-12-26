@@ -3,8 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const languages = ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"];
+// A plural map counts as one key: each language lists only the forms it uses, and
+// plugins/localization.test.mjs checks those.
 function leaves(value, prefix = "") {
-  return Object.entries(value).flatMap(([key, item]) => typeof item === "string" ? [prefix + key] : leaves(item, `${prefix}${key}.`)).sort();
+  return Object.entries(value).flatMap(([key, item]) => typeof (item.other ?? item) === "string" ? [prefix + key] : leaves(item, `${prefix}${key}.`)).sort();
 }
 for (const [plugin, query] of [["metronome", "metronome"], ["stopwatch", "stopwatch"], ["tip-calculator", "tip calculator"]]) {
   test(`${plugin} renders translation tokens covered by nine matching locale schemas`, async () => {

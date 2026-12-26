@@ -19,6 +19,9 @@
     --tmdb-surface: var(--bg-hover);
     --tmdb-surface-soft: var(--bg-hover);
     --tmdb-hover: color-mix(in srgb, var(--text-primary) 6%, var(--bg-hover));
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --tmdb-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
     --tmdb-focus: var(--primary);
     --tmdb-radius: var(--theme-radius-md, 12px);
     --tmdb-muted: color-mix(
@@ -1052,7 +1055,7 @@
 }
 
 .tmdb-tab-btn--active {
-    color: var(--primary);
+    color: var(--tmdb-selected);
     background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
@@ -2217,7 +2220,7 @@
 
 .tmdb-season-tab.is-active {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--tmdb-selected);
 }
 
 .tmdb-season-tab:not(.is-active) .tmdb-season-tab-label {
@@ -2225,7 +2228,7 @@
 }
 
 .tmdb-season-tab.is-active .tmdb-season-tab-label {
-    color: var(--primary);
+    color: var(--tmdb-selected);
 }
 
 .tmdb-season-tab-label {
@@ -2612,7 +2615,7 @@
 
 .tmdb-panel--person .tmdb-tab-btn--active {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--tmdb-selected);
     box-shadow: none;
 }
 

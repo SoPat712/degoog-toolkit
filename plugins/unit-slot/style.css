@@ -6,6 +6,9 @@
     position: relative;
     color: var(--text-primary);
     font-family: inherit;
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --uxs-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
     width: 100%;
     max-width: none;
     min-width: 0;
@@ -440,7 +443,7 @@
 
 .uxs-quick-tile[aria-pressed="true"] {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--uxs-selected);
 }
 
 .uxs-quick-tile:focus-visible {
@@ -460,6 +463,10 @@
 .uxs-quick-unit {
     font-size: 0.75rem;
     color: var(--text-secondary);
+}
+
+.uxs-quick-tile[aria-pressed="true"] .uxs-quick-unit {
+    color: inherit;
 }
 
 .uxs-storage-hint {
