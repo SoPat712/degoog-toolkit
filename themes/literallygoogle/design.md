@@ -137,7 +137,7 @@ Below the two-column minimum (1024px), the Web layout uses a single flex column.
 
 Below 768px every tab but Images puts results on the first screen: one answer, everything else folded into rows, then the results. `scripts/phone-layout.js` sorts the panels and adds the rows; `phone.css` (loaded with `media="(max-width: 767px)"`) places them. Tablets and computers are untouched, turning a phone past 767px removes every trace, and the **Phone layout** setting's Classic option (`data-phone-layout="classic"`) turns it off. LiterallyApple doesn't have it.
 
-**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the page numbers, slots below the results, the Engine Performance row. "People also search for" is two columns of equal tiles, at least `48px` tall. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `48px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
+**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the page numbers, slots below the results, the Engine Performance row. "People also search for" is a plain list with a line between two searches. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `44px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
 
 **What a panel becomes, for any extension** (`kindOf()`):
 
@@ -147,7 +147,7 @@ Below 768px every tab but Images puts results on the first screen: one answer, e
 | Has `data-compact="answer"`, or anything to type in, pick from or play | Answer, shown whole |
 | Taller than 160px | A closed row named after its title (or first heading) |
 | Up to 160px | Shown as it is |
-| Quick answer (at a glance) | Shown only when no card answers; long text gets a "Read it all" row |
+| Quick answer (at a glance) | Shown only when no card answers; three lines and its source on one line, with a button beside it that opens long text |
 
 Never crop or fade a card to make it shorter: it is a short version, a row, or whole.
 
@@ -157,6 +157,12 @@ Never crop or fade a card to make it shorter: it is a short version, a row, or w
 - `data-compact-more` on each part the row opens. The row goes before the first one, or into an optional empty `data-compact-row` element.
 - `data-compact-only hidden` on parts only the short version has. Always ship them with `hidden`, so other themes never show them.
 - The theme sets `data-compact-state="closed"` or `"open"` on the card root. Scope a card's short-version styles to that attribute.
+
+**Top:** one `44px` row: degoog's own "d" (`.lg-logo-mark`, plain shapes, because degoog rewrites `url(#…)` references in templates), the search bar, then the gear or Apps Pocket's launcher with the gear in it. While the field has focus the bar takes the room of the buttons beside it; they come back `0.2s` after, so a tap on a button inside the bar still lands. Below 360px the image button steps aside for the words of a finished search.
+
+**Tabs:** four tabs, More and the filter icon always fit without scrolling. The gap between them narrows from `24px` to `16px` on small phones; where that isn't enough (320px, long words) `search.js` folds more tabs under More (`tabCountThatFits()`), and only while the phone layout is on.
+
+**Loading:** the quick answer's placeholder is as tall as a closed answer and a result's placeholder is `108px`, so the page hardly moves when they are replaced.
 
 A pressed row draws its own highlight (`::before`: 4px inside the row, 8px past its text, `--theme-radius-sm`) and turns off the browser's tap highlight, whose box doesn't fit the card.
 

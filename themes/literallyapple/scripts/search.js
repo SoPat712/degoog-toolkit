@@ -2131,6 +2131,7 @@ document.addEventListener("click", event => {
     const mobileQuery = window.matchMedia("(max-width: 767px)");
     let savedTabOrder = [];
     let pendingTabFocus = null;
+    let tabFit = { key: "", count: PRIMARY_TAB_COUNT };
     const NAV_ICON_PREV =
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>`;
     const NAV_ICON_NEXT =
@@ -2179,7 +2180,11 @@ document.addEventListener("click", event => {
         // A tapped item (More, Filter) comes out from under the faded edges.
         scrollEl.addEventListener("click", event =>
             event.target.closest?.("button")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
-        const ro = new ResizeObserver(refresh);
+        const ro = new ResizeObserver(() => {
+            syncTabOverflow();
+            refresh();
+        });
+        document.fonts?.ready.then(syncTabOverflow);
         ro.observe(scrollEl);
         ro.observe(rail);
         // Core inserts plugin tabs next to #tools-bar and replaces them later.
@@ -2306,20 +2311,18 @@ document.addEventListener("click", event => {
         return !tab.hidden && tab.style.display !== "none" && tab.dataset.bangHidden !== "true";
     }
 
-    function pickTabRow(tabs, savedOrder) {
+    function pickTabRow(tabs, savedOrder, count = PRIMARY_TAB_COUNT) {
         // The first four tabs stay in the row: the user's saved order when
         // there is one, else Web, Images, Videos and News, topped up in DOM
         // order. An active tab from the rest joins them after the four; a
         // lone extra tab is shown instead of a one-item menu.
         const shown = tabs.filter(isTabListed);
-        let primary = shown.slice(0, PRIMARY_TAB_COUNT);
+        let primary = shown;
         if (!savedOrder.length) {
             primary = DEFAULT_PRIMARY_TABS.map(key => shown.find(tab => tabKey(tab) === key)).filter(Boolean);
-            for (const tab of shown) {
-                if (primary.length >= PRIMARY_TAB_COUNT) break;
-                if (!primary.includes(tab)) primary.push(tab);
-            }
+            primary.push(...shown.filter(tab => !primary.includes(tab)));
         }
+        primary = primary.slice(0, count);
         const active = shown.find(tab => tab.classList.contains("active"));
         const rest = shown.filter(tab => !primary.includes(tab));
         if (rest.length <= 1) return { overflow: [], extra: null };
@@ -2338,14 +2341,8 @@ document.addEventListener("click", event => {
             .catch(() => {});
     }
 
-    function syncTabOverflow() {
-        const tabs = getResultsTabs();
-        const list = tabs?.querySelector(TABS_LIST_SELECTOR);
-        const more = tabs?.querySelector(".lg-tabs-more");
-        if (!list || !more) return;
-        const all = collectTabNodes(list);
-        all.forEach(relabelTab);
-        const row = pickTabRow(all, savedTabOrder);
+    function foldTabs(all, count) {
+        const row = pickTabRow(all, savedTabOrder, count);
         const overflow = new Set(row.overflow);
         for (const tab of all) {
             const hide = overflow.has(tab);
@@ -2354,8 +2351,39 @@ document.addEventListener("click", event => {
             if (hide && tab.getAttribute("aria-hidden") !== "true") tab.setAttribute("aria-hidden", "true");
             else if (!hide && tab.hasAttribute("aria-hidden")) tab.removeAttribute("aria-hidden");
         }
+        return overflow;
+    }
+
+    // The slim phone layout keeps its whole row in view, so where four tabs,
+    // More and the filter are too wide (a small phone, long words) fewer stay.
+    // The answer is kept until something about the row changes, because trying
+    // out a row counts as a change to the observers that call this.
+    function tabCountThatFits(all, scrollEl) {
+        if (!mobileQuery.matches || !getResultsPage()?.classList.contains("lg-phone")) return PRIMARY_TAB_COUNT;
+        const names = all.filter(isTabListed).map(tab => `${tab.textContent}${tab.classList.contains("active") ? "*" : ""}`);
+        const filter = scrollEl.querySelector("#tools-bar");
+        const key = [scrollEl.clientWidth, filter?.offsetWidth, document.fonts?.status, savedTabOrder.join(), ...names].join("|");
+        if (tabFit.key === key) return tabFit.count;
+        const more = scrollEl.querySelector(".lg-tabs-more");
+        let count = PRIMARY_TAB_COUNT;
+        for (; count > 1; count--) {
+            more.hidden = !foldTabs(all, count).size;
+            if (scrollEl.scrollWidth <= scrollEl.clientWidth) break;
+        }
+        tabFit = { key, count };
+        return count;
+    }
+
+    function syncTabOverflow() {
+        const tabs = getResultsTabs();
+        const list = tabs?.querySelector(TABS_LIST_SELECTOR);
+        const more = tabs?.querySelector(".lg-tabs-more");
+        if (!list || !more) return;
+        const all = collectTabNodes(list);
+        all.forEach(relabelTab);
         const label = more.querySelector(".lg-tabs-more__label");
         if (label && label.textContent !== getLaTranslation("more")) label.textContent = getLaTranslation("more");
+        const overflow = foldTabs(all, tabCountThatFits(all, list.parentElement));
         if (more.hidden !== !overflow.size) more.hidden = !overflow.size;
         if (!overflow.size) closeMoreMenu(false);
         renderMoreMenu([...overflow]);

@@ -7,15 +7,19 @@ import { launchBrowser } from "./browser-engine.mjs";
 // this repository's own cards.
 const theme = new URL("../themes/literallygoogle/", import.meta.url);
 const read = (path) => readFile(new URL(path, theme), "utf8");
-const [core, style, phone, script] = await Promise.all([
+const [core, style, phone, script, search, header] = await Promise.all([
   loadCoreFixtureStyles(), read("style.css"), read("phone.css"), read("scripts/phone-layout.js"),
+  read("scripts/search.js"), read("search-templates/header.html"),
 ]);
 
 const slot = (id, body, title = "") => `<div class="results-slot-panel" data-slot="${id}">
   ${title ? `<h3 class="results-slot-panel-title">${title}</h3>` : ""}<div class="results-slot-panel-body">${body}</div></div>`;
+const tabs = `<div class="results-tab active" data-type="web">Web</div><div class="results-tab" data-type="images">Images</div>
+  <div class="results-tab" data-type="videos">Videos</div><div class="results-tab" data-type="news">News</div>
+  <div class="tools-wrap" id="tools-bar"><button type="button" class="tools-toggle" id="tools-toggle">Filter</button></div>`;
 const tall = '<div style="height:600px">Tall</div>';
 const page = `<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width">
-<style>${core}\n${style}</style><style media="(max-width: 767px)">${phone}</style></head><body class="has-results">
+<style>${core}\n${style}</style><style media="(max-width: 767px)">${phone}</style></head><body class="has-results" style="margin:0">
 <div id="results-page" data-lg-search-type="web">
   <div id="results-meta">About 176 results (0.46 seconds)</div>
   <div id="slot-full-width-above-results"></div>
@@ -44,6 +48,23 @@ try {
     await tab.addScriptTag({ content: script });
     return { tab, errors };
   };
+  const openTabs = async (width, more) => {
+    const tab = await browser.newPage({ viewport: { width, height: 764 }, hasTouch: true });
+    await tab.setContent(page.replace('<div id="results-meta">', `<div id="results-tabs">${tabs}</div><div id="results-meta">`));
+    await tab.evaluate((html) => document.querySelector("#tools-bar").insertAdjacentHTML("beforebegin", html), more);
+    await tab.addScriptTag({ content: search });
+    await tab.addScriptTag({ content: script });
+    await tab.waitForSelector(".lg-results-tabs__list > .results-tab");
+    await tab.waitForTimeout(300);
+    return { tab };
+  };
+  const openGlance = async (body) => {
+    const tab = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
+    const only = page.replace(/<div id="slot-above-results">[\s\S]*?<div id="results-list">/, '<div id="slot-above-results"></div><div id="results-list">');
+    await tab.setContent(only.replace('<div class="glance-box"><div class="glance-snippet">Quick answer</div></div>', `<div class="glance-box">${body}</div>`));
+    await tab.addScriptTag({ content: script });
+    return tab;
+  };
   const kinds = (tab) => tab.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-slot]")].map((node) => [node.dataset.slot, node.getAttribute("data-lg-kind")])));
   const height = (tab, selector) => tab.evaluate((query) => Math.round(document.querySelector(query).getBoundingClientRect().height), selector);
 
@@ -64,11 +85,11 @@ try {
   // Any other tall box becomes a named row; a short one shows as it is.
   const other = '[data-slot="someone-tall"]';
   assert.match(await tab.locator(`${other} > .lg-row`).innerText(), /^Release feed/);
-  assert.equal(await height(tab, other), 48);
+  assert.equal(await height(tab, other), 44);
   await tab.locator(`${other} > .lg-row`).click();
   assert.ok((await height(tab, other)) > 600);
   await tab.locator(`${other} > .lg-row`).press("Enter");
-  assert.equal(await height(tab, other), 48);
+  assert.equal(await height(tab, other), 44);
   assert.ok(await tab.locator("#small").isVisible());
 
   // A pressed row lights up inside its card and Safari's own grey box stays away.
@@ -120,7 +141,88 @@ try {
     assert.equal(await plain.evaluate(() => document.querySelectorAll(".lg-row, [data-lg-kind], [data-compact-state], .lg-phone, .lg-compact").length), 0, `${width} ${attrs}`);
     assert.ok(!(await plain.locator("#short").isVisible()));
   }
-  console.log("Phone layout: any extension's cards fold, open and restore.");
+
+  // The tab row: nothing overlaps, scrolls or leaves the screen, whatever the
+  // phone's width and however long the words are.
+  const extra = (names) => names.map((name) => `<div class="results-tab" data-type="tab:engine:${name.toLowerCase()}">${name}</div>`).join("");
+  for (const [width, names] of [
+    [430, ["File", "Music", "Science"]], [402, ["File", "Music", "Science"]], [360, ["File", "Music", "Science"]],
+    [320, ["File", "Music", "Science"]], [402, ["Wissenschaftliches", "Nachrichtendienste"]], [360, []],
+  ]) {
+    const { tab: row } = await openTabs(width, extra(names));
+    const look = await row.evaluate(() => {
+      const box = (node) => node.getBoundingClientRect();
+      const rail = document.querySelector(".lg-results-tabs__scroll");
+      const shown = [...document.querySelectorAll(".results-tab:not(.lg-tab-overflow), #lg-tabs-more:not([hidden])")].filter((node) => node.getClientRects().length);
+      const filter = document.querySelector("#tools-toggle");
+      return {
+        ends: Math.max(...shown.map((node) => box(node).right)), starts: Math.min(...shown.map((node) => box(node).left)),
+        filter: [box(filter).left, box(filter).right, box(filter).width, box(filter).height], over: rail.scrollWidth - rail.clientWidth,
+        named: shown.length, folded: document.querySelectorAll(".lg-tab-overflow").length, more: !document.querySelector("#lg-tabs-more").hidden,
+      };
+    });
+    const at = `tabs at ${width}px, ${names.join() || "no extra tabs"}: ${JSON.stringify(look)}`;
+    assert.ok(look.over <= 0 && look.starts >= 16 && look.filter[1] <= width - 15, at);
+    // The icon sits at the end of its 44px button.
+    assert.ok(look.ends + 8 <= look.filter[1] - 20 && look.filter[2] >= 44 && look.filter[3] >= 43, at);
+    assert.equal(look.more, look.folded > 0, at);
+    assert.ok(look.named >= 3, at);
+  }
+
+  // The top is one row, with or without Apps Pocket's launcher, and typing
+  // gives the bar the room of the buttons beside it.
+  const launcher = '<div class="apps-pocket-wrapper"><button type="button" class="header-link apps-pocket-launcher" aria-label="Apps">A</button>$1</div>';
+  for (const [width, apps, dir] of [[402, true, "ltr"], [402, false, "ltr"], [320, true, "ltr"], [375, true, "rtl"]]) {
+    const top = await browser.newPage({ viewport: { width, height: 764 }, hasTouch: true });
+    const row = header.replace(/\{\{[^}]*\}\}/g, "Label").replace(/(<a\s+href="\/settings"[\s\S]*?<\/a>)/, apps ? launcher : "$1");
+    await top.setContent(page.replace("<html ", `<html dir="${dir}" `).replace('<div id="results-meta">', `<div id="results-header">${row}</div><div id="results-meta">`));
+    await top.addScriptTag({ content: script });
+    await top.fill("#results-search-input", "a search with quite a few words in it");
+    await top.evaluate(() => document.activeElement.blur());
+    await top.waitForTimeout(350);
+    const measure = () => top.evaluate(() => {
+      const nodes = [".lg-logo-mark", "#results-search-bar", ".apps-pocket-launcher", "#nav-settings-results"].map((query) => document.querySelector(query)).filter(Boolean);
+      const boxes = nodes.filter((node) => getComputedStyle(node).visibility !== "hidden").map((node) => node.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      return {
+        seen: boxes.length, height: document.querySelector("#results-header").getBoundingClientRect().height,
+        apart: boxes.slice(1).every((box, index) => box.left >= boxes[index].right - 0.5),
+        middles: Math.max(...boxes.map((box) => box.top + box.height / 2)) - Math.min(...boxes.map((box) => box.top + box.height / 2)),
+        ends: [boxes[0].left, innerWidth - boxes.at(-1).right], bar: document.querySelector("#results-search-bar").getBoundingClientRect().width,
+        words: document.querySelector("#results-search-input").getBoundingClientRect().width, letters: document.querySelector(".logo-letter").getClientRects().length,
+      };
+    });
+    const still = await measure();
+    const at = `top at ${width}px ${dir}, ${apps ? "with" : "without"} apps: ${JSON.stringify(still)}`;
+    assert.ok(still.apart && still.middles <= 1 && still.height <= 53 && still.letters === 0, at);
+    assert.equal(still.seen, apps ? 4 : 3, at);
+    assert.ok(still.ends.every((end) => end >= 0) && still.words >= (width < 360 ? 70 : 125), at);
+    await top.focus("#results-search-input");
+    await top.waitForTimeout(50);
+    const typing = await measure();
+    assert.ok(typing.seen === 2 && typing.apart && typing.bar >= still.bar + 28 && typing.ends.every((end) => end >= 15), `typing: ${JSON.stringify(typing)}; ${at}`);
+    await top.close();
+  }
+
+  // The placeholder is as tall as the answer that replaces it.
+  const answer = await openGlance('<div class="skeleton-glance"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line skeleton-line--snippet"></div><div class="skeleton-line skeleton-line--snippet"></div><div class="skeleton-line skeleton-line--snippet-short"></div></div>');
+  const waiting = await height(answer, "#at-a-glance > *");
+  const words = "A long answer that goes on for quite a few lines before it ends. ".repeat(6);
+  await answer.evaluate((text) => {
+    document.getElementById("at-a-glance").innerHTML = `<div class="results-slot-panel" data-slot="glance"><div class="results-slot-panel-body"><div class="glance-box"><div class="glance-snippet">${text}</div><a class="glance-link" href="https://example.com/">${text}</a></div></div></div>`;
+  }, words);
+  await answer.waitForSelector("#at-a-glance .lg-row");
+  const closed = await height(answer, "#at-a-glance > *");
+  assert.ok(Math.abs(closed - waiting) <= 4, `placeholder ${waiting}px, answer ${closed}px`);
+  const [link, button] = await answer.evaluate(() => [".glance-link", "#at-a-glance .lg-row"].map((query) => {
+    const box = document.querySelector(query).getBoundingClientRect();
+    return { left: box.left, right: box.right, bottom: box.bottom };
+  }));
+  assert.ok(link.right <= button.left + 8, `the source runs under its button: ${link.right}, ${button.left}`);
+  await answer.locator("#at-a-glance .lg-row").click();
+  assert.ok((await height(answer, "#at-a-glance > *")) > closed + 60);
+  assert.equal(await answer.locator("#at-a-glance .lg-row").innerText(), "Show less");
+
+  console.log("Phone layout: any extension's cards fold, open and restore; the top and the tabs fit.");
 } finally {
   await browser.close();
 }

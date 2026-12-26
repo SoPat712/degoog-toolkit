@@ -6079,6 +6079,11 @@ label.lg-image-sources-row:hover {
     color: var(--text-primary);
 }
 
+/* degoog's own "d", which stands in for the wordmark in the phone layout. */
+.lg-logo-mark {
+    display: none;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    CONTAINER
    Generic page-width wrapper for the results layout.
