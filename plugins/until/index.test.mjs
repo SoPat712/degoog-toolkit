@@ -71,10 +71,10 @@ test.beforeEach(() => {
 });
 
 test("bare words that merely match a foreign holiday name do not take the slot", () => {
-  for (const query of ["bank", "school", "noel", "natal", "1945", "corpus christi", "carnival", "day off", "bridge day", "sec 230", "min 5"]) {
+  for (const query of ["bank", "school", "noel", "natal", "1945", "corpus christi", "carnival", "day off", "bridge day", "sec 230", "min 5", "day to night"]) {
     assert.equal(until.trigger(query), false, query);
   }
-  for (const query of ["days until christmas", "christmas", "diwali", "halloween", "Thanksgiving in Canada", "days until carnival", "when is corpus christi"]) {
+  for (const query of ["days until christmas", "christmas", "diwali", "halloween", "Thanksgiving in Canada", "days until carnival", "when is corpus christi", "hours to midnight"]) {
     assert.equal(until.trigger(query), true, query);
   }
 });

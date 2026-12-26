@@ -3,7 +3,8 @@ let enabled = true;
 let defaultBpmSetting = 120;
 
 const METRONOME_CMD_RX = /^!(?:metronome|bpm|tempo)\b/i;
-const METRONOME_KEYWORDS_RX = /\b(?:metronome|tempo|bpm|tap\s+tempo)\b/i;
+// "120 bpm" asks for the beat; "60 bpm heart rate" and "120 bpm songs" ask about something else.
+const TEMPO_ONLY_RX = /^(?:(?:set|start|play|tap|click|track|at|to|the|tempo|bpm|\d{2,3})\s*)+[?!.]*$/;
 
 function parseRequest(query) {
   const q = (query || "").trim().toLowerCase();
@@ -22,7 +23,7 @@ function parseRequest(query) {
     bpmVal = val;
   }
 
-  if (isBang || isKeywordOnly || (METRONOME_KEYWORDS_RX.test(q) && bpmMatch)) {
+  if (isBang || isKeywordOnly || (bpmMatch && (/\bmetronome\b/.test(q) || TEMPO_ONLY_RX.test(q)))) {
     return {
       bpm: bpmVal
     };

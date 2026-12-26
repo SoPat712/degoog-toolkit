@@ -364,3 +364,33 @@ test("Jellyfin requests carry the Authorization header newer servers require", a
   assert.equal(seen.length, 1);
   assert.equal(seen[0].get("x-emby-token"), "jf-key", "older servers still get the token header");
 });
+
+test("searches that name no title or person never reach TMDB", async () => {
+  tmdb = () => { throw new Error("must not search"); };
+  for (const query of [
+    "new movies", "best movies", "100 best movies", "free movies", "movies near me", "movies out now", "time travel movies",
+    "tv shows", "soundtrack", "screenplay", "plaster cast", "manic episode", "flu season", "travel trailer", "xbox series x",
+  ]) {
+    assert.equal(await render(query), null, query);
+  }
+  assert.deepEqual(searches, []);
+});
+
+test("a plural asks for a list, so only a name in full gets a card", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      const results = {
+        "star wars": [{ id: 11, media_type: "movie", title: "Star Wars", popularity: 90 }],
+        "space travel": [{ id: 12, media_type: "movie", title: "Space Travel Girl", popularity: 20, vote_count: 500 }],
+        "hurricane": [{ id: 13, media_type: "movie", title: "Hurricane", popularity: 20 }],
+      }[url.searchParams.get("query")];
+      return { results: results || [] };
+    }
+    const movie = url.pathname.match(/^\/3\/movie\/(\d+)$/);
+    return movie ? movieDetails(Number(movie[1]), { 11: "Star Wars", 12: "Space Travel Girl", 13: "Hurricane" }[movie[1]]) : {};
+  };
+  assert.equal(await render("star wars movies"), "Star Wars");
+  assert.equal(await render("space travel movies"), null);
+  assert.equal(await render("space travel movie"), "Space Travel Girl", "one film may be named in part");
+  assert.equal(await render("hurricane movie"), "Hurricane");
+});

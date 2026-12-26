@@ -1,3 +1,4 @@
+import { EVERYDAY_WORDS } from "./everyday-words.mjs";
 
 let template = "";
 let pluginFetch = (...args) => fetch(...args);
@@ -269,6 +270,24 @@ const TRAILING_MODIFIER_BLOCKLIST = new Set([
   "folk",
   "false",
 ]);
+
+// Questions about the thing X names rather than about the word.
+const ABOUT_THE_THING_RE =
+  /^(?:(?:what\s+is|what's|whats)\s+(?:(?:the\s+)?meaning\s+of\s+)?|meaning\s+of\s+)\S+$/i;
+
+// "what does it mean" and "how to pronounce this" point at something else.
+const POINTING_WORDS = new Set([
+  "it", "this", "that", "these", "those", "he", "she", "they", "him", "her", "them", "you",
+]);
+const POINTING_QUERY_RE = /^(?:what\s+does\s+\S+\s+mean|.*\bpronounce\s+\S+)$/i;
+
+// "synonym finder" and "pronunciation guide" want a tool, not that word.
+const KEYWORD_TOOL_RE = new RegExp(
+  "^(?:definition|meaning|synonyms?|antonyms?|pronunciation|etymology)\\s+" +
+    "(?:apps?|checker|dictionary|finder|generator|lookup|maker|online|pdf|please|quiz|thesaurus|tools?|" +
+    "website|worksheets?)$|^pronunciation\\s+(?:guide|practice|rules|symbols)$",
+  "i",
+);
 
 const SINGLE_WORD_BLOCKLIST = new Set([
   "weather",
@@ -551,7 +570,7 @@ function setPluginRouteBase(ctx) {
 
 function parseDictionaryQuery(query) {
   const q = normalizeQuery(query);
-  if (!q) return null;
+  if (!q || KEYWORD_TOOL_RE.test(q)) return null;
 
   for (const { intent, pattern, trailing, weak } of QUERY_PATTERNS) {
     const match = q.match(pattern);
@@ -559,6 +578,8 @@ function parseDictionaryQuery(query) {
     const word = cleanLookupWord(match[1]);
     if (!word) continue;
     if (trailing && TRAILING_MODIFIER_BLOCKLIST.has(word)) continue;
+    if (EVERYDAY_WORDS.has(word) && ABOUT_THE_THING_RE.test(q)) continue;
+    if (POINTING_WORDS.has(word) && POINTING_QUERY_RE.test(q)) continue;
     const isWeakWhatIsQuery = /^(?:what\s+is|what's|whats)\b/i.test(q);
     if (!(isWeakWhatIsQuery && SINGLE_WORD_BLOCKLIST.has(word))) {
       return { word, intent, explicit: !weak, weak: Boolean(weak) };

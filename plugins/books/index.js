@@ -33,10 +33,12 @@ const BOOKING_LAST_TARGETS = new Set([
 ]);
 // "book club", "book cover maker", "book report": the noun "book" plus a topic.
 const BOOK_PREFIX_COMPOUNDS = new Set([
-  "binding", "case", "cases", "club", "clubs", "cover", "covers", "end", "ends", "fair",
-  "holder", "keeper", "keeping", "launch", "list", "lists", "mark", "marks", "of",
-  "report", "reports", "review", "reviews", "sale", "sales", "shelf", "shelves", "shop",
-  "signing", "stand", "store", "stores", "summary", "trailer", "value",
+  "bag", "bags", "binding", "box", "case", "cases", "club", "clubs", "cover", "covers", "deals",
+  "depository", "end", "ends", "fair", "festival", "holder", "jacket", "keeper", "keeping", "lamp",
+  "lamps", "launch", "light", "lights", "list", "lists", "mark", "marks", "nook", "of", "publisher",
+  "publishers", "rack", "racks", "recommendations", "report", "reports", "review", "reviews",
+  "sale", "sales", "shelf", "shelves", "shop", "signing", "stand", "store", "stores", "summary",
+  "swap", "tabs", "tok", "tracker", "trailer", "value", "worm",
 ]);
 // "address book", "graphic novel", "write a book": a compound or a generic object.
 const BOOK_SUFFIX_STOPS = new Set([
@@ -62,6 +64,9 @@ const escapeHtml = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+
+// Ten digits set out like a telephone number; an ISBN's last group is a single check digit.
+const PHONE_NUMBER_RX = /^\d{3}[\s-]\d{3}[\s-]\d{4}$/;
 
 const bookWords = (value) => String(value).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
@@ -98,7 +103,7 @@ export function parseBookQuery(query) {
   const isbnCandidate = raw
     .replace(/^isbn(?:-1[03])?\s*:?\s*/i, "")
     .trim();
-  if (/^[\dXx\s-]+$/.test(isbnCandidate) && validIsbn(isbnCandidate)) {
+  if (/^[\dXx\s-]+$/.test(isbnCandidate) && validIsbn(isbnCandidate) && !PHONE_NUMBER_RX.test(raw)) {
     return {
       kind: "isbn",
       term: isbnCandidate.replace(/[^\dX]/gi, "").toUpperCase(),
@@ -125,6 +130,39 @@ export function parseBookQuery(query) {
   const words = bookWords(term);
   if (GENERIC_BOOK_REQUEST_RX.test(term) || BOOK_SUFFIX_STOPS.has(words[words.length - 1])) return null;
   return term.length >= 2 ? { kind: "title", term } : null;
+}
+
+const titleWords = (value) =>
+  bookWords(String(value ?? "").normalize("NFKD").replace(/[\p{M}'\u2019]/gu, "")).filter((word) => !/^(?:a|an|the)$/.test(word));
+
+// Catalogs rank by popularity, so the first hit for "green book" is Anne of Green Gables. A hit counts when
+// the search spells out its title, or starts it with two words ("harry potter book"). A looser one ("gatsby
+// book") needs a search result that names the book.
+function matchesTitle(title, doc, parsed, results) {
+  const key = titleWords(title).join(" ");
+  const term = titleWords(parsed.term);
+  const authors = new Set(titleWords((doc.author_name || []).join(" ")));
+  const withoutAuthor = term.filter((word) => !authors.has(word)).join(" ");
+  if (!key) return false;
+  if ([key, titleWords(String(title).split(/[:(]/)[0]).join(" ")].some((name) => name === term.join(" ") || name === withoutAuthor)) return true;
+  // "stephen king book" names the author, and a boxed set called after him is no answer.
+  if (!withoutAuthor) return false;
+  if (term.length > 1 && key.startsWith(`${term.join(" ")} `)) return true;
+  return key.includes(" ") && (Array.isArray(results) ? results : []).slice(0, 8)
+    .some((result) => ` ${titleWords(result?.title).join(" ")} `.includes(` ${key} `));
+}
+
+function selectTitledBook(docs, parsed, query, results) {
+  // A translated work is listed under its first title; an edition carries the one people search.
+  const candidates = (Array.isArray(docs) ? docs : []).slice(0, 5).flatMap((doc) =>
+    [doc?.title, ...(doc?.editions?.docs || []).map((edition) => edition?.title)]
+      .filter((title) => typeof title === "string")
+      .flatMap((title) => [title, ...title.split(" / ")])
+      .map((title) => ({ ...doc, title })));
+  // "the jungle book" is a title of its own before it is a book called "The Jungle".
+  const whole = bookWords(query).join(" ");
+  return candidates.find((doc) => bookWords(doc.title).join(" ") === whole) ||
+    candidates.find((doc) => matchesTitle(doc.title, doc, parsed, results)) || null;
 }
 
 function createCache(ctx) {
@@ -361,19 +399,21 @@ export const slot = {
     if (!parsed) return { html: "" };
 
     const params = new URLSearchParams({
-      limit: parsed.kind === "author" ? "16" : hint ? "5" : "1",
+      limit: parsed.kind === "author" ? "16" : parsed.kind === "title" ? "5" : "1",
       fields:
         "key,title,subtitle,author_name,first_publish_year,publish_date,edition_count,isbn,subject,cover_i,public_scan_b,ebook_access,ratings_average,ratings_count,number_of_pages_median" +
         (parsed.kind === "author" ? "" : ",work.description") +
-        (hint ? ",editions,editions.title" : ""),
+        (parsed.kind === "title" ? ",editions,editions.title" : ""),
     });
     if (hint) {
       params.set("q", hint.workKey ? `key:${hint.workKey}` : hint.term);
       if (hint.author) params.set("author", hint.author);
-      const lang = String(context?.locale || context?.lang || "en").split(/[-_]/)[0];
-      params.set("lang", /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : "en");
     } else {
       params.set(parsed.kind, parsed.term);
+    }
+    if (parsed.kind === "title") {
+      const lang = String(context?.locale || context?.lang || "en").split(/[-_]/)[0];
+      params.set("lang", /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : "en");
     }
     if (parsed.kind === "author") params.set("sort", "readinglog");
     const cacheKey = params.toString();
@@ -391,7 +431,7 @@ export const slot = {
           const selected = parsed.kind === "author" ? selectAuthorBooks(docs, parsed.term)
             : hint ? [selectHintedBook(docs, { ...hint, workKey: "" })].filter(Boolean)
             : parsed.kind === "isbn" ? docs.filter((doc) => doc.isbn?.some((isbn) => String(isbn).replace(/[\s-]/g, "").toUpperCase() === parsed.term))
-            : docs;
+            : [selectTitledBook(docs, parsed, query, context?.results)].filter(Boolean);
           if (selected.length) data = { docs: selected };
           else note = "hardcoverNoMatch";
         } catch (error) {
@@ -411,7 +451,8 @@ export const slot = {
         return wrap(content);
       }
       let doc = data?.docs?.[0]?._source === "Hardcover" ? data.docs[0]
-        : hint ? selectHintedBook(data?.docs, hint) : data?.docs?.[0];
+        : hint ? selectHintedBook(data?.docs, hint)
+        : parsed.kind === "title" ? selectTitledBook(data?.docs, parsed, query, context?.results) : data?.docs?.[0];
       if (doc?._source === "Hardcover") {
         const isbn = Array.isArray(doc.isbn) ? doc.isbn.find(validIsbn) : "";
         if (isbn) {

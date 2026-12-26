@@ -46,6 +46,31 @@ test("ordinary '<word> time' phrases are not places", () => {
   }
 });
 
+test("an everyday word that is also a town needs 'time in'", () => {
+  for (const query of [
+    "time clock", "split time", "nice time", "marathon time", "tool time", "hard time", "wedding time",
+    "around the clock", "rock around the clock", "time after time", "about time",
+  ]) {
+    assert.equal(time.trigger(query), false, query);
+  }
+  for (const query of ["time in split", "what time is it in nice", "time in marathon", "denver time", "singapore clock"]) {
+    assert.equal(time.trigger(query), true, query);
+  }
+});
+
+test("a city named with another state or country is not the famous one", async () => {
+  const { fetch } = geocoder([]);
+  for (const query of ["paris texas time", "portland maine time", "time in lima ohio", "moscow idaho time"]) {
+    assert.deepEqual(await time.execute(query, { fetch }), { title: "", html: "" }, query);
+  }
+  for (const [query, zone] of [
+    ["time in toronto canada", "America/Toronto"], ["perth australia time", "Australia/Perth"],
+    ["portland oregon time", "America/Los_Angeles"], ["los angeles usa time", "America/Los_Angeles"],
+  ]) {
+    assert.match((await time.execute(query, { fetch, locale: "en-US" })).html, new RegExp(`data-timezone="${zone}"`), query);
+  }
+});
+
 test("leading 'current time' and 'time zone' take a place without 'in'", () => {
   for (const query of [
     "current time london", "time zone tokyo", "timezone tokyo", "local time Paris",

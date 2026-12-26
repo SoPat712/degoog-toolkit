@@ -261,8 +261,8 @@ export function parseUntilQuery(input, options = {}) {
     ? parseSeasonTarget(seasonQuestion[2], now, seasonDirection, calendar)
     : parseSeasonTarget(q, now, "future", calendar, { bare: true });
   if (season) return { requestedUnit: "auto", target: season, direction: seasonDirection };
-  // "Time to fall" and "time to spring" are not about the seasons.
-  if (/^time\s+to\s+(?:fall|spring)$/i.test(q)) return null;
+  // "Time to fall" and "time to spring" are not about the seasons, nor a "day to night" dress about tonight.
+  if (/^(?:time\s+to\s+(?:fall|spring)|day\s+to\s+night)$/i.test(q)) return null;
   for (const { pattern, direction } of DATE_QUESTION_PATTERNS) {
     const match = q.match(pattern);
     if (!match?.groups?.target) continue;

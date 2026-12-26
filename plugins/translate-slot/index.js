@@ -189,6 +189,8 @@ const IMPLICIT_SEARCH_WORDS = new Set([
   "careers", "teachers", "translator", "translators", "interpreters",
   "dictionary", "keyboard", "typing", "fonts", "fluent", "fluently",
   "learning", "speaking", "available", "version", "switch", "convert",
+  "quotes", "poems", "poetry", "jokes", "stories", "prayers", "rosary", "bible",
+  "alphabet", "numbers", "verbs", "tattoos",
 ]);
 const IMPLICIT_SEARCH_LEAD_RE = /^how\s+to\s+/i;
 
@@ -295,10 +297,10 @@ const SLOT_TRIGGER_PHRASES = [
   "translate",
   "translate to",
   "translation of",
-  "how do you say",
-  "how would you say",
-  "how can you say",
 ];
+// "how to say no" asks for advice until it names a language. "no" and "hi" are also language codes, so a
+// code counts only at the end, after "in".
+const SAY_RE = /^how\s+(?:(?:do|would|can)\s+(?:you|i|we)|to)\s+say\b\s*(.*?)[?!.\s]*$/i;
 
 function isUnitConversion(q) {
   const value = q.replace(/^(?:translate|translation\s+of)\s+/i, "").trim();
@@ -338,6 +340,11 @@ export const slot = {
     const lower = q.toLowerCase();
     for (const phrase of SLOT_TRIGGER_PHRASES) {
       if (lower === phrase || lower.startsWith(phrase + " ")) return true;
+    }
+    const said = q.match(SAY_RE)?.[1];
+    if (said !== undefined) {
+      const inLanguage = said.match(/\S\s+(?:in|into)\s+(.+)$/i)?.[1];
+      return Boolean(inLanguage && resolveLanguage(inLanguage)) || Boolean(parseTranslationQuery(said).text);
     }
     const parsed = parseTranslationQuery(q, { forceIntent: false });
     return parsed.hasIntent && Boolean(parsed.text || parsed.languagesOnly);
@@ -838,17 +845,21 @@ function parseLanguageForm(value, hasIntent) {
     );
   }
 
-  const leadingPair = parseLeadingLanguagePair(value, namesOnly);
+  // "say no in spanish" and "translate polish shoes to spanish" name their target at the end, so
+  // the first word is text, even when it is also a language or a code ("no", "hi", "my").
+  const namedAtEnd = hasIntent && findTrailingLanguagePreposition(value, ["to", "into", "in"], { namesOnly: true });
+
+  const leadingPair = parseLeadingLanguagePair(value, namesOnly || Boolean(namedAtEnd));
   if (leadingPair) {
     return parsedResult(leadingPair.text, leadingPair.source, leadingPair.target, true);
   }
 
-  const barePair = hasIntent ? parseBareLanguagePair(value) : null;
+  const barePair = hasIntent && !namedAtEnd ? parseBareLanguagePair(value) : null;
   if (barePair) {
     return parsedResult(barePair.text, barePair.source, barePair.target, true);
   }
 
-  const leadingTarget = parseLeadingTarget(value, hasIntent);
+  const leadingTarget = parseLeadingTarget(value, hasIntent, namedAtEnd);
   if (leadingTarget) {
     return parsedResult(leadingTarget.text, "auto", leadingTarget.target, true);
   }
@@ -1000,7 +1011,7 @@ function parseBareLanguagePair(value) {
   };
 }
 
-function parseLeadingTarget(value, hasIntent) {
+function parseLeadingTarget(value, hasIntent, namedAtEnd) {
   const explicit = value.match(/^(?:to|into|in|as)\s+(.+)$/i);
   if (explicit) {
     const target = matchLeadingLanguage(explicit[1], {
@@ -1010,8 +1021,6 @@ function parseLeadingTarget(value, hasIntent) {
     if (target?.rest) return { target: target.code, text: target.rest };
   }
 
-  // "translate polish shoes to spanish" already names its target at the end.
-  const namedAtEnd = findTrailingLanguagePreposition(value, ["to", "into"], { namesOnly: true });
   if (hasIntent && !namedAtEnd) {
     const target = matchLeadingLanguage(value, { allowAuto: false });
     if (target?.rest) return { target: target.code, text: target.rest };

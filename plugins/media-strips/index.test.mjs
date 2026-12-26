@@ -56,6 +56,24 @@ test("video intent covers tutorials, previews and watch searches", () => {
   }
 });
 
+test("names, sayings and goods that contain a picture or video word stay quiet", () => {
+  for (const query of [
+    "amazon prime video", "google photos", "apple photos", "4 pics 1 word", "one hour photo movie", "mirror image",
+    "picture perfect", "motion picture association", "sony pictures", "poster child", "meme coin", "drawing room",
+    "powerball drawing", "travel trailer", "trailer park", "tractor trailer", "harvard business review",
+    "year in review 2026", "review of systems", "hair highlights", "brain teasers", "workout clothes", "workout playlist",
+  ]) {
+    assert.deepEqual(mediaIntent(query), { images: false, videos: false }, query);
+  }
+  assert.equal(mediaIntent("google logo pictures").images, true);
+  assert.equal(mediaIntent("moon pictures").images, true);
+  assert.equal(mediaIntent("dog poster").images, true);
+  assert.equal(mediaIntent("barbie trailer").videos, true);
+  assert.equal(mediaIntent("nba highlights").videos, true);
+  assert.equal(mediaIntent("leg workout").videos, true);
+  assert.equal(mediaIntent("airpods pro review").videos, true);
+});
+
 test("per-strip modes override intent but never bangs or URLs", () => {
   assert.deepEqual(wantedStrips("pizza", { images: "always", videos: "auto" }), { images: true, videos: false });
   assert.deepEqual(wantedStrips("cat pictures", { images: "never", videos: "always" }), { images: false, videos: true });

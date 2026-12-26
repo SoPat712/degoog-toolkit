@@ -459,6 +459,25 @@ test("chart axis labels end on the last point and name full years", async () => 
   assert.doesNotMatch(css, /\.stocks-detail-value \{[^}]*text-overflow: ellipsis/s);
 });
 
+test("kinds of stock and other meanings of the words are not a company", () => {
+  for (const query of [
+    "stock exchange", "stock options", "stock trading", "common stock", "preferred stock", "private equity",
+    "joint stock company", "dividend stocks", "energy stocks", "steel stocks", "growth stocks", "stocks to buy",
+    "what are stocks", "how to invest in stocks", "best stocks to buy now", "insurance quote", "car insurance quote",
+    "progressive insurance quote", "home equity loan", "screen share", "ps5 in stock", "quote generator",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  // Companies whose names use the same words
+  for (const query of [
+    "best buy stock", "first solar stock", "us bank stock", "american airlines stock", "canadian solar stock",
+    "progressive stock", "energy transfer stock", "steel dynamics stock", "intercontinental exchange stock",
+    "target stock", "tesla stocks", "ENERGY stock",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+});
+
 test("everyday words that are tickers need a finance cue", async () => {
   await slot.init({
     template: await readFile(new URL("./template.html", import.meta.url), "utf8"),

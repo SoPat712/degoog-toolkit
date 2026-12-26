@@ -71,8 +71,9 @@ const CLOCK_RX = /\b(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\b/;
 const BARE_NUMBER_RX = /\b(\d{1,4})\b/;
 // A unitless number counts as minutes only in a bare "timer 5", "5 timer" or
 // "countdown 10"; "555 timer pinout" and "the final countdown 1986" are not timers.
+// Nor are the bare names of the 555 chip and a film: "555 timer", "countdown 2019".
 const BARE_TIMER_RX =
-  /^(?:(?:start|set|run|iniciar|lancer|régler|regler|establecer)\s+)?(?:(?:a|un|une)\s+)?(?:timer|countdown|count\s+down|minuteur|compte\s+à\s+rebours|temporizador)\s+(?:(?:for|de|pour)\s+)?\d{1,4}[.!?]*$|^\d{1,4}\s+(?:timer|countdown|minuteur|temporizador)[.!?]*$/i;
+  /^(?:(?:start|set|run|iniciar|lancer|régler|regler|establecer)\s+)?(?:(?:a|un|une)\s+)?(?:timer|countdown|count\s+down|minuteur|compte\s+à\s+rebours|temporizador)\s+(?:(?:for|de|pour)\s+)?(?!(?:19|20)\d\d\b)\d{1,4}[.!?]*$|^(?!55[56]\s)\d{1,4}\s+(?:timer|countdown|minuteur|temporizador)[.!?]*$/i;
 
 const settingsSchema = [
   {

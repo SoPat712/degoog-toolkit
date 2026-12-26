@@ -48,13 +48,18 @@ function resolveElementToken(token) {
   return null;
 }
 
+// "periodic table song" and "periodic table shower curtain" are a song and a curtain, and a
+// "periodic table of <anything else>" is a joke on the real one.
+const NOT_THE_TABLE_RX =
+  /\btable\s+of\s+(?!(?:the\s+)?(?:chemical\s+)?elements?\b)|\b(?:songs?|lyrics|jokes?|puns?|memes?|tattoos?|cakes?|cupcakes?|cookies|blankets?|curtains?|mugs?|t-?shirts?|shirts?|socks|pillows?|rugs?|puzzles?|toys?|coasters?|costumes?|stickers?|amazon)\b/i;
+
 function isPeriodicTableQuery(query) {
   const q = String(query || "").trim();
   if (!q) return false;
   if (/^(?:!periodic(?:\s+table)?|!elements|!chemistry|!ptable|ptable)$/i.test(q)) {
     return true;
   }
-  return /\b(?:periodic\s+table(?:\s+of\s+elements)?|elements\s+table)\b/i.test(q);
+  return /\b(?:periodic\s+table|elements\s+table)\b/i.test(q) && !NOT_THE_TABLE_RX.test(q);
 }
 
 function parseElementQuery(query) {

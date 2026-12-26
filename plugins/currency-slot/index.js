@@ -479,6 +479,10 @@ const BARE_LOWERCASE_CODES = new Set([
   "brl", "krw", "sek", "nok", "dkk", "pln", "uah", "hkd", "sgd", "zar", "btc", "eth",
 ]);
 
+// "euro 2028" is a tournament and "bitcoin 2025" a conference; amounts of money in that order use a
+// code or a symbol ("EUR 2000").
+const NAME_AND_YEAR_RE = /^\p{L}{4,}\s+(?:19|20)\d\d$/u;
+
 function _isBareAmountQuery(parsed) {
   const token = parsed?.bareToken;
   if (!parsed?.from || !token) return false;
@@ -945,7 +949,7 @@ export const slot = {
     if (q.length < 3) return false;
     if (isInformationalQuestion(q) && !/\d/.test(q)) return false;
     if (COMMAND_PREFIX_RE.test(q)) return true;
-    if (isTranslationQuery(q)) return false;
+    if (isTranslationQuery(q) || NAME_AND_YEAR_RE.test(q)) return false;
     const parsed = parseQuery(q);
     if (_isBareAmountQuery(parsed)) return true;
     return Boolean(parsed?.from && parsed?.to && _hasCurrencyTriggerIntent(q, parsed));

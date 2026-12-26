@@ -56,7 +56,8 @@ const BANG_PREFIX_RX = /^!(stock|stocks|quote|ticker)\b\s*/i;
 const CASH_TAG_RX = /(?:^|\s)\$([A-Za-z][A-Za-z0-9.-]{0,11})(?=$|\s|[?!.,;:])/;
 const STOCK_WORD_RX = /\b(stock|stocks|share|shares|equity|equities|quote|ticker)\b/i;
 const PRICE_WORD_RX = /\b(price|prices)\b/i;
-const MARKET_SHARE_RX = /\bmarket\s+shares?\b/i;
+// Market share, goods on a shelf ("ps5 in stock") and an insurer's offer are not a company's shares.
+const OTHER_MEANING_RX = /\b(?:market\s+shares?|in\s+stock|insurance\s+quotes?)\b/i;
 
 const ACCEPTED_QUOTE_TYPES = new Set([
   "EQUITY",
@@ -160,12 +161,27 @@ const COMMON_WORD_TARGETS = new Set([
   "in", "out", "up", "down", "off", "back", "over", "more", "most", "some",
   "any", "my", "me", "we", "us", "you", "your", "our", "his", "her", "their",
   "this", "that", "these", "those", "who", "how", "why", "when", "where",
-  "here", "there", "next", "last", "first",
+  "here", "there", "next", "last", "first", "to", "is", "are", "do", "does", "can",
+  "should", "which", "and", "with", "under",
   // Rankings and categories ("top stocks", "penny stocks", "tech stocks")
   "top", "best", "worst", "hot", "good", "great", "bad", "new", "old", "big",
   "small", "large", "cheap", "free", "safe", "value", "penny", "high", "full",
   "tech", "bank", "oil", "gas", "ev", "chip", "chips", "meme", "solar", "ai",
   "uk", "eu", "china", "india", "japan", "asia",
+  "growth", "dividend", "dividends", "blue", "energy", "defense", "defence", "nuclear",
+  "uranium", "cannabis", "weed", "semiconductor", "semiconductors", "airline", "airlines",
+  "biotech", "pharma", "healthcare", "retail", "utility", "utilities", "space", "quantum",
+  "mining", "robotics", "battery", "water", "cap", "mid", "micro", "undervalued", "popular",
+  "trending", "american", "canadian", "european", "international", "steel", "copper", "lithium",
+  "coal", "hydrogen", "housing", "construction", "fintech", "gaming", "software", "cloud",
+  "cybersecurity", "telecom", "aerospace", "railroad", "railroads", "shipping", "trucking",
+  "cruise", "tobacco", "luxury", "food", "health", "real", "estate", "reit", "reits", "aristocrats",
+  // Kinds of stock and equity, and the business around it ("common stock", "stock options")
+  "common", "preferred", "capital", "private", "joint", "rolling", "exchange", "option",
+  "options", "broker", "brokers", "trading", "trader", "traders", "symbol", "symbols",
+  "futures", "chart", "charts", "screener", "simulator", "tracker", "calculator", "portfolio",
+  "picks", "ideas", "prediction", "predictions", "analysis", "certificate", "index", "fund",
+  "funds", "etf", "bond", "bonds", "invest", "investing", "insurance", "loan",
   // Verbs ("take stock", "stock up", "buy shares")
   "take", "make", "buy", "sell", "sold", "keep", "hold", "give", "need",
   "want", "like", "use", "add", "pay", "see", "find", "check", "track",
@@ -173,12 +189,14 @@ const COMMON_WORD_TARGETS = new Set([
   "tips", "alert", "alerts",
   // Kitchen, inventory and vehicles ("beef stock", "stock pot", "stock car")
   "car", "cars", "auto", "home", "house", "room", "pot", "tank", "pile",
-  "bone", "beef", "fish", "veg", "pork", "lamb", "duck", "ham",
+  "bone", "beef", "fish", "veg", "pork", "lamb", "duck", "ham", "wood", "wheels", "exhaust",
+  "trailer", "rom", "firmware", "character", "sale",
   // Sharing and quotations ("share link", "quote of the day", "love quote")
   "day", "days", "week", "year", "life", "love", "fun", "funny", "cute", "sad",
   "deep", "wise", "short", "long", "link", "links", "file", "files", "code",
   "card", "cards", "chat", "post", "ride", "wifi", "note", "notes", "pic",
   "pics", "page", "site", "doc", "docs", "sheet", "story", "feed", "song",
+  "screen", "plate", "tv", "app", "apps", "generator",
   "map", "pin", "menu", "icon", "logo", "font", "art", "text", "sign", "mark",
   "marks", "block", "tape", "form", "job", "work", "tax", "rate", "rates",
   "cost", "costs", "fair", "care", "joy", "boy", "boys", "girl", "man", "men",
@@ -234,10 +252,14 @@ const COMPANY_ALIASES = new Map([
   ["alphabet", "GOOGL"],
   ["amazon", "AMZN"],
   ["amd", "AMD"],
+  ["american airlines", "AAL"],
+  ["american water", "AWK"],
   ["apple", "AAPL"],
   ["bank america", "BAC"],
   ["bank of america", "BAC"],
+  ["best buy", "BBY"],
   ["bmw", "BMW.DE"],
+  ["canadian solar", "CSIQ"],
   ["exxon", "XOM"],
   ["exxon mobil", "XOM"],
   ["general electric", "GE"],
@@ -252,6 +274,7 @@ const COMPANY_ALIASES = new Map([
   ["costco", "COST"],
   ["disney", "DIS"],
   ["facebook", "META"],
+  ["first solar", "FSLR"],
   ["ford", "F"],
   ["google", "GOOGL"],
   ["home depot", "HD"],
@@ -268,6 +291,7 @@ const COMPANY_ALIASES = new Map([
   ["pepsi", "PEP"],
   ["salesforce", "CRM"],
   ["tesla", "TSLA"],
+  ["us bank", "USB"],
   ["visa", "V"],
   ["walmart", "WMT"],
 ]);
@@ -504,7 +528,7 @@ async function resolveQuote(request, doFetch) {
 function parseStockQuery(value) {
   const raw = String(value || "").trim();
   if (raw.length < 2 || raw.length > 160) return null;
-  if (/^https?:\/\//i.test(raw) || MARKET_SHARE_RX.test(raw)) return null;
+  if (/^https?:\/\//i.test(raw) || OTHER_MEANING_RX.test(raw)) return null;
 
   const cashtag = raw.match(CASH_TAG_RX);
   if (cashtag) {
@@ -555,7 +579,7 @@ function parseStockQuery(value) {
 function shouldConsiderResultHints(value) {
   const raw = String(value || "").trim();
   if (raw.length < 2 || raw.length > 160) return false;
-  if (/^https?:\/\//i.test(raw) || MARKET_SHARE_RX.test(raw)) return false;
+  if (/^https?:\/\//i.test(raw) || OTHER_MEANING_RX.test(raw)) return false;
   const target = cleanupTarget(raw) || raw;
   if (/^[A-Z][a-z]$/.test(target)) return false;
   const normalized = normalizeWords(target);
@@ -903,7 +927,10 @@ function isRejectedCompanyTarget(target) {
 function isCommonWordTarget(target) {
   const cleaned = String(target || "").trim();
   if (!cleaned || cleaned === cleaned.toUpperCase()) return false;
-  const words = normalizeWords(cleaned).split(" ").filter(Boolean);
+  const normalized = normalizeWords(cleaned);
+  // "Best Buy" and "First Solar" are made of nothing but common words.
+  if (COMPANY_ALIASES.has(normalized)) return false;
+  const words = normalized.split(" ").filter(Boolean);
   return (
     words.some((word) => COMMON_WORD_TARGETS.has(word)) &&
     words.every((word) => COMMON_WORD_TARGETS.has(word) || /^\d+$/.test(word))

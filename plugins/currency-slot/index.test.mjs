@@ -266,3 +266,19 @@ test("the card fits long numbers and keeps the chart at its drawn size", async (
   assert.match(source, /function fmtAmount\(n, code\)/);
   assert.match(template, /type="text"\s+inputmode="decimal"/);
 });
+
+test("metals, ounces and years are not amounts of money", async () => {
+  const { slot } = await import("./index.js");
+  for (const query of [
+    "10k gold", "14k gold", "100 gold", "8 ounces", "5 rights", "euro 2028", "euro 2024", "bitcoin 2025",
+    // "gold" alone is not Zimbabwe Gold, nor "ounce" silver.
+    "gold price in usd", "1 ounce of gold in usd",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  for (const query of [
+    "xau to usd", "zimbabwe gold to usd", "2024 euro", "EUR 2000", "euro 50", "500 euros", "euro 2024 to usd", "2 bitcoin",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+});

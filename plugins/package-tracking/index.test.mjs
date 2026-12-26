@@ -113,7 +113,10 @@ test("ambiguous and unmapped postal numbers render their alternatives", async ()
 
   // China Post has no deep link here, so 17TRACK becomes the primary pill.
   const post = (await slot.execute("RR123456785CN", { locale: "en" })).html;
-  assert.match(post, /postalService \}\} · China</);
+  // The runtime names the country: "China" in Node, "China mainland" in Bun on a Mac.
+  const country = new Intl.DisplayNames(["en"], { type: "region" }).of("CN");
+  assert.match(country, /^China/);
+  assert.ok(post.includes(`postalService }} · ${country}<`));
   assert.match(post, /pkgtrack-pill-primary" href="https:\/\/t\.17track\.net/);
   assert.equal((await slot.execute("hello world", {})).html, "");
 });

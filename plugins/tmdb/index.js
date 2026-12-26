@@ -202,7 +202,15 @@ const NON_MEDIA_PATTERN =
 const OTHER_PLUGIN_QUERY_PATTERN =
   /^(?:!|about(?::|%3a)|atomic\s+number\b|book\b|days?\s+(?:since|until)|element\s+\w+\b|flip\s+(?:a\s+)?coin\b|heads\s+or\s+tails\b|hello\s+world\b|metronome\b|periodic\s+table\b|play\s+(?:minesweeper|snake|tic[\s-]?tac[\s-]?toe)\b|random\s+number\b|study\b|time\s+(?:at|for|in)\b|translate\b|what(?:'s|s|\s+is)?\s+(?:the\s+)?time\b|yes\s+or\s+no\b)|^(?:minesweeper|tic[\s-]?tac[\s-]?toe)\s*[?!.,;:]*$|^(?:black|blue|gold|green|orange|pink|purple|red|silver|white|yellow)\s*[?!.,;:]*$|\b(?:discography|doi|isbn|research\s+paper|academic\s+paper|score|standings|weather|forecast|temperature)\b|\b(?:albums?|books?|novels?|songs?|tracks?)\s*[?!.,;:]*$|\b(?:clock|time|time\s*zone|timezone)\s*[?!.,;:]*$|^-?\d[\d\s.,]*\s*(?:%|percent\b)|^-?\d[\d\s.,]*\s*\S+\s+(?:in|into|to|=)\s+\S+/i;
 
-const _hasMediaIntent = (query) => MEDIA_KEYWORDS.test(query) || CAST_PATTERN.test(query);
+// "plaster cast" and "manic episode" use a film word for something else, and what is left of them
+// ("Plaster", "Manic") happens to be a title.
+const OTHER_MEANING_PATTERN =
+  /\b(?:(?:plaster|arm|leg|foot|wrist|ankle|walking|sand|die)\s+cast|cast\s+iron|(?:manic|psychotic|depressive|hypomanic|bipolar)\s+episodes?|(?:flu|fire|hurricane|tornado|hunting|fishing|deer|allergy|tax|rainy|mating|holiday|baseball|football|basketball|hockey)\s+season|(?:world|taylor|fourier|time|harmonic|geometric|bmw|xbox|web)\s+series|(?:travel|horse|utility|cargo|boat|camper|dump|flatbed|tractor|semi|stock)\s+trailers?|(?:creative|funeral|executive|managing|medical|athletic|art)\s+directors?|(?:window|plastic|cling|camera|stretch)\s+films?)\b/i;
+
+const _hasMediaIntent = (query) => {
+  const rest = String(query).replace(OTHER_MEANING_PATTERN, " ");
+  return MEDIA_KEYWORDS.test(rest) || CAST_PATTERN.test(rest);
+};
 const _isClearlyNonMediaQuery = (query) =>
   !_hasMediaIntent(query) &&
   (NON_MEDIA_PATTERN.test(query) || OTHER_PLUGIN_QUERY_PATTERN.test(query));
@@ -245,7 +253,8 @@ const _titleSimilarity = (query, title) => {
 
 // Confidence gate so we don't show random stuff for ambiguous queries.
 // `terms` is one search term or several spellings of it; the best one counts.
-const _isConfidentMatch = (terms, result, mediaIntent) => {
+// A search for a list ("time travel movies") only gets a title or person it names in full.
+const _isConfidentMatch = (terms, result, mediaIntent, isList = false) => {
   if (!result) return false;
   // The original title counts too: with a TMDB language override, "le bureau
   // des légendes" comes back titled "The Bureau".
@@ -259,6 +268,7 @@ const _isConfidentMatch = (terms, result, mediaIntent) => {
   const pop = Number(result.popularity) || 0;
   const votes = Number(result.vote_count) || 0;
 
+  if (isList && sim < 1) return false;
   if (sim >= 1 && pop >= 5) return true;
   if (sim >= 0.9 && pop >= 15) return true;
   if (sim >= 0.7 && pop >= 40) return true;
@@ -284,6 +294,27 @@ const _stripMediaKeywords = (query) =>
 // ("the truman show movie" → "the truman show").
 const _stripStrongMediaKeywords = (query) =>
   _collapseSpaces(query.replace(MEDIA_KEYWORDS_ALL, " "));
+
+// "tom hanks movies" is about that person and "star wars movies" about that film; the plural otherwise
+// asks for a list no single title answers.
+const LIST_PATTERN = /\b(?:movies|films|shows|trailers|actors|actresses|directors)\b/i;
+const NO_TITLE_WORDS = new Set(
+  "new best good great free latest recent upcoming popular worst nouveaux nouvelles meilleurs meilleures".split(" "),
+);
+const NO_TITLE_LIST_WORDS = new Set(
+  ("a about all and at for from in me my near now of on out playing right the this to today tonight top watch with " +
+    "action adult animated animation black christmas classic comedy crime disaster drama family fantasy foreign " +
+    "funny holiday horror indie kids kung fu martial arts musical mystery old romance romantic sad " +
+    "scary short silent spy sports superhero teen thriller time travel vampire war western zombie").split(" "),
+);
+
+// Nothing in "soundtrack", "new movies" or "100 best movies" names a title.
+const _namesNoTitle = (query) => {
+  const isList = LIST_PATTERN.test(query);
+  return _titleWords(_stripMediaKeywords(query)).every(
+    (word) => NO_TITLE_WORDS.has(word) || (isList && (NO_TITLE_LIST_WORDS.has(word) || /^\d+$/.test(word))),
+  );
+};
 
 const _parseQuery = (query) => {
   const q = (query || "").trim();
@@ -849,28 +880,29 @@ const _resolveEntity = async (detected, query, ctx) => {
 // querying TMDB's multi-search and applying a confidence gate.
 const _resolveFromQuery = async (query, ctx) => {
   const { intent, term } = _parseQuery(query);
-  if (!term) return null;
+  if (!term || _namesNoTitle(query)) return null;
 
   const searchTerm = _stripMediaKeywords(term) || term;
   const matchTerms = [searchTerm, _stripStrongMediaKeywords(term)].filter(Boolean);
   const mediaIntent = _hasMediaIntent(query);
+  const isList = LIST_PATTERN.test(query);
   const path = `search/multi?query=${encodeURIComponent(searchTerm)}`;
 
   // TMDB returns titles in the language it is asked for. People search in
   // the interface language, so when a TMDB language override differs, a miss
   // is retried there ("les dents de la mer" is only Jaws's French title).
   try {
-    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent);
+    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent, isList);
     if (found) return found;
     const interfaceLanguage = _localeTag(ctx);
     if (interfaceLanguage.toLowerCase() === contentLanguage(ctx).toLowerCase()) return null;
-    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent);
+    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent, isList);
   } catch {
     return null;
   }
 };
 
-const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
+const _pickFromSearch = (multi, intent, matchTerms, mediaIntent, isList) => {
   try {
     const results = (multi?.results || []).filter(
       (r) =>
@@ -893,7 +925,7 @@ const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
 
     // Person match (e.g. "emma stone").
     const person = results.find((r) => r.media_type === "person");
-    if (person && _isConfidentMatch(matchTerms, person, mediaIntent)) {
+    if (person && _isConfidentMatch(matchTerms, person, mediaIntent, isList)) {
       return { type: "person", id: person.id };
     }
 
@@ -901,7 +933,7 @@ const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
     const media = results.find(
       (r) => r.media_type === "movie" || r.media_type === "tv",
     );
-    if (media && _isConfidentMatch(matchTerms, media, mediaIntent)) {
+    if (media && _isConfidentMatch(matchTerms, media, mediaIntent, isList)) {
       return { type: media.media_type, id: media.id };
     }
 

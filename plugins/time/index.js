@@ -94,6 +94,7 @@ const US_STATE_ZONES = [
   ["America/Anchorage", "alaska"],
   ["Pacific/Honolulu", "hawaii"],
 ];
+const US_STATES = new Set(US_STATE_ZONES.flatMap(([, names]) => names.split("|")));
 for (const [timeZone, names] of US_STATE_ZONES) {
   for (const name of names.split("|")) PLACE_ALIAS_MAP.set(name, timeZone);
 }
@@ -128,6 +129,16 @@ const NON_PLACE_TERMS = new Set([
   "greek", "hebrew", "hindi", "italian", "japanese", "korean", "latin", "mandarin",
   "advance", "force", "norwegian", "polish", "portuguese", "russian", "spanish", "swedish", "thai", "turkish",
   "ukrainian", "vietnamese", "binary", "words", "roman numerals", "sign language",
+]);
+
+// Everyday words that are also towns the geocoder knows (Nice, Split, Tool in Texas). "split time" is a
+// lap and "time clock" a machine; "time in split" still means the town.
+const TOWNS_THAT_ARE_WORDS = new Set([
+  "bake", "battle", "beach", "beer", "bell", "best", "bone", "bridge", "buy", "cash", "christmas", "church",
+  "cool", "court", "cube", "dad", "date", "deal", "dry", "early", "egg", "energy", "freedom", "golden",
+  "grill", "hard", "healing", "hell", "holiday", "hot", "job", "man", "marathon", "miller", "nice", "normal",
+  "police", "race", "rain", "sale", "sand", "sandwich", "ski", "song", "split", "spring", "star", "surprise",
+  "time", "tool", "train", "trial", "trip", "wake", "wedding", "young",
 ]);
 
 const GEO_MISS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -346,11 +357,14 @@ function parsePlaceFromQuery(query) {
   }
 
   value = value.replace(/^the\s+/i, "").replace(/[?.,!]+$/, "").trim();
-  // "toronto canada": the city already settles the zone.
+  // "toronto canada": the city already settles the zone, unless it is another one ("paris texas", "portland maine").
   const words = value.split(/[\s,]+/);
   for (let i = words.length - 1; i > 0; i -= 1) {
-    const city = words.slice(0, i).join(" ").toLowerCase();
-    if (PLACE_ALIAS_MAP.has(city) && PLACE_ALIAS_MAP.has(words.slice(i).join(" ").toLowerCase())) return words.slice(0, i).join(" ");
+    const region = words.slice(i).join(" ").toLowerCase();
+    const cityZone = PLACE_ALIAS_MAP.get(words.slice(0, i).join(" ").toLowerCase());
+    const regionZone = PLACE_ALIAS_MAP.get(region);
+    if (cityZone && regionZone && (cityZone === regionZone ||
+      (!US_STATES.has(region) && cityZone.split("/")[0] === regionZone.split("/")[0]))) return words.slice(0, i).join(" ");
   }
   return value;
 }
@@ -478,8 +492,8 @@ function hasLikelyPlaceToken(value) {
   if (/\b(?:app|application|browser|build|compile|complexity|cpu|execution|history|load|management|processing|response|runtime|screen|server|system|travel|website|working)\b/i.test(remainder)) {
     return false;
   }
-  // "in time" and "wheel of time" leave a preposition where a place would be.
-  if (/(?:^|\s)(?:in|of|on|at|for|to)$/i.test(remainder.trim())) return false;
+  // "in time", "wheel of time" and "around the clock" leave no name where a place would be.
+  if (/(?:^|\s)(?:in|of|on|at|for|to|the|about|after)$/i.test(remainder.trim())) return false;
   // Reference topics that follow "time zone" or "current time" as often as a place does.
   if (/\b(?:abbreviations?|api|calculator|chart|codes?|conversion|converter|database|date|difference|format|list|map|offset|planner|settings?|zones?)\b/i.test(remainder)) {
     return false;
@@ -512,7 +526,7 @@ function isTimeQuery(query) {
   }
 
   const place = parsePlaceFromQuery(raw);
-  if (!place || !hasLikelyPlaceToken(place)) return false;
+  if (!place || TOWNS_THAT_ARE_WORDS.has(normalizePlaceKey(place)) || !hasLikelyPlaceToken(place)) return false;
   return TRAILING_TIME_RX.test(raw);
 }
 

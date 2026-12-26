@@ -14,6 +14,22 @@ test("HTML tag names and ambiguous bare symbols do not open the table", () => {
   }
 });
 
+test("things named after the periodic table are not the table", () => {
+  for (const query of [
+    "periodic table song", "periodic table blanket", "periodic table shower curtain", "periodic table mug",
+    "periodic table t shirt", "periodic table jokes", "periodic table of rock", "periodic table of videos",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  for (const query of [
+    "periodic table", "periodic table of elements", "periodic table of the elements", "periodic table of chemical elements",
+    "interactive periodic table", "periodic table with charges", "printable periodic table", "elements table",
+    "how many elements are in the periodic table",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+});
+
 test("questions about a property the card shows open the table", async () => {
   for (const query of ["atomic mass of carbon", "Atomic mass of Carbon?", "melting point of iron", "boiling point of Hg", "carbon atomic mass", "electron configuration of oxygen", "atomic weight for sodium"]) {
     assert.equal(slot.trigger(query), true, query);
