@@ -1020,10 +1020,10 @@ export const slot = {
       const html = _fillTemplate(template, {
         from_flag: _makeFlag(from),
         from_code: from,
-        from_name: _esc(currencyName(from, context?.lang)),
+        from_name: _esc(currencyName(from, context?.locale || context?.lang)),
         to_flag: _makeFlag(to),
         to_code: to,
-        to_name: _esc(currencyName(to, context?.lang)),
+        to_name: _esc(currencyName(to, context?.locale || context?.lang)),
         amount_for_js: amount,
         rate_for_js: rates[to] || 0,
         from_for_js: from,

@@ -1241,8 +1241,9 @@ function renderProviderOptions(providers, selectedProvider) {
 }
 
 function languageName(code, context) {
-  if (context?.lang) {
-    try { return new Intl.DisplayNames([context.lang], { type: "language" }).of(code); } catch {}
+  const locale = context?.locale || context?.lang;
+  if (locale) {
+    try { return new Intl.DisplayNames([locale], { type: "language" }).of(code); } catch {}
   }
   return LANGUAGE_BY_CODE.get(code)?.name || code.toUpperCase();
 }
