@@ -4,8 +4,8 @@
     "description": "Reloj mundial para ciudades y países.",
     "timeIn": "Hora en {place}",
     "unknownPlace": "No se encontró una zona horaria para «{place}».",
-    "usageLine1": "Uso: <code>!time &lt;ciudad o país&gt;</code>",
-    "usageLine2": "Ejemplos: <code>time in France</code>, <code>!time Tokyo</code>, <code>Paris time</code>",
+    "usageLine1": "Uso: <code>time in &lt;ciudad o país&gt;</code>",
+    "usageLine2": "Ejemplos: <code>time in France</code>, <code>what time is it in Tokyo</code>, <code>Paris time</code>",
     "settings": {
       "timeFormat": {
         "label": "Formato del reloj",
@@ -13,7 +13,7 @@
       },
       "defaultPlace": {
         "label": "Lugar predeterminado",
-        "description": "Lugar opcional para !time sin ubicación.",
+        "description": "Lugar opcional para búsquedas sin ubicación, como «what time is it».",
         "placeholder": "Francia"
       }
     },

@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "货币",
-    "description": "使用实时汇率的货币换算器。支持 !currency 或“100 usd to eur”等查询。",
+    "description": "使用实时汇率的货币换算器。支持“100 usd to eur”等查询。",
     "settings": {
       "defaultTo": {
         "label": "默认目标货币",

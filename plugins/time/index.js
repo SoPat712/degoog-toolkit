@@ -545,7 +545,7 @@ const settingsSchema = [
     type: "text",
     default: "",
     placeholder: "France",
-    description: "Optional fallback when !time is used without a place.",
+    description: "Optional place for searches that name none, such as “what time is it”.",
   },
 ];
 

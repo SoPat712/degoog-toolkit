@@ -4,8 +4,8 @@
     "description": "World clock for cities and countries.",
     "timeIn": "Time in {place}",
     "unknownPlace": "Could not find a timezone for \"{place}\".",
-    "usageLine1": "Usage: <code>!time &lt;city or country&gt;</code>",
-    "usageLine2": "Examples: <code>time in France</code>, <code>!time Tokyo</code>, <code>Paris time</code>",
+    "usageLine1": "Usage: <code>time in &lt;city or country&gt;</code>",
+    "usageLine2": "Examples: <code>time in France</code>, <code>what time is it in Tokyo</code>, <code>Paris time</code>",
     "settings": {
       "timeFormat": {
         "label": "Clock format",
@@ -13,7 +13,7 @@
       },
       "defaultPlace": {
         "label": "Default place",
-        "description": "Optional fallback when !time is used without a place.",
+        "description": "Optional place for searches that name none, such as “what time is it”.",
         "placeholder": "France"
       }
     },

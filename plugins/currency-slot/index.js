@@ -912,7 +912,7 @@ export const slot = {
   id: "currency-slot",
   name: "Currency",
   description:
-    "Currency converter with live rates. Supports !currency, or natural queries like '100 usd to eur'.",
+    "Currency converter with live rates. Understands searches like '100 usd to eur'.",
   isClientExposed: false,
   position: "full-width-above-results",
 

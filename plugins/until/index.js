@@ -53,7 +53,7 @@ const USAGE_HTML = `
     <div class="until-card__main">
       <div class="until-card__eyebrow">{{ t:plugin-until.until }}</div>
       <div class="until-card__answer until-card__answer--small">{{ t:plugin-until.tryQuery }}</div>
-      <div class="until-card__caption">{{ t:plugin-until.examples }}: years until 3000, days since Christmas, weeks until July 6th, 2033, !until hours 5pm</div>
+      <div class="until-card__caption">{{ t:plugin-until.examples }}: years until 3000, days since Christmas, weeks until July 6th, 2033, hours until 5pm</div>
     </div>
   </div>
 </div>`;
@@ -205,7 +205,7 @@ export const slot = {
   id: "until",
   name: "Until",
   description:
-    "Shows countdowns and elapsed time for dates and worldwide holidays, including when is Christmas, when was Ganesh Chaturthi, days since Easter, and !until 5pm.",
+    "Shows countdowns and elapsed time for dates and worldwide holidays, including when is Christmas, when was Ganesh Chaturthi, days since Easter, and hours until 5pm.",
   isClientExposed: false,
   position: "full-width-above-results",
   slotPositions: ["full-width-above-results", "knowledge-panel"],
