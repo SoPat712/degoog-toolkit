@@ -2,7 +2,10 @@ let template = "";
 function t(key) {
   return `{{ t:plugin-unit-slot.${key} }}`;
 }
-import convert from "./convert-units.js";
+import convert, { UNITS } from "./convert-units.js";
+
+// The card converts with the table it was rendered with, in a single-quoted attribute.
+const UNITS_ATTRIBUTE = JSON.stringify(UNITS).replace(/&/g, "&amp;").replace(/'/g, "&#39;");
 
 const ALIASES = {
   ltr: "l",
@@ -81,6 +84,14 @@ const ALIASES = {
 const SUPPORTED_MEASURES = convert().measures();
 const CASED_DIGITAL_ALIASES = new Map();
 
+// "kilometres" and "liters" as well as "kilometers" and "litres".
+const bothSpellings = (name) => {
+  const other = /met(?:er|re)|lit(?:er|re)|gram/.test(name)
+    ? name.replace(/(met|lit)(er|re)/g, (_, stem, end) => stem + (end === "er" ? "re" : "er")).replace(/gram(?=s?\b)/g, "gramme")
+    : name;
+  return other === name ? [name] : [name, other];
+};
+
 const ALL_UNITS = [];
 for (const measure of SUPPORTED_MEASURES) {
   for (const abbr of convert().possibilities(measure)) {
@@ -98,10 +109,10 @@ for (const measure of SUPPORTED_MEASURES) {
     ALIASES[abbr.toLowerCase()] = abbr;
     const sing = desc.singular.toLowerCase();
     const plur = desc.plural.toLowerCase();
-    addAlias(sing, abbr);
-    addAlias(plur, abbr);
-    addNameVariants(sing, abbr);
-    addNameVariants(plur, abbr);
+    for (const name of [sing, plur].flatMap(bothSpellings)) {
+      addAlias(name, abbr);
+      addNameVariants(name, abbr);
+    }
   }
 }
 
@@ -117,14 +128,14 @@ for (const prefix of ["", "K", "M", "G", "T", "P", "E", "Ki", "Mi", "Gi", "Ti", 
   for (const alias of [lower + "byte/s", lower + "bytes/s"]) ALIASES[alias] = byte + "/s";
 }
 
-// "t" is the SI symbol for the metric tonne; the library's "t" is the US short
+// "t" is the SI symbol for the metric tonne; the converter's "t" is the US short
 // ton, which stays reachable through "ton" and "short ton".
 for (const alias of ["t", "tonne", "tonnes", "metric ton", "metric tons"]) ALIASES[alias] = "mt";
 for (const alias of ["short ton", "short tons"]) ALIASES[alias] = "t";
 // Micro prefixes are normalised from µ/μ to "u" before matching.
 for (const alias of ["ug", "ugs"]) ALIASES[alias] = "mcg";
 
-// Qualified units the bundled library cannot convert. Refusing beats silently
+// Qualified units the converter doesn't know. Refusing beats silently
 // answering with the statute mile, US gallon, or short ton.
 const UNSUPPORTED_UNIT_RE =
   /\b(?:nautical\s+miles?|n\.?\s?mi|(?:imperial|uk|british)\s+(?:gallons?|gal|pints?|pnt|pt|quarts?|qt|cups?|fluid\s+ounces?|fl\.?\s*oz|tons?)|metric\s+(?:cups?|teaspoons?|tablespoons?)|long\s+tons?)\b/i;
@@ -504,13 +515,14 @@ export const slot = {
     } catch { return { html: "" }; }
     if (!Number.isFinite(result)) return { html: "" };
 
-    // The field holds the typed value, grouped but not rounded.
-    const amountStr = amount.toLocaleString("en-US", { maximumFractionDigits: 10 });
+    const amountStr = _fmtAmount(amount);
     const resultStr = _fmt(result);
 
     const html = template
       .split("{{t_unit_converter}}")
       .join(t("unitConverter", context))
+      .split("{{units}}")
+      .join(UNITS_ATTRIBUTE)
       .split("{{from_code}}")
       .join(from)
       .split("{{to_code}}")
@@ -532,7 +544,9 @@ export const slot = {
       .split("{{result}}")
       .join(resultStr)
       .split("{{measure}}")
-      .join(measure);
+      .join(measure)
+      .split("{{measure_label}}")
+      .join(t(`categories.${measure}`));
 
     return { html, title: "" };
   },
@@ -560,8 +574,15 @@ function _fmt(n) {
   });
 }
 
+// The amount field holds the typed value, grouped but not rounded; an amount too
+// small for ten decimals would read 0. Mirrors fmtAmount() in card.js.
+function _fmtAmount(n) {
+  if (n !== 0 && Math.abs(n) < 0.000001) return String(n);
+  return n.toLocaleString("en-US", { maximumFractionDigits: 10 });
+}
+
 // Display symbols where the converter's codes read poorly: degree signs, and
-// "t" for the metric tonne (the library's "t" is the US short ton, shown as
+// "t" for the metric tonne (the converter's "t" is the US short ton, shown as
 // "ton"). Codes themselves stay as they are for conversion.
 const UNIT_SYMBOLS = { C: "°C", F: "°F", R: "°R", mt: "t", t: "ton", "m/h": "mph", "fl-oz": "fl oz", pnt: "pt", Tbs: "tbsp" };
 function unitSymbol(code) {

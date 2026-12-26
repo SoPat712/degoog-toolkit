@@ -1191,6 +1191,16 @@
         "one": "cheval-puissance",
         "many": "chevaux-puissance",
         "other": "chevaux-puissance"
+      },
+      "6c_79": {
+        "one": "année-lumière",
+        "many": "années-lumière",
+        "other": "années-lumière"
+      },
+      "6b_63_61_6c": {
+        "one": "kilocalorie",
+        "many": "kilocalories",
+        "other": "kilocalories"
       }
     },
     "collapseConverter": "Réduire le convertisseur",

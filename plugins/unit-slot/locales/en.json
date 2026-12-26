@@ -130,8 +130,8 @@
         "other": "Square Millimeters"
       },
       "63_6d_32": {
-        "one": "Centimeter",
-        "other": "Centimeters"
+        "one": "Square Centimeter",
+        "other": "Square Centimeters"
       },
       "6d_32": {
         "one": "Square Meter",
@@ -226,8 +226,8 @@
         "other": "Cubic kilometers"
       },
       "6b_72_6d": {
-        "one": "Matsked",
-        "other": "Matskedar"
+        "one": "Kryddmått",
+        "other": "Kryddmått"
       },
       "74_73_6b": {
         "one": "Tesked",
@@ -459,7 +459,7 @@
       },
       "6b_73_69": {
         "one": "kilopound per square inch",
-        "other": "kilopound per square inch"
+        "other": "kilopounds per square inch"
       },
       "6d_41": {
         "one": "Milliampere",
@@ -960,6 +960,14 @@
       "68_70": {
         "one": "Horsepower",
         "other": "Horsepower"
+      },
+      "6c_79": {
+        "one": "Light Year",
+        "other": "Light Years"
+      },
+      "6b_63_61_6c": {
+        "one": "Calorie",
+        "other": "Calories"
       }
     },
     "collapseConverter": "Collapse converter",

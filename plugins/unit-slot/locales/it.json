@@ -1191,6 +1191,16 @@
         "one": "cavallo vapore britannico",
         "many": "cavalli vapore britannici",
         "other": "cavalli vapore britannici"
+      },
+      "6c_79": {
+        "one": "anno luce",
+        "many": "anni luce",
+        "other": "anni luce"
+      },
+      "6b_63_61_6c": {
+        "one": "chilocaloria",
+        "many": "chilocalorie",
+        "other": "chilocalorie"
       }
     },
     "collapseConverter": "Comprimi convertitore",

@@ -1191,6 +1191,16 @@
         "one": "cavalo de força",
         "many": "cavalos de força",
         "other": "cavalos de força"
+      },
+      "6c_79": {
+        "one": "ano-luz",
+        "many": "anos-luz",
+        "other": "anos-luz"
+      },
+      "6b_63_61_6c": {
+        "one": "quilocaloria",
+        "many": "quilocalorias",
+        "other": "quilocalorias"
       }
     },
     "collapseConverter": "Recolher conversor",

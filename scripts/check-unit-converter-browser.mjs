@@ -61,7 +61,9 @@ try {
     if (url.pathname === "/script.js") return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: script });
     const language = url.searchParams.get("lang") || "en";
     const mode = url.searchParams.get("mode") || "knowledge";
-    const { catalog, html } = await localized(url.searchParams.get("q") || "15 gb to mb", language);
+    const { catalog, html: rendered } = await localized(url.searchParams.get("q") || "15 gb to mb", language);
+    const missing = url.searchParams.get("missing");
+    const html = missing ? rendered.replace(`"${missing}":[`, '"another unit":[') : rendered;
     const content = mode === "standalone" ? html : mode === "regular" ? `<div class="results-slot-panel"><div class="results-slot-panel-body">${html}</div></div>` : nativeKnowledgeWrapper(html);
     // Classic mode exercises the core wrapper without the custom theme's
     // sidebar transformations. Keep only its palette tokens for that case.
@@ -90,8 +92,8 @@ try {
       ${sidebarScript}</script>`}</body></html>` });
   }
   await page.route("**/*", fixtureRoute);
-  async function load(query = "15 gb to mb", language = "en", mode = "knowledge") {
-    await page.goto(`${origin}/?${new URLSearchParams({ q: query, lang: language, mode })}`);
+  async function load(query = "15 gb to mb", language = "en", mode = "knowledge", missing = "") {
+    await page.goto(`${origin}/?${new URLSearchParams({ q: query, lang: language, mode, missing })}`);
     await page.waitForFunction(() => document.querySelector(".uxs-wrap")?._uxsInit);
     if (mode === "knowledge") await page.waitForSelector(".lg-sidebar-knowledge-self-contained");
     await page.evaluate(() => document.fonts.ready);
@@ -458,6 +460,48 @@ try {
   await touchPage.keyboard.press("Escape");
   assert.equal(await touchPage.locator(".uxs-body").isVisible(), true, "native picker touch must stay independent");
   await touchPage.close();
+
+  // Whatever is picked in the menus, the card shows what the server would answer.
+  await load("5 light years to km");
+  await expectResult("47,303,652,362,904");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#uxs-amount").fill("7.5");
+  const shown = await page.evaluate(() => {
+    const [category, from, to] = ["#uxs-category-select", "#uxs-from-select", "#uxs-to-select"].map((id) => document.querySelector(id));
+    const pick = (select, value) => { select.value = value; select.dispatchEvent(new Event("change")); };
+    const answers = [];
+    for (const measure of [...category.options].map((option) => option.value)) {
+      pick(category, measure);
+      const codes = [...from.options].map((option) => option.value);
+      // Every unit against the next one along: each is picked on both sides.
+      codes.forEach((code, index) => {
+        pick(from, code);
+        pick(to, codes[(index + 1) % codes.length]);
+        answers.push([code, to.value, document.querySelector("#uxs-result").textContent, document.querySelector("#uxs-formula").textContent]);
+      });
+    }
+    return answers;
+  });
+  assert.equal(shown.length, convert().measures().flatMap((measure) => convert().possibilities(measure)).length);
+  for (const [from, to, result, formula] of shown) {
+    const answer = convert(7.5).from(from).to(to);
+    const number = Number(result.replace(/,/g, ""));
+    assert.ok(Math.abs(number - answer) <= Math.abs(answer) * 5e-6, `7.5 ${from} to ${to}: the card shows ${result}, not ${answer}`);
+    assert.ok(formula.startsWith("7.5 ") && formula.includes(` = ${result} `), formula);
+  }
+  await load("1/3 in to mm");
+  await expectResult("8.46667");
+  await load("0.00000000001 km to m");
+  assert.equal(await page.locator("#uxs-amount").inputValue(), "1e-11");
+  await expectResult("1e-8");
+
+  // A unit missing from the card's table: the server's answer stays, and nothing
+  // can be changed that wouldn't change it.
+  await load("5 light years to km", "en", "knowledge", "ly");
+  await expectResult("47,303,652,362,904");
+  assert.equal(await page.locator("#uxs-formula").textContent().then((text) => text.trim()), "5 ly = 47,303,652,362,904 km");
+  assert.deepEqual(await page.locator(".uxs-wrap select").evaluateAll((nodes) => nodes.map((node) => node.selectedOptions[0].textContent)), ["Length", "ly", "km"]);
+  assert.equal(await page.locator(".uxs-wrap :is(input, select, button):not(:disabled)").count(), 0);
   assert.deepEqual(errors, []);
   const { writeFile } = await import("node:fs/promises");
   await writeFile(path.join(screenshotDir, "header-parity.json"), JSON.stringify({ coreStyles: coreStyles.source, records: parityRecords }, null, 2));

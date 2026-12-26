@@ -1191,6 +1191,16 @@
         "one": "caballo de fuerza",
         "many": "caballos de fuerza",
         "other": "caballos de fuerza"
+      },
+      "6c_79": {
+        "one": "año luz",
+        "many": "años luz",
+        "other": "años luz"
+      },
+      "6b_63_61_6c": {
+        "one": "kilocaloría",
+        "many": "kilocalorías",
+        "other": "kilocalorías"
       }
     },
     "collapseConverter": "Contraer conversor",

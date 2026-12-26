@@ -960,6 +960,14 @@
       "68_70": {
         "one": "britische Pferdestärke",
         "other": "britische Pferdestärken"
+      },
+      "6c_79": {
+        "one": "Lichtjahr",
+        "other": "Lichtjahre"
+      },
+      "6b_63_61_6c": {
+        "one": "Kilokalorie",
+        "other": "Kilokalorien"
       }
     },
     "collapseConverter": "Umrechner einklappen",
