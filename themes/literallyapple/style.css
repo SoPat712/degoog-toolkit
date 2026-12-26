@@ -6225,8 +6225,15 @@ button.mp2-item[hidden] {
     display: none !important;
 }
 
+/* The colored frame around the focused question box takes the box's shape. */
+#results-page #at-a-glance .glance-ai-input-wrap--styled,
 #results-page #at-a-glance .glance-ai-input.degoog-input--chat {
     border-radius: var(--theme-radius-pill) !important;
+}
+
+/* Text sits on a baseline, which leaves a gap under the box and makes that frame thicker below. */
+#results-page .glance-ai-input {
+    vertical-align: top;
 }
 
 /* Plugin contents share the native accordion shell; this theme owns its surface. */
