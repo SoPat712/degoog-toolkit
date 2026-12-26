@@ -110,6 +110,26 @@ const FALLBACK_STRINGS = {
   soccerSport: "Soccer",
   competition: "Competition",
   stage: "Stage",
+  players: "Players",
+  rosterAll: "All {count} players",
+  rosterGuards: "Guards",
+  rosterWings: "Forwards",
+  rosterCenters: "Centers",
+  rosterGoalkeepers: "Goalkeepers",
+  rosterDefenders: "Defenders",
+  rosterMidfielders: "Midfielders",
+  rosterForwards: "Forwards",
+  rosterPitchers: "Pitchers",
+  rosterCatchers: "Catchers",
+  rosterInfielders: "Infielders",
+  rosterOutfielders: "Outfielders",
+  rosterHitters: "Designated hitters",
+  rosterDefense: "Defense",
+  rosterGoalies: "Goalies",
+  rosterOffense: "Offense",
+  rosterSpecialTeams: "Special teams",
+  rosterOut: "Injured or unavailable",
+  rosterPractice: "Practice squad",
 };
 const PLUGIN_DESCRIPTION =
   "Shows live sports scores, schedules, and standings for soccer, NFL, NBA, and MLB above search results.";
@@ -943,7 +963,7 @@ const SOCCER_CLUBS = [
     sport: "soccer",
     canonicalName: "Monaco",
     competitionCode: "FL1",
-    aliases: ["monaco", "asm"],
+    aliases: ["monaco", "asm", "as monaco"],
   },
   {
     sport: "soccer",
@@ -1119,8 +1139,8 @@ const HOCKEY_TEAMS = [
   {
     sport: "hockey",
     abbreviation: "UTA",
-    canonicalName: "Utah Hockey Club",
-    aliases: ["uta", "utah", "utah hockey club", "coyotes", "arizona coyotes"],
+    canonicalName: "Utah Mammoth",
+    aliases: ["uta", "utah", "utah mammoth", "utah hockey club", "coyotes", "arizona coyotes"],
   },
   {
     sport: "hockey",
@@ -1726,13 +1746,14 @@ function formatDisplayTime(dateLike) {
   const date = new Date(dateLike);
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleString(currentLocale(), {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
+  // Joined here because engines disagree on the word between the two: Node and
+  // Chrome write "Nov 8, 12:30 AM", Bun and Safari "Nov 8 at 12:30 AM", so the
+  // text would change as soon as card.js formats it again.
+  const time = date.toLocaleTimeString(currentLocale(), {
     hour: "numeric",
     minute: "2-digit",
   });
+  return `${formatShortDate(date)}${/^zh/i.test(currentLocale()) ? " " : ", "}${time}`;
 }
 
 function formatShortDate(dateLike) {
@@ -2251,6 +2272,71 @@ function parseQuery(rawQuery) {
   return null;
 }
 
+// "lakers roster", "chiefs players", "roster of the lakers" and "who plays for
+// the celtics", after the words that change nothing are gone.
+const ROSTER_FILLER =
+  /\b(?:the|a|current|full|active|latest|complete|official|\d\d man|national|team|football club|fc|soccer|football|basketball|baseball|hockey|nba|nfl|mlb|nhl|fifa|world cup|season|today|now|20\d\d(?: \d\d(?:\d\d)?)?)\b/g;
+const ROSTER_PATTERNS = [
+  /^(?:(?:show me|whats|what is|who is on|whos on|who are|list of|list) )?(?<team>.+?) (?<word>roster|squad|players)(?: (?:list|numbers))?$/,
+  /^(?:(?:show me|whats|what is|who is on|whos on|who are|list of|list) )?(?<word>roster|squad|players)(?: list)?(?: of| for| on| in)? (?<team>.+)$/,
+  /^who (?:plays|is playing) (?:for|on) (?<team>.+)$/,
+];
+// Musicians, card players, cricket and rugby sides: with "players" these names
+// need the sport next to them ("nba jazz players").
+const ORDINARY_PLAYERS = new Set(["jazz", "blues", "magic", "wild", "stars", "indians", "kings", "royals", "titans"]);
+
+// Separate from parseQuery so that a team without a roster falls back to
+// whatever the search showed before.
+function parseRosterQuery(rawQuery, now = new Date()) {
+  const normalized = normalizeText(rawQuery);
+  if (!/\b(?:roster|squad|players|plays|playing)\b/.test(normalized)) return null;
+  const text = normalized.replace(ROSTER_FILLER, " ").trim().replace(/\s+/g, " ");
+  const match = ROSTER_PATTERNS.map((pattern) => text.match(pattern)).find(Boolean);
+  if (!match) return null;
+
+  // Only today's players are known. Seasons start in late summer, so in winter
+  // last year still names the running one.
+  const year = Number(normalized.match(/\b(?:19|20)\d{2}\b/)?.[0]);
+  const seasonStart = now.getFullYear() - (now.getMonth() < 7 ? 1 : 0);
+  if (year && (year < seasonStart || year > now.getFullYear() + 1)) return null;
+
+  const { team: name, word } = match.groups;
+  const sportHint = detectSportHint(normalized);
+  // "Football" is two sports, so it proves a team is meant but not which.
+  const sportNamed = Boolean(sportHint) || /\bfootball\b/.test(normalized);
+  // "Squad" is the soccer word: "spurs squad" is Tottenham's.
+  const team =
+    (word === "squad" && !sportHint && exactTeam(name, "soccer")) || exactTeam(name, sportHint);
+  if (!team) return null;
+
+  const alias = team.matchedAlias;
+  if (!sportNamed) {
+    if (alias.length <= 3 && !DISTINCTIVE_SHORT_ALIASES.has(alias)) return null;
+    if (isWorldCupEntity(team)) return null; // countries have a squad in every sport
+    if (alias === "utah") return null; // the university's teams
+    if (word === "players" && ORDINARY_PLAYERS.has(alias)) return null;
+    // Rugby and cricket sides share most one-word nicknames.
+    if (
+      word === "squad" && team.sport !== "soccer" &&
+      !alias.includes(" ") && !DISTINCTIVE_TEAM_NAMES.has(alias)
+    ) return null;
+  }
+  return { kind: "team", sport: team.sport, intent: "roster", team, query: String(rawQuery).trim() };
+}
+
+function exactTeam(name, sport) {
+  const team = resolveEntity(name, sport);
+  if (team?.matchType === "exact") return team;
+  // "la lakers", "ny giants": the city's initials and the nickname.
+  const byInitials = KNOWN_ENTITIES.find((entity) => {
+    if (sport && entity.sport !== sport) return false;
+    const words = aliasText(entity.canonicalName).split(" ");
+    const nickname = words.pop();
+    return words.length > 1 && `${words.map((word) => word[0]).join("")} ${nickname}` === name;
+  });
+  return byInitials ? { ...byInitials, matchedAlias: name } : null;
+}
+
 function toStatusTone(state) {
   if (state === "live") return "live";
   if (state === "final") return "final";
@@ -2523,6 +2609,7 @@ function renderToolbar(model) {
   return `
     <header class="sports-slot__toolbar" data-compact-more>
       <div class="sports-slot__toolbar-copy">
+        ${model.brand ? renderTeamMark(model.brand, model.title) : ""}
         ${
           model.eyebrow
             ? `<span class="sports-slot__kicker">${escapeHtml(ui(model.eyebrow))}</span>`
@@ -2553,10 +2640,13 @@ function renderSlotRootAttrs(model, short = "") {
     awayColor,
   )};--sports-home-color:${escapeHtml(homeColor)};"`;
 
+  const compactLabel =
+    model.compactLabel || t(short.includes("sports-short__game") ? "compactMore" : "compactTable");
+
   return `
       class="sports-slot sports-slot--${escapeHtml(model.sport)} sports-slot--full-width"
       data-theme-panel-title="${escapeHtml(t("sportsResults"))}"
-      ${short ? `data-compact-label="${escapeHtml(t(short.includes("sports-short__game") ? "compactMore" : "compactTable"))}"` : ""}
+      ${short ? `data-compact-label="${escapeHtml(compactLabel)}"` : ""}
       data-sports-query="${escapeHtml(model.query || "")}"
       data-sports-lang="${escapeHtml(currentLocale())}"
       data-sports-provider="${escapeHtml(model.provider || "")}"
@@ -5800,6 +5890,11 @@ async function fetchEspnTeamSchedule(sport, league, teamId) {
   return fetchJson(url);
 }
 
+async function fetchEspnTeamRoster(sport, league, teamId) {
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/roster`;
+  return fetchJson(url);
+}
+
 async function fetchEspnSummary(sport, league, eventId) {
   const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/summary?event=${eventId}`;
   return fetchJson(url);
@@ -7936,6 +8031,132 @@ function renderEspnCard(model) {
   `;
 }
 
+// ESPN sends some rosters in groups, under names of its own, and the others as
+// one list, which is grouped by the last letter of the position ("PG", "SF").
+const ROSTER_GROUPS = {
+  nba: { G: "rosterGuards", F: "rosterWings", C: "rosterCenters" },
+  soccer: { G: "rosterGoalkeepers", D: "rosterDefenders", M: "rosterMidfielders", F: "rosterForwards" },
+  nfl: {
+    offense: "rosterOffense",
+    defense: "rosterDefense",
+    specialTeam: "rosterSpecialTeams",
+    injuredReserveOrOut: "rosterOut",
+    suspended: "rosterOut",
+    practiceSquad: "rosterPractice",
+  },
+  mlb: {
+    Pitchers: "rosterPitchers",
+    Catchers: "rosterCatchers",
+    Infielders: "rosterInfielders",
+    Outfielders: "rosterOutfielders",
+    "Designated Hitter": "rosterHitters",
+  },
+  hockey: {
+    Centers: "rosterForwards",
+    "Left Wings": "rosterForwards",
+    "Right Wings": "rosterForwards",
+    Defense: "rosterDefense",
+    Goalies: "rosterGoalies",
+  },
+};
+const ROSTER_FOLDED = new Set(["rosterOut", "rosterPractice"]);
+const ROSTER_SHORT_ROWS = 5;
+
+function normalizeEspnRoster(rosterData, sport) {
+  const keys = ROSTER_GROUPS[sport] || {};
+  const groups = new Map(Object.values(keys).map((key) => [key, []]));
+  for (const entry of rosterData?.athletes || []) {
+    for (const athlete of entry.items || [entry]) {
+      if (!athlete?.displayName) continue;
+      const position = athlete.position?.abbreviation || "";
+      const key = keys[entry.items ? entry.position : position.slice(-1)] || "players";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({
+        name: athlete.displayName,
+        jersey: athlete.jersey || "",
+        position,
+        positionName: athlete.position?.displayName || "",
+      });
+    }
+  }
+  return [...groups]
+    .filter(([, players]) => players.length)
+    .map(([key, players]) => ({ key, players }));
+}
+
+function renderRosterRows(players) {
+  return `<ul class="sports-slot__roster-list">${players
+    .map(
+      (player) => `
+        <li class="sports-slot__roster-player">
+          <span class="sports-slot__roster-num">${escapeHtml(player.jersey || "–")}</span>
+          <span class="sports-slot__roster-name">${escapeHtml(player.name)}</span>
+          <span class="sports-slot__roster-pos" title="${escapeHtml(player.positionName)}">${escapeHtml(player.position)}</span>
+        </li>`,
+    )
+    .join("")}</ul>`;
+}
+
+function renderRosterCard(model) {
+  const players = model.groups.flatMap((group) => group.players);
+  const short = `
+    <div class="sports-short" data-compact-only hidden>
+      <div class="sports-short__head">
+        ${renderTeamMark(model.brand, model.title)}
+        <strong>${escapeHtml(model.title)}</strong>
+        <span>${escapeHtml(model.subtitle)}</span>
+      </div>
+      ${renderRosterRows(players.slice(0, ROSTER_SHORT_ROWS))}
+    </div>`;
+  const cardModel = { ...model, compactLabel: phrase("rosterAll", { count: players.length }) };
+  return `
+    <div
+      ${renderSlotRootAttrs(cardModel, short)}
+    >
+      ${short}
+      ${renderToolbar(cardModel)}
+      <div class="sports-slot__roster" data-compact-more>
+        ${model.groups
+          .map(
+            (group) => `
+          <details class="sports-slot__roster-group"${ROSTER_FOLDED.has(group.key) ? "" : " open"}>
+            <summary>${escapeHtml(t(group.key))} <span>${group.players.length}</span></summary>
+            ${renderRosterRows(group.players)}
+          </details>`,
+          )
+          .join("")}
+      </div>
+      <div class="sports-slot__footer" data-compact-more>${model.footer}</div>
+    </div>
+  `;
+}
+
+async function handleEspnRosterQuery(parsed) {
+  const { sport, league } = getEspnSportAndLeague(parsed);
+  const standings = normalizeEspnStandings(await fetchEspnStandings(sport, league), parsed.sport);
+  const teamId = findEspnTeamId(parsed, standings);
+  if (!teamId) return "";
+
+  const rosterData = await fetchEspnTeamRoster(sport, league, teamId);
+  const groups = normalizeEspnRoster(rosterData, parsed.sport);
+  if (!groups.length) return "";
+
+  const row = standings.flatMap((table) => table.rows).find((item) => item.teamId === teamId);
+  return renderRosterCard({
+    sport: parsed.sport,
+    query: parsed.query,
+    provider: "espn",
+    title: parsed.team.canonicalName,
+    subtitle: [t("players"), rosterData.team?.seasonSummary].filter(Boolean).join(" • "),
+    brand: { ...buildTeamBrand({ sport: parsed.sport, abbreviation: row.abbreviation }), logoUrl: row.logoUrl },
+    groups,
+    footer: renderProviderFooter(
+      "ESPN",
+      `https://www.espn.com/${sport === "soccer" ? "soccer/team/squad" : `${league}/team/roster`}/_/id/${encodeURIComponent(teamId)}`,
+    ),
+  });
+}
+
 async function handleEspnQuery(parsed, context) {
   const espnInfo = getEspnSportAndLeague(parsed);
   if (!espnInfo) return null;
@@ -8229,6 +8450,15 @@ function executeSportsQuery(query, context) {
 
 async function executeSportsQueryInLocale(query, context) {
   const parsed = parseQuery(query);
+  const roster = useEspnApi ? parseRosterQuery(query) : null;
+  if (roster) {
+    try {
+      const html = await handleEspnRosterQuery(roster);
+      if (html) return { title: "", html };
+    } catch (error) {
+      if (!parsed) throw error;
+    }
+  }
   if (!parsed) return { html: "" };
 
   if (useEspnApi) {
@@ -8465,7 +8695,7 @@ export const slot = {
     // entirely", which duplicates the plugin-enable toggle degoog
     // already ships — so no toggle is declared in settingsSchema and
     // no gating runs here.
-    return Boolean(parseQuery(query));
+    return Boolean(parseQuery(query) || (useEspnApi && parseRosterQuery(query)));
   },
   async execute(query, context) {
     return localeContext.run(contextLocale(context), async () => {
@@ -8518,6 +8748,7 @@ export const sportsDataTestHelpers = {
   normalizeEspnStandings,
   normalizeEspnEvent,
   parseQuery,
+  parseRosterQuery,
   pickEspnAutoFocusGame,
   getLogoUrlForTeam,
   configureSharedSettings,

@@ -215,6 +215,26 @@
     "home": "主场",
     "away": "客场",
     "compactMore": "比分和赛程",
-    "compactTable": "完整排名和比分"
+    "compactTable": "完整排名和比分",
+    "players": "球员",
+    "rosterAll": "全部 {count} 名球员",
+    "rosterGuards": "后卫",
+    "rosterWings": "前锋",
+    "rosterCenters": "中锋",
+    "rosterGoalkeepers": "门将",
+    "rosterDefenders": "后卫",
+    "rosterMidfielders": "中场",
+    "rosterForwards": "前锋",
+    "rosterPitchers": "投手",
+    "rosterCatchers": "捕手",
+    "rosterInfielders": "内野手",
+    "rosterOutfielders": "外野手",
+    "rosterHitters": "指定打击",
+    "rosterDefense": "防守",
+    "rosterGoalies": "守门员",
+    "rosterOffense": "进攻",
+    "rosterSpecialTeams": "特勤组",
+    "rosterOut": "伤停或无法出场",
+    "rosterPractice": "训练阵容"
   }
 }

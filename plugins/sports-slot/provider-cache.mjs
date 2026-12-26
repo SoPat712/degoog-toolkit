@@ -32,7 +32,7 @@ function responseTtl(address, options, data) {
   if (String(options.method || "GET").toUpperCase() !== "GET") return 0;
   if (url.protocol !== "https:" || !["site.api.espn.com", "api.balldontlie.io", "api.football-data.org"].includes(url.hostname)) return 0;
   if (url.pathname.endsWith("/teams")) return RETENTION_MS;
-  if (url.pathname.endsWith("/standings")) return CATALOG_TTL_MS;
+  if (/\/(?:standings|roster)$/.test(url.pathname)) return CATALOG_TTL_MS;
   const liveTtl = url.hostname === "api.balldontlie.io" ? BALLDONTLIE_TTL_MS : ESPN_TTL_MS;
   const singleGame = (url.pathname.endsWith("/summary") && url.searchParams.has("event")) || /\/(?:games|matches)\/\d+$/.test(url.pathname);
   if (singleGame && eventPhase(data?.header || data?.data || data) === "final") return RETENTION_MS;

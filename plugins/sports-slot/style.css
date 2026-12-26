@@ -1321,6 +1321,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 24px;
+    text-decoration: none;
 }
 
 .sports-slot__footer-debug {
@@ -1331,6 +1332,7 @@
 
 .sports-slot__link:hover {
     color: var(--text-link);
+    text-decoration: underline;
 }
 
 /* ── Native full-width density boosts ───────────────────────────────────── */
@@ -2745,7 +2747,7 @@
     white-space: nowrap;
 }
 
-.sports-short__head > span {
+.sports-short__head > span:not(.sports-slot__team-mark) {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
@@ -2816,11 +2818,108 @@
     display: none;
 }
 
-[data-compact-state] :is(.sports-slot__split, .sports-slot__footer) {
+[data-compact-state] :is(.sports-slot__split, .sports-slot__roster, .sports-slot__footer) {
     padding-inline: 0;
 }
 
 /* The game above stays in view, so its teams and score aren't repeated. */
 [data-compact-state="open"]:has(.sports-short__game) :is(.sports-slot__scoreboard-header, .sports-slot__scoreboard-body) {
+    display: none;
+}
+
+/* ── Roster ─────────────────────────────────────────────────────────────────── */
+.sports-slot__toolbar-copy:has(> .sports-slot__team-mark),
+.sports-short__head:has(> .sports-slot__team-mark) {
+    align-items: center;
+}
+
+.sports-slot__toolbar .sports-slot__team-mark {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: var(--sports-radius-control);
+}
+
+.sports-slot__roster {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+}
+
+.sports-slot__roster-group > summary {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+}
+
+.sports-slot__roster-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sports-slot__roster-group > summary > span {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.sports-slot__roster-group > summary::after {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: auto 0.35rem;
+    border-block-end: 2px solid var(--text-secondary);
+    border-inline-end: 2px solid var(--text-secondary);
+    content: "";
+    transform: rotate(45deg);
+}
+
+.sports-slot__roster-group[open] > summary::after {
+    transform: rotate(-135deg);
+}
+
+.sports-slot__roster-group > summary:focus-visible {
+    border-radius: var(--sports-radius-control);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.sports-slot__roster-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sports-slot__roster-player {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--sports-divider);
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+}
+
+.sports-slot__roster-num,
+.sports-slot__roster-pos {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sports-slot__roster-name {
+    overflow-wrap: anywhere;
+}
+
+/* The full list repeats the short version's first players. */
+[data-compact-state="open"] > .sports-short > .sports-slot__roster-list {
     display: none;
 }

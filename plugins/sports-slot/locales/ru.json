@@ -215,6 +215,26 @@
     "home": "Хозяева",
     "away": "Гости",
     "compactMore": "Результаты и расписание",
-    "compactTable": "Вся таблица и результаты"
+    "compactTable": "Вся таблица и результаты",
+    "players": "Игроки",
+    "rosterAll": "Все игроки: {count}",
+    "rosterGuards": "Защитники",
+    "rosterWings": "Форварды",
+    "rosterCenters": "Центровые",
+    "rosterGoalkeepers": "Вратари",
+    "rosterDefenders": "Защитники",
+    "rosterMidfielders": "Полузащитники",
+    "rosterForwards": "Нападающие",
+    "rosterPitchers": "Питчеры",
+    "rosterCatchers": "Кетчеры",
+    "rosterInfielders": "Инфилдеры",
+    "rosterOutfielders": "Аутфилдеры",
+    "rosterHitters": "Назначенные бьющие",
+    "rosterDefense": "Защита",
+    "rosterGoalies": "Вратари",
+    "rosterOffense": "Нападение",
+    "rosterSpecialTeams": "Спецкоманды",
+    "rosterOut": "Травмированы или недоступны",
+    "rosterPractice": "Тренировочный состав"
   }
 }

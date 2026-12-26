@@ -215,6 +215,26 @@
     "home": "Domicile",
     "away": "Extérieur",
     "compactMore": "Scores et calendrier",
-    "compactTable": "Classement complet et scores"
+    "compactTable": "Classement complet et scores",
+    "players": "Joueurs",
+    "rosterAll": "Les {count} joueurs",
+    "rosterGuards": "Arrières",
+    "rosterWings": "Ailiers",
+    "rosterCenters": "Pivots",
+    "rosterGoalkeepers": "Gardiens",
+    "rosterDefenders": "Défenseurs",
+    "rosterMidfielders": "Milieux",
+    "rosterForwards": "Attaquants",
+    "rosterPitchers": "Lanceurs",
+    "rosterCatchers": "Receveurs",
+    "rosterInfielders": "Champ intérieur",
+    "rosterOutfielders": "Champ extérieur",
+    "rosterHitters": "Frappeurs désignés",
+    "rosterDefense": "Défense",
+    "rosterGoalies": "Gardiens",
+    "rosterOffense": "Attaque",
+    "rosterSpecialTeams": "Équipes spéciales",
+    "rosterOut": "Blessés ou indisponibles",
+    "rosterPractice": "Équipe d’entraînement"
   }
 }

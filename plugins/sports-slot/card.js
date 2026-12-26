@@ -23,13 +23,8 @@
       return date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
     }
     if (style === "display") {
-      return date.toLocaleString(locale, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
+      const time = date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+      return `${formatLocalTime(date, "short", locale)}${/^zh/i.test(locale) ? " " : ", "}${time}`;
     }
     return "";
   }
