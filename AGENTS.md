@@ -88,8 +88,10 @@ that each instance enters in Settings; never give them defaults in code. The bro
 
 ## Commits and privacy
 
-- Conventional Commits (`fix(music): …`, `feat(tmdb): …`), one concern per commit, with a body saying what changed
-  for users and why. Never amend a pushed commit.
+- Every commit's subject follows Conventional Commits: `type(scope): summary`, such as `fix(music): …` or
+  `feat(tmdb): …`. The scope is optional. The type is one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
+  `build`, `ci`, `chore` and `revert`. A breaking change gets `!` after the type or scope.
+- One concern per commit, with a body saying what changed for users and why. Never amend a pushed commit.
 - Work lands on `develop`. `main` only moves by merging `develop` when the maintainer releases.
 - Before pushing, run `git fetch` and `git merge-base --is-ancestor origin/<branch> HEAD`; stop if it fails.
 - `Fixes #N` only closes an issue once the commit reaches `main`; use `Refs: #N` on `develop`.
