@@ -279,7 +279,8 @@ const ALSO_FINE = {
 const SETTINGS = { "weather-slot": { defaultCity: "London" }, time: { defaultPlace: "London" } };
 
 async function loadSlot(folder) {
-  const module = await import(`./${folder}/index.js`);
+  // Bun runs every test file in one process, so another file may already have set up the shared copy.
+  const module = await import(`./${folder}/index.js?phrasing`);
   const slot = module.slot || module.slotPlugin || module.default;
   if (SETTINGS[folder]) slot.configure(SETTINGS[folder]);
   return slot;
