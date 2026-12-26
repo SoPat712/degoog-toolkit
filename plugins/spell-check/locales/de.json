@@ -3,14 +3,20 @@
     "name": "Rechtschreibprüfung",
     "description": "Schlägt mit Yandex Speller Korrekturen für falsch geschriebene Suchanfragen vor, ohne die Suche aufzuhalten.",
     "didYouMean": "Meintest du:",
+    "showingResultsFor": "Ergebnisse für",
+    "searchInsteadFor": "Stattdessen suchen nach",
     "settings": {
       "language": {
         "label": "Sprache",
         "description": "Sprachcode, der an Yandex Speller übergeben wird (en, ru, uk)."
       },
+      "fixTypos": {
+        "label": "Klare Tippfehler automatisch korrigieren",
+        "description": "Sucht nach den korrigierten Wörtern, wenn ein Buchstabe nicht stimmt, mit einem Link zur ursprünglichen Eingabe. Unbekannte Namen können dabei geändert werden. Ausgeschaltet wird nur vorgeschlagen."
+      },
       "timeBudgetMs": {
         "label": "Zeitbudget (ms)",
-        "description": "Wie lange der Vorschlag auf Yandex wartet, sobald die Ergebnisse da sind. 0 zeigt ihn nur, wenn Yandex schon geantwortet hat."
+        "description": "Wie lange der Vorschlag nach den Ergebnissen auf Yandex wartet und wie lange eine Suche höchstens auf eine automatische Korrektur wartet. Bei 0 wird nie gewartet und nichts automatisch korrigiert."
       }
     }
   }

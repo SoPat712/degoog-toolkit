@@ -138,8 +138,8 @@
     {
       "path": "plugins/spell-check",
       "name": "Spell Check",
-      "description": "Suggests spelling fixes (Did you mean) for misspelled searches, without slowing them down.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.5.1",
+      "description": "Suggests spelling fixes (Did you mean) without slowing searches down, and can fix clear typos for you.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.6.0",
       "minDegoogVersion": "0.24.0",
       "type": "interceptor"
     },
