@@ -48,19 +48,32 @@ function resolveElementToken(token) {
   return null;
 }
 
+// "periodic table song" and "periodic table shower curtain" are a song and a curtain, and a
+// "periodic table of <anything else>" is a joke on the real one.
+const NOT_THE_TABLE_RX =
+  /\btable\s+of\s+(?!(?:the\s+)?(?:chemical\s+)?elements?\b)|\b(?:songs?|lyrics|jokes?|puns?|memes?|tattoos?|cakes?|cupcakes?|cookies|blankets?|curtains?|mugs?|t-?shirts?|shirts?|socks|pillows?|rugs?|puzzles?|toys?|coasters?|costumes?|stickers?|amazon)\b/i;
+
 function isPeriodicTableQuery(query) {
   const q = String(query || "").trim();
   if (!q) return false;
   if (/^(?:!periodic(?:\s+table)?|!elements|!chemistry|!ptable|ptable)$/i.test(q)) {
     return true;
   }
-  return /\b(?:periodic\s+table(?:\s+of\s+elements)?|elements\s+table)\b/i.test(q);
+  return /\b(?:periodic\s+table|elements\s+table)\b/i.test(q) && !NOT_THE_TABLE_RX.test(q);
 }
 
 function parseElementQuery(query) {
-  const raw = String(query || "").trim();
+  const raw = String(query || "").trim().replace(/^what(?:'s|s|\s+is)\s+(?:the\s+)?/i, "").replace(/\s*\?+$/, "");
   const q = raw.toLowerCase();
-  if (!q) return null;
+  // "what is gold" is a question about the metal, not a request for its cell.
+  if (!q || (raw !== String(query || "").trim().replace(/\s*\?+$/, "") && ELEMENT_NAMES.has(q))) return null;
+
+  const byNumber = q.match(/^(?:(?:(?:which|what)\s+)?element\s+(?:is|has)\s+)?(?:atomic\s+)?number\s+(\d{1,3})\s*(?:on\s+the\s+periodic\s+table)?$/);
+  if (byNumber && /element|atomic|periodic/.test(q)) return resolveElementToken(byNumber[1]);
+
+  const symbolMatch = q.match(/^(?:the\s+)?(?:(?:chemical|atomic|element|periodic\s+table)\s+)?symbol\s+(?:for|of)\s+([a-z]+)$/) ||
+    q.match(/^([a-z]+)\s+(?:chemical|atomic|element)\s+symbol$/);
+  if (symbolMatch && ELEMENT_NAMES.has(symbolMatch[1])) return symbolMatch[1];
 
   if (ELEMENT_NAMES.has(q) && !AMBIGUOUS_BARE_ELEMENTS.has(q)) return q;
   if (/^[A-Z][a-z]$/.test(raw) && ELEMENT_SYMBOLS.has(q) && !AMBIGUOUS_BARE_SYMBOLS.has(q)) {
@@ -113,6 +126,10 @@ const settingsSchema = [
   },
 ];
 
+// Nobody asks about an element in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "periodic-table",
   name: "Periodic Table",
@@ -134,6 +151,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (!enabled) return false;
     if (isPeriodicTableQuery(query)) return true;
     return Boolean(parseElementQuery(query));
@@ -143,7 +161,9 @@ export const slot = {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
 
     const parsedElement = parseElementQuery(query) || "";
-    const html = (template || "").replaceAll("{{default_element}}", parsedElement);
+    const html = (template || "")
+      .replaceAll("{{default_element}}", parsedElement)
+      .replace("{{compact_label}}", parsedElement ? "compactElement" : "compactMore");
 
     return {
       title: "",

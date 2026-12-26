@@ -19,6 +19,8 @@
     "lyrics": "Текст пісні",
     "showMore": "Показати більше",
     "showLess": "Згорнути",
-    "lyricsFrom": "Текст із"
+    "lyricsFrom": "Текст із",
+    "compactAlbums": "Альбоми й посилання",
+    "compactSong": "Текст, подробиці й посилання"
   }
 }

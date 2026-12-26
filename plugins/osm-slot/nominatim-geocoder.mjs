@@ -1,6 +1,6 @@
 const DEFAULT_ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const DEFAULT_USER_AGENT =
-  "degoog-toolkit-places/4.6.4 (https://github.com/SoPat712/degoog-toolkit)";
+  "degoog-toolkit-places/4.13.0 (https://github.com/SoPat712/degoog-toolkit)";
 const POSITIVE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const NEGATIVE_TTL_MS = 60 * 60 * 1000;
 
@@ -16,29 +16,42 @@ function normalizeEndpoint(value) {
   }
 }
 
-function pickFeature(features, query) {
-  if (!Array.isArray(features)) return null;
-  const queryTokens = String(query || "").toLowerCase().split(/\W+/).filter((x) => x.length > 2);
-  let best = null;
-  let bestScore = -1;
+const AREA_CATEGORIES = new Set(["boundary", "place", "natural"]);
+// OpenStreetMap calls London "Greater London".
+const OFFICIAL_PREFIX_RE = /^(?:greater|(?:city|town|village) of) /;
+// How much better known a place elsewhere must be to win over one nearby.
+const FAME_MARGIN = 0.1;
 
-  for (const feature of features) {
-    const coords = feature?.geometry?.coordinates;
-    const geocoding = feature?.properties?.geocoding || {};
-    if (!Array.isArray(coords) || coords.length < 2) continue;
-    const lon = Number(coords[0]);
-    const lat = Number(coords[1]);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const label = String(geocoding.label || geocoding.name || "").trim();
+function readPlaces(items, query) {
+  const wanted = query.toLowerCase();
+  const tokens = wanted.split(/\W+/).filter((token) => token.length > 2);
+  return (Array.isArray(items) ? items : []).flatMap((item) => {
+    const lat = Number.parseFloat(item?.lat);
+    const lon = Number.parseFloat(item?.lon);
+    const label = String(item?.display_name || item?.name || "").trim();
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !label) return [];
     const lower = label.toLowerCase();
-    const matched = queryTokens.filter((token) => lower.includes(token)).length;
-    const score = queryTokens.length ? matched / queryTokens.length : 0;
-    if (score > bestScore) {
-      bestScore = score;
-      best = { lat, lon, label: label || query, type: geocoding.type || null };
-    }
-  }
-  return bestScore >= 0.5 ? best : null;
+    const matched = tokens.filter((token) => lower.includes(token)).length;
+    return [{
+      lat, lon, label,
+      type: item.addresstype || item.type || null,
+      score: tokens.length ? matched / tokens.length : 0,
+      importance: Number(item.importance) || 0,
+      isNamedArea: AREA_CATEGORIES.has(item.category) && String(item.name || "").toLowerCase().replace(OFFICIAL_PREFIX_RE, "") === wanted,
+    }];
+  });
+}
+
+const bestMatch = (places) => places.reduce((best, place) => (place.score >= 0.5 && place.score > (best?.score ?? 0) ? place : best), null);
+
+// Looking near the reader first finds their own Springfield, but it also finds a
+// building named after a far-away city, or a village that shares its name. A town
+// of that name nearby is kept unless the name mostly means a better-known place.
+function pickPlace(nearby, anywhere) {
+  const local = nearby.find((place) => place.isNamedArea) || null;
+  const famous = anywhere.find((place) => place.isNamedArea) || null;
+  if (famous && (!local || famous.importance > local.importance + FAME_MARGIN)) return famous;
+  return local || bestMatch(nearby) || bestMatch(anywhere);
 }
 
 export function createNominatimGeocoder(options = {}) {
@@ -54,38 +67,28 @@ export function createNominatimGeocoder(options = {}) {
   async function geocodeUnqueued(query, requestOptions = {}) {
     const normalized = String(query || "").trim().replace(/\s+/g, " ");
     if (!normalized || typeof doFetch !== "function") return null;
-    const key = `geo:nominatim:v1:${endpoint}:${normalized.toLowerCase()}`;
+    const key = `geo:nominatim:v3:${endpoint}:${normalized.toLowerCase()}`;
     const cached = cache ? await cache.get(key) : null;
     if (cached != null) {
       return cached.empty ? null : { ...cached, cached: true };
     }
 
-    const waitMs = Math.max(0, 1000 - (now() - lastRequestAt));
-    if (waitMs) await sleep(waitMs);
-    lastRequestAt = now();
+    const request = async (near) => {
+      const waitMs = Math.max(0, 1000 - (now() - lastRequestAt));
+      if (waitMs) await sleep(waitMs);
+      lastRequestAt = now();
 
-    const url = new URL(endpoint);
-    url.searchParams.set("q", normalized);
-    url.searchParams.set("format", "geocodejson");
-    url.searchParams.set("limit", "5");
-    url.searchParams.set("addressdetails", "1");
-    url.searchParams.set("namedetails", "1");
-    if (Number.isFinite(requestOptions.lat) && Number.isFinite(requestOptions.lon)) {
-      const span = Number.isFinite(requestOptions.viewboxSpan)
-        ? requestOptions.viewboxSpan
-        : 2;
-      url.searchParams.set(
-        "viewbox",
-        [
-          requestOptions.lon - span,
-          requestOptions.lat + span,
-          requestOptions.lon + span,
-          requestOptions.lat - span,
-        ].join(","),
-      );
-    }
-
-    try {
+      const url = new URL(endpoint);
+      url.searchParams.set("q", normalized);
+      url.searchParams.set("format", "jsonv2");
+      url.searchParams.set("limit", "5");
+      if (near) {
+        const span = Number.isFinite(requestOptions.viewboxSpan) ? requestOptions.viewboxSpan : 2;
+        url.searchParams.set(
+          "viewbox",
+          [near.lon - span, near.lat + span, near.lon + span, near.lat - span].join(","),
+        );
+      }
       const response = await doFetch(
         url.toString(),
         {
@@ -96,9 +99,16 @@ export function createNominatimGeocoder(options = {}) {
         },
         8000,
       );
-      if (!response.ok) return null;
-      const data = await response.json();
-      const picked = pickFeature(data?.features, normalized);
+      return response.ok ? readPlaces(await response.json(), normalized) : null;
+    };
+
+    try {
+      const { lat, lon } = requestOptions;
+      const anywhere = await request(null);
+      if (!anywhere) return null;
+      const nearby = Number.isFinite(lat) && Number.isFinite(lon) ? await request({ lat, lon }) : [];
+      const found = pickPlace(nearby || [], anywhere);
+      const picked = found && { lat: found.lat, lon: found.lon, label: found.label, type: found.type };
       if (!picked) {
         if (cache) await cache.set(key, { empty: true }, NEGATIVE_TTL_MS);
         return null;

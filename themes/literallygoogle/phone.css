@@ -1,0 +1,763 @@
+/* Phone layout (design.md, "Phone layout"). search.html loads this file only
+   below 768px, and scripts/phone-layout.js sets the classes it relies on, so
+   wider screens and the "Classic" setting never see any of it.
+
+   One gutter (16px), one gap (12px), one card padding (16px), one corner
+   (16px), one row height (44px). !important only answers core's or the
+   theme's own !important on the same box. */
+
+/* ── Slim top ─────────────────────────────────────────────────────────── */
+
+/* One row: degoog's mark, the search bar, then whatever sits at the end (the
+   gear, or Apps Pocket's launcher with the gear inside it). */
+#results-page.lg-phone #results-header {
+    --lg-head-end: 40px;
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 0;
+    padding: 8px 0 0;
+    padding-inline: 16px 4px;
+}
+
+#results-page.lg-phone #results-header:has(.apps-pocket-wrapper) {
+    --lg-head-end: 80px;
+}
+
+#results-page.lg-phone #results-header > .results-logo {
+    order: 0;
+    flex: none;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    width: 32px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+}
+
+/* The logo box itself always reads left to right. */
+#results-page.lg-phone #results-header:dir(rtl) > .results-logo {
+    justify-content: flex-end;
+}
+
+#results-page.lg-phone #results-header .logo-letter {
+    display: none;
+}
+
+#results-page.lg-phone #results-header .lg-logo-mark {
+    display: block;
+    width: 20px;
+    height: 30px;
+}
+
+#results-page.lg-phone #results-header > :is(.apps-pocket-wrapper, #nav-settings-results) {
+    position: static;
+    order: 2;
+    flex: none;
+    justify-content: flex-end;
+    gap: 0;
+    width: var(--lg-head-end);
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header > .apps-pocket-wrapper {
+    display: flex;
+    align-items: center;
+}
+
+#results-page.lg-phone #results-header :is(.apps-pocket-launcher, #nav-settings-results) {
+    flex: none;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+}
+
+/* While someone types, the bar takes the room of the buttons beside it. They
+   come back a moment later, so a tap on the bar's own buttons still lands. */
+#results-page.lg-phone #results-header > :is(.apps-pocket-wrapper, #nav-settings-results) {
+    transition: margin-inline-start 0s 0.2s, visibility 0s 0.2s;
+}
+
+#results-page.lg-phone #results-header:has(#results-search-input:focus) > :is(.apps-pocket-wrapper, #nav-settings-results) {
+    visibility: hidden;
+    margin-inline-start: calc(12px - var(--lg-head-end));
+    transition-delay: 0s;
+}
+
+#results-page.lg-phone #results-header > .results-search-bar {
+    order: 1;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    padding-inline-end: 4px;
+}
+
+/* One small gap instead of core's stacked ones: every pixel here is text. */
+#results-page.lg-phone #results-header .search-submit-btn {
+    flex: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    padding-inline: 14px 8px;
+}
+
+#results-page.lg-phone #results-header .search-submit-btn > svg {
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header .search-input {
+    min-width: 0;
+    padding-inline: 0;
+}
+
+#results-page.lg-phone #results-header #results-search-clear-btn {
+    width: 36px;
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header .search-bar-actions {
+    gap: 0;
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header .search-bar-actions .degoog-icon-btn {
+    min-width: 36px;
+    height: 40px;
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header #results-search-clear-btn::after {
+    display: none;
+}
+
+/* On the smallest phones the words of a finished search go first. */
+@media (max-width: 359px) {
+    #results-page.lg-phone #results-header:has(#results-search-input:not(:placeholder-shown, :focus)) :is(.search-bar-actions, .degoog-search-image-pick-host) {
+        display: none;
+    }
+}
+
+#results-page.lg-phone #results-tabs {
+    height: 44px;
+    margin-top: 0;
+}
+
+/* One gap between all tabs, "More" included, that narrows a little on small
+   phones. search.js folds tabs away where even that is too wide, so the row
+   never scrolls "Web" or "More" out of sight. */
+#results-page.lg-phone #results-tabs .lg-results-tabs__scroll {
+    height: 43px;
+    gap: clamp(16px, 5.5vw, 24px);
+    padding-inline-end: 0;
+    mask-image: none;
+}
+
+#results-page.lg-phone #results-tabs :is(.results-tab, .lg-tabs-more) {
+    margin-inline: 0;
+    padding-block: 10px 9px;
+}
+
+#results-page.lg-phone #results-tabs .results-tab::after {
+    inset-inline: -8px;
+}
+
+/* Fingers swipe the row, so it needs no arrows. */
+#results-page.lg-phone #results-tabs .lg-results-tabs-rail .lg-media-engine-nav {
+    display: none;
+}
+
+/* The filter keeps its place at the end as an icon; its name stays for
+   screen readers. */
+#results-page.lg-phone #results-tabs .lg-filters-wrap {
+    position: sticky;
+    inset-inline-end: 0;
+    flex: none;
+    width: 28px;
+    max-width: none;
+    margin-inline-start: auto;
+    padding: 0;
+    background: var(--bg);
+}
+
+#results-page.lg-phone #results-tabs .tools-wrap::before {
+    display: none;
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle {
+    position: relative;
+    flex: none;
+    justify-content: flex-end;
+    width: 44px;
+    max-width: none;
+    height: 43px;
+    margin-inline-start: -16px;
+    padding: 0;
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle > * {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle:is(*, .is-open)::after {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 0;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='3'/%3E%3Ccircle cx='8' cy='17' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: none;
+    /* The arrow it replaces is turned; turning back would widen the row just as search.js measures it. */
+    transition: none;
+}
+
+/* ── One column, one gap ──────────────────────────────────────────────── */
+
+#results-page.lg-compact {
+    --lg-compact-gap: 12px;
+}
+
+/* The result count moves to the Engine Performance row. */
+#results-page.lg-compact #results-meta:not([data-lg-says]),
+#results-page.lg-compact #results-meta .results-meta-stats {
+    display: none !important;
+}
+
+#results-page.lg-compact #results-meta {
+    justify-content: flex-start;
+    padding-block: var(--lg-compact-gap) 0;
+}
+
+#results-page.lg-compact #slot-full-width-above-results {
+    gap: var(--lg-compact-gap);
+    margin-block: var(--lg-compact-gap) 0;
+}
+
+#results-page.lg-compact #results-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0 !important;
+}
+
+/* Every block takes its own place in the column, whichever slot it came from. */
+#results-page.lg-compact
+    #results-layout
+    :is(
+        #results-main,
+        #at-a-glance,
+        #slot-above-results,
+        #sidebar-col,
+        #sidebar-col > .sticky,
+        #slot-above-sidebar,
+        #results-sidebar,
+        #slot-below-sidebar
+    ) {
+    display: contents !important;
+}
+
+#results-page.lg-compact
+    #results-layout#results-layout
+    :is(#at-a-glance, #slot-above-results, #slot-above-sidebar, #results-sidebar, #slot-below-sidebar)
+    > * {
+    align-self: stretch;
+    order: var(--lg-block-order, 3) !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-block: var(--lg-block-gap, var(--lg-compact-gap)) 0 !important;
+}
+
+#results-page.lg-compact [data-lg-kind="answer"] {
+    --lg-block-order: 1;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"] {
+    --lg-block-order: 2;
+}
+
+#results-page.lg-compact [data-lg-kind="row"] {
+    --lg-block-order: 4;
+}
+
+#results-page.lg-compact [data-lg-kind="strip"] {
+    --lg-block-order: 6;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] {
+    --lg-block-order: 8;
+    --lg-block-gap: 24px;
+}
+
+#results-page.lg-compact [data-lg-kind="engines"] {
+    --lg-block-order: 11;
+    --lg-block-gap: 24px;
+}
+
+#results-page.lg-compact #results-layout #results-list {
+    order: 5;
+    margin-top: 0;
+}
+
+/* Another search to try, then the next page, then the numbers behind it. */
+#results-page.lg-compact #results-layout #pagination {
+    order: 9;
+    margin-top: 24px;
+    padding: 0;
+}
+
+#results-page.lg-compact #results-layout #slot-below-results {
+    order: 10;
+}
+
+/* Endless results: whatever sits below the list would never be reached. */
+#results-page.lg-compact.lg-compact-endless :is([data-lg-kind="related"], [data-lg-kind="engines"]) {
+    --lg-block-order: 4;
+    --lg-block-gap: var(--lg-compact-gap);
+}
+
+/* Stories and pictures that fill in later go below the third result, so they
+   never push the first results away. */
+#results-page.lg-compact.lg-compact-split #results-list {
+    display: contents;
+}
+
+#results-page.lg-compact.lg-compact-split #results-list > * {
+    order: 5;
+}
+
+#results-page.lg-compact.lg-compact-split #results-list > .result-item ~ .result-item ~ .result-item ~ * {
+    order: 7;
+}
+
+/* "See results about": one line of 40px chips, with its label for screen
+   readers only. */
+#results-page.lg-compact [data-lg-kind="chips"] .sra-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-chips {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-chip {
+    max-width: none;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: var(--theme-radius-pill);
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-thumb {
+    display: none;
+}
+
+#results-page.lg-compact [data-lg-kind="chips"] .sra-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+}
+
+/* ── Answers ──────────────────────────────────────────────────────────── */
+
+/* The card carries its own name, so the group heading above it goes. */
+#results-page.lg-compact [data-lg-kind="answer"].sidebar-accordion > .sidebar-accordion-toggle,
+#results-page.lg-compact [data-lg-kind="answer"] .theme-plugin-panel > .sidebar-accordion-toggle {
+    display: none !important;
+}
+
+#results-page.lg-compact #results-layout [data-lg-kind="answer"].sidebar-accordion > .sidebar-accordion-body,
+#results-page.lg-compact [data-lg-kind="answer"] .theme-plugin-panel > .sidebar-accordion-body {
+    display: block !important;
+    max-height: none !important;
+    padding: 16px;
+    border-start-start-radius: 16px !important;
+    border-start-end-radius: 16px !important;
+    border-end-start-radius: 16px !important;
+    border-end-end-radius: 16px !important;
+}
+
+/* The card inside closes with its own row. */
+#results-page.lg-compact [data-lg-kind="answer"] :is(.sidebar-accordion-body, .results-slot-panel-body):has([data-compact-state]) {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-compact-state="closed"] [data-compact-more] {
+    display: none !important;
+}
+
+/* The quick answer steps back once a card has the answer. */
+#results-page.lg-compact[data-lg-answered] [data-lg-kind="glance"] {
+    display: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:not([data-lg-open]) .glance-snippet {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:not([data-lg-open]) .glance-sources {
+    display: none;
+}
+
+/* Closed, the answer ends with its source on one line and the button that
+   opens it beside that, not below. */
+#results-page.lg-compact [data-lg-kind="glance"] .glance-snippet {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(> .lg-row, .glance-link):not([data-lg-open]) .glance-box {
+    gap: 0;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) {
+    position: relative;
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) .results-slot-panel-body {
+    padding: 12px 16px 0;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:not([data-lg-open]) .glance-link {
+    display: block;
+    max-width: none;
+    height: 40px;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 40px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(> .lg-row):not([data-lg-open]) .glance-link {
+    margin-inline-end: 36px;
+}
+
+/* ── While it loads ───────────────────────────────────────────────────── */
+
+/* The placeholders are as tall as what usually replaces them, so nothing
+   jumps: an answer of three lines and its source, then results. */
+#results-page.lg-compact #at-a-glance > .glance-box:has(> .skeleton-glance) {
+    height: 118px;
+    padding: 16px;
+}
+
+#results-page.lg-compact #at-a-glance .skeleton-glance {
+    padding: 0;
+}
+
+#results-page.lg-compact #at-a-glance .skeleton-line {
+    height: 12px;
+}
+
+#results-page.lg-compact #results-list .skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 0;
+}
+
+#results-page.lg-compact #results-list .skeleton-card > .skeleton-line {
+    height: 12px;
+    margin: 0;
+}
+
+#results-page.lg-compact #results-list .skeleton-card > .skeleton-line--title {
+    height: 18px;
+}
+
+/* ── Rows that open in place ──────────────────────────────────────────── */
+
+#results-page.lg-compact :is(.lg-row, [data-lg-kind="row"] > .sidebar-accordion-toggle, [data-lg-kind="engines"] > .sidebar-accordion-toggle) {
+    display: flex !important;
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: none !important;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* A pressed row. Safari's own grey box hugs the button, which is narrower than
+   the card, so the row draws a rounded one that sits inside it. */
+#results-page.lg-compact :is(.lg-row, [data-lg-kind="row"] > .sidebar-accordion-toggle, [data-lg-kind="engines"] > .sidebar-accordion-toggle)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px -8px;
+    border-radius: var(--theme-radius-sm, 8px);
+    transition: background-color 0.12s ease;
+}
+
+#results-page.lg-compact :is(.lg-row, [data-lg-kind="row"] > .sidebar-accordion-toggle, [data-lg-kind="engines"] > .sidebar-accordion-toggle):active::before {
+    background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+#results-page.lg-compact :is(.lg-row, [data-lg-kind] > .sidebar-accordion-toggle) > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#results-page.lg-compact .lg-row-icon {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+#results-page.lg-compact .lg-row-side {
+    flex: none;
+    max-width: 55%;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#results-page.lg-compact [data-lg-kind] > .sidebar-accordion-toggle > .accordion-chevron {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+#results-page.lg-compact .lg-row-chevron {
+    transition: transform 0.15s ease;
+}
+
+#results-page.lg-compact .lg-row[aria-expanded="true"] > .lg-row-chevron {
+    transform: rotate(180deg);
+}
+
+#results-page.lg-compact .lg-row:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+/* The row that ends a card: a full-width line above, details below. */
+#results-page.lg-compact [data-compact-state] {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-compact-state="open"] {
+    padding-bottom: 16px !important;
+}
+
+#results-page.lg-compact :is([data-compact-state], [data-lg-kind="glance"]) .lg-row {
+    margin-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(> .lg-row) {
+    padding-bottom: 0 !important;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(> .lg-row) .results-slot-panel-body {
+    padding-bottom: 0;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"] > .lg-row {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    margin-inline: 16px;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) > .lg-row {
+    position: absolute;
+    inset: auto 4px 0 auto;
+    justify-content: center;
+    width: 44px;
+    min-height: 40px;
+    margin: 0;
+    border: 0;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) > .lg-row:dir(rtl) {
+    inset: auto auto 0 4px;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) > .lg-row::before {
+    inset: 2px 4px;
+}
+
+#results-page.lg-compact [data-lg-kind="glance"]:has(.glance-link):not([data-lg-open]) > .lg-row > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+/* Rows on their own: neighbours share one card and a hairline. */
+#results-page.lg-compact [data-lg-kind]:is([data-lg-kind="row"], [data-lg-kind="engines"]) {
+    display: block;
+    box-sizing: border-box;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--bg-light) !important;
+    box-shadow: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="first"], [data-lg-row-place="only"]) {
+    border-start-start-radius: 16px !important;
+    border-start-end-radius: 16px !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="last"], [data-lg-row-place="only"]) {
+    border-end-start-radius: 16px !important;
+    border-end-end-radius: 16px !important;
+}
+
+#results-page.lg-compact [data-lg-kind]:is([data-lg-row-place="middle"], [data-lg-row-place="last"]) {
+    --lg-block-gap: 0px;
+    box-shadow: inset 0 1px 0 var(--border-light) !important;
+}
+
+#results-page.lg-compact [data-lg-kind="row"]:has(> .lg-row):not([data-lg-open]) > :not(.lg-row),
+#results-page.lg-compact [data-lg-kind="row"] > .results-slot-panel-title {
+    display: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="row"][data-lg-open] > :not(.lg-row) {
+    margin: 0;
+    padding: 0 0 16px;
+}
+
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai {
+    padding: 0;
+}
+
+/* Its "Show less" button hangs half out of the bottom edge and needs room on both sides. */
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai:has(.glance-ai-collapse:not([hidden])) {
+    margin-bottom: 0.75rem;
+    padding-bottom: 1.75rem;
+}
+
+/* Its row already says "AI Summary". */
+#results-page.lg-compact [data-lg-kind="row"] .glance-ai-title {
+    display: none;
+}
+
+#results-page.lg-compact :is([data-lg-kind="row"], [data-lg-kind="engines"]) > .sidebar-accordion-body {
+    margin: 0 !important;
+    padding: 0 0 16px !important;
+    border-radius: 0 !important;
+    background: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="engines"] .engine-stat-row {
+    margin: 0;
+    padding: 10px 0;
+    border-radius: 0;
+    background: none;
+}
+
+/* ── After the results ────────────────────────────────────────────────── */
+
+#results-page.lg-compact [data-lg-kind="related"] {
+    display: block !important;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-toggle {
+    display: block !important;
+    padding: 0 0 4px;
+    background: none !important;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: start;
+    pointer-events: none;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-toggle > .accordion-chevron {
+    display: none;
+}
+
+/* A plain list, as on Google: no tiles, a line between two searches. */
+#results-page.lg-compact [data-lg-kind="related"] > .sidebar-accordion-body {
+    display: block !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] .related-search-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 0 !important;
+    background: none;
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    text-decoration: none;
+}
+
+#results-page.lg-compact [data-lg-kind="related"] .related-search-link + .related-search-link {
+    box-shadow: inset 0 1px 0 var(--border-light);
+}
+
+#results-page.lg-compact [data-lg-kind="related"] .related-search-link::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: var(--text-secondary);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Every card and row gets the full-width slots' plain edge, in light mode too. */
+#results-page.lg-compact #results-layout :is([data-lg-kind="answer"], [data-lg-kind="box"], [data-lg-kind="glance"]),
+#results-page.lg-compact #results-layout [data-lg-kind] :is(.sidebar-accordion-toggle, .sidebar-accordion-body) {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #results-page.lg-compact .lg-row-chevron {
+        transition: none;
+    }
+}

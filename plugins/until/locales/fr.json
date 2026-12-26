@@ -41,6 +41,7 @@
     "noteDayOfDead": "Célébré les 1er et 2 novembre ; le décompte vise le premier jour. Les traditions régionales varient.",
     "noteSunset": "Commence au coucher du soleil local à cette date ; le décompte vise le jour, pas l’heure exacte du coucher du soleil.",
     "noteMoon": "Estimation du calendrier ; l’observation locale de la lune peut modifier la date. Le décompte vise le jour.",
-    "noteCalendar": "Date du calendrier ; les célébrations locales peuvent varier."
+    "noteCalendar": "Date du calendrier ; les célébrations locales peuvent varier.",
+    "compactMore": "Dans d’autres unités"
   }
 }

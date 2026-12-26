@@ -97,12 +97,48 @@ test("explicit translation requests still trigger with names or codes", async ()
   });
 });
 
+test("'how to say' needs a language", () => {
+  // "no", "hi" and "la" are language codes too.
+  for (const query of [
+    "how to say no", "how to say no to your boss", "how to say sorry", "how to say i love you", "how do you say",
+    "how to say hi to a girl", "how to say goodbye to someone you love", "how to say la croix", "how to say no in email",
+    "quotes in spanish", "the bible in spanish", "numbers in french",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  for (const query of [
+    "how to say no in spanish", "how to say no to my kids in spanish", "how do you say bonjour in english?",
+    "how to say sorry in ja", "how to say in french hello", "how would you say cheers in german",
+    "how to say numbers in french", "quote in spanish",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+});
+
 test("execute keeps the trigger's reading of name-only queries", async () => {
   assert.deepEqual(await translationRequest("spanish hello in french"), {
     text: "spanish hello",
     source: "auto",
     target: "fr",
   });
+});
+
+test("a language named at the end is the target, whatever word comes first", async () => {
+  // "no", "hi", "my" and "it" are language codes, "polish" and "spanish" languages.
+  for (const [query, text, target] of [
+    ["how to say no in spanish", "no", "es"],
+    ["how to say hi in japanese", "hi", "ja"],
+    ["how to say no to my kids in spanish", "no to my kids", "es"],
+    ["how do you say my name is in french", "my name is", "fr"],
+    ["how to say spanish in spanish", "spanish", "es"],
+    ["translate it in german", "it", "de"],
+    ["translate polish shoes to spanish", "polish shoes", "es"],
+    ["translate spanish hola amigo", "hola amigo", "es"],
+    ["translate fr bonjour", "bonjour", "fr"],
+  ]) {
+    assert.deepEqual(await translationRequest(query), { text, source: "auto", target }, query);
+  }
+  assert.deepEqual(await translationRequest("translate en to fr hello"), { text: "hello", source: "en", target: "fr" });
 });
 
 test("unit and currency conversions stay with their own plugins", () => {

@@ -1,4 +1,4 @@
-<div class="ms-card" data-ms-widget
+<div class="ms-card" data-ms-widget data-compact="answer"
   data-t-sound-on="{{ t:plugin-minesweeper.soundOn }}"
   data-t-sound-off="{{ t:plugin-minesweeper.soundOff }}"
   data-t-flag-mode-on="{{ t:plugin-minesweeper.flagModeOn }}"
@@ -25,11 +25,11 @@
 
   <div class="ms-controls">
     <button type="button" class="ms-control-btn" data-ms-action="toggle-flag" aria-pressed="false" title="{{ t:plugin-minesweeper.flagModeTitle }}">
-      <span class="ms-flag-mode-icon" aria-hidden="true">🚩</span>
+      <svg class="ms-flag-mode-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3v18M6 4h12l-3 4.5L18 13H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="ms-flag-mode-text">{{ t:plugin-minesweeper.flagModeOff }}</span>
     </button>
     <button type="button" class="ms-control-btn" data-ms-action="toggle-sound" aria-pressed="true" title="{{ t:plugin-minesweeper.soundTitle }}">
-      <span class="ms-sound-icon">🔊</span>
+      <svg class="ms-sound-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="ms-sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="ms-sound-cross" d="m16 9 6 6m0-6-6 6"/></svg>
       <span class="ms-sound-text">{{ t:plugin-minesweeper.soundOn }}</span>
     </button>
     <button type="button" class="ms-control-btn" data-ms-action="reset" title="{{ t:plugin-minesweeper.resetBoardTitle }}">{{ t:plugin-minesweeper.reset }}</button>

@@ -20,6 +20,7 @@
     "lightness": "亮度",
     "alpha": "不透明度",
     "moreFormats": "更多格式",
-    "fewerFormats": "收起格式"
+    "fewerFormats": "收起格式",
+    "compactMore": "取色器和更多格式"
   }
 }

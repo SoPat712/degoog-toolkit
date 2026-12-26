@@ -1,4 +1,4 @@
-<div class="pt-card" data-pt-widget
+<div class="pt-card" data-pt-widget data-compact-label="{{ t:plugin-periodic-table.{{compact_label}} }}"
   data-t-periodic-table="{{ t:plugin-periodic-table.periodicTable }}"
   data-t-search-placeholder="{{ t:plugin-periodic-table.searchPlaceholder }}"
   data-t-temp-slider="{{ t:plugin-periodic-table.tempSlider }}"
@@ -39,7 +39,7 @@
   <div class="pt-header">
     <div class="pt-title-row">
       <div class="pt-title">{{ t:plugin-periodic-table.periodicTable }}</div>
-      <div class="pt-search-wrap">
+      <div class="pt-search-wrap" data-compact-more>
         <span class="pt-search-icon">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </span>
@@ -48,7 +48,7 @@
       </div>
     </div>
 
-    <div class="pt-controls">
+    <div class="pt-controls" data-compact-more>
       <!-- Category Quick Filter Buttons -->
       <div class="pt-filters" data-pt-filters>
         <button type="button" class="pt-filter-btn" data-category="alkali-metal" title="{{ t:plugin-periodic-table.groupAlkali }}">{{ t:plugin-periodic-table.groupAlkali }}</button>
@@ -121,6 +121,8 @@
       </div>
     </div>
   </div>
+
+  <div class="pt-compact-row" data-compact-row></div>
 
   <!-- Detail Dialog / Modal -->
   <div class="pt-modal" data-pt-modal style="display:none;" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pt-modal-title">

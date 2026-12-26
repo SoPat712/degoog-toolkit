@@ -75,7 +75,7 @@ test("a lyrics query names its artist through LRCLIB and previews the lyrics", a
   const { html } = await slot.execute("mirrors justin timberlake lyrics", { results: [], fetch });
 
   const brainz = requests.find((url) => url.hostname === "musicbrainz.org");
-  assert.equal(brainz.searchParams.get("query"), 'recording:"Mirrors" AND artist:"Justin Timberlake"');
+  assert.match(brainz.searchParams.get("query"), /^\+recording:"Mirrors" \+artist:"Justin Timberlake" /);
   const get = requests.find((url) => url.pathname === "/api/get");
   assert.deepEqual(Object.fromEntries(get.searchParams), {
     track_name: "Mirrors", artist_name: "Justin Timberlake", album_name: "The 20/20 Experience", duration: "484",
@@ -151,6 +151,7 @@ test("a missed signature falls back to search, and missing lyrics keep the card"
   });
   const { html } = await slot.execute("mirrors by justin timberlake lyrics", { results: [], fetch: fallback.fetch });
   assert.match(html, /music-lyrics-line">Right length</);
+  assert.match(html, /music-short-lyrics" data-compact-only hidden>Right length</, "the short version starts the lyrics");
 
   slot.init({ template: '<div class="music-card">{{content}}</div>', useCache: memoryCache });
   const offline = services({ lrclib: () => { throw new Error("offline"); } });

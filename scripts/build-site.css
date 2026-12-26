@@ -1,0 +1,258 @@
+/* A tool wall: the front page hangs searches on a pegboard, the guides stay plain. */
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --board: #dbe6e0;
+  --hole: #b5c8be;
+  --label: #ffffff;
+  --panel: #eef3f0;
+  --ink: #17332b;
+  --soft: #4b655c;
+  --line: #ccdad3;
+  --link: #0b6650;
+  --tape: #f5c02b;
+  --round: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", system-ui, sans-serif;
+  --lens: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #122420;
+    --board: #1a322c;
+    --hole: #0d1b17;
+    --label: #243f38;
+    --panel: #1a322c;
+    --ink: #e3eeea;
+    --soft: #a6bdb4;
+    --line: #2f4c43;
+    --link: #8ad8c0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-padding-top: 1rem;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1.0625rem/1.6 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+a { color: var(--link); text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; border-radius: 4px; }
+
+h1, h2, h3, h4 {
+  margin: 2.5rem 0 0.75rem;
+  font-family: var(--round);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 { margin-top: 0; font-size: 2.25rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.1875rem; }
+p, ul, ol, pre, .table { margin: 0 0 1rem; }
+
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 2; padding: 0.5rem 1rem; background: var(--page); }
+
+/* Top and bottom */
+
+.top, .bottom, .hero, .sections, .layout {
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.top { display: flex; align-items: center; gap: 1.25rem; min-height: 4rem; }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  color: inherit;
+  font: 700 1.125rem/1 var(--round);
+  text-decoration: none;
+}
+.brand svg { width: 2rem; height: 2rem; }
+.source { padding-block: 0.625rem; }
+
+.bottom {
+  margin-top: 4rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.bottom p { margin-bottom: 0.25rem; }
+
+/* The front page */
+
+.board {
+  background: radial-gradient(circle, var(--hole) 2.5px, transparent 3px) center top / 24px 24px var(--board);
+  border-block: 1px solid var(--line);
+}
+.hero { padding-block: 3.5rem 4rem; }
+.hero h1 { font-size: clamp(2.5rem, 8vw, 4rem); }
+.hero h1, .hero p {
+  /* Keeps the words readable where they cross the holes. */
+  width: fit-content;
+  max-width: 40rem;
+  background: var(--board);
+  box-shadow: 0 0 0 0.5rem var(--board);
+}
+.hero p { font-size: 1.1875rem; }
+.hero .searches { gap: 1.25rem 1rem; margin-top: 2rem; }
+.hero .searches code { font-size: 1.125rem; padding-block: 0.625rem; }
+.hero .picture { margin: 2.5rem 0 0; }
+.places { width: fit-content; padding: 1rem 1.25rem 1rem 2.25rem; background: var(--label); border-radius: 12px; }
+
+.sections {
+  display: grid;
+  gap: 0 3.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  padding-block: 1rem;
+}
+.sections ul { padding: 0; list-style: none; }
+.sections li { margin-bottom: 0.875rem; }
+.sections li a { font-weight: 600; }
+
+/* Searches to try, drawn as search boxes */
+
+.searches { display: flex; flex-wrap: wrap; gap: 0.625rem 0.5rem; padding: 0; list-style: none; }
+.searches li { max-width: 100%; }
+.searches li > code:first-child, .searches a code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.375rem 1rem 0.375rem 2.5rem;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--label);
+  color: var(--ink);
+  font: inherit;
+}
+.searches li > code:first-child::before, .searches a code::before {
+  content: "";
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  width: 1.125rem;
+  height: 1.125rem;
+  translate: 0 -50%;
+  background: var(--soft);
+  mask: var(--lens) center / contain no-repeat;
+}
+.searches a:has(code) { display: inline-block; max-width: 100%; border-radius: 99px; text-decoration: none; }
+.searches a:hover code { border-color: var(--link); }
+
+/* A guide and its menu */
+
+.guide { min-width: 0; max-width: 46rem; padding-top: 1rem; }
+.guide > h2 { padding-top: 0.25rem; }
+.guide li { margin-bottom: 0.25rem; }
+.guide .searches li { margin: 0; }
+.guide .explained { flex-basis: 100%; }
+
+code { font: 0.9em/1.4 ui-monospace, Menlo, Consolas, monospace; }
+:not(pre) > code { padding: 0.1em 0.35em; border-radius: 5px; background: var(--panel); }
+pre {
+  overflow-x: auto;
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9688rem; line-height: 1.45; }
+th, td { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--soft); font-weight: 600; }
+td:first-child { min-width: 6.5rem; }
+/* Long addresses break, so a table fits a phone. */
+td { min-width: 4.5rem; }
+td code { overflow-wrap: anywhere; }
+
+.picture { display: block; margin: 1.25rem 0; }
+.picture img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 32rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.jump { margin: 1.5rem 0; }
+.jump ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0; margin: 0; list-style: none; }
+.jump li { margin: 0; }
+.jump a { display: inline-block; padding-block: 0.375rem; }
+
+.next { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+.menu h2 { margin: 1.25rem 0 0.25rem; color: var(--soft); font: 600 0.9375rem/1.4 system-ui, sans-serif; letter-spacing: 0; }
+.menu ul { margin: 0; padding: 0; list-style: none; }
+.menu a { display: block; padding: 0.375rem 0.75rem; border-left: 4px solid transparent; color: var(--ink); text-decoration: none; }
+.menu a:hover { text-decoration: underline; }
+.menu [aria-current] { border-color: var(--tape); font-weight: 650; }
+.menu h2 { padding-left: 1rem; }
+
+.menu-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 59.99rem) {
+  /* The button opens the menu as a sheet; the browser does that without a script. */
+  .menu[popover] {
+    width: min(22rem, 100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    inset: 1rem 1rem auto auto;
+    margin: 0;
+    padding: 0 1rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--page);
+    color: var(--ink);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+  }
+  .menu::backdrop { background: rgb(8 20 16 / 45%); }
+}
+
+@media (min-width: 60rem) {
+  .hero:has(.picture) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); column-gap: 4rem; }
+  .hero .picture { grid-area: 1 / 2 / 6 / 3; margin: 0; align-self: center; }
+  .menu-button { display: none; }
+  .layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3.5rem; }
+  .menu[popover] {
+    display: block;
+    position: sticky;
+    inset: 0 auto auto auto;
+    width: auto;
+    height: fit-content;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0 0 1rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow-y: auto;
+  }
+}
+
+@media print {
+  .top, .menu, .jump, .next, .bottom { display: none !important; }
+}

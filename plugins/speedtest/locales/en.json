@@ -5,7 +5,11 @@
     "settings": {
       "enableMlab": {
         "label": "Offer M-Lab servers",
-        "description": "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data."
+        "description": "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data. Automatic skips it unless the next option is on."
+      },
+      "mlabAutomatic": {
+        "label": "Use M-Lab for Automatic",
+        "description": "Lets Automatic compare M-Lab's nearest server with the others and use it when it has the lowest latency. Those tests are published too, including the tester's IP address."
       },
       "debugMode": {
         "label": "Debug mode",
@@ -62,6 +66,43 @@
     "cloudflareServer": "Cloudflare (nearest)",
     "mlabServer": "M-Lab (nearest)",
     "mlabNotice": "M-Lab publishes every test as open data, including your IP address.",
-    "locatingMlab": "Finding the nearest M-Lab server…"
+    "mlabAutoNotice": "Automatic may pick M-Lab, which publishes every test as open data, including your IP address.",
+    "locatingMlab": "Finding the nearest M-Lab server…",
+    "report": {
+      "preview": "This panel will show the selected server, the latency samples and how each result was calculated.",
+      "started": "Started",
+      "pluginVersion": "Plugin version",
+      "browser": "Browser",
+      "device": "Device",
+      "platform": "Platform",
+      "locale": "Locale",
+      "viewport": "Viewport",
+      "screen": "Screen",
+      "pixelRatio": "Device pixel ratio",
+      "userAgent": "User agent",
+      "availableServers": "Available servers",
+      "serverListSource": "Server list source",
+      "builtIn": "built-in",
+      "requestedServer": "Requested server",
+      "selectedServer": "Selected server",
+      "pendingSelection": "Not selected yet",
+      "selectionPing": "Selection ping",
+      "latencySamples": "Latency samples",
+      "latencyMedian": "Latency median",
+      "source": "Source",
+      "finalResult": "Final result",
+      "bestWindow": "Best sustained window",
+      "trailingAverage": "Trailing window average",
+      "cumulative": "Cumulative at finish",
+      "rolling": "Rolling at finish",
+      "peakRolling": "Peak rolling",
+      "transferred": "Transferred after grace period",
+      "measuredTime": "Measured time",
+      "bestWindowLength": "Sustained window length",
+      "trailingWindowLength": "Trailing window length",
+      "trailingWindowSamples": "Trailing window samples",
+      "events": "Events",
+      "unknown": "Unknown"
+    }
   }
 }

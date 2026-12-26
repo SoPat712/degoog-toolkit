@@ -3,7 +3,7 @@
 
   const STACK_PROP = "__tmdbNavStack";
   const LOADING_CLASS = "tmdb-loading";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
 
   function translate(key, element, values = {}) {
     const root = element?.closest?.(".tmdb-result") || document;
@@ -29,6 +29,128 @@
       (query ? `?${query}` : "")
     );
   }
+
+  // ── Answers, kept and fetched ahead ───────────────────────────────────────────
+  // Every view, season and batch of cast members is asked for once per page.
+  // What is likely next is fetched before the tap, so it opens at once.
+  const answers = new Map();
+  const ANSWER_LIMIT = 80;
+
+  function ask(path, params) {
+    const url = pluginApiUrl(path, params);
+    let answer = answers.get(url);
+    if (answer) return answer;
+    answer = { data: null, promise: null };
+    answer.promise = (async () => {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      if (!res.ok) throw new Error(`TMDB ${path} fetch failed: ${res.status}`);
+      const data = await res.json();
+      if (!data || typeof data.html !== "string") {
+        throw new Error(`TMDB ${path} response missing html`);
+      }
+      answer.data = data;
+      return data;
+    })();
+    answers.set(url, answer);
+    // A failure is forgotten, so the next tap tries again.
+    answer.promise.catch(() => answers.delete(url));
+    if (answers.size > ANSWER_LIMIT) answers.delete(answers.keys().next().value);
+    return answer;
+  }
+
+  function savesData() {
+    const connection = typeof navigator !== "undefined" ? navigator.connection : null;
+    return Boolean(connection && (connection.saveData || /2g/.test(connection.effectiveType || "")));
+  }
+
+  // The first pictures of a view fetched ahead, so it doesn't open empty.
+  function loadPictures(html, count) {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    [...parsed.querySelectorAll("img[src]")].slice(0, count).forEach((img) => {
+      const picture = new Image();
+      picture.fetchPriority = "low";
+      picture.src = img.getAttribute("src");
+    });
+  }
+
+  function questionOf(el) {
+    if (el.matches("[data-tmdb-season-tab]")) {
+      const tv = el.getAttribute("data-tmdb-season-tv") || el.closest("[data-tmdb-season-tv]")?.getAttribute("data-tmdb-season-tv");
+      const season = el.getAttribute("data-tmdb-season-number");
+      return tv && season ? ["season", { tv, season }] : null;
+    }
+    const type = el.getAttribute("data-tmdb-nav");
+    const id = el.getAttribute("data-tmdb-id");
+    return ["movie", "tv", "person"].includes(type) && /^\d+$/.test(id || "") ? [type, { id }] : null;
+  }
+
+  async function warm(el) {
+    const question = questionOf(el);
+    if (!question || el.__tmdbWarm) return;
+    el.__tmdbWarm = true;
+    try {
+      loadPictures((await ask(...question).promise).html, 4);
+    } catch {
+      // Only a real tap asks again.
+    }
+  }
+
+  // One after another and only when the page has nothing better to do.
+  const waiting = [];
+  let warming = false;
+
+  const whenIdle = (run) =>
+    typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 300);
+
+  function warmNext() {
+    const el = waiting.shift();
+    warming = Boolean(el);
+    if (!el) return;
+    whenIdle(async () => {
+      if (el.isConnected) await warm(el);
+      warmNext();
+    });
+  }
+
+  function warmSoon(elements) {
+    if (savesData()) return;
+    waiting.push(...elements.filter((el) => el && !el.__tmdbWarm && !waiting.includes(el)));
+    if (!warming) warmNext();
+  }
+
+  const WARM_CAST = 4;
+  const castInView = typeof IntersectionObserver !== "function" ? null : new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      castInView.unobserve(target);
+      warmSoon([...target.querySelectorAll("[data-tmdb-nav]")].slice(0, WARM_CAST));
+    }
+  });
+
+  // The seasons beside the open one are the likely next taps.
+  function neighbors(rail) {
+    const tabs = [...rail.querySelectorAll("[data-tmdb-season-tab]")];
+    const at = tabs.findIndex((tab) => tab.classList.contains("is-active"));
+    return [tabs[at + 1], tabs[at + 2], tabs[at - 1]].filter(Boolean);
+  }
+
+  // A finger or mouse button going down, or a mouse resting on something, comes
+  // before the click.
+  const WARMABLE = "[data-tmdb-season-tab], [data-tmdb-nav]";
+  let resting = 0;
+  document.addEventListener("pointerdown", (e) => {
+    clearTimeout(resting);
+    const el = e.target?.closest?.(WARMABLE);
+    if (el) warm(el);
+  }, { passive: true });
+  document.addEventListener("pointerover", (e) => {
+    clearTimeout(resting);
+    const el = e.pointerType === "mouse" ? e.target?.closest?.(WARMABLE) : null;
+    if (el && !savesData()) resting = setTimeout(() => warm(el), 80);
+  }, { passive: true });
 
   // ── Image Modal ───────────────────────────────────────────────────────────────
   let modalOverlay = null;
@@ -328,18 +450,9 @@
     root.setAttribute("aria-busy", "true");
 
     try {
-      const url = pluginApiUrl(type, { id });
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      });
-      if (!res.ok) {
-        throw new Error(`TMDB nav fetch failed: ${res.status}`);
-      }
-      const data = await res.json();
-      if (!data || typeof data.html !== "string" || !data.html) {
-        throw new Error("TMDB nav response missing html");
-      }
+      const answer = ask(type, { id });
+      const data = answer.data || (await answer.promise);
+      if (!data.html) throw new Error("TMDB nav response missing html");
       renderStackedHtml(root, data.html);
       initSeasonRails(root);
       initTvRailHeightSync(root);
@@ -553,6 +666,25 @@
     nextBtn.disabled = left >= max - 2;
   }
 
+  // A long cast arrives in batches; the panel only brings the first people.
+  async function addCast(carousel, refresh) {
+    const { tmdbCastType: type, tmdbCastId: id, tmdbCastNext: from } = carousel.dataset;
+    if (!from || carousel.__tmdbCastLoading) return;
+    carousel.__tmdbCastLoading = true;
+    try {
+      const data = await ask("cast", { type, id, from }).promise;
+      carousel.querySelector(".tmdb-cast-strip").insertAdjacentHTML("beforeend", data.html);
+      if (data.next) carousel.dataset.tmdbCastNext = data.next;
+      else delete carousel.dataset.tmdbCastNext;
+    } catch {
+      // The next swipe tries again.
+      return;
+    } finally {
+      carousel.__tmdbCastLoading = false;
+    }
+    refresh();
+  }
+
   function initCastCarousel(carousel) {
     if (!carousel || carousel.dataset.tmdbCastInit === "1") return;
     const scrollEl = carousel.querySelector(".tmdb-cast-scroll");
@@ -563,9 +695,14 @@
 
     const refresh = function () {
       updateHorizontalScrollNav(scrollEl, prevBtn, nextBtn);
+      // Two screens before the end, the next people are fetched.
+      if (scrollEl.scrollLeft > 0 && scrollEl.scrollWidth - scrollEl.scrollLeft < scrollEl.clientWidth * 3) {
+        addCast(carousel, refresh);
+      }
     };
 
     scrollEl.addEventListener("scroll", refresh, { passive: true });
+    castInView?.observe(carousel);
     const ro = new ResizeObserver(refresh);
     ro.observe(scrollEl);
     ro.observe(carousel);
@@ -653,27 +790,22 @@
   // ── TV seasons rail: horizontal tabs + lazy-loaded episodes ─────────────────
   async function loadSeasonEpisodes(episodesEl, tvId, seasonNumber, factsEl) {
     if (!episodesEl || !tvId || seasonNumber == null || seasonNumber === "") return;
-    if (!episodesEl.__tmdbSeasonCache) episodesEl.__tmdbSeasonCache = {};
-    const cache = episodesEl.__tmdbSeasonCache;
     const key = String(seasonNumber);
     // The last clicked season owns the episodes pane; slower responses for
-    // seasons clicked earlier are cached but never rendered over it.
+    // seasons clicked earlier are kept but never rendered over it.
     episodesEl.dataset.tmdbSeasonRequested = key;
     const isCurrent = () => episodesEl.dataset.tmdbSeasonRequested === key;
-
-    if (cache[key]) {
-      const entry = cache[key];
-      const html = typeof entry === "string" ? entry : entry.html;
-      episodesEl.innerHTML = html;
+    const show = (data) => {
+      episodesEl.innerHTML = data.html;
       episodesEl.dataset.tmdbSeasonActive = key;
-      if (
-        factsEl &&
-        entry &&
-        typeof entry === "object" &&
-        entry.seasonFacts != null
-      ) {
-        applySeasonFacts(factsEl, entry.seasonFacts);
+      if (factsEl && data.seasonFacts && typeof data.seasonFacts === "object") {
+        applySeasonFacts(factsEl, data.seasonFacts);
       }
+    };
+
+    const answer = ask("season", { tv: tvId, season: seasonNumber });
+    if (answer.data) {
+      show(answer.data);
       return;
     }
 
@@ -681,33 +813,8 @@
       `<div class="tmdb-episodes-loading">${esc(translate("loadingEpisodes", episodesEl))}</div>`;
 
     try {
-      const url = pluginApiUrl("season", {
-        tv: tvId,
-        season: seasonNumber,
-      });
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      });
-      if (!res.ok) throw new Error(`season fetch failed: ${res.status}`);
-      const data = await res.json();
-      if (!data || typeof data.html !== "string") {
-        throw new Error("season response missing html");
-      }
-      const payload = {
-        html: data.html,
-        seasonFacts:
-          data.seasonFacts && typeof data.seasonFacts === "object"
-            ? data.seasonFacts
-            : null,
-      };
-      cache[key] = payload;
-      if (!isCurrent()) return;
-      episodesEl.innerHTML = data.html;
-      episodesEl.dataset.tmdbSeasonActive = key;
-      if (factsEl && payload.seasonFacts) {
-        applySeasonFacts(factsEl, payload.seasonFacts);
-      }
+      const data = await answer.promise;
+      if (isCurrent()) show(data);
     } catch (err) {
       if (window && window.console) {
         console.warn("[tmdb] season fetch failed:", err);
@@ -757,6 +864,7 @@
     }
 
     await loadSeasonEpisodes(episodesEl, tvId, seasonNumber, factsEl);
+    warmSoon(neighbors(rail));
   }
 
   function initSeasonRail(rail) {
@@ -911,6 +1019,8 @@
 
       const navEl = target.closest("[data-tmdb-nav]");
       if (!navEl) return;
+      // The second half of a double-click would land on the view that just opened.
+      if (e.detail > 1) return;
 
       // If the click happened on an internal anchor inside the nav card
       // (e.g. an external TMDB link we add later), let the anchor handle it.

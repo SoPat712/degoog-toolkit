@@ -133,6 +133,45 @@ The Web tab switches between **single-column and two-column layouts** at 1024px,
 
 Below the two-column minimum (1024px), the Web layout uses a single flex column. The 768–1023px tablet band preserves the desktop content-rail alignment without the legacy grid/class machinery; below 768px compact mobile gutters take over. Images and bang-command pages keep their specialized full-width layouts. Videos render as a web-style list in core, so they use the Web grid, fluid columns and the full sidebar (Engine Performance, retry links, related searches, sidebar slots); never hide `#sidebar-col` for the Videos tab.
 
+### Phone layout (<768px)
+
+Below 768px every tab but Images puts results on the first screen: one answer, everything else folded into rows, then the results. `scripts/phone-layout.js` sorts the panels and adds the rows; `phone.css` (loaded with `media="(max-width: 767px)"`) places them. Tablets and computers are untouched, turning a phone past 767px removes every trace, and the **Phone layout** setting's Classic option (`data-phone-layout="classic"`) turns it off. LiterallyApple doesn't have it.
+
+**Order:** "See results about" chips, the answer card, rows, results, "People also search for", the page numbers, slots below the results, the Engine Performance row. "People also search for" is a plain list with a line between two searches. Spacing is one `16px` gutter, `12px` between blocks, `16px` padding and corners, `44px` rows. Rows that touch share one rounded card. Cards and rows have no outline, in light mode too, so a card looks the same whichever slot it came from.
+
+**What a panel becomes, for any extension** (`kindOf()`):
+
+| Panel | Becomes |
+| --- | --- |
+| Has `data-compact-label` | Answer: its short version plus one row that opens the rest in place |
+| Has `data-compact="answer"`, or anything to type in, pick from or play | Answer, shown whole |
+| Taller than 160px | A closed row named after its title (or first heading) |
+| Up to 160px | Shown as it is |
+| Quick answer (at a glance) | Shown only when no card answers; three lines and its source on one line, with a button beside it that opens long text |
+
+Never crop or fade a card to make it shorter: it is a short version, a row, or whole.
+
+**Giving a card a short version** needs no theme code:
+
+- `data-compact-label="Cast and details"` on the card root: the row's name, translated.
+- `data-compact-more` on each part the row opens. The row goes before the first one, or into an optional empty `data-compact-row` element.
+- `data-compact-only hidden` on parts only the short version has. Always ship them with `hidden`, so other themes never show them.
+- The theme sets `data-compact-state="closed"` or `"open"` on the card root. Scope a card's short-version styles to that attribute.
+
+**Top:** one `44px` row: degoog's own "d" (`.lg-logo-mark`, plain shapes, because degoog rewrites `url(#…)` references in templates), the search bar, then the gear or Apps Pocket's launcher with the gear in it. While the field has focus the bar takes the room of the buttons beside it; they come back `0.2s` after, so a tap on a button inside the bar still lands. Below 360px the image button steps aside for the words of a finished search.
+
+**Tabs:** four tabs, More and the filter icon always fit without scrolling. The gap between them narrows from `24px` to `16px` on small phones; where that isn't enough (320px, long words) `search.js` folds more tabs under More (`tabCountThatFits()`), and only while the phone layout is on.
+
+**Loading:** the quick answer's placeholder is as tall as a closed answer and a result's placeholder is `108px`, so the page hardly moves when they are replaced.
+
+A pressed row draws its own highlight (`::before`: 4px inside the row, 8px past its text, `--theme-radius-sm`) and turns off the browser's tap highlight, whose box doesn't fit the card.
+
+Opening a row fires `resize` on the window, so charts, maps and carousels that had no size while hidden can measure themselves again. A panel core replaces while its row is open stays open.
+
+Pictures in a closed row are fetched before it is opened: once the page is quiet, up to 5 of each kind (same `class`) and 16 per panel, at low priority, and not when the visitor saves data. Cards need nothing for this but ordinary `loading="lazy"` images. A card that asks its server for more when something is pressed should fetch that ahead itself.
+
+`scripts/check-phone-layout-browser.mjs` checks all of this with invented extensions; `plugins/compact-cards.test.mjs` checks this repository's cards.
+
 ### Centered mode (`#results-page.centered-mode`)
 
 Core's Settings toggle adds `.centered-mode`. Instead of core's 64.5rem column, the theme centers the page block: `--literallygoogle-results-content-inline-start` becomes `max(base, (100vw − --literallygoogle-results-page-max) / 2)`, where `--literallygoogle-results-page-max` is the block from the logo edge to the sidebar's end (main column + gap + sidebar column) at the widest column sizes. It is resolved on `:root` so the fluid-column JS cannot feed back into it. Every rail reads the start token, so internal alignment never changes. The header starts at the same token and keeps its icons at the viewport's end (1.25rem), as in Google's centered results test, where the content block has equal margins and the header icons stay at the far right. Until the viewport is wider than the block plus its normal edge, the layout is identical to normal mode. Images and bang-command pages keep their full-width layout and normal header padding.
@@ -200,7 +239,7 @@ When the filter **changes** and at least one engine remains selected, the theme 
 
 Clearing all engine filters does **not** reset the page (user keeps their place).
 
-**Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a `1.5rem` (24px) tap width. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
+**Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a tap area at least `1.5rem` (24px) wide and `2.75rem` tall. The letters are sized from that pitch, so the wordmark reads as one word at every width; containers up to 19rem show the arrows without their words. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
 
 ## List styles
 

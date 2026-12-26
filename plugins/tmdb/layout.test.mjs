@@ -121,3 +121,44 @@ test("films without a trailer show a backdrop beside the poster, and TV keeps it
   // Fact tiles only go four across when the details column is wide enough.
   assert.match(css, /@container tmdb-hero-info \(min-width: 520px\)/);
 });
+
+test("the collage's poster column has a width before its picture loads", () => {
+  // Safari gives an unloaded lazy picture no width, and then never loads it.
+  assert.equal(css.match(/grid-template-columns: var\(--tmdb-poster-column, auto\) minmax\(0, 1fr\)/g)?.length, 2);
+  for (const height of [280, 400, 488, 568]) {
+    assert.match(css, new RegExp(`--tmdb-poster-column: calc\\(${height}px \\* 2 / 3\\);\\s*height: ${height}px`), `${height}px`);
+  }
+});
+
+test("episode rows show dates in the reader's language, and a row without a still stays a row", async () => {
+  const { load } = await import("cheerio");
+  const { routes, slot } = await import("./index.js");
+  slot.configure({ apiKey: "test-key" });
+  await slot.init({
+    apiBase: "/api/plugin/test-tmdb",
+    template: '<div class="tmdb-result">{{content}}</div>',
+    signProxyUrl: (url) => `/img?u=${encodeURIComponent(url)}`,
+    fetch: async () =>
+      Response.json({
+        season_number: 1,
+        episodes: [
+          { id: 1, episode_number: 1, name: "Pilot", air_date: "2001-10-02", runtime: 23, still_path: "/s.jpg", overview: "Plot." },
+          { id: 2, episode_number: 2, name: "Second", air_date: "2001", overview: "Plot." },
+        ],
+      }),
+  });
+  const season = async (id, language) => {
+    const request = new Request(`https://degoog.test/api/plugin/test-tmdb/season?tv=${id}&season=1`, {
+      headers: { "accept-language": language },
+    });
+    return load((await (await routes.find((route) => route.path === "season").handler(request)).json()).html);
+  };
+  const $ = await season(71, "en-US");
+  const metas = $(".tmdb-episode-meta").map((_, el) => $(el).text()).get();
+  assert.match(metas[0], /^Oct 2, 2001 · /);
+  assert.equal(metas[1], "2001", "a date TMDB left incomplete is shown as it is");
+  assert.equal($(".tmdb-episode").eq(0).find(".tmdb-episode-thumb img").length, 1);
+  assert.equal($(".tmdb-episode").eq(1).find(".tmdb-episode-thumb").children().length, 0);
+  const de = await season(72, "de-DE");
+  assert.match(de(".tmdb-episode-meta").first().text(), /^2\. Okt\. 2001 · /);
+});

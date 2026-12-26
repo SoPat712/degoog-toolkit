@@ -48,13 +48,33 @@ test("prefers longer named aliases over ambiguous unit words", () => {
   assert.deepEqual(codes, ["JPY", "USD"]);
 });
 
-test("does not treat bare yen as a currency without a qualifier", () => {
-  const parsed = parseCurrencyQuery("12 yen to usd", INDEX, {
-    validCodes: CODES,
-    ambiguousWordCodes: AMBIGUOUS,
-  });
-  assert.equal(parsed.from, null);
-  assert.equal(parsed.to, "USD");
+test("bare yen only names a currency opposite another one", () => {
+  const options = { validCodes: CODES, ambiguousWordCodes: AMBIGUOUS };
+  const alone = parseCurrencyQuery("12 yen", INDEX, options);
+  assert.equal(alone.from, null);
+  const pair = parseCurrencyQuery("12 yen to usd", INDEX, options);
+  assert.equal(pair.from, "JPY");
+  assert.equal(pair.to, "USD");
+});
+
+test("everyday currency words work opposite another currency", () => {
+  for (const [query, from, to, amount] of [
+    ["100 dollars in yen", "USD", "JPY", 100],
+    ["1 million dollars in pesos", "USD", "MXN", 1_000_000],
+    ["1000 rupees to usd", "INR", "USD", 1000],
+    ["20 francs to euros", "CHF", "EUR", 20],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    const index = buildCurrencyAliasIndex({
+      USD: "US Dollar", JPY: "Japanese Yen", MXN: "Mexican Peso",
+      INR: "Indian Rupee", CHF: "Swiss Franc", EUR: "Euro",
+    });
+    const parsed = parseCurrencyQuery(query, index, {});
+    assert.deepEqual([parsed.from, parsed.to, parsed.amount], [from, to, amount], query);
+  }
+  for (const query of ["he won 100 dollars", "100 real estate dollars", "real madrid 100 euros"]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
 });
 
 test("ambiguous currency codes require uppercase tokens", () => {
@@ -245,4 +265,20 @@ test("the card fits long numbers and keeps the chart at its drawn size", async (
   assert.match(source, /new ResizeObserver\(/);
   assert.match(source, /function fmtAmount\(n, code\)/);
   assert.match(template, /type="text"\s+inputmode="decimal"/);
+});
+
+test("metals, ounces and years are not amounts of money", async () => {
+  const { slot } = await import("./index.js");
+  for (const query of [
+    "10k gold", "14k gold", "100 gold", "8 ounces", "5 rights", "euro 2028", "euro 2024", "bitcoin 2025",
+    // "gold" alone is not Zimbabwe Gold, nor "ounce" silver.
+    "gold price in usd", "1 ounce of gold in usd",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  for (const query of [
+    "xau to usd", "zimbabwe gold to usd", "2024 euro", "EUR 2000", "euro 50", "500 euros", "euro 2024 to usd", "2 bitcoin",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
 });

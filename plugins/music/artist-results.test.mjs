@@ -331,7 +331,7 @@ test("the results must agree with a close, exact MusicBrainz person or group", a
   ]) });
   assert.match(rendered.html, /music-title-link[^>]*>Adele</, "a homonym ranked first is skipped");
   slot.init({});
-  assert.equal((await slot.execute("adele", { results: results("adele"), fetch: async () => new Response("", { status: 503 }) })).html, "");
+  assert.equal((await slot.execute("adele", { results: results("adele"), fetch: async () => new Response("", { status: 500 }) })).html, "");
 });
 
 test("evidence needs three distinct music results, one in the top ten", () => {

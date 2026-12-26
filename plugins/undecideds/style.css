@@ -5,6 +5,9 @@
   font-family: inherit;
   width: 100%;
   --undecideds-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --undecideds-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   --undecideds-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
   /* Opaque primary-tinted faces for the coin and yes/no wheel. */
   --undecideds-coin-face: color-mix(in srgb, var(--primary) 18%, var(--bg));
@@ -115,7 +118,7 @@
 }
 
 .undecideds-slot__tab-btn.is-active {
-  color: var(--primary);
+  color: var(--undecideds-selected);
   background: var(--undecideds-tonal);
 }
 
@@ -176,7 +179,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--bg);
-  background: var(--primary);
+  background: var(--primary, var(--text-primary));
   border: none;
   border-radius: var(--theme-radius-pill, 999px);
   cursor: pointer;
@@ -333,7 +336,7 @@
 
 .undecideds-slot__toggle-btn.is-active {
   background: var(--undecideds-tonal);
-  color: var(--primary);
+  color: var(--undecideds-selected);
 }
 
 .undecideds-slot__dice-scene {

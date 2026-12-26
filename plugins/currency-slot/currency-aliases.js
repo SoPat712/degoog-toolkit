@@ -23,6 +23,8 @@ const AMBIGUOUS_UNIT_WORDS = new Set([
   "forint",
   "franc",
   "francs",
+  // Zimbabwe Gold, Silver (Troy Ounce) and Special Drawing Rights: "10k gold" is jewellery.
+  "gold",
   "gourde",
   "gulden",
   "guaraní",
@@ -65,6 +67,7 @@ const AMBIGUOUS_UNIT_WORDS = new Set([
   "reais",
   "rial",
   "riel",
+  "rights",
   "ringgit",
   "riyal",
   "rub",
@@ -78,6 +81,7 @@ const AMBIGUOUS_UNIT_WORDS = new Set([
   "rupees",
   "shekel",
   "shilling",
+  "silver",
   "sol",
   "som",
   "somoni",
@@ -218,7 +222,8 @@ function addGeneratedNameAliases(aliasMap, code, name) {
   const plural = pluralizeLastWord(normalized);
   if (plural && plural !== normalized) addAlias(aliasMap, plural, code);
 
-  const words = normalized.split(/\s+/).filter(Boolean);
+  // "Silver (Troy Ounce)": the part in brackets is a weight, not a name for the metal.
+  const words = normalizeCurrencyText(name.replace(/\(.*\)/, " ")).split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     const lastTwo = words.slice(-2).join(" ");
     addAlias(aliasMap, lastTwo, code);
@@ -290,6 +295,8 @@ function findCurrencyMatches(
   const matches = [];
 
   for (const alias of index.sortedAliases) {
+    // Hundreds of names, and a search holds one or two of them.
+    if (!lower.includes(alias)) continue;
     const re = new RegExp(`\\b${escapeRegex(alias)}\\b`, "gi");
     for (const match of lower.matchAll(re)) {
       const code = index.aliasToCode.get(alias);
@@ -410,7 +417,21 @@ const AMOUNT_RE = new RegExp(
   "i",
 );
 
-const CONTEXTUAL_CURRENCY_WORDS = { pound: "GBP", pounds: "GBP" };
+const CONTEXTUAL_CURRENCY_WORDS = {
+  pound: "GBP",
+  pounds: "GBP",
+  yen: "JPY",
+  peso: "MXN",
+  pesos: "MXN",
+  rupee: "INR",
+  rupees: "INR",
+  lira: "TRY",
+  won: "KRW",
+  franc: "CHF",
+  francs: "CHF",
+  real: "BRL",
+  reais: "BRL",
+};
 
 function contextualCurrency(text, validCodes) {
   const word = String(text || "")

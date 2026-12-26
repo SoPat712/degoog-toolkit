@@ -5,6 +5,9 @@
   --eq-input-radius: var(--theme-radius-sm, 8px);
   --eq-surface: var(--bg-hover);
   --eq-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --eq-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   container-type: inline-size;
   width: 100%; min-width: 0; box-sizing: border-box;
   color: var(--text-primary); line-height: 1.5;
@@ -28,7 +31,7 @@
 .eq-dashboard__button { cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .eq-dashboard__button:hover, .eq-dashboard__periods button:hover, .eq-dashboard__live:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 .eq-dashboard__button:disabled { opacity: .5; cursor: default; }
-.eq-dashboard__button--primary { background: var(--primary); color: var(--bg); border-color: transparent; }
+.eq-dashboard__button--primary { background: var(--primary, var(--text-primary)); color: var(--bg); border-color: transparent; }
 .eq-dashboard__button--primary:hover { background: var(--primary-hover, var(--primary)); }
 .eq-dashboard__button--danger { color: color-mix(in srgb, var(--danger) 60%, var(--text-primary)); }
 .eq-dashboard :is(button, input, select, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
@@ -40,7 +43,7 @@
 .eq-dashboard__toolbar { margin-bottom: 1rem; }
 .eq-dashboard__periods { display: flex; gap: 2px; }
 .eq-dashboard__periods button { min-height: 2rem; padding: .3rem .8rem; border-color: transparent; background: transparent; color: var(--text-secondary); font-weight: 500; cursor: pointer; }
-.eq-dashboard__periods button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.eq-dashboard__periods button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--eq-selected); }
 .eq-dashboard__field { display: inline-flex; flex-direction: column; gap: .35rem; }
 .eq-dashboard__select { position: relative; display: inline-flex; align-items: center; min-width: 0; width: 100%; max-width: 14rem; }
 .eq-dashboard .eq-dashboard__select select { width: 100%; max-width: none; padding-right: 2.5rem; appearance: none !important; background-image: none !important; cursor: pointer; }
@@ -90,11 +93,16 @@
 .eq-dashboard__detail { display: block; color: var(--text-secondary); font-size: .75rem; margin-top: .15rem; }
 .eq-dashboard__failure--high { color: color-mix(in srgb, var(--danger) 60%, var(--text-primary)); }
 .eq-dashboard__failure--some { color: color-mix(in srgb, var(--warning) 45%, var(--text-primary)); }
-.eq-dashboard__status { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; border-radius: var(--eq-control-radius); padding: .15rem .5rem; background: color-mix(in srgb, currentColor 12%, transparent); }
+.eq-dashboard__status { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; border-radius: var(--eq-control-radius); padding: .15rem .5rem; background: color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; }
 .eq-dashboard__status::before { content: ""; height: .35rem; width: .35rem; border-radius: 50%; background: currentColor; }
 .eq-dashboard__footer { margin-top: 1rem; }
 .eq-dashboard__footer p + p { margin-top: .4rem; }
 .eq-dashboard__sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (max-width: 800px) {
+  /* Failure labels stay on one line, so the headings wrap to make room. */
+  .eq-dashboard__table :is(th, td) { padding-inline: .6rem; }
+  .eq-dashboard__table th { white-space: normal; }
+}
 @container (max-width: 650px) {
   .eq-dashboard__summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eq-dashboard__table-wrap { background: none; overflow: visible; }
@@ -103,7 +111,7 @@
   .eq-dashboard__table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--eq-radius); background: var(--eq-surface); margin-bottom: .75rem; padding: .8rem; gap: .85rem; }
   .eq-dashboard__table td { border: none; padding: 0; }
   .eq-dashboard__table td::before { content: attr(data-label); display: block; color: var(--text-secondary); font-size: .75rem; margin-bottom: .2rem; }
-  .eq-dashboard__table td:first-child { grid-column: 1 / -1; }
+  .eq-dashboard__table td:is(:first-child, :last-child) { grid-column: 1 / -1; }
   .eq-dashboard__table td:first-child::before, .eq-dashboard__table td > .eq-dashboard__engine-name, .eq-dashboard__table tr:has([aria-expanded="false"]) :is(td + td, td > .eq-dashboard__detail) { display: none; }
   /* Each engine row collapses to a summary button. */
   .eq-dashboard .eq-dashboard__toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .15rem .6rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }

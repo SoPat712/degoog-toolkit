@@ -56,7 +56,8 @@ const BANG_PREFIX_RX = /^!(stock|stocks|quote|ticker)\b\s*/i;
 const CASH_TAG_RX = /(?:^|\s)\$([A-Za-z][A-Za-z0-9.-]{0,11})(?=$|\s|[?!.,;:])/;
 const STOCK_WORD_RX = /\b(stock|stocks|share|shares|equity|equities|quote|ticker)\b/i;
 const PRICE_WORD_RX = /\b(price|prices)\b/i;
-const MARKET_SHARE_RX = /\bmarket\s+shares?\b/i;
+// Market share, goods on a shelf ("ps5 in stock") and an insurer's offer are not a company's shares.
+const OTHER_MEANING_RX = /\b(?:market\s+shares?|in\s+stock|insurance\s+quotes?)\b/i;
 
 const ACCEPTED_QUOTE_TYPES = new Set([
   "EQUITY",
@@ -160,12 +161,27 @@ const COMMON_WORD_TARGETS = new Set([
   "in", "out", "up", "down", "off", "back", "over", "more", "most", "some",
   "any", "my", "me", "we", "us", "you", "your", "our", "his", "her", "their",
   "this", "that", "these", "those", "who", "how", "why", "when", "where",
-  "here", "there", "next", "last", "first",
+  "here", "there", "next", "last", "first", "to", "is", "are", "do", "does", "can",
+  "should", "which", "and", "with", "under",
   // Rankings and categories ("top stocks", "penny stocks", "tech stocks")
   "top", "best", "worst", "hot", "good", "great", "bad", "new", "old", "big",
   "small", "large", "cheap", "free", "safe", "value", "penny", "high", "full",
   "tech", "bank", "oil", "gas", "ev", "chip", "chips", "meme", "solar", "ai",
   "uk", "eu", "china", "india", "japan", "asia",
+  "growth", "dividend", "dividends", "blue", "energy", "defense", "defence", "nuclear",
+  "uranium", "cannabis", "weed", "semiconductor", "semiconductors", "airline", "airlines",
+  "biotech", "pharma", "healthcare", "retail", "utility", "utilities", "space", "quantum",
+  "mining", "robotics", "battery", "water", "cap", "mid", "micro", "undervalued", "popular",
+  "trending", "american", "canadian", "european", "international", "steel", "copper", "lithium",
+  "coal", "hydrogen", "housing", "construction", "fintech", "gaming", "software", "cloud",
+  "cybersecurity", "telecom", "aerospace", "railroad", "railroads", "shipping", "trucking",
+  "cruise", "tobacco", "luxury", "food", "health", "real", "estate", "reit", "reits", "aristocrats",
+  // Kinds of stock and equity, and the business around it ("common stock", "stock options")
+  "common", "preferred", "capital", "private", "joint", "rolling", "exchange", "option",
+  "options", "broker", "brokers", "trading", "trader", "traders", "symbol", "symbols",
+  "futures", "chart", "charts", "screener", "simulator", "tracker", "calculator", "portfolio",
+  "picks", "ideas", "prediction", "predictions", "analysis", "certificate", "index", "fund",
+  "funds", "etf", "bond", "bonds", "invest", "investing", "insurance", "loan",
   // Verbs ("take stock", "stock up", "buy shares")
   "take", "make", "buy", "sell", "sold", "keep", "hold", "give", "need",
   "want", "like", "use", "add", "pay", "see", "find", "check", "track",
@@ -173,12 +189,14 @@ const COMMON_WORD_TARGETS = new Set([
   "tips", "alert", "alerts",
   // Kitchen, inventory and vehicles ("beef stock", "stock pot", "stock car")
   "car", "cars", "auto", "home", "house", "room", "pot", "tank", "pile",
-  "bone", "beef", "fish", "veg", "pork", "lamb", "duck", "ham",
+  "bone", "beef", "fish", "veg", "pork", "lamb", "duck", "ham", "wood", "wheels", "exhaust",
+  "trailer", "rom", "firmware", "character", "sale",
   // Sharing and quotations ("share link", "quote of the day", "love quote")
   "day", "days", "week", "year", "life", "love", "fun", "funny", "cute", "sad",
   "deep", "wise", "short", "long", "link", "links", "file", "files", "code",
   "card", "cards", "chat", "post", "ride", "wifi", "note", "notes", "pic",
   "pics", "page", "site", "doc", "docs", "sheet", "story", "feed", "song",
+  "screen", "plate", "tv", "app", "apps", "generator",
   "map", "pin", "menu", "icon", "logo", "font", "art", "text", "sign", "mark",
   "marks", "block", "tape", "form", "job", "work", "tax", "rate", "rates",
   "cost", "costs", "fair", "care", "joy", "boy", "boys", "girl", "man", "men",
@@ -234,13 +252,29 @@ const COMPANY_ALIASES = new Map([
   ["alphabet", "GOOGL"],
   ["amazon", "AMZN"],
   ["amd", "AMD"],
+  ["american airlines", "AAL"],
+  ["american water", "AWK"],
   ["apple", "AAPL"],
+  ["bank america", "BAC"],
+  ["bank of america", "BAC"],
+  ["best buy", "BBY"],
+  ["bmw", "BMW.DE"],
+  ["canadian solar", "CSIQ"],
+  ["exxon", "XOM"],
+  ["exxon mobil", "XOM"],
+  ["general electric", "GE"],
+  ["at and t", "T"],
+  ["at t", "T"],
+  ["att", "T"],
+  ["coca cola", "KO"],
+  ["coke", "KO"],
   ["berkshire", "BRK-B"],
   ["berkshire hathaway", "BRK-B"],
   ["boeing", "BA"],
   ["costco", "COST"],
   ["disney", "DIS"],
   ["facebook", "META"],
+  ["first solar", "FSLR"],
   ["ford", "F"],
   ["google", "GOOGL"],
   ["home depot", "HD"],
@@ -257,6 +291,7 @@ const COMPANY_ALIASES = new Map([
   ["pepsi", "PEP"],
   ["salesforce", "CRM"],
   ["tesla", "TSLA"],
+  ["us bank", "USB"],
   ["visa", "V"],
   ["walmart", "WMT"],
 ]);
@@ -405,7 +440,7 @@ export const routes = [
 ];
 
 async function getCachedQuote(request, doFetch) {
-  const key = `stocks:${request.kind}:${request.symbol || request.target}`;
+  const key = `stocks:${request.name ? "name" : request.kind}:${request.symbol || request.target}`;
   const cached = await cacheGet(quoteCache, key);
   if (cached) return cached;
 
@@ -464,13 +499,16 @@ async function resolveQuote(request, doFetch) {
   let resolvedByAlias = false;
 
   if (request.kind === "company") {
-    searchQuote = await findYahooQuote(request.target, doFetch);
-    if (searchQuote?.symbol) {
-      symbol = searchQuote.symbol;
-    } else {
-      symbol = COMPANY_ALIASES.get(normalizeWords(request.target)) || "";
-      resolvedByAlias = Boolean(symbol);
-    }
+    // A household name has one listing people mean; search only fills it in.
+    symbol = COMPANY_ALIASES.get(normalizeWords(request.target)) || "";
+    resolvedByAlias = Boolean(symbol);
+    searchQuote = resolvedByAlias
+      ? await findExactYahooQuote(symbol, doFetch)
+      : await findYahooQuote(request.target, doFetch);
+    if (searchQuote?.symbol) symbol = searchQuote.symbol;
+  } else if (request.name) {
+    searchQuote = await findNamedYahooQuote(symbol, request.name, doFetch);
+    if (searchQuote) symbol = searchQuote.symbol;
   } else {
     searchQuote = await findExactYahooQuote(symbol, doFetch);
   }
@@ -490,7 +528,7 @@ async function resolveQuote(request, doFetch) {
 function parseStockQuery(value) {
   const raw = String(value || "").trim();
   if (raw.length < 2 || raw.length > 160) return null;
-  if (/^https?:\/\//i.test(raw) || MARKET_SHARE_RX.test(raw)) return null;
+  if (/^https?:\/\//i.test(raw) || OTHER_MEANING_RX.test(raw)) return null;
 
   const cashtag = raw.match(CASH_TAG_RX);
   if (cashtag) {
@@ -525,7 +563,9 @@ function parseStockQuery(value) {
 
   const contextualSymbol = symbolFromStockTarget(target);
   if (contextualSymbol) {
-    return { kind: "symbol", symbol: contextualSymbol, explicit: true };
+    // Typed in lower case it may be a company's name instead: "nike stock".
+    const maybeName = target !== target.toUpperCase() && /^[a-z]+$/i.test(target);
+    return { kind: "symbol", symbol: contextualSymbol, explicit: true, ...(maybeName && { name: target }) };
   }
 
   const upperTarget = symbolFromSingleToken(target, { allowLowercase: false });
@@ -539,7 +579,7 @@ function parseStockQuery(value) {
 function shouldConsiderResultHints(value) {
   const raw = String(value || "").trim();
   if (raw.length < 2 || raw.length > 160) return false;
-  if (/^https?:\/\//i.test(raw) || MARKET_SHARE_RX.test(raw)) return false;
+  if (/^https?:\/\//i.test(raw) || OTHER_MEANING_RX.test(raw)) return false;
   const target = cleanupTarget(raw) || raw;
   if (/^[A-Z][a-z]$/.test(target)) return false;
   const normalized = normalizeWords(target);
@@ -850,7 +890,8 @@ function normalizeSymbol(value, options = {}) {
     return "";
   }
   if (!options.allowAmbiguous && AMBIGUOUS_SYMBOLS.has(symbol)) return "";
-  return symbol;
+  // Yahoo writes share classes with a dash: BRK.B is BRK-B.
+  return symbol.replace(/^([A-Z]{1,4})\.([AB])$/, "$1-$2");
 }
 
 function cleanupTarget(raw) {
@@ -886,7 +927,10 @@ function isRejectedCompanyTarget(target) {
 function isCommonWordTarget(target) {
   const cleaned = String(target || "").trim();
   if (!cleaned || cleaned === cleaned.toUpperCase()) return false;
-  const words = normalizeWords(cleaned).split(" ").filter(Boolean);
+  const normalized = normalizeWords(cleaned);
+  // "Best Buy" and "First Solar" are made of nothing but common words.
+  if (COMPANY_ALIASES.has(normalized)) return false;
+  const words = normalized.split(" ").filter(Boolean);
   return (
     words.some((word) => COMMON_WORD_TARGETS.has(word)) &&
     words.every((word) => COMMON_WORD_TARGETS.has(word) || /^\d+$/.test(word))
@@ -907,18 +951,35 @@ async function findExactYahooQuote(symbol, doFetch) {
   );
 }
 
+// A lower-case word is a ticker ("nke") or a company ("nike"). The ticker wins
+// unless its company goes by another name while a different one has exactly this.
+async function findNamedYahooQuote(symbol, name, doFetch) {
+  const quotes = await fetchYahooSearch(symbol, doFetch);
+  if (!quotes?.length) return null;
+  const exact = quotes.find((quote) =>
+    String(quote.symbol || "").toUpperCase() === symbol && isAcceptedYahooQuote(quote)) || null;
+  const word = normalizeWords(name);
+  const best = bestYahooQuote(quotes, word);
+  const names = (quote) => [quote?.shortname, quote?.longname].map((value) => normalizeCompanyName(value || ""));
+  if (!exact) return best && names(best).some((value) => value.split(" ").includes(word)) ? best : null;
+  const exactIsNamed = names(exact).some((value) => containsAllWords(value, word));
+  return !exactIsNamed && best && names(best).includes(word) ? best : exact;
+}
+
 async function findYahooQuote(target, doFetch) {
   const quotes = await fetchYahooSearch(target, doFetch);
-  if (!quotes?.length) return null;
+  return quotes?.length ? bestYahooQuote(quotes, normalizeWords(target)) : null;
+}
 
-  const normalizedTarget = normalizeWords(target);
-  const candidates = quotes
-    .filter(isAcceptedYahooQuote)
-    .map((quote) => ({ quote, score: scoreYahooQuote(quote, normalizedTarget) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  return candidates[0]?.quote || null;
+// Yahoo lists the main listing first, ahead of preferred shares, foreign
+// listings and certificates. Keep its order and only check that the name fits,
+// so "coca cola" is not answered with one of its bottlers.
+function bestYahooQuote(quotes, normalizedTarget) {
+  return quotes.filter(isAcceptedYahooQuote).find((quote) =>
+    normalizeWords(quote.symbol || "") === normalizedTarget ||
+    [quote.shortname, quote.longname].some((name) =>
+      containsAllWords(normalizeCompanyName(name || ""), normalizedTarget) ||
+      containsAllWords(normalizeWords(name || ""), normalizedTarget))) || null;
 }
 
 async function fetchYahooQuoteSnapshot(symbol, doFetch) {
@@ -971,26 +1032,6 @@ function isAcceptedYahooQuote(quote) {
   if (REJECTED_QUOTE_TYPES.has(type)) return false;
   if (type && !ACCEPTED_QUOTE_TYPES.has(type)) return false;
   return true;
-}
-
-function scoreYahooQuote(quote, normalizedTarget) {
-  const symbol = normalizeWords(quote.symbol || "");
-  const shortName = normalizeCompanyName(quote.shortname || "");
-  const longName = normalizeCompanyName(quote.longname || "");
-  const exchange = String(quote.exchange || "").toUpperCase();
-  let score = 0;
-
-  if (symbol === normalizedTarget) score += 100;
-  if (shortName === normalizedTarget || longName === normalizedTarget) score += 90;
-  if (shortName.startsWith(normalizedTarget + " ")) score += 70;
-  if (longName.startsWith(normalizedTarget + " ")) score += 70;
-  if (containsAllWords(shortName, normalizedTarget)) score += 45;
-  if (containsAllWords(longName, normalizedTarget)) score += 45;
-  if (["NMS", "NGM", "NCM", "NYQ", "ASE", "PCX"].includes(exchange)) {
-    score += 10;
-  }
-
-  return score;
 }
 
 async function fetchYahooChart(symbol, searchQuote, doFetch) {
@@ -1384,6 +1425,7 @@ function renderQuote(quote) {
     source_label: escapeHtml(quote.sourceLabel || t("source")),
     source_url: escapeHtml(quote.sourceUrl),
     sparkline: renderSparkline(quote.chartPoints, trend, quote.chartLabel),
+    mini: renderMiniLine(quote.chartPoints),
     stats: renderStats(quote, trend),
     details: renderDetails(quote),
     live_updates: liveUpdatesEnabled ? "true" : "false",
@@ -1560,6 +1602,20 @@ function renderSparkline(points, trend, _label) {
       <circle class="stocks-sparkline-dot" cx="${last[0]}" cy="${last[1]}" r="3"></circle>
     </svg>
   `;
+}
+
+// The day's line on its own, for the short version.
+function renderMiniLine(points) {
+  const prices = (Array.isArray(points) ? points : [])
+    .map((point) => Number(point.price))
+    .filter(Number.isFinite);
+  if (prices.length < 2) return "";
+  const min = Math.min(...prices);
+  const span = Math.max(...prices) - min || 1;
+  const path = prices
+    .map((price, index) => `${index ? "L" : "M"}${round((index / (prices.length - 1)) * 100)} ${round(38 - ((price - min) / span) * 36)}`)
+    .join("");
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"></path></svg>`;
 }
 
 function formatPrice(value, priceHint) {
@@ -1758,6 +1814,7 @@ function normalizeWords(value) {
   return String(value || "")
     .toLowerCase()
     .replace(/&/g, " and ")
+    .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();

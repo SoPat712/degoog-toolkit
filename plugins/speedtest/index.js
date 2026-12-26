@@ -1,10 +1,12 @@
 let templateHtml = "";
 let debugMode = false;
 let mlabEnabled = false;
+let mlabAutomatic = false;
+let staleNaturalLanguage = false;
 
 
 const PLUGIN_NAME = "Speedtest";
-const PLUGIN_VERSION = "1.7.1";
+const PLUGIN_VERSION = "1.8.1";
 const PLUGIN_DESCRIPTION =
   "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.";
 
@@ -23,7 +25,17 @@ const mlabSetting = {
   type: "toggle",
   default: false,
   description:
-    "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data.",
+    "Adds M-Lab's nearest server to the server list. M-Lab publishes every test it runs, including the tester's IP address, as open research data. Automatic skips it unless the next option is on.",
+};
+
+const mlabAutomaticSetting = {
+  key: "mlabAutomatic",
+  label: "Use M-Lab for Automatic",
+  type: "toggle",
+  default: false,
+  visibleWhen: { key: "enableMlab", equals: "true" },
+  description:
+    "Lets Automatic compare M-Lab's nearest server with the others and use it when it has the lowest latency. Those tests are published too, including the tester's IP address.",
 };
 
 const SEARCH_PHRASES = [
@@ -65,6 +77,13 @@ const SEARCH_PHRASES = [
   "my connection speed",
   "measure my internet",
   "measure internet speed",
+  "google speed test",
+  "internet speed check",
+  "check my wifi speed",
+  "check my wi-fi speed",
+  "check wifi speed",
+  "online speed test",
+  "internet speed",
   "speed-test",
   "networkspeed",
   "internetspeed",
@@ -91,8 +110,12 @@ function escapeHtml(value) {
 }
 
 function configureSettings(settings) {
+  staleNaturalLanguage = String(settings?.naturalLanguage) === "true";
   debugMode = settings?.debugMode === true || settings?.debugMode === "true";
   mlabEnabled = settings?.enableMlab === true || settings?.enableMlab === "true";
+  // A hidden setting keeps its saved value, so it only counts with M-Lab on.
+  mlabAutomatic =
+    mlabEnabled && (settings?.mlabAutomatic === true || settings?.mlabAutomatic === "true");
 }
 
 async function loadTemplate(ctx) {
@@ -113,6 +136,7 @@ function renderCardHtml({ autostart = false } = {}) {
     .replaceAll("__PLUGIN_VERSION__", escapeHtml(PLUGIN_VERSION))
     .replaceAll("__AUTOSTART__", autostart ? "true" : "false")
     .replaceAll("__MLAB__", mlabEnabled ? "true" : "false")
+    .replaceAll("__MLAB_AUTO__", mlabAutomatic ? "true" : "false")
     .replaceAll("__DEBUG_HIDDEN__", debugMode ? "" : "hidden");
 }
 
@@ -149,7 +173,7 @@ const command = {
   isClientExposed: true,
   trigger: "speed",
   aliases: ["speedtest", "speed-test", "networkspeed", "internetspeed"],
-  settingsSchema: [mlabSetting, debugModeSetting],
+  settingsSchema: [mlabSetting, mlabAutomaticSetting, debugModeSetting],
 
   async init(ctx) {
     await loadTemplate(ctx);
@@ -157,6 +181,16 @@ const command = {
 
   configure(settings) {
     configureSettings(settings);
+  },
+
+  // Older versions had a "Natural language" setting that was on by default, and
+  // a saved "on" outlives the setting. degoog would then turn any search that
+  // starts with "speed" or "speedtest" into `!speed`: the test starts unasked
+  // and the results wait for the slowest engine. degoog matches plain searches
+  // only against configured commands, so this opts out of that (and of the
+  // `!help` list); the bangs themselves don't depend on it.
+  async isConfigured() {
+    return !staleNaturalLanguage;
   },
 
   async execute() {

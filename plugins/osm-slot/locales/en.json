@@ -14,6 +14,12 @@
     "website": "Website",
     "directions": "Directions",
     "useMyLocation": "Use my location",
+    "youAreHere": "You are here",
+    "showMyLocation": "Show my location",
+    "locationBlocked": "Location is blocked for this site. You can allow it in your browser’s settings.",
+    "locationNotFound": "Your location could not be found.",
+    "locationNeedsHttps": "Browsers only share your location with secure (https) pages.",
+    "darkMap": "Dark map",
     "places": "Places",
     "nearLabel": "near",
     "getDirections": "Get directions",
@@ -90,6 +96,7 @@
         "description": "Optional tile template for dark mode."
       }
     },
-    "debugMode": "Debug mode"
+    "debugMode": "Debug mode",
+    "compactMap": "Map"
   }
 }

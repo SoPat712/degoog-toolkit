@@ -120,6 +120,9 @@
         "placeholder": "Chiave gratuita su omdbapi.com"
       }
     },
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "compactTv": "Cast, stagioni e dettagli",
+    "compactMovie": "Cast e dettagli",
+    "compactPerson": "Biografia e film"
   }
 }

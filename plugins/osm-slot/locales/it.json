@@ -14,6 +14,12 @@
     "website": "Sito web",
     "directions": "Indicazioni",
     "useMyLocation": "Usa la mia posizione",
+    "youAreHere": "Tu sei qui",
+    "showMyLocation": "Mostra la mia posizione",
+    "locationBlocked": "La posizione è bloccata per questo sito. Puoi consentirla nelle impostazioni del browser.",
+    "locationNotFound": "Impossibile trovare la tua posizione.",
+    "locationNeedsHttps": "I browser condividono la posizione solo con pagine sicure (https).",
+    "darkMap": "Mappa scura",
     "places": "Luoghi",
     "nearLabel": "vicino a",
     "getDirections": "Ottieni indicazioni",
@@ -90,6 +96,7 @@
         "description": "Modello facoltativo per modalità scura."
       }
     },
-    "debugMode": "Modalità debug"
+    "debugMode": "Modalità debug",
+    "compactMap": "Mappa"
   }
 }

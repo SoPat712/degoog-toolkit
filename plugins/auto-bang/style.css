@@ -84,6 +84,12 @@
     background: var(--bg-hover);
 }
 
+/* The accent, moved toward the text color so it stays readable on the
+   highlighted row in any theme. */
+.ac-item--bang:is(:hover, .active, .ac-active, .ac-item--bang-active) .ac-item-bang-trigger {
+    color: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+}
+
 .auto-bang-help__heading {
     margin: 0 0 0.25rem;
     color: var(--text-secondary);

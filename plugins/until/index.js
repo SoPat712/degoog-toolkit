@@ -1,6 +1,7 @@
 import chronoEn from "./vendor/chrono-node/dist/cjs/locales/en/index.js";
 import { calendarId, isOfficialHolidayName, matchHoliday, resolveHoliday } from "./holidays.mjs";
 import { normalizeHolidayName } from "./holiday-names.mjs";
+import { parseSeasonTarget } from "./seasons.mjs";
 
 let template = "";
 
@@ -22,7 +23,7 @@ const TOP_UNITS_SETTING = {
 };
 
 const FALLBACK_TEMPLATE = `
-<div class="until-card {{state_class}}" data-until-card data-until-target="{{target_iso}}" {{target_wall_attrs}} data-until-unit="{{requested_unit}}" data-until-top-units="{{top_units}}">
+<div class="until-card {{state_class}}" data-until-card data-until-target="{{target_iso}}" {{target_wall_attrs}} data-until-unit="{{requested_unit}}" data-until-top-units="{{top_units}}" data-compact-label="{{ t:plugin-until.compactMore }}">
   <div class="until-card__panel">
     <div class="until-card__header">
       <span class="until-card__kicker">{{ t:plugin-until.countdownBoard }}</span>
@@ -36,14 +37,14 @@ const FALLBACK_TEMPLATE = `
       <div class="until-card__caption" data-until-caption>{{primary_caption}}</div>
       {{holiday_note}}
     </div>
-    <dl class="until-card__details">
+    <dl class="until-card__details" data-compact-more>
       {{details_html}}
     </dl>
   </div>
 </div>`;
 
 const USAGE_HTML = `
-<div class="until-card until-card--usage">
+<div class="until-card until-card--usage" data-compact="answer">
   <div class="until-card__panel">
     <div class="until-card__header">
       <span class="until-card__kicker">{{ t:plugin-until.countdownBoard }}</span>
@@ -52,7 +53,7 @@ const USAGE_HTML = `
     <div class="until-card__main">
       <div class="until-card__eyebrow">{{ t:plugin-until.until }}</div>
       <div class="until-card__answer until-card__answer--small">{{ t:plugin-until.tryQuery }}</div>
-      <div class="until-card__caption">{{ t:plugin-until.examples }}: years until 3000, days since Christmas, weeks until July 6th, 2033, !until hours 5pm</div>
+      <div class="until-card__caption">{{ t:plugin-until.examples }}: years until 3000, days since Christmas, weeks until July 6th, 2033, hours until 5pm</div>
     </div>
   </div>
 </div>`;
@@ -182,7 +183,7 @@ const BARE_HOLIDAY_NAMES = new Set([
   "Valentine's Day", "Valentine Day", "Valentines", "St. Patrick's Day",
   "Saint Patrick's Day", "Mother's Day", "Father's Day", "Boxing Day", "Juneteenth",
   "Hanukkah", "Hannukah", "Hanukah", "Chanukah", "Chanukkah", "Passover", "Yom Kippur",
-  "Rosh Hashanah", "Rosh Hashana", "Sukkot", "Purim", "Eid al-Fitr", "Eid ul-Fitr",
+  "Rosh Hashanah", "Rosh Hashana", "Sukkot", "Purim", "First day of Ramadan", "Eid al-Fitr", "Eid ul-Fitr",
   "Eid al-Adha", "Eid ul-Adha", "Diwali", "Deepavali", "Divali", "Holi",
   "Ganesh Chaturthi", "Ganesh Chaturti", "Ganesha Chaturthi", "Vinayaka Chaturthi",
   "Onam", "Raksha Bandhan", "Janmashtami", "Dussehra", "Makar Sankranti", "Vaisakhi",
@@ -204,7 +205,7 @@ export const slot = {
   id: "until",
   name: "Until",
   description:
-    "Shows countdowns and elapsed time for dates and worldwide holidays, including when is Christmas, when was Ganesh Chaturthi, days since Easter, and !until 5pm.",
+    "Shows countdowns and elapsed time for dates and worldwide holidays, including when is Christmas, when was Ganesh Chaturthi, days since Easter, and hours until 5pm.",
   isClientExposed: false,
   position: "full-width-above-results",
   slotPositions: ["full-width-above-results", "knowledge-panel"],
@@ -250,8 +251,18 @@ export function parseUntilQuery(input, options = {}) {
 
   const q = normalizeQuery(stripCommandPrefix(original));
   if (!q) return null;
+  // "5 minute countdown" is a timer, which Stopwatch shows.
+  if (!isCommandQuery(original) && /^\d+\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\s+(?:countdown|timer)$/i.test(q)) return null;
   const now = options.now || new Date();
   const calendar = options.calendar || settings.holidayCalendar;
+  const seasonQuestion = q.match(/^(?:please\s+)?(?:when|what\s+(?:day|date))(?:['’]?s)?\s+(?:(is|are|do|does|will|did|was)\s+)?(.+)$/i);
+  const seasonDirection = /^(?:did|was)$/i.test(seasonQuestion?.[1] || "") ? "past" : "future";
+  const season = seasonQuestion
+    ? parseSeasonTarget(seasonQuestion[2], now, seasonDirection, calendar)
+    : parseSeasonTarget(q, now, "future", calendar, { bare: true });
+  if (season) return { requestedUnit: "auto", target: season, direction: seasonDirection };
+  // "Time to fall" and "time to spring" are not about the seasons, nor a "day to night" dress about tonight.
+  if (/^(?:time\s+to\s+(?:fall|spring)|day\s+to\s+night)$/i.test(q)) return null;
   for (const { pattern, direction } of DATE_QUESTION_PATTERNS) {
     const match = q.match(pattern);
     if (!match?.groups?.target) continue;
@@ -260,9 +271,14 @@ export function parseUntilQuery(input, options = {}) {
     const target = (match.groups.target + (match.groups.qualifier || ""))
       .replace(/\s+(?:be\s+)?(?:celebrated|observed|held|happening|occurring|taking\s+place|happen|occur|take\s+place|fall(?:\s+on)?|start|begin)(?=\s+(?:in\b|\d{4}\b|(?:this|last|next)\s+year\b)|$)/i, "")
       .replace(/\s+(?:be|last)(?=\s+(?:in\b|\d{4}\b|(?:this|last|next)\s+year\b)|$)/i, "");
+    // Short words that some calendar uses as a holiday's name, but that ask
+    // about opening times here ("when does school start").
+    if (/^(?:the\s+)?(?:school|bank)$/i.test(target)) return null;
     return parseMatch(target, match.groups.unit || "auto", direction, now, calendar);
   }
-  const holiday = matchHoliday(q, calendar);
+  // A year makes "black friday 2027" a date search; alone it is about deals.
+  if (/^(?:black\s+friday|cyber\s+monday)\s+\d{4}(?:\s+date)?$/i.test(q)) return parseMatch(q, "auto", "future", now, calendar);
+  const holiday = matchHoliday(q.replace(/\s+date$/i, ""), calendar);
   if (holiday && isBareHolidayMatch(holiday)) {
     const target = resolveHoliday(holiday, now);
     // A bare name with no year or region is too weak to justify an
@@ -281,7 +297,8 @@ export function parseUntilQuery(input, options = {}) {
       "i",
     ),
     new RegExp(
-      `^(?:please\\s+)?(?<relation>${RELATION_PATTERN})\\s+(?<target>.+)$`,
+      // "to 2026" and "before 2000" are not countdowns on their own.
+      `^(?:please\\s+)?(?<relation>until|till|til|since)\\s+(?<target>.+)$`,
       "i",
     ),
     /^(?:please\s+)?(?<target>.+?)\s+countdown$/i,
@@ -365,6 +382,8 @@ function directionForRelation(relation) {
 function parseTargetDate(input, now, direction = "future", calendar = settings.holidayCalendar) {
   const raw = cleanTarget(input);
   if (!raw) return null;
+  const season = parseSeasonTarget(raw, now, direction, calendar);
+  if (season) return season;
   const holiday = parseHolidayTarget(raw, now, direction, calendar);
   if (holiday) return holiday;
 
@@ -400,6 +419,21 @@ function parseHolidayTarget(raw, now, direction, calendar) {
     direction = /^(?:next|upcoming)$/i.test(occurrence) ? "future" : "past";
     return "";
   });
+  text = text.replace(/\s+date$/i, "");
+  // Shopping days are counted from Thanksgiving and are in no holiday calendar.
+  const shopping = text.match(/^(black\s+friday|cyber\s+monday|(?:the\s+)?day\s+after\s+thanksgiving)(?=$|\s+(?:in\s+)?\d{4}$)/i);
+  if (shopping) {
+    const days = /^cyber/i.test(shopping[1]) ? 4 : 1;
+    const thanksgiving = matchHoliday(text.replace(shopping[1], "thanksgiving"), "US");
+    if (!thanksgiving) return null;
+    if (explicitYear !== null) thanksgiving.year = explicitYear;
+    // Look from as many days back, so the Friday itself still counts as this year's.
+    const resolved = resolveHoliday(thanksgiving, new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, now.getHours()), direction);
+    if (!resolved) return null;
+    const date = new Date(resolved.date);
+    date.setDate(date.getDate() + days);
+    return { ...resolved, date, holidayName: days === 4 ? "Cyber Monday" : "Black Friday" };
+  }
   const holiday = matchHoliday(text, calendar);
   if (!holiday) return null;
   if (explicitYear !== null) {
@@ -415,6 +449,7 @@ function cleanTarget(input) {
     .replace(/[?!.]+$/g, "")
     .replace(/\bfrom\s+now$/i, "")
     .replace(/^(?:on|the|by)\s+/i, "")
+    .replace(/^my\s+birthday,?\s+(?:on\s+)?(?=\S)/i, "")
     .replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1")
     .replace(/\s*,\s*/g, ", ")
     .replace(/\s+/g, " ")
@@ -590,6 +625,10 @@ function parseNumericTarget(raw, now, direction) {
     minute: 0,
     second: 0,
   };
+  // Looking back, "9/11" is the date in 2001 rather than its last anniversary.
+  if (direction === "past" && raw === "9/11") {
+    return makeDate(2001, 8, 11, 0, 0, 0, "day", { explicitYear: true });
+  }
   const hasExplicitYear = Boolean(match.groups.year);
   const year = hasExplicitYear
     ? normalizeYear(Number(match.groups.year))
@@ -621,6 +660,9 @@ function parseExplicitDate(raw) {
     return null;
   }
 
+  // Date.parse skips words it does not know, so "to month lease 2026" and "of
+  // the year 200" would both come back as dates. Every word has to belong to one.
+  if (!isDateOnlyText(raw)) return null;
   const timestamp = Date.parse(raw);
   if (!Number.isFinite(timestamp)) return null;
 
@@ -631,6 +673,19 @@ function parseExplicitDate(raw) {
       : "day",
     explicitYear: true,
   };
+}
+
+function isDateOnlyText(raw) {
+  const words = raw.toLowerCase().match(/\p{L}+/gu) || [];
+  const hasMonth = words.some((word) => MONTHS.has(word));
+  const numbers = raw.match(/\d+/g) || [];
+  return (
+    (hasMonth || numbers.length >= 3) &&
+    words.every((word) =>
+      MONTHS.has(word) ||
+      /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|at|am|pm|t|z|utc|gmt|[ecmp][sd]t)$/.test(word),
+    )
+  );
 }
 
 function parseChronoTarget(raw, now, direction) {

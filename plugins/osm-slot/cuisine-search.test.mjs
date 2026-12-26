@@ -63,7 +63,7 @@ test("unqualified restaurants still use the category browse endpoint", async () 
   assert.match((await places.execute("restaurants near me", {})).html, /Golden Wok/);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].pathname, "/v1/browse");
-  assert.equal(requests[0].searchParams.get("categories"), "100-1000-0000");
+  assert.equal(requests[0].searchParams.get("categories"), "100-1000");
 });
 
 test("named restaurants keep their name filter and free-text search", async () => {

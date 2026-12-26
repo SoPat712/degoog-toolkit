@@ -1,4 +1,5 @@
 import nlp from "./vendor/compromise-three.mjs";
+import { readErrand } from "./errands.mjs";
 import { isHolidayName } from "./holiday-names.mjs";
 import {
   isChemicalElementQuery,
@@ -23,7 +24,7 @@ const OWNED_QUERY_RE = /\b(?:scores?|standings|study\s+on|research\s+paper)\b/i;
 const PRODUCT_QUERY_RE =
   /\b(ketchup|mustard|mayo|mayonnaise|sauce|soda|amazon|ebay|buy|order|shipping|coupon|deals?|cheap|prices?|iphone|android|laptop|tablet|gpu|cpu|ram|ssd|shirt|shoes|sneakers|hoodie|dress|pants|jeans)\b/i;
 const CATEGORY_RE =
-  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?)\b/i;
+  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|book\s*stores?|breakfast|brunch|things\s+to\s+do|(?:tourist\s+)?attractions?|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?)\b/i;
 // Match the entire dining category, not names such as "Chinese Kitchen".
 const FOOD_CATEGORY_RE =
   /^(?:(?:best|top|cheap|local|vegan|vegetarian|halal|kosher|gluten[ -]free)\s+)*(?:(?:chinese|thai|(?:north |south )?indian|mexican|italian|japanese|korean|vietnamese|greek|turkish|lebanese|mediterranean|ethiopian|caribbean|french|spanish|american|sushi|ramen|seafood|bbq|barbecue|pizza)\s+)?(?:food|restaurants?|takeaways?|takeouts?)$/i;
@@ -65,6 +66,8 @@ const LANDMARK_HEAD_RE = new RegExp(`${LANDMARK_RE.source}$`, "i");
 const LANDMARK_OF_NAME_RE = new RegExp(`^(?!square\\b)${LANDMARK_RE.source}\\s+of\\s+(?:the\\s+)?[a-z][a-z'’-]{2,}`, "i");
 // Landmark nouns that open a proper name: "Lake Tahoe", "Fort Knox".
 const LANDMARK_PREFIX_RE = /^(?:lake|fort)\s+([a-z][a-z'’-]{2,})$/i;
+// Natural features named by a word in front: "Mount Fuji", "Lake Como".
+const NATURAL_FEATURE_RE = /^(?:mount|mt\.?|lake|cape|gulf\s+of|river|isle\s+of|strait\s+of)\s+(?!(?:house|view|park|shop|store|city)$)(?:st\.?\s+)?[\p{L}][\p{L}'’-]{2,}$/iu;
 // Modifiers that make a landmark noun a common phrase ("perfect square",
 // "control tower", "electoral college"), not a named place.
 const GENERIC_LANDMARK_MODIFIERS = new Set([
@@ -85,22 +88,51 @@ function unique(values) {
   return [...new Set(values.map((value) => normalize(value)).filter(Boolean))];
 }
 
+// Reading a sentence takes milliseconds, and this runs for every search on the
+// instance. Each part is read when a rule first asks for it, so a search the
+// plain rules already turn away is never parsed.
 function compromiseEnglish(query) {
-  const doc = nlp(query);
-  return {
-    locale: "en",
-    places: unique(doc.places().out("array")),
-    organizations: unique(doc.organizations().out("array")),
-    topics: unique(doc.topics().out("array")),
-    nouns: unique(doc.nouns().out("array")),
-    adjectives: unique(doc.adjectives().out("array")),
-    isQuestion: doc.questions().found,
-    isImperative: doc.match("#Imperative").found,
-  };
+  let doc;
+  const parts = new Map();
+  const part = (name, read) => ({
+    enumerable: true,
+    get() {
+      if (!parts.has(name)) parts.set(name, read(doc ??= nlp(query)));
+      return parts.get(name);
+    },
+  });
+  return Object.defineProperties({ locale: "en" }, {
+    places: part("places", (d) => unique(d.places().out("array"))),
+    organizations: part("organizations", (d) => unique(d.organizations().out("array"))),
+    topics: part("topics", (d) => unique(d.topics().out("array"))),
+    nouns: part("nouns", (d) => unique(d.nouns().out("array"))),
+    adjectives: part("adjectives", (d) => unique(d.adjectives().out("array"))),
+    isQuestion: part("isQuestion", (d) => d.questions().found),
+    isImperative: part("isImperative", (d) => d.match("#Imperative").found),
+  });
+}
+
+// One search is judged several times: by trigger(), by execute() and as a bare
+// name. The last few readings are kept.
+const READINGS_KEPT = 50;
+const readings = new Map();
+
+function readingOf(locale, query) {
+  const key = `${locale}\n${query}`;
+  let reading = readings.get(key);
+  if (!reading) {
+    reading = adapterFor(locale)(query);
+    readings.set(key, reading);
+    if (readings.size > READINGS_KEPT) readings.delete(readings.keys().next().value);
+  }
+  return reading;
 }
 
 export function registerIntentAdapter(locale, adapter) {
-  if (locale && typeof adapter === "function") adapters.set(locale.toLowerCase(), adapter);
+  if (locale && typeof adapter === "function") {
+    adapters.set(locale.toLowerCase(), adapter);
+    readings.clear();
+  }
 }
 
 registerIntentAdapter("en", compromiseEnglish);
@@ -136,8 +168,8 @@ function looksLikeBusinessName(text, parsed, options = {}) {
   const { allowSingleTokenNounFallback = false, hasExplicitIntent = false } = options;
   const query = normalize(text);
   const tokens = query.split(/\s+/).filter(Boolean);
-  if (!query || tokens.length > 4 || GENERIC_ONLY_RE.test(query)) return false;
-  if (!tokens.every((token) => /^[a-z0-9][a-z0-9'’&.-]*$/i.test(token))) return false;
+  if (!query || tokens.length > (hasExplicitIntent ? 7 : 4) || GENERIC_ONLY_RE.test(query)) return false;
+  if (!tokens.every((token) => /^[\p{L}\d&][\p{L}\d'’&.-]*$/u.test(token))) return false;
   if (tokens.length === 1) {
     if (PHYSICAL_CHAIN_NAMES.has(query.toLowerCase().replace(/['’]/g, ""))) return true;
     if (!allowSingleTokenNounFallback) return false;
@@ -147,8 +179,33 @@ function looksLikeBusinessName(text, parsed, options = {}) {
   if (isCollapsedNonBusinessNounPhrase(query, tokens, parsed, hasExplicitIntent)) return false;
   // Organization tags and title case are not evidence of a walk-in location.
   if (hasBusinessNameSignal(tokens)) return true;
-  if (!hasExplicitIntent && !allowSingleTokenNounFallback) return false;
+  // The parser reads many real names as ordinary words ("southern spice" is an
+  // adjective and a verb). "where is" or "near me" already says it is a place,
+  // and the card still needs a confident name match from HERE.
+  if (hasExplicitIntent) return true;
+  if (!allowSingleTokenNounFallback) return false;
   return parsed.topics.length > 0 || parsed.nouns.length > 0;
+}
+
+// Everyday city and country abbreviations. HERE titles use the full name, so
+// "nyc" would never pass the name match.
+const PLACE_ABBREVIATIONS = new Map(Object.entries({
+  nyc: "New York City", "new york city": "New York City", la: "Los Angeles", sf: "San Francisco",
+  dc: "Washington DC", "washington dc": "Washington DC", philly: "Philadelphia", vegas: "Las Vegas",
+  nola: "New Orleans", uk: "United Kingdom", usa: "United States", "the us": "United States",
+  uae: "United Arab Emirates", nz: "New Zealand",
+}));
+
+// "southern spice menu": two or more words before a restaurant detail read as a
+// name. Interface menus are the common exception.
+const VENUE_DETAIL_RE = /\s+(?:opening\s+hours|hours|menu|reservations?)\s*$/i;
+const INTERFACE_MENU_RE = /\b(?:app|click|context|css|drop|dropdown|hamburger|hover|html|javascript|nav|navigation|react|settings|start|windows|wordpress)\b/i;
+function looksLikeVenueDetail(query) {
+  if (!VENUE_DETAIL_RE.test(query) || INTERFACE_MENU_RE.test(query)) return false;
+  const subject = query.replace(VENUE_DETAIL_RE, "").toLowerCase().split(/\s+/);
+  return subject.length >= 2 && subject.length <= 4
+    && subject.every((token) => /^[a-z][a-z'’&-]*$/.test(token))
+    && !subject.some((token) => COMMON_NON_PLACE_WORDS.has(token) || /^(?:a|an|the|how|what|many|in|of|to|for)$/.test(token));
 }
 
 const BUSINESS_INDICATOR_WORDS = new Set([
@@ -238,13 +295,13 @@ function isCollapsedNonBusinessNounPhrase(query, tokens, parsed, hasExplicitInte
 }
 
 function isLikelyPersonName(query, parsed) {
-  if (parsed.organizations && parsed.organizations.length > 0) return false;
   const raw = String(query || "").trim();
   const tokens = raw.split(/\s+/).filter(Boolean);
   if (tokens.length !== 2) return false;
 
   const isCapitalized = (str) => /^[A-Z][a-zA-Z]*$/.test(str);
   if (!isCapitalized(tokens[0]) || !isCapitalized(tokens[1])) return false;
+  if (parsed.organizations && parsed.organizations.length > 0) return false;
 
   const t0 = tokens[0].toLowerCase();
   const t1 = tokens[1].toLowerCase();
@@ -268,8 +325,16 @@ function categoryLooksNamed(searchText, categoryText, parsed) {
   return remainder.length >= 3;
 }
 
+// "90 minutes in hours", "50 euros in dollars" and "thank you in japanese"
+// share the shape of "pizza in boston" but name no place.
+const NON_PLACE_TARGET_RE =
+  /^(?:celsius|fahrenheit|kelvin|seconds?|minutes?|hours?|days?|weeks?|months?|years?|inch(?:es)?|foot|feet|yards?|miles?|met(?:er|re)s?|kilomet(?:er|re)s?|centimet(?:er|re)s?|ounces?|pounds?|kilos?|kilograms?|grams?|cups?|lit(?:er|re)s?|gallons?|dollars?|euros?|pesos?|rupees?|yen|yuan|won|arabic|chinese|mandarin|dutch|english|french|german|greek|hebrew|hindi|italian|japanese|korean|latin|polish|portuguese|russian|spanish|swedish|thai|turkish|ukrainian|vietnamese|(?:the\s+)?(?:spring|summer|autumn|fall|winter|morning|afternoon|evening|night|weekend|rain|snow|dark|car|january|february|march|april|may|june|july|august|september|october|november|december))$/i;
+const NON_PLACE_SUBJECT_RE =
+  /^(?:(?:is|are|was|were|will|does|did|how|why|who|what|thank|hello|good\s+(?:morning|night))\b|(?:speed\s+limit|minimum\s+wage|sales\s+tax|population|legal\s+age|cost\s+of\s+living)$)/i;
+
 function hasPlausibleRelationTarget(locationText, parsed) {
   const target = normalize(locationText);
+  if (NON_PLACE_TARGET_RE.test(target)) return false;
   if (!target || GENERIC_RELATION_TARGET_RE.test(target)) return false;
   if (parsed.places.some((place) => target.toLowerCase().includes(place.toLowerCase()))) {
     return true;
@@ -321,17 +386,54 @@ function blockedQuery(query, hasExplicitIntent, hasCategory, parsed) {
   return false;
 }
 
+/** "Where can I buy stamps near me": the kind of place that sells or does it. */
+function errandIntent(query, locale) {
+  const errand = query.length <= 100 && readErrand(query);
+  if (!errand) return null;
+  let locationText = errand.locationText;
+  if (locationText) {
+    // "At 8 pm" and "by Friday" are times; "at Example Airport" is a place.
+    if (/^(?:at|by)$/.test(errand.relation) && !GEOGRAPHIC_TARGET_RE.test(locationText)) return null;
+    const fullName = PLACE_ABBREVIATIONS.get(locationText.toLowerCase());
+    if (!fullName && !hasPlausibleRelationTarget(locationText, readingOf(locale, query))) return null;
+    locationText = fullName || locationText;
+  }
+  return {
+    kind: "category",
+    mode: "local",
+    confidence: "high",
+    searchText: errand.kind,
+    locationText,
+    qualifiers: { openNow: /\bopen\b/i.test(query), nearest: /\b(?:nearest|closest)\b/i.test(query) },
+    evidence: ["errand", ...(locationText ? [`relation:${errand.relation}`] : [])],
+    validationRequired: Boolean(locationText && errand.relation !== "near"),
+    locale,
+  };
+}
+
 /**
  * Return a locale-neutral place intent, or null when Places should not run.
  * Additional language adapters can emit the same parsed evidence shape.
  */
 export function analyzePlaceIntent(rawQuery, options = {}) {
-  const query = normalize(rawQuery);
+  const query = normalize(rawQuery)
+    .replace(/[?!.\s]+$/, "")
+    // "movie" alone marks a search about films, but not in the building's name.
+    .replace(/\bmovie\s*theat(?:er|re)(s?)\b/gi, "cinema$1")
+    .replace(/^(where\b.+?)\s+(?:located|located\s+at|at)$/i, "$1");
+  // Lost belongings are not on a map.
+  if (/^(?:where(?:['’]?s|\s+(?:is|are))|find)\s+(?:my|your|his|her|our|their)\b/i.test(query)) return null;
+  const locale = options.locale || "en";
+  const errand = errandIntent(query, locale);
+  if (errand) return errand;
+  // Any other "where can I watch the office" is a question, not a venue's name.
+  if (/^where\s+(?:can|could)\s+(?:i|you|we|one)(?:$|\s+(?!(?:find|get)\s))/i.test(query)) return null;
   // Cheap guards run before NLP, geocoding, or HERE. A calendar question is not
   // a POI even when the festival is also tagged as a proper noun.
   if (!query || query.length < 3 || query.length > 100 || URL_OR_CODE_RE.test(query)
     || GAME_QUERY_RE.test(query) || TOPIC_TAIL_RE.test(query) || NONPHYSICAL_DETAIL_RE.test(query)
     || NONPHYSICAL_QUESTION_RE.test(query) || /\b(?:holidays|festivals|traditions)\s*[?.!]*$/i.test(query)
+    || /^(?:track\s+and\s+field|(?:bulls?|bears?|stock|job|housing|labou?r|crypto)\s+market)$/i.test(query)
     || /\b(?:python|javascript|typescript|programming|software|code|java|rust)\b.*\b(?:library|libraries)\b/i.test(query)
     || isHolidayName(query.replace(/[?!.,]+$/, ""))
     || /^(?:when(?:['’]?s|\s+is)|how\s+(?:many|long)|(?:time|days?|weeks?|months?|years?)\s+(?:to|until|till|since|before))\b/i.test(query)) return null;
@@ -340,13 +442,13 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   const tokens = query.toLowerCase().split(/\s+/);
   if (tokens.some(token => NON_PLACE_COMPOUND_HEADWORDS.has(token)
     && !/^(?:library|libraries)$/i.test(token))) return null;
-  const locale = options.locale || "en";
-  const parsed = adapterFor(locale)(query);
+  const parsed = readingOf(locale, query);
   const categoryMatch = query.match(CATEGORY_RE);
   const detailSubject = query.replace(BUSINESS_DETAIL_RE, "");
   const physicalDetail = detailSubject !== query && (CATEGORY_RE.test(detailSubject)
     || hasNamedLandmarkSignal(detailSubject) || hasBusinessNameSignal(detailSubject.split(/\s+/))
-    || PHYSICAL_CHAIN_NAMES.has(detailSubject.toLowerCase().replace(/['’]/g, "")));
+    || PHYSICAL_CHAIN_NAMES.has(detailSubject.toLowerCase().replace(/['’]/g, ""))
+    || looksLikeVenueDetail(query));
   const explicitWhere = WHERE_PREFIX_RE.test(query) || DIRECTIONS_PREFIX_RE.test(query);
   const explicitLocal = EXPLICIT_LOCAL_RE.test(query) || physicalDetail;
   const hasExplicitIntent = explicitWhere || explicitLocal || isPlaceInLocation(query);
@@ -355,13 +457,18 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     openNow: /\bopen(?:\s+now)?\b/i.test(query),
     nearest: /\b(?:nearest|closest)\b/i.test(query),
   };
+  // Why a search counts as a place, in order. Only a search that becomes one
+  // needs the list, so what the parser adds is filled in at the end.
   const evidence = [];
-  if (explicitWhere) evidence.push("explicit:where");
-  if (explicitLocal) evidence.push("explicit:local");
-  if (categoryMatch) evidence.push("nlp:category");
-  if (parsed.organizations.length) evidence.push("nlp:organization");
-  if (parsed.places.length) evidence.push("nlp:place");
-  if (parsed.isImperative) evidence.push("nlp:imperative");
+  const reasons = () => [
+    ...(explicitWhere ? ["explicit:where"] : []),
+    ...(explicitLocal ? ["explicit:local"] : []),
+    ...(categoryMatch ? ["nlp:category"] : []),
+    ...(parsed.organizations.length ? ["nlp:organization"] : []),
+    ...(parsed.places.length ? ["nlp:place"] : []),
+    ...(parsed.isImperative ? ["nlp:imperative"] : []),
+    ...evidence,
+  ];
 
   let working = (physicalDetail ? detailSubject : query)
     .replace(WHERE_PREFIX_RE, "")
@@ -373,8 +480,15 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   const locationText = relation.locationText;
   if (locationText) evidence.push(`relation:${relation.relation || "location"}`);
 
+  // HERE takes "places" as part of a name.
+  searchText = searchText.replace(/\b(pizza|sushi|taco|burger|ramen|coffee|breakfast|brunch|bbq|food)\s+(?:places?|spots?|joints?)$/i, "$1");
   if (!searchText && categoryMatch) searchText = categoryMatch[0];
   if (!searchText || isHolidayName(searchText)) return null;
+
+  // "Things to do when bored" and "breakfast ideas" are not about a place.
+  if (/\b(?:things\s+to\s+do|attractions?|breakfast|brunch)\b/i.test(searchText)
+    && !explicitLocal && !explicitWhere
+    && (!locationText || relation.searchText !== searchText || /^at\b/i.test(relation.relation))) return null;
 
   const foodCategory = FOOD_CATEGORY_RE.test(searchText)
     && (hasExplicitIntent || Boolean(locationText) || Boolean(categoryMatch));
@@ -389,6 +503,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     : hasNamedLandmarkSignal(searchText);
   if (hasLandmark) evidence.push("nlp:landmark");
 
+  if (locationText && !hasExplicitIntent && NON_PLACE_SUBJECT_RE.test(searchText)) return null;
   if (locationText && !hasPlausibleRelationTarget(locationText, parsed)) {
     return null;
   }
@@ -403,7 +518,7 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
       searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText && !/\bnear\b/i.test(relation.relation || "")),
       locale,
     };
@@ -420,15 +535,25 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     return null;
   }
 
-  if (hasLandmark || (explicitWhere && parsed.places.length > 0)) {
+  if (explicitWhere && !locationText && NATURAL_FEATURE_RE.test(searchText)) {
+    return {
+      kind: "landmark", mode: "global", confidence: "high",
+      searchText: searchText.replace(/^mt\.?\s/i, "mount "), locationText: null,
+      qualifiers, evidence: [...reasons(), "nlp:natural-feature"], validationRequired: false, locale,
+      isFeature: true,
+    };
+  }
+
+  const abbreviated = explicitWhere && !locationText && PLACE_ABBREVIATIONS.get(searchText.toLowerCase());
+  if (hasLandmark || abbreviated || (explicitWhere && parsed.places.length > 0)) {
     return {
       kind: "landmark",
       mode: "global",
       confidence: "high",
-      searchText,
+      searchText: abbreviated || searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText),
       locale,
     };
@@ -447,11 +572,28 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
       searchText,
       locationText,
       qualifiers,
-      evidence,
+      evidence: reasons(),
       validationRequired: Boolean(locationText && !/\bnear\b/i.test(relation.relation || "")),
       locale,
     };
   }
 
   return null;
+}
+
+/**
+ * A short search that could be a venue's bare name ("southern spice"). Nothing
+ * in the words says so, which is why the caller must find the venue in the
+ * search results before looking it up. Returns the intent of the same name with
+ * "near me", or null.
+ */
+export function analyzeBareName(rawQuery) {
+  const query = normalize(rawQuery).replace(/[?!.\s]+$/, "").toLowerCase();
+  const tokens = query.split(/\s+/);
+  if (query.length < 4 || query.length > 60 || tokens.length > 5) return null;
+  if (/^(?:what|which|who|whose|why|when|where|how|please|is|are|was|were|do|does|did|can|should|will|i|my)\b/.test(query)) return null;
+  if (!tokens.every((token) => /^[\p{L}\d&][\p{L}\d'’&.-]*$/u.test(token)) || !/\p{L}{3}/u.test(query)) return null;
+  if (blockedQuery(query, false, CATEGORY_RE.test(query), readingOf("en", query))) return null;
+  const intent = analyzePlaceIntent(`${query} near me`);
+  return intent?.kind === "business" && !intent.locationText ? intent : null;
 }

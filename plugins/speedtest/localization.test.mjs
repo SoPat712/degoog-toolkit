@@ -61,8 +61,8 @@ async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
       calls.fetch += 1;
       return new Promise(() => {});
     }),
+    t: (key) => key.replace("plugin-speedtest.", "").split(".").reduce((value, part) => value?.[part], data) ?? key,
     window: {
-      scopedT: () => (key) => data[key] || key,
       requestAnimationFrame: (callback) => calls.frames.push(callback),
       cancelAnimationFrame: () => {},
       setTimeout: () => 0,
@@ -76,7 +76,7 @@ async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
       querySelector() { return null; },
     },
   });
-  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS, measurePing, measureLatency, probeServer, locateMlabServer, createRunContext };\n  if (document.readyState === "loading")'), context);
+  vm.runInContext(source.replace('  if (document.readyState === "loading")', '  globalThis.check = { initialState, updateButton, initCard, getServers, setArc, FALLBACK_SERVERS, measurePing, measureLatency, probeServer, locateMlabServer, getAutoCandidates, selectBestServer, setDisplayValue, createRunContext, buildDebugText };\n  if (document.readyState === "loading")'), context);
   return { check: context.check, data, calls, HTMLElement };
 }
 
@@ -118,6 +118,32 @@ test("Speedtest shows one translated action at a time", async () => {
   }
 });
 
+test("the diagnostics report names every line in the reader's language", async () => {
+  const phase = {
+    source: "test", finalMbps: 90, bestSustainedMbps: 90, tailAverageMbps: 80, finalCumulativeMbps: 70, finalRollingMbps: 60,
+    peakRollingMbps: 95, transferredBytes: 5 * 1024 * 1024, measuredSeconds: 3, bestWindowSeconds: 2, tailWindowSeconds: 1, tailSampleCount: 4,
+  };
+  const label = (line) => line.split(":")[0].trim();
+  let english;
+  for (const lang of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
+    const { check, data } = await loadRuntime(lang);
+    assert.equal(check.buildDebugText({}), `${data.runToCapture}\n\n${data.report.preview}`);
+    const text = check.buildDebugText({
+      _speedtestDebugData: {
+        runStartedAt: "now", latencySamples: [12, 14], latencyMs: 13, phases: { download: phase, upload: phase }, events: ["[+0.0s] event"],
+      },
+    });
+    const labels = text.split("\n").filter((line) => line && !line.startsWith("[")).map(label);
+    const known = new Set([...Object.values(data.report), data.download, data.upload]);
+    for (const name of labels) assert.ok(known.has(name), `${lang}: ${name} is not translated`);
+    for (const [key, value] of Object.entries(data.report)) {
+      if (key !== "preview") assert.ok(text.includes(value), `${lang}: ${key} is not in the report`);
+    }
+    english ??= labels;
+    assert.equal(labels.length, english.length);
+  }
+});
+
 test("only the bang command's card starts on its own", async () => {
   command.configure({});
   await command.init({ template: '<div data-a="__AUTOSTART__" data-m="__MLAB__"></div>' });
@@ -139,7 +165,7 @@ test("only the bang command's card starts on its own", async () => {
   assert.equal(card.dataset.speedtestRunning, "true");
 });
 
-test("M-Lab is listed only when enabled and never picked automatically", async () => {
+test("M-Lab is listed only when enabled and skipped by Automatic by default", async () => {
   const { check } = await loadRuntime("en");
   const ids = (mlab) => check.getServers({ dataset: { speedtestMlab: mlab } }).map((server) => server.id);
   assert.ok(!ids("false").includes("mlab"));
@@ -147,10 +173,76 @@ test("M-Lab is listed only when enabled and never picked automatically", async (
   assert.ok(ids("false").includes("cloudflare"));
   const mlab = check.FALLBACK_SERVERS.find((server) => server.id === "mlab");
   assert.equal(mlab.manualOnly, true);
+  const automatic = (speedtestMlab, speedtestMlabAuto) =>
+    check.getAutoCandidates({ dataset: { speedtestMlab, speedtestMlabAuto } }).map((server) => server.id);
+  assert.ok(!automatic("true", "false").includes("mlab"));
+  assert.ok(!automatic("false", "true").includes("mlab"));
+  assert.ok(automatic("true", "true").includes("mlab"));
+  assert.ok(!automatic("true", "true").includes("auto"));
   for (const server of check.FALLBACK_SERVERS.filter((entry) => !entry.auto && entry.kind !== "ndt7")) {
     for (const key of ["downloadUrl", "uploadUrl", "pingUrl"]) {
       assert.match(server[key], /^https:\/\//, `${server.id} ${key}`);
     }
+  }
+});
+
+test("a saved natural-language setting can't turn plain searches into a run", async () => {
+  command.configure({});
+  assert.equal(await command.isConfigured(), true);
+  command.configure({ naturalLanguage: "true" });
+  assert.equal(await command.isConfigured(), false);
+  assert.match((await slot.execute("speed test")).html, /./);
+  command.configure({});
+});
+
+test("the finished gauge empties but keeps the download number", async () => {
+  const { check, calls } = await loadRuntime("en");
+  const arc = { style: {} };
+  const value = {};
+  const card = {
+    dataset: {},
+    querySelector: (selector) => ({ "[data-speedtest-arc]": arc, "[data-speedtest-value]": value })[selector] ?? null,
+  };
+  check.setDisplayValue(card, 300, { immediate: true });
+  assert.equal(arc.style.opacity, "1");
+  check.setDisplayValue(card, 311.1, { emptyGauge: true });
+  calls.frames.at(-1)(1000);
+  assert.equal(value.textContent, "311.1");
+  assert.equal(arc.style.opacity, "0");
+});
+
+test("M-Lab joins Automatic only while M-Lab itself is offered", async () => {
+  await slot.init({ template: "__MLAB__ __MLAB_AUTO__" });
+  const flags = async (settings) => {
+    command.configure(settings);
+    return (await slot.execute("speed test")).html;
+  };
+  assert.equal(await flags({ enableMlab: "true" }), "true false");
+  assert.equal(await flags({ enableMlab: "true", mlabAutomatic: "true" }), "true true");
+  assert.equal(await flags({ enableMlab: "false", mlabAutomatic: "true" }), "false false");
+  command.configure({});
+});
+
+test("Automatic looks M-Lab up, compares it and keeps the server it found", async () => {
+  const answer = (mlabUp) => async (url) => {
+    if (String(url).startsWith("https://locate.measurementlab.net/")) {
+      if (!mlabUp) throw new Error("offline");
+      return { ok: true, json: async () => ({ results: [{ machine: "m", urls: {
+        "wss:///ndt/v7/download": "wss://mlab.example.test/ndt/v7/download?access_token=secret",
+        "wss:///ndt/v7/upload": "wss://mlab.example.test/ndt/v7/upload?access_token=secret",
+      } }] }) };
+    }
+    if (!String(url).startsWith("https://mlab.example.test/")) await new Promise((resolve) => setTimeout(resolve, 40));
+    return { ok: true, text: async () => "", headers: { get: () => null } };
+  };
+  const card = { dataset: {}, querySelector: () => null, classList: { toggle() {} } };
+  const other = { id: "other", label: "Other", pingUrl: "https://other.example.test/" };
+  for (const mlabUp of [true, false]) {
+    const { check } = await loadRuntime("en", { fetch: answer(mlabUp) });
+    const mlab = check.FALLBACK_SERVERS.find((server) => server.id === "mlab");
+    const { server } = await check.selectBestServer(card, check.createRunContext(), [other, mlab]);
+    assert.equal(server.id, mlabUp ? "mlab" : "other");
+    if (mlabUp) assert.equal(server.target.pingUrl, "https://mlab.example.test/");
   }
 });
 

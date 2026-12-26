@@ -385,16 +385,18 @@ function tryParseExactColor(rawQuery, hadIntent) {
 const DEFAULT_PICKER_HEX = "#1a73e8";
 const COLOR_FORMAT = "(?:hex|rgba?|hsla?|hs[bv]|cmyk)";
 const PICKER_QUERY = new RegExp(
-  `^(?:(?:${COLOR_FORMAT}\\s+)?colou?r\\s+picker|pick\\s+a\\s+colou?r|(?:convert\\s+)?${COLOR_FORMAT}\\s+to\\s+${COLOR_FORMAT})$`,
+  `^(?:(?:${COLOR_FORMAT}\\s+)?colou?r\\s+(?:picker|converter|code\\s+converter)(?:\\s+online)?|pick\\s+a\\s+colou?r|(?:convert\\s+)?${COLOR_FORMAT}\\s+to\\s+${COLOR_FORMAT})$`,
   "i",
 );
+// "color code #333333" names the same color as "#333333".
+export const COLOR_LEAD = /^(?:(?:hex\s+)?colou?r(?:\s+code)?|hex(?:\s+code)?)\s+(?=#[0-9a-f]{3,8}$)/i;
 // "hex to rgb #00ff00", "convert #00ff00 to rgb", "#00ff00 in hsl"
 const CONVERSION_PREFIX = new RegExp(`^(?:convert\\s+)?(?:${COLOR_FORMAT}\\s+to\\s+${COLOR_FORMAT}\\s+)`, "i");
 const CONVERSION_SUFFIX = new RegExp(`^(?:convert\\s+)?(.+?)\\s+(?:to|in|into)\\s+${COLOR_FORMAT}$`, "i");
 
 export function parseColorForTrigger(query) {
   if (!query || !String(query).trim()) return null;
-  const trimmed = String(query).trim();
+  const trimmed = String(query).trim().replace(COLOR_LEAD, "");
   if (PICKER_QUERY.test(trimmed)) return parseHex(DEFAULT_PICKER_HEX);
   const conversion = trimmed.replace(CONVERSION_PREFIX, "");
   if (conversion !== trimmed) return tryParseExactColor(conversion, true);

@@ -41,7 +41,7 @@ test("\"<artist> albums\" asks for that artist's albums, not albums named after 
 });
 
 test("an album search puts the best-known exact match first and caches only the albums shown", async () => {
-  // MusicBrainz scores all 419 albums called "Folklore" 100; Taylor Swift's was 43rd.
+  // 419 albums are called "Folklore"; by title alone Taylor Swift's was 43rd.
   const cache = memoryCache();
   const stored = [];
   slot.init({ useCache: () => ({ get: cache.get, set: async (key, value) => { stored.push(value); await cache.set(key, value); } }) });
@@ -56,7 +56,8 @@ test("an album search puts the best-known exact match first and caches only the 
     results: [],
     fetch: async (input) => { requests.push(new URL(input)); return Response.json({ count: 419, "release-groups": candidates }); },
   });
-  assert.equal(requests[0].searchParams.get("limit"), "100");
+  assert.equal(requests[0].searchParams.get("limit"), "25");
+  assert.match(requests[0].searchParams.get("query"), /^\+releasegroup:"folklore" .*releases:\[15 TO \*\]/, "asks for the well-known one first");
   const titles = [...rendered.html.matchAll(/music-release-title"[^>]*>([^<]+)</g)].map((match) => match[1]);
   assert.equal(titles.length, 8);
   assert.deepEqual(titles.slice(0, 3), ["folklore", "Folklore", "Folklore"]);
@@ -80,7 +81,7 @@ test("video and lyrics titles need a matching MusicBrainz recording", async () =
   const results = [{ title: "Gordon Ramsay - Beef Wellington", url: "https://www.youtube.com/watch?v=abc" }];
   for (const fetch of [
     async () => Response.json({ recordings: [] }),
-    async () => new Response("", { status: 503 }),
+    async () => new Response("", { status: 500 }),
     async () => { throw new Error("offline"); },
   ]) assert.equal((await slot.execute("gordon ramsay beef wellington", { results, fetch })).html, "");
 });
@@ -138,7 +139,7 @@ test("a failed discography browse still renders the artist", async () => {
     results: [],
     fetch: async (input) => new URL(input).pathname.endsWith("/artist")
       ? Response.json({ artists: [{ id: RADIOHEAD, name: "Radiohead", type: "Group" }] })
-      : new Response("", { status: 503 }),
+      : new Response("", { status: 500 }),
   });
   assert.match(rendered.html, /music-title-link[^>]*>Radiohead</);
   assert.doesNotMatch(rendered.html, /plugin-music\.discography/);
@@ -188,4 +189,38 @@ test("a song card names the studio album, not a live take or a compilation", asy
     ] }),
   });
   assert.match(rendered.html, /music-release-title"[^>]*>After Hours</);
+});
+
+test("a busy MusicBrainz is asked again until it answers, and the answer is kept", async () => {
+  const store = new Map();
+  await slot.init({
+    template: "",
+    useCache: () => ({
+      get: async (key) => store.get(key) ?? null,
+      set: async (key, value, ttl) => void store.set(key, value) || assert.ok(ttl >= 24 * 60 * 60 * 1000, "kept for days"),
+    }),
+  });
+  let asked = 0;
+  const fetch = async () => {
+    asked += 1;
+    if (asked === 1) throw new Error("connection reset");
+    if (asked === 2) return new Response("", { status: 503 });
+    return Response.json({ recordings: [{ id: "1a32b097-49d6-43d0-9616-b84700000000", title: "Wonderwall", score: 100, "artist-credit": [{ name: "Oasis", artist: { name: "Oasis" } }] }] });
+  };
+  const first = await slot.execute("wonderwall song", { fetch, results: [] });
+  assert.match(first.html, /Wonderwall/);
+  assert.equal(asked, 3);
+  const again = await slot.execute("wonderwall song", { fetch, results: [] });
+  assert.equal(again.html, first.html);
+  assert.equal(asked, 3, "no second round of requests");
+});
+
+test("an empty answer is not kept for long", async () => {
+  const kept = [];
+  await slot.init({
+    template: "",
+    useCache: () => ({ get: async () => null, set: async (key, value, ttl) => void kept.push(ttl) }),
+  });
+  await slot.execute("a song nobody has added song", { fetch: async () => Response.json({ recordings: [] }), results: [] });
+  assert.ok(kept.length && kept.every((ttl) => ttl <= 60 * 60 * 1000));
 });

@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "Moedas",
-    "description": "Conversor de moedas com taxas atuais. Suporta !currency e pesquisas como «100 usd to eur».",
+    "description": "Conversor de moedas com taxas atuais. Entende pesquisas como «100 usd to eur».",
     "settings": {
       "defaultTo": {
         "label": "Moeda de destino predefinida",
@@ -33,6 +33,7 @@
     "average": "Média",
     "change": "Variação",
     "noData": "Sem dados de gráfico para este par",
-    "copied": "Copiado!"
+    "copied": "Copiado!",
+    "compactMore": "Gráfico e outras moedas"
   }
 }

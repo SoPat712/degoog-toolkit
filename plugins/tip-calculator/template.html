@@ -1,4 +1,4 @@
-<div class="tipcalc-card"
+<div class="tipcalc-card" data-compact="answer"
      data-tipcalc-widget
      data-bill="{{bill}}"
      data-tip-percent="{{tip_percent}}"
@@ -40,7 +40,7 @@
           <label class="tipcalc-label" for="tipcalc-split-input">{{ t:plugin-tip-calculator.split }}</label>
           <div class="tipcalc-input-suffix-container">
             <input class="tipcalc-number-input" id="tipcalc-split-input" type="number" step="1" min="1" max="100" value="{{split}}" aria-label="{{ t:plugin-tip-calculator.split }}" />
-            <span class="tipcalc-suffix">{{ t:plugin-tip-calculator.people }}</span>
+            <span class="tipcalc-suffix" id="tipcalc-people">{{people}}</span>
           </div>
         </div>
         <div class="tipcalc-slider-container">

@@ -47,7 +47,7 @@
     "temperature": "温度",
     "hourlyForecast": "24小时预报",
     "weeklyForecast": "7天预报",
-    "weeklyHint": "· 点击某天以查看其逐小时详情",
+    "weeklyHint": "点击某天以查看其逐小时详情",
     "currentConditions": "当前天气状况",
     "windGusts": "阵风",
     "uvIndex": "紫外线指数",
@@ -137,6 +137,9 @@
     "hourlySub": "24小时预报",
     "usage": "用法：",
     "cityPlaceholder": "城市",
-    "cityNotFound": "未找到该城市。"
+    "cityNotFound": "未找到该城市。",
+    "compactMore": "7 天预报和详情",
+    "radar": "天气雷达",
+    "openRadar": "打开实时雷达地图"
   }
 }

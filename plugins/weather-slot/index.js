@@ -1,5 +1,5 @@
 import { isInformationalQuestion } from "./query-guards.js";
-import { isKnownPlace } from "./known-places.js";
+import { isCountry, isKnownPlace } from "./known-places.js";
 
 let template = "";
 let localeBanks = {};
@@ -257,8 +257,38 @@ function hasLikelyLocationToken(value) {
   );
 }
 
+function geocodeUrl(place, extra = "") {
+  return `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place)}&format=json&limit=5&addressdetails=1${extra}`;
+}
+
+// "10 day forecast chicago", "hour by hour weather" and "chicago hourly
+// forecast" all mean the plain weather card for that place.
+const FORECAST_SPAN_RX =
+  /(^|\s)(?:(?:\d{1,2}|three|five|seven|ten|fourteen)[\s-]?(?:day|hour)s?|hourly|hour[\s-]by[\s-]hour|extended|long[\s-]range)\s+(?:weather\s+forecast|weather|forecast)(?=\s|[?!.,;:]|$)/i;
+// Everyday ways to ask for the weather without naming it: "will it rain
+// tomorrow", "do i need an umbrella", "how hot is it in phoenix". The whole
+// search has to be the question, so "is it hot topeka lyrics" stays silent.
+const WEATHER_WHEN = String.raw`(?:outside|today|tonight|tomorrow|(?:right\s+)?now|later|(?:on\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:for\s+)?(?:this\s+(?:morning|afternoon|evening|week|weekend)|next\s+week))`;
+const CASUAL_WEATHER_RX = new RegExp(
+  String.raw`^(?:(?:what(?:'s|s|\s+is)|how(?:'s|s|\s+is)|(?:what|how)\s+will)\s+the\s+(?:weather|forecast|temperature)(?:\s+(?:(?:looking|be)\s+)?like|\s+looking|\s+be)?|(?:will|is)\s+it\s+(?:going\s+to\s+|gonna\s+)?(?:rain|snow)(?:ing)?|(?:is|will)\s+it\s+(?:be\s+)?(?:sunny|cold|hot|warm|windy|humid)|how\s+(?:hot|cold|warm|windy|humid)\s+(?:is|will)\s+it(?:\s+be)?|(?:do\s+i\s+need|should\s+i\s+(?:bring|take|wear))\s+an?\s+(?:umbrella|jacket|coat)|(?:rain|snow|weekend)\s+forecast|(?:rain|snow)(?=\s+(?:today|tonight|tomorrow|this\s+(?:week|weekend)))|weather|forecast)(?:\s+${WEATHER_WHEN})*(?:\s+in\s+(?<place>.+?)(?:\s+${WEATHER_WHEN})*)?\s*[?!.]*$`,
+  "i",
+);
+const CONDITION_NOW_RX = new RegExp(String.raw`^(?:the\s+)?(?:temperature|temp|humidity|wind(?:\s+speed)?|uv\s+index|sunset(?:\s+time)?|sunrise(?:\s+time)?|chance\s+of\s+(?:rain|snow))(?:\s+${WEATHER_WHEN})+\s*[?!.]*$`, "i");
+const CONDITION_FORECAST_RX = /^(?:(?:rain|snow)\s+in\s+(?=.+\s(?:today|tonight|tomorrow)$)|(?:rain|snow)\s+forecast\s+(?:for\s+|in\s+)?|humidity\s+in\s+)(?=\p{L})/iu;
+function simplifyForecastSpan(query) {
+  // "weather forecast paris" is about Paris, not a place called "forecast paris".
+  const text = String(query || "")
+    .replace(FORECAST_SPAN_RX, "$1weather")
+    .replace(/\bweather\s+forecast(?:\s+(?:for|in))?(?=\s+\p{L}|\s*[?!.]*$)/iu, "weather");
+  const plain = text.trim().replace(/’/g, "'");
+  const casual = plain.match(CASUAL_WEATHER_RX);
+  if (casual) return casual.groups.place ? `weather in ${casual.groups.place}` : "weather";
+  if (CONDITION_NOW_RX.test(plain)) return "weather";
+  return text.replace(CONDITION_FORECAST_RX, "weather ");
+}
+
 function locationFromQuery(args) {
-  const raw = String(args || "")
+  const raw = simplifyForecastSpan(args)
     .trim()
     .replace(/’/g, "'")
     .replace(BANG_PREFIX_RX, "");
@@ -286,6 +316,46 @@ function locationFromQuery(args) {
   if (/^(?:(?:today|tomorrow|now|current)\s*)?[?!.;:]*$/i.test(city)) return "";
   // "Near me" and "here" mean the configured default location.
   return NEAR_ME_RX.test(city) ? "" : city;
+}
+
+// "tampa weather radar", "rain radar london", "radar tampa".
+const RADAR_WEATHER_WORDS = `${STRONG_WEATHER_WORDS}|rain|snow|storm|doppler|precipitation|regen|niederschlags|pluie|lluvia|pioggia|chuva`;
+const RADAR_RX = new RegExp(
+  `^(?:(?<before>.+?)\\s+)??(?:(?<kind>${RADAR_WEATHER_WORDS})[\\s-]*)?radar(?:\\s+maps?)?(?:\\s+(?<kindAfter>${RADAR_WEATHER_WORDS}))?(?:\\s+(?:(?<near>in|near|à|en|a|em)\\s+|for\\s+|für\\s+)?(?<after>.+))?$`,
+  "iu",
+);
+const RADAR_LEADING_RX = /^(?:(?:show\s+me|the|live|local|current|interactive|future|noaa|nws|national)\s+)+/i;
+const RADAR_TRAILING_RX = /(?:\s+(?:maps?|loop|live|online|near\s+me|nearby|right\s+now|now|today|tonight|tomorrow))+$/i;
+// Radar sets and broadcasters are not places: "aircraft weather radar", "fox 13 weather radar".
+const NON_RADAR_PLACE_RX =
+  /\b(?:aircraft|airborne|airplane|plane|aviation|cockpit|boats?|ships?|marine|drones?|cars?|band|array|polari\w+|portable|best|free|app|api|abc|cbs|nbc|fox|msn|google|channel|news|accuweather|wunderground)\b/i;
+
+// The place a radar search names ("" for none), or null when it isn't about the
+// weather. "Radar" also measures speed and finds aircraft, so without a weather
+// word it needs a well-known place, and not a country: "iran radar" is news.
+function radarQuery(query) {
+  if (!/radar/i.test(query)) return null;
+  const bang = BANG_PREFIX_RX.test(query);
+  const text = String(query)
+    .trim()
+    .replace(BANG_PREFIX_RX, "")
+    .replace(/\s*[?!.]+$/, "")
+    .replace(RADAR_LEADING_RX, "")
+    .replace(RADAR_TRAILING_RX, "");
+  const match = !isInformationalQuestion(text) && text.match(RADAR_RX);
+  if (!match) return null;
+  const { before, kind = match.groups.kindAfter, near, after } = match.groups;
+  if (before && after) return null;
+  const place = before || after || "";
+  if (!place) return bang || kind ? { place } : null;
+  if (NON_RADAR_PLACE_RX.test(place)) return null;
+
+  // "Tampa fl" is as well known as "tampa".
+  const city = place.replace(/\s+[a-z]{2}$/i, "");
+  const known = [place, city].some(hasKnownLocationSignal);
+  const strong = bang || (before ? STRONG_WEATHER_RX.test(kind) : kind && near);
+  if (known ? !kind && !bang && isCountry(place) : !strong) return null;
+  return known || isWeatherPlaceCandidate(place, before ? "end" : "start") ? { place } : null;
 }
 
 const slotDef = {
@@ -369,8 +439,11 @@ const slotDef = {
   },
 
   trigger(query) {
-    const q = String(query || "").trim();
+    const q = simplifyForecastSpan(query).trim();
     if (q.length < 2 || q.length > 200) return false;
+
+    const radar = radarQuery(query);
+    if (radar) return Boolean(radar.place || settings.defaultCity);
 
     const lower = q.toLowerCase().replace(/’/g, "'");
     const isBareTrigger =
@@ -456,7 +529,8 @@ const slotDef = {
   async execute(args, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const city = locationFromQuery(args);
+    const radar = radarQuery(args);
+    const city = radar ? radar.place : locationFromQuery(args);
 
     const targetCity = city || settings.defaultCity;
 
@@ -473,18 +547,15 @@ const slotDef = {
           ? context.fetch
           : externalFetch;
       const geoCacheKey = `geo:${weatherLocale(context).toLowerCase()}:${targetCity.toLowerCase()}`;
+      const geoOptions = {
+        headers: {
+          "User-Agent": "degoog-weather-slot/1.1",
+          "Accept-Language": weatherLocale(context),
+        },
+      };
       let geoData = await cacheGet(weatherCache, geoCacheKey);
       if (!geoData) {
-        const geoRes = await _fetchWithTimeout(
-          doFetch,
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(targetCity)}&format=json&limit=5&addressdetails=1`,
-          {
-            headers: {
-              "User-Agent": "degoog-weather-slot/1.1",
-              "Accept-Language": weatherLocale(context),
-            },
-          },
-        );
+        const geoRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity), geoOptions);
         if (!geoRes.ok) return { html: "" };
         geoData = await geoRes.json();
         if (Array.isArray(geoData) && geoData.length) {
@@ -504,10 +575,23 @@ const slotDef = {
           : { html: "" };
       }
 
-      const loc =
+      let loc =
         geoData.find((r) =>
           ["city", "town", "village", "municipality"].includes(r.addresstype),
         ) || geoData[0];
+
+      // A venue named after a town ("Paris, Texas" is a bar in Budapest) can
+      // outrank the town itself, so look for a settlement before accepting it.
+      if (["amenity", "shop", "tourism", "leisure", "office", "craft", "club", "road"].includes(loc.addresstype)) {
+        const townKey = `${geoCacheKey}:settlement`;
+        let towns = await cacheGet(weatherCache, townKey);
+        if (!towns) {
+          const townRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity, "&featureType=settlement"), geoOptions);
+          towns = townRes.ok ? await townRes.json() : [];
+          if (townRes.ok) await cacheSet(weatherCache, townKey, towns, 24 * 60 * 60 * 1000);
+        }
+        if (Array.isArray(towns) && towns.length) loc = towns[0];
+      }
 
       const lat = parseFloat(loc.lat);
       const lon = parseFloat(loc.lon);
@@ -565,6 +649,8 @@ const slotDef = {
         "cloud_cover",
         "visibility",
         "relative_humidity_2m",
+        "weather_code",
+        "is_day",
       ].join(",");
 
       const dailyVars = [
@@ -596,6 +682,8 @@ const slotDef = {
         `&wind_speed_unit=${settings.windUnit}` +
         `&precipitation_unit=${settings.precipUnit}` +
         `&timezone=auto&forecast_days=7`;
+
+      const radarStation = radar ? _radarStation(doFetch, loc, lat, lon) : null;
 
       const forecastCacheKey = [
         "forecast",
@@ -872,8 +960,31 @@ const slotDef = {
 
       const payloadJson = _escAttr(JSON.stringify(payload));
 
+      // The short version's next hours: now, then one every two hours.
+      const shortHours = [];
+      for (let h = nowIdx; shortHours.length < 6 && hourly.time?.[h]; h += 2) {
+        const at = _safeApiDate(hourly.time[h], utcOffsetSeconds);
+        const degrees = Number(hourly.temperature_2m?.[h]);
+        if (!at || !Number.isFinite(degrees)) break;
+        const icon = WMO_ICON[hourly.weather_code?.[h]] ?? iconType;
+        const night = (hourly.is_day?.[h] ?? Number(isDay)) === 0;
+        shortHours.push(
+          `<div class="weather-short-hour"><span>${_esc(_timeFmtAt(at, utcOffsetSeconds, true, context))}</span>` +
+            `<i data-weather-small-icon="${night && icon === "sun" ? "moon" : icon}"></i>` +
+            `<strong>${Math.round(degrees)}°</strong></div>`,
+        );
+      }
+
+      const radarHtml = radar
+        ? _radarHtml(await radarStation, loc, lat, lon, context?.signProxyUrl)
+        : "";
+
       const html = template
+        .replaceAll("{{radar}}", radarHtml)
         .replaceAll("{{location}}", _esc(displayName))
+        .replaceAll("{{short_location}}", _esc(displayName.split(", ").slice(0, 2).join(", ")))
+        .replaceAll("{{short_icon}}", iconType === "sun" && !isDay ? "moon" : iconType)
+        .replaceAll("{{short_hours}}", shortHours.join(""))
         .replaceAll("{{date_label}}", _esc(dateLabel))
         .replaceAll("{{now_label}}", _esc(nowLabel))
         .replaceAll("{{temp}}", String(temp))
@@ -965,6 +1076,53 @@ async function _fetchWithTimeout(fetcher, url, init = {}) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+// The US weather service draws a finished map for each of its radars: public
+// domain, no key, and one address answers which radar covers a point. No other
+// country's radar comes ready-made like that, so elsewhere the card only links.
+async function _radarStation(fetcher, loc, lat, lon) {
+  if (!["us", "pr", "gu", "vi"].includes(loc.address?.country_code)) return "";
+  if (loc.addresstype === "country") return "CONUS";
+  const key = `radar:${lat.toFixed(2)}:${lon.toFixed(2)}`;
+  try {
+    let station = await cacheGet(weatherCache, key);
+    if (!station) {
+      const res = await _fetchWithTimeout(
+        fetcher,
+        `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`,
+        { headers: { "User-Agent": "degoog-weather-slot/1.1" } },
+      );
+      station = res.ok ? (await res.json()).properties?.radarStation : "";
+      if (!/^[A-Z]{4}$/.test(station)) return "";
+      await cacheSet(weatherCache, key, station, 24 * 60 * 60 * 1000);
+    }
+    return station;
+  } catch {
+    return "";
+  }
+}
+
+function _radarHtml(station, loc, lat, lon, signProxyUrl) {
+  const href = station
+    ? `https://radar.weather.gov/${station === "CONUS" ? "region/conus" : `station/${station}`}/standard`
+    : `https://www.windy.com/-Weather-radar-radar?radar,${lat.toFixed(3)},${lon.toFixed(3)},${loc.addresstype === "country" ? 5 : 8}`;
+  // The image proxy lets browsers keep a picture for a day, so its address
+  // changes every five minutes.
+  const picture = (frame) =>
+    _escAttr(
+      signProxyUrl(
+        `https://radar.weather.gov/ridge/standard/${station}_${frame}.gif?t=${Math.floor(Date.now() / 300_000)}`,
+      ),
+    );
+  const map = station && typeof signProxyUrl === "function"
+    ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${picture("0")}">` +
+      `<img src="${picture("loop")}" width="600" height="${station === "CONUS" ? 392 : 550}" alt="{{ t:plugin-weather-slot.radar }}"></picture>`
+    : "";
+  return (
+    `<a class="weather-radar" href="${_escAttr(href)}" target="_blank" rel="noopener">` +
+    `${map}<span>{{ t:plugin-weather-slot.openRadar }}</span></a><div data-compact-row></div>`
+  );
 }
 
 function _convertPressure(hpa, unit) {

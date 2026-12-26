@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "Currency",
-    "description": "Currency converter with live rates. Supports !currency, or natural queries like '100 usd to eur'.",
+    "description": "Currency converter with live rates. Understands searches like '100 usd to eur'.",
     "settings": {
       "defaultTo": {
         "label": "Default target currency",
@@ -33,6 +33,7 @@
     "average": "Average",
     "change": "Change",
     "noData": "No chart data available for this pair",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "compactMore": "Chart and other currencies"
   }
 }

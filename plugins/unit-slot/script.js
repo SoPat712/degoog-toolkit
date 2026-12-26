@@ -1,4 +1,4 @@
-// Unit Converter's card runtime (card.js, ~78 KB) loads only once a Unit Converter card is
+// Unit Converter's card runtime (card.js, ~19 KB) loads only once a Unit Converter card is
 // on the page, so searches without one skip it. Cards can arrive after results
 // stream in, so the page is watched until the first one shows up.
 (function () {

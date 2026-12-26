@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createHardcoverClient } from "./hardcover.mjs";
+
+// The request quota belongs to the process, and Bun runs every test file in one:
+// a copy of the module keeps other files' requests out of the counts here.
+const { createHardcoverClient } = await import("./hardcover.mjs?quota=own");
 
 const TOKEN = "hc_pat_private-fixture-token-never-cache";
 const parsed = (term = "The Book", kind = "title") => ({ kind, term });

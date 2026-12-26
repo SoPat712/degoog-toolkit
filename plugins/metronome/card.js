@@ -32,6 +32,25 @@
 
   let tapTimes = [];
 
+  // Chrome and Firefox stand still for about 0.3 seconds the first time a page
+  // asks for sound. That happens here, while the page is quiet, and not at a
+  // press. Nothing plays until something is pressed.
+  function prepareSound() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (audioCtx || !AudioContextClass || typeof window.requestIdleCallback !== "function") return;
+    const prepare = () => {
+      try {
+        if (audioCtx) return;
+        audioCtx = new AudioContextClass();
+        audioCtx.suspend().catch(() => {});
+      } catch {
+        // The press itself reports missing sound.
+      }
+    };
+    // The results are still coming in at first.
+    setTimeout(() => window.requestIdleCallback(prepare), 1500);
+  }
+
   function initAudio() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) {
@@ -344,6 +363,7 @@
     updateBpm(state.bpm);
     updateDotVisibility();
     updatePlayBtnState(false);
+    prepareSound();
   }
 
   function checkWidget() {

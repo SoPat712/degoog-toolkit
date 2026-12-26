@@ -14,15 +14,30 @@
     data-t-gusts="{{ t:plugin-weather-slot.gusts }}"
     data-t-hourly-hum-sub="{{ t:plugin-weather-slot.hourlyHumSub }}"
     data-t-hourly-sub="{{ t:plugin-weather-slot.hourlySub }}"
+    data-compact-label="{{ t:plugin-weather-slot.compactMore }}"
 >
-    <div class="weather-header">
+    <div class="weather-short" data-compact-only hidden>
+        <div class="weather-short-now">
+            <i data-weather-small-icon="{{short_icon}}" data-weather-small-size="48"></i>
+            <div class="weather-short-copy">
+                <strong>{{short_location}}</strong>
+                <span>{{desc}} · {{ t:plugin-weather-slot.feelsLike }} {{feels}}</span>
+            </div>
+            <span class="weather-short-temp">{{temp}}°</span>
+        </div>
+        <div class="weather-short-hours">{{short_hours}}</div>
+    </div>
+
+    <div class="weather-header" data-compact-more>
         <div class="weather-eyebrow weather-sep-row">
             <span class="weather-sep-item">{{ t:plugin-weather-slot.resultsFor }} <span class="weather-location" data-weather-location>{{location}}</span></span>
             <span class="weather-sep-item">{{date_label}}</span>
         </div>
     </div>
 
-    <div class="weather-hero">
+    {{radar}}
+
+    <div class="weather-hero" data-compact-more>
         <div class="weather-hero-left">
             <div class="weather-hero-icon" data-weather-icon-slot></div>
             <div class="weather-temp-wrap">
@@ -59,7 +74,7 @@
         </div>
     </div>
 
-    <div class="weather-tabs" role="tablist" aria-label="{{ t:plugin-weather-slot.weather }}" data-weather-tabs>
+    <div class="weather-tabs" data-compact-more role="tablist" aria-label="{{ t:plugin-weather-slot.weather }}" data-weather-tabs>
         <button class="weather-tab weather-tab-active" id="weather-tab-temp" type="button" role="tab" aria-selected="true" aria-controls="weather-chart-panel" tabindex="0" data-tab="temp">
             {{ t:plugin-weather-slot.temperature }}
         </button>
@@ -74,7 +89,7 @@
         </button>
     </div>
 
-    <div class="weather-chart-wrap" id="weather-chart-panel" role="tabpanel" aria-labelledby="weather-tab-temp" data-weather-chart-panel>
+    <div class="weather-chart-wrap" data-compact-more id="weather-chart-panel" role="tabpanel" aria-labelledby="weather-tab-temp" data-weather-chart-panel>
         <div class="weather-chart-head">
             <div class="weather-chart-title" data-weather-chart-title>{{ t:plugin-weather-slot.temperature }}</div>
             <div class="weather-chart-sub" data-weather-chart-sub>{{ t:plugin-weather-slot.hourlyForecast }}</div>
@@ -83,14 +98,14 @@
         <div class="weather-chart-legend" data-weather-chart-legend></div>
     </div>
 
-    <div class="weather-week-heading">
+    <div class="weather-week-heading" data-compact-more>
         {{ t:plugin-weather-slot.weeklyForecast }}
         <span class="weather-week-hint">{{ t:plugin-weather-slot.weeklyHint }}</span>
     </div>
-    <div class="weather-days" data-weather-days></div>
+    <div class="weather-days" data-compact-more data-weather-days></div>
 
-    <div class="weather-details-label">{{ t:plugin-weather-slot.currentConditions }}</div>
-    <div class="weather-now-grid">
+    <div class="weather-details-label" data-compact-more>{{ t:plugin-weather-slot.currentConditions }}</div>
+    <div class="weather-now-grid" data-compact-more>
         <div class="weather-now-item">
             <div class="weather-now-label">{{ t:plugin-weather-slot.windGusts }}</div>
             <div class="weather-value" data-weather-gusts>{{gusts}}</div>
@@ -128,7 +143,7 @@
         </div>
     </div>
 
-    <div class="weather-astro" data-weather-moon-row>
+    <div class="weather-astro" data-compact-more data-weather-moon-row>
         <div class="weather-astro-grid">
             <section class="weather-astro-col weather-astro-col-sun">
                 <div class="weather-astro-col-head">
@@ -190,7 +205,7 @@
         </div>
     </div>
 
-    <div class="weather-footer">
+    <div class="weather-footer" data-compact-more>
         <div class="weather-sep-row">
             <span class="weather-sep-item">{{ t:plugin-weather-slot.weatherData }} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
             <span class="weather-sep-item">{{ t:plugin-weather-slot.locationLabel }} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>

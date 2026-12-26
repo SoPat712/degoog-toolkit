@@ -3,14 +3,20 @@
     "name": "Corrector ortográfico",
     "description": "Sugiere correcciones para las búsquedas mal escritas con Yandex Speller, sin retrasar la búsqueda.",
     "didYouMean": "Quizás quisiste decir:",
+    "showingResultsFor": "Mostrando resultados de",
+    "searchInsteadFor": "Buscar en su lugar",
     "settings": {
       "language": {
         "label": "Idioma",
         "description": "Código de idioma que se envía a Yandex Speller (en, ru, uk)."
       },
+      "fixTypos": {
+        "label": "Corregir erratas claras automáticamente",
+        "description": "Busca las palabras corregidas cuando falla una letra, con un enlace a lo que se escribió. Puede cambiar nombres que no conoce. Si está desactivado, solo sugiere."
+      },
       "timeBudgetMs": {
         "label": "Tiempo máximo de espera (ms)",
-        "description": "Cuánto espera la sugerencia a Yandex una vez que llegan los resultados. Con 0 solo se muestra si Yandex ya respondió."
+        "description": "Cuánto espera la sugerencia a Yandex después de los resultados y cuánto espera como máximo una búsqueda por una corrección automática. Con 0 nunca espera y no corrige nada por sí solo."
       }
     }
   }

@@ -120,6 +120,9 @@
         "placeholder": "Безкоштовний ключ на omdbapi.com"
       }
     },
-    "close": "Закрити"
+    "close": "Закрити",
+    "compactTv": "Актори, сезони та подробиці",
+    "compactMovie": "Актори та подробиці",
+    "compactPerson": "Біографія та фільми"
   }
 }

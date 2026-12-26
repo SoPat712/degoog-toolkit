@@ -123,6 +123,30 @@ for (const theme of THEMES) {
     assert.equal(context.classifyControls([]).activePage, 1);
   });
 
+  test(`${theme}: the pager's own Previous and Next are not page numbers`, () => {
+    const $ = load(`<div id="pagination">
+      <button class="lg-pager-control lg-pager-control--prev" data-page="1">Previous</button>
+      <button class="lg-pager-page" data-page="1">1</button><button class="lg-pager-page" data-page="2">2</button>
+      <button class="lg-pager-page" data-page="3">3</button>
+      <button class="lg-pager-control lg-pager-control--next" data-page="3">Next</button></div>`);
+    const context = vm.createContext({ getPageNumber: (node) => Number($(node).attr("data-page")) || null });
+    vm.runInContext(section("    function getPageNodes(", "    function isActivePage("), context);
+    const nodes = context.getPageNodes({ querySelectorAll: (selector) => $("#pagination").find(selector).toArray() });
+    assert.equal(nodes.map((node) => $(node).text()).join(), "1,2,3");
+  });
+
+  if (theme === "literallygoogle") test("a narrow pager shows the five pages around the current one", () => {
+    const context = vm.createContext({ MIN_DEGOOG_PAGES: 2, MAX_DEGOOG_PAGES: 10, NEAR_PAGES: 5 });
+    vm.runInContext(section("    function wrapPage(", "    function resolveTotalPages("), context);
+    vm.runInContext(section("    function resolveVisibleOCount(", "    function rememberPageClickDriver("), context);
+    const near = (activePage, total) =>
+      context.buildDisplayPages({ activePage, pages: [] }, total).displayPages.filter((item) => item.near).map((item) => item.page).join();
+    assert.equal(near(1, 10), "1,2,3,4,5");
+    assert.equal(near(6, 10), "4,5,6,7,8");
+    assert.equal(near(10, 10), "6,7,8,9,10");
+    assert.equal(near(2, 3), "1,2,3");
+  });
+
   test(`${theme}: results tabs are a keyboard tab list`, () => {
     const makeEl = (props = {}) => {
       const attrs = new Map(Object.entries(props.attrs || {}));
@@ -254,7 +278,7 @@ for (const theme of THEMES) {
   test(`${theme}: keyboard focus rings the whole result`, async () => {
     const style = await readTheme(theme, "style.css");
     const rules = cssRules(style);
-    const ring = rules.find((r) => r.selector === "#results-list .result-item:has(a.result-title:focus-visible)");
+    const ring = rules.find((r) => r.selector === "#results-list .result-item:where(:focus-within):has(a.result-title:focus-visible)");
     assert.ok(ring, "result ring rule");
     assert.match(ring.body, /outline:\s*\dpx solid/);
     assert.match(ring.body, /border-radius:\s*var\(--theme-radius-/);

@@ -944,6 +944,30 @@
       "45_69_42_2f_73": {
         "one": "Exbibyte pro Sekunde",
         "other": "Exbibytes pro Sekunde"
+      },
+      "73_74": {
+        "one": "Stone",
+        "other": "Stones"
+      },
+      "61_74_6d": {
+        "one": "Atmosphäre",
+        "other": "Atmosphären"
+      },
+      "6d_6d_48_67": {
+        "one": "Millimeter Quecksilbersäule",
+        "other": "Millimeter Quecksilbersäule"
+      },
+      "68_70": {
+        "one": "britische Pferdestärke",
+        "other": "britische Pferdestärken"
+      },
+      "6c_79": {
+        "one": "Lichtjahr",
+        "other": "Lichtjahre"
+      },
+      "6b_63_61_6c": {
+        "one": "Kilokalorie",
+        "other": "Kilokalorien"
       }
     },
     "collapseConverter": "Umrechner einklappen",
@@ -958,6 +982,7 @@
       "electricityEnergy": "Elektrizität und Energie",
       "scienceEngineering": "Wissenschaft und Technik",
       "other": "Weitere Messgrößen"
-    }
+    },
+    "compactMore": "Weitere Einheiten und Formel"
   }
 }

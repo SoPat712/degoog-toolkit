@@ -34,7 +34,8 @@ test("history client renders translated empty and paginated states", async () =>
     const context = vm.createContext({
       __PLUGIN_ID__: "test-history",
       HTMLElement: Element,
-      window: { scopedT: () => (key) => data[key] || key },
+      window: {},
+      t: (key) => data[key.replace("plugin-search-history.", "")] || key,
       document: { readyState: "loading", documentElement: { lang }, addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } },
       localStorage: { getItem() { return JSON.stringify(entries); } },
     });

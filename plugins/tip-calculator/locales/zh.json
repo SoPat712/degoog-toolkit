@@ -19,7 +19,9 @@
     "total": "账单总额",
     "split": "分摊",
     "perPerson": "每人",
-    "people": "人",
+    "people": {
+      "other": "人"
+    },
     "tipPerPerson": "每人小费",
     "totalPerPerson": "每人总额"
   }

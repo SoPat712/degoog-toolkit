@@ -1,6 +1,9 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (() => {
   const CARD_SELECTOR = ".speedtest-card[data-speedtest-card]";
-  const CLIENT_PLUGIN_VERSION = "1.7.1";
+  const CLIENT_PLUGIN_VERSION = "1.8.0";
 
   const SP_LANG_DICT = {
   "en": {
@@ -52,12 +55,13 @@
     "cloudflareServer": "Cloudflare (nearest)",
     "mlabServer": "M-Lab (nearest)",
     "mlabNotice": "M-Lab publishes every test as open data, including your IP address.",
+    "mlabAutoNotice": "Automatic may pick M-Lab, which publishes every test as open data, including your IP address.",
     "locatingMlab": "Finding the nearest M-Lab server…"
   }
 };
   function getSpTranslation(key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-speedtest")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-speedtest.${key}`) return translated;
+    const translated = pluginText(`plugin-speedtest.${key}`);
+    if (translated !== `plugin-speedtest.${key}`) return translated;
 
     var attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     var el = document.querySelector(CARD_SELECTOR);
@@ -70,6 +74,7 @@
   // connection to pick the winner.
   const SERVER_SELECTION_TIMEOUT_MS = 1500;
   const SERVER_SELECTION_GRACE_MS = 300;
+  const MLAB_SELECTION_WAIT_MS = 2000;
   const SERVER_SELECTION_FINALISTS = 3;
   const LATENCY_SAMPLE_COUNT = 5;
   const LATENCY_MAX_FAILURES = 2;
@@ -108,8 +113,8 @@
   }
 
   // Automatic picks the lowest-latency server among Cloudflare and the
-  // LibreSpeed servers. M-Lab is only used when chosen: it publishes every
-  // test, including the client's IP address, as open data.
+  // LibreSpeed servers. M-Lab publishes every test, including the client's IP
+  // address, as open data, so Automatic skips it unless the instance opts in.
   // The LibreSpeed entries follow the public list at
   // librespeed.org/backend-servers/servers.php, keeping only servers that
   // answer browser (CORS) requests.
@@ -318,7 +323,6 @@
       devicePixelRatio: "",
       userAgent: "",
       availableServerCount: 0,
-      serverListSource: "",
       requestedServerLabel: "",
       selectedServerLabel: "",
       selectionLatencyMs: null,
@@ -340,77 +344,77 @@
     return card._speedtestDebugData;
   }
 
+  // The report names its lines in the reader's language. The event log at its end
+  // stays in English, like the errors it quotes.
+  function reportText(key, english) {
+    const text = getSpTranslation(`report.${key}`);
+    return text === `report.${key}` ? english : text;
+  }
+
   function buildDebugText(card) {
     const debug = ensureDebugData(card);
     if (!debug.runStartedAt) {
       return [
         getSpTranslation("runToCapture"),
         "",
-        "This panel will show the selected server, latency samples, and",
-        "the sustained-window, trailing-window, and cumulative phase calculations.",
+        reportText("preview", "This panel will show the selected server, the latency samples and how each result was calculated."),
       ].join("\n");
     }
 
+    const unknown = reportText("unknown", "Unknown");
+    const line = (key, english, value) => `${reportText(key, english)}: ${value}`;
     const lines = [
-      `Started: ${debug.runStartedAt}`,
-      `Plugin version: ${debug.pluginVersion || "Unknown"}`,
-      `Browser: ${debug.browser || "Unknown"}`,
-      `Device: ${debug.device || "Unknown"}`,
-      `Platform: ${debug.platform || "Unknown"}`,
-      `Locale: ${debug.locale || "Unknown"}`,
-      `Viewport: ${debug.viewport || "Unknown"}`,
-      `Screen: ${debug.screen || "Unknown"}`,
-      `Device pixel ratio: ${debug.devicePixelRatio || "Unknown"}`,
-      `User agent: ${debug.userAgent || "Unknown"}`,
-      `Available servers: ${debug.availableServerCount || 0}`,
-      `Server list source: ${debug.serverListSource || "Unknown"}`,
-      `Requested server: ${debug.requestedServerLabel || getSpTranslation("autoServer")}`,
-      `Selected server: ${debug.selectedServerLabel || "Pending selection"}`,
-      `Selection ping: ${formatLatency(debug.selectionLatencyMs)}`,
+      line("started", "Started", debug.runStartedAt),
+      line("pluginVersion", "Plugin version", debug.pluginVersion || unknown),
+      line("browser", "Browser", debug.browser || unknown),
+      line("device", "Device", debug.device || unknown),
+      line("platform", "Platform", debug.platform || unknown),
+      line("locale", "Locale", debug.locale || unknown),
+      line("viewport", "Viewport", debug.viewport || unknown),
+      line("screen", "Screen", debug.screen || unknown),
+      line("pixelRatio", "Device pixel ratio", debug.devicePixelRatio || unknown),
+      line("userAgent", "User agent", debug.userAgent || unknown),
+      line("availableServers", "Available servers", debug.availableServerCount || 0),
+      line("serverListSource", "Server list source", reportText("builtIn", "built-in")),
+      line("requestedServer", "Requested server", debug.requestedServerLabel || getSpTranslation("autoServer")),
+      line("selectedServer", "Selected server", debug.selectedServerLabel || reportText("pendingSelection", "Not selected yet")),
+      line("selectionPing", "Selection ping", formatLatency(debug.selectionLatencyMs)),
     ];
 
     if (debug.latencySamples.length) {
-      lines.push(
-        `Latency samples: ${debug.latencySamples
-          .map((value) => formatLatency(value))
-          .join(", ")}`
-      );
-      lines.push(`Latency median: ${formatLatency(debug.latencyMs)}`);
+      lines.push(line("latencySamples", "Latency samples", debug.latencySamples.map((value) => formatLatency(value)).join(", ")));
+      lines.push(line("latencyMedian", "Latency median", formatLatency(debug.latencyMs)));
     }
 
+    const seconds = (value) => `${Math.max(0, Number(value) || 0).toFixed(2)} s`;
     ["download", "upload"].forEach((phaseName) => {
       const phase = debug.phases[phaseName];
       if (!phase) {
         return;
       }
 
+      const detail = (key, english, value) => lines.push(`  ${line(key, english, value)}`);
       lines.push("");
-      lines.push(`${phaseName[0].toUpperCase()}${phaseName.slice(1)}:`);
+      lines.push(`${getSpTranslation(phaseName)}:`);
       if (phase.source) {
-        lines.push(`  source: ${phase.source}`);
+        detail("source", "Source", phase.source);
       }
-      lines.push(`  final result: ${formatDebugMbps(phase.finalMbps)}`);
-      lines.push(
-        `  best sustained window: ${formatDebugMbps(phase.bestSustainedMbps)}`
-      );
-      lines.push(`  trailing window average: ${formatDebugMbps(phase.tailAverageMbps)}`);
-      lines.push(`  cumulative at finish: ${formatDebugMbps(phase.finalCumulativeMbps)}`);
-      lines.push(`  rolling at finish: ${formatDebugMbps(phase.finalRollingMbps)}`);
-      lines.push(`  peak rolling: ${formatDebugMbps(phase.peakRollingMbps)}`);
-      lines.push(`  transferred after grace: ${formatDebugMegabytes(phase.transferredBytes)}`);
-      lines.push(`  measured time: ${(Number(phase.measuredSeconds) || 0).toFixed(2)} s`);
-      lines.push(
-        `  sustained window length: ${(Math.max(0, Number(phase.bestWindowSeconds) || 0)).toFixed(2)} s`
-      );
-      lines.push(
-        `  trailing window length: ${(Math.max(0, Number(phase.tailWindowSeconds) || 0)).toFixed(2)} s`
-      );
-      lines.push(`  trailing window samples: ${phase.tailSampleCount || 0}`);
+      detail("finalResult", "Final result", formatDebugMbps(phase.finalMbps));
+      detail("bestWindow", "Best sustained window", formatDebugMbps(phase.bestSustainedMbps));
+      detail("trailingAverage", "Trailing window average", formatDebugMbps(phase.tailAverageMbps));
+      detail("cumulative", "Cumulative at finish", formatDebugMbps(phase.finalCumulativeMbps));
+      detail("rolling", "Rolling at finish", formatDebugMbps(phase.finalRollingMbps));
+      detail("peakRolling", "Peak rolling", formatDebugMbps(phase.peakRollingMbps));
+      detail("transferred", "Transferred after grace period", formatDebugMegabytes(phase.transferredBytes));
+      detail("measuredTime", "Measured time", seconds(phase.measuredSeconds));
+      detail("bestWindowLength", "Sustained window length", seconds(phase.bestWindowSeconds));
+      detail("trailingWindowLength", "Trailing window length", seconds(phase.tailWindowSeconds));
+      detail("trailingWindowSamples", "Trailing window samples", phase.tailSampleCount || 0);
     });
 
     if (debug.events.length) {
       lines.push("");
-      lines.push("Events:");
+      lines.push(`${reportText("events", "Events")}:`);
       debug.events.forEach((event) => lines.push(event));
     }
 
@@ -440,7 +444,7 @@
       return `Safari ${versionFrom(/Version\/([\d.]+)/)}`.trim();
     }
 
-    return ua || "Unknown";
+    return ua;
   }
 
   function detectDeviceLabel() {
@@ -467,27 +471,27 @@
       return "Linux device";
     }
 
-    return "Unknown";
+    return "";
   }
 
   function detectViewportLabel() {
     if (typeof window === "undefined") {
-      return "Unknown";
+      return "";
     }
 
     const width = Number(window.innerWidth || 0);
     const height = Number(window.innerHeight || 0);
-    return width > 0 && height > 0 ? `${width} x ${height}` : "Unknown";
+    return width > 0 && height > 0 ? `${width} x ${height}` : "";
   }
 
   function detectScreenLabel() {
     if (typeof screen === "undefined") {
-      return "Unknown";
+      return "";
     }
 
     const width = Number(screen.width || 0);
     const height = Number(screen.height || 0);
-    return width > 0 && height > 0 ? `${width} x ${height}` : "Unknown";
+    return width > 0 && height > 0 ? `${width} x ${height}` : "";
   }
 
   function renderDebug(card) {
@@ -522,7 +526,6 @@
       availableServerCount: Array.isArray(card._speedtestServers)
         ? card._speedtestServers.length
         : 0,
-      serverListSource: "built-in",
       requestedServerLabel:
         requestedServerLabel || getSpTranslation("autoServer"),
     };
@@ -862,6 +865,17 @@
     return card._speedtestServers;
   }
 
+  function mlabJoinsAutomatic(card) {
+    return card.dataset.speedtestMlab === "true" && card.dataset.speedtestMlabAuto === "true";
+  }
+
+  function getAutoCandidates(card) {
+    const mlab = mlabJoinsAutomatic(card);
+    return getServers(card).filter(
+      (server) => !server.auto && (!server.manualOnly || (mlab && server.kind === "ndt7"))
+    );
+  }
+
   function populateServerSelect(card) {
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
     if (!serverSelect) {
@@ -986,23 +1000,28 @@
     const nextValue = Math.max(0, Number(value) || 0);
     if (immediate) {
       card.dataset.displayMbps = String(nextValue);
+      card.dataset.arcMbps = String(nextValue);
       valueNode.textContent = formatMbps(nextValue);
       setArc(card, nextValue);
       return;
     }
 
     const startValue = Number(card.dataset.displayMbps || 0);
+    const arcStart = Number(card.dataset.arcMbps || 0);
+    const arcEnd = options.emptyGauge ? 0 : nextValue;
     const startedAt = nowMs();
-    const duration = 220;
+    const duration = options.emptyGauge ? 600 : 220;
 
     const update = (frameAt) => {
       const elapsed = frameAt - startedAt;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = startValue + (nextValue - startValue) * eased;
+      const arc = arcStart + (arcEnd - arcStart) * eased;
       card.dataset.displayMbps = String(current);
+      card.dataset.arcMbps = String(arc);
       valueNode.textContent = formatMbps(current);
-      setArc(card, current);
+      setArc(card, arc);
 
       if (progress < 1) {
         card._speedtestFrame = window.requestAnimationFrame(update);
@@ -1052,7 +1071,7 @@
         latency: "latency",
         download: "download",
         upload: "upload",
-        // The finished gauge keeps showing the download result.
+        // The finished gauge empties, and its number is the download result.
         complete: "download",
         error: "error"
       };
@@ -1062,6 +1081,7 @@
 
     setDisplayValue(card, state.currentMbps || 0, {
       immediate: Boolean(state.running),
+      emptyGauge: state.phase === "complete",
     });
 
     // A muted dash marks a result that hasn't been measured yet.
@@ -1261,7 +1281,9 @@
 
     for (let index = 0; index < sampleCount; index += 1) {
       try {
-        samples.push(await measurePing(server.pingUrl, run, timeoutMs));
+        samples.push(
+          await measurePing(server.pingUrl, run, timeoutMs, { noCors: server.noCorsPing === true })
+        );
         if (stopOnAnswer) {
           break;
         }
@@ -1282,10 +1304,25 @@
     };
   }
 
+  // M-Lab names its nearest server on request, so it has to be looked up before
+  // it can be pinged. The lookup isn't part of the measured latency.
+  async function pingCandidate(server, run) {
+    let candidate = server;
+    if (server.kind === "ndt7") {
+      const target = await locateMlabServer(run);
+      candidate = { ...server, target, pingUrl: target.pingUrl, noCorsPing: true };
+    }
+    const latencyMs = await measurePing(candidate.pingUrl, run, SERVER_SELECTION_TIMEOUT_MS, {
+      noCors: candidate.noCorsPing === true,
+    });
+    return { server: candidate, latencyMs };
+  }
+
   // Pings every candidate at once. The first ping to each server includes its
   // TLS handshake, so it ranks servers roughly; the closest few are then pinged
   // again over the open connection and the lowest wins. Slow or dead servers
   // stop counting shortly after the first answer instead of holding up the run.
+  // M-Lab gets a little longer, because it is looked up first.
   async function selectBestServer(card, run, servers) {
     if (!servers.length) {
       throw new Error(getSpTranslation("noServers"));
@@ -1296,6 +1333,9 @@
       let pending = servers.length;
       let graceTimer = null;
       let settled = false;
+      let graceOver = false;
+      let awaitingMlab = servers.some((server) => server.kind === "ndt7");
+      let mlabTimer = null;
       const settle = () => {
         if (settled) return;
         settled = true;
@@ -1303,13 +1343,28 @@
           window.clearTimeout(graceTimer);
           run.timeouts.delete(graceTimer);
         }
+        if (mlabTimer !== null) {
+          window.clearTimeout(mlabTimer);
+          run.timeouts.delete(mlabTimer);
+        }
         resolve(answered.slice());
       };
+      const stopAwaitingMlab = () => {
+        awaitingMlab = false;
+        if (graceOver) settle();
+      };
+      const endGrace = () => {
+        graceOver = true;
+        if (!awaitingMlab) settle();
+      };
+      if (awaitingMlab) {
+        mlabTimer = registerTimeout(run, stopAwaitingMlab, MLAB_SELECTION_WAIT_MS);
+      }
 
       servers.forEach((server) => {
-        measurePing(server.pingUrl, run, SERVER_SELECTION_TIMEOUT_MS)
-          .then((latencyMs) => {
-            answered.push({ server, latencyMs });
+        pingCandidate(server, run)
+          .then(({ server: candidate, latencyMs }) => {
+            answered.push({ server: candidate, latencyMs });
             appendDebugEvent(card, `Checked ${serverName(server)}: ${formatLatency(latencyMs)}.`);
             applyState(card, {
               status: getSpTranslation("checkingServers")
@@ -1317,7 +1372,7 @@
                 .replace("{total}", servers.length),
             });
             if (graceTimer === null) {
-              graceTimer = registerTimeout(run, settle, SERVER_SELECTION_GRACE_MS);
+              graceTimer = registerTimeout(run, endGrace, SERVER_SELECTION_GRACE_MS);
             }
           })
           .catch((error) => {
@@ -1331,6 +1386,7 @@
           .finally(() => {
             pending -= 1;
             if (pending === 0 || run.aborted) settle();
+            else if (server.kind === "ndt7") stopAwaitingMlab();
           });
       });
     });
@@ -2281,7 +2337,7 @@
       phase: "preflight",
       status: getSpTranslation("locatingMlab"),
     });
-    const target = await locateMlabServer(run);
+    const target = server.target || (await locateMlabServer(run));
     const serverLabel = target.place ? `M-Lab · ${target.place}` : serverName(server);
     setDebugServerSelection(card, { selectedServerLabel: `${serverLabel} (${target.machine})` });
     appendDebugEvent(card, `M-Lab located ${target.machine || "a server"}.`);
@@ -2369,7 +2425,7 @@
       serverSelect?.selectedOptions?.[0]?.textContent?.trim() || "";
     const servers = getServers(card);
     const actualServers = servers.filter((server) => !server.auto);
-    const autoCandidates = actualServers.filter((server) => !server.manualOnly);
+    const autoCandidates = getAutoCandidates(card);
     const requestedServerLabel =
       selectedServerId === AUTO_SERVER_ID
         ? getSpTranslation("autoServer")
@@ -2601,9 +2657,14 @@
     const cancelButton = card.querySelector("[data-speedtest-cancel]");
     const serverSelect = card.querySelector("[data-speedtest-server-select]");
     const mlabNotice = card.querySelector("[data-speedtest-mlab-notice]");
+    const mlabAutoNotice = card.querySelector("[data-speedtest-mlab-auto-notice]");
     if (serverSelect && mlabNotice) {
       const syncNotice = () => {
         mlabNotice.hidden = serverSelect.value !== "mlab";
+        if (mlabAutoNotice) {
+          mlabAutoNotice.hidden =
+            serverSelect.value !== AUTO_SERVER_ID || !mlabJoinsAutomatic(card);
+        }
       };
       serverSelect.addEventListener("change", syncNotice);
       syncNotice();

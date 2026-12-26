@@ -41,6 +41,7 @@
     "noteDayOfDead": "Celebrated November 1–2; countdown is to the first calendar day. Regional traditions vary.",
     "noteSunset": "Begins at local sunset on this date; countdown is to the calendar day, not an exact sunset time.",
     "noteMoon": "Calendar estimate; local moon sighting can change the date. Countdown is to the calendar day.",
-    "noteCalendar": "Calendar date; local observances may differ."
+    "noteCalendar": "Calendar date; local observances may differ.",
+    "compactMore": "In other units"
   }
 }

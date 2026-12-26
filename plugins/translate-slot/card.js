@@ -1,6 +1,9 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   const CARD_SELECTOR = ".trc-card[data-trc-card]";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const AUTO_TRANSLATE_DELAY_MS = 450;
   const cardState = new WeakMap();
 
@@ -17,8 +20,8 @@
   };
 
   function tc(key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-translate-slot")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-translate-slot.${key}`) return translated;
+    const translated = pluginText(`plugin-translate-slot.${key}`);
+    if (translated !== `plugin-translate-slot.${key}`) return translated;
 
     const attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     const el = document.querySelector(CARD_SELECTOR) || document.querySelector(".trc-card[data-trc-card]");
@@ -49,6 +52,16 @@
     if (!statusEl) return;
     statusEl.dataset.status = status || "available";
     statusEl.textContent = message || "";
+  }
+
+  // The short version repeats the two text boxes, so it follows them.
+  function syncShort(card) {
+    const pairs = [
+      [".trc-short-source", card.querySelector(".trc-source-input")?.value],
+      [".trc-short-output", card.querySelector(".trc-output")?.value],
+      [".trc-short-romanization", card.querySelector(".trc-target-romanization")?.textContent],
+    ];
+    for (const [selector, value] of pairs) setRomanization(card, selector, value?.trim());
   }
 
   function setLoading(card, loading) {
@@ -117,6 +130,7 @@
       setRomanization(card, ".trc-source-romanization", "");
       setRomanization(card, ".trc-target-romanization", "");
       setStatus(card, "available", "");
+      syncShort(card);
       return;
     }
 
@@ -168,6 +182,7 @@
       if (state.requestId === requestId) {
         state.controller = null;
         setLoading(card, false);
+        syncShort(card);
       }
     }
   }
@@ -288,7 +303,7 @@
     const sourceSelect = card.querySelector(".trc-source-select");
     const targetSelect = card.querySelector(".trc-target-select");
     const providerSelect = card.querySelector(".trc-provider-select");
-    const copyButton = card.querySelector(".trc-copy-button");
+    const copyButtons = card.querySelectorAll(".trc-copy-button");
     const swapButton = card.querySelector(".trc-swap-button");
     const audioButtons = card.querySelectorAll(".trc-audio-button");
 
@@ -312,7 +327,9 @@
         translate(card);
       }
     });
-    copyButton?.addEventListener("click", () => copyOutput(card, copyButton));
+    copyButtons.forEach((button) => {
+      button.addEventListener("click", () => copyOutput(card, button));
+    });
     audioButtons.forEach((button) => {
       button.addEventListener("click", () =>
         speak(card, button.dataset.trcSpeak, button),

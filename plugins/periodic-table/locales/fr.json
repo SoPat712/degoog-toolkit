@@ -42,6 +42,8 @@
       }
     },
     "name": "Tableau périodique des éléments",
-    "description": "Afficher le tableau périodique interactif pour les recherches correspondantes."
+    "description": "Afficher le tableau périodique interactif pour les recherches correspondantes.",
+    "compactMore": "Recherche, filtres et détails",
+    "compactElement": "Tableau complet et filtres"
   }
 }

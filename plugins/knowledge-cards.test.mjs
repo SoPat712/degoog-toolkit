@@ -141,10 +141,7 @@ test("music card recognizes result-backed song searches", async () => {
     signProxyUrl: (url) => `/api/proxy/image?source=${encodeURIComponent(url)}`,
   });
 
-  assert.equal(
-    query,
-    'recording:"Mirrors" AND artist:"Justin Timberlake"',
-  );
+  assert.match(query, /^\+recording:"Mirrors" \+artist:"Justin Timberlake" /);
   assert.match(result.html, /Mirrors/);
   assert.match(result.html, /Justin Timberlake/);
   assert.match(result.html, /\{\{ t:plugin-music\.songBy \}\}/);

@@ -42,6 +42,8 @@
       }
     },
     "name": "Periodensystem der Elemente",
-    "description": "Interaktives Periodensystem bei passenden Suchanfragen anzeigen."
+    "description": "Interaktives Periodensystem bei passenden Suchanfragen anzeigen.",
+    "compactMore": "Suche, Filter und Details",
+    "compactElement": "Ganze Tabelle und Filter"
   }
 }

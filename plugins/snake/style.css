@@ -10,6 +10,9 @@
   user-select: none;
   container-type: inline-size;
   --snake-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --snake-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   --snake-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
@@ -127,7 +130,7 @@
 
 .snake-board-size-btn--active {
   background: var(--snake-tonal);
-  color: var(--primary);
+  color: var(--snake-selected);
 }
 
 .snake-board-size-btn:disabled {
@@ -563,6 +566,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }

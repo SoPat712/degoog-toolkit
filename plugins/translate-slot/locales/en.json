@@ -34,6 +34,7 @@
     "translated": "Translated",
     "speechUnavailable": "Speech unavailable",
     "ready": "Ready",
-    "providerDisabled": "LibreTranslate endpoint is not configured"
+    "providerDisabled": "LibreTranslate endpoint is not configured",
+    "compactMore": "Languages and more text"
   }
 }

@@ -10,6 +10,9 @@
   color: var(--text-primary);
   --places-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --places-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  /* Edge of the selected place: the accent, moved toward the text color so
+     it stands out from the tile in any theme. */
+  --places-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
 }
 
 /* Core draws no panel around native full-width slots, so here the root stands
@@ -193,7 +196,7 @@
 .places-card-selected,
 .places-card-selected:hover {
   background: color-mix(in srgb, var(--primary) 10%, var(--bg-hover));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--places-selected) 65%, transparent);
 }
 
 .places-card-main {
@@ -478,6 +481,120 @@
   fill: var(--places-map-control-text);
 }
 
+/* Round buttons the map draws itself: my location, light or dark. */
+.places-map-btn {
+  position: relative;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: 50%;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* A 44px touch area around the 32px circle. */
+.places-map-btn::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.places-map-btn:hover {
+  background: var(--places-map-control-hover);
+}
+
+.places-map-switch {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+}
+
+/* The icon shows what a press gives: a moon on a light map, a sun on a dark one. */
+.places-map-switch[aria-pressed="false"] .places-map-icon-sun,
+.places-map-switch[aria-pressed="true"] .places-map-icon-moon {
+  display: none;
+}
+
+.places-map-icon-dot {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+}
+
+/* Filled while the map is centered on the visitor. */
+.places-tile-map[data-map-centered="true"] .places-map-locate {
+  color: color-mix(in srgb, var(--primary) 80%, var(--places-map-control-text));
+}
+
+.places-tile-map[data-map-centered="true"] .places-map-icon-dot {
+  opacity: 1;
+}
+
+.places-map-locate[aria-busy="true"] {
+  cursor: progress;
+}
+
+.places-map-locate[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid transparent;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: places-map-busy 0.8s linear infinite;
+}
+
+@keyframes places-map-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-map-locate[aria-busy="true"]::after {
+    animation: none;
+    border-color: var(--primary);
+  }
+}
+
+/* Read out by screen readers, and shown when something went wrong. */
+.places-map-status {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.places-map-status-shown {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  /* Clear of the buttons and credits in the other corner. */
+  max-width: min(320px, calc(100% - 128px));
+  padding: 8px 12px;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: var(--theme-radius-md, 12px);
+  clip-path: none;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .places-tile-layer {
   position: absolute;
   inset: 0;
@@ -573,6 +690,21 @@
 .places-pin:hover {
   background: color-mix(in srgb, var(--primary) 82%, var(--text-primary));
   z-index: 4;
+}
+
+/* The visitor's own position: a round dot, so it never reads as a result. */
+.places-here {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--white, #fff);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent), 0 1px 4px rgb(0 0 0 / 40%);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
 }
 
 .places-pin-label {
@@ -755,6 +887,11 @@
     gap: 4px;
   }
 
+  .places-map-switch {
+    top: 8px;
+    left: 8px;
+  }
+
   .places-map-ext-btn {
     width: 32px;
     height: 32px;
@@ -765,4 +902,19 @@
     max-width: 300px;
     margin: 0 16px;
   }
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.places-wrap[data-compact-state] .places-layout {
+  gap: 0;
+}
+
+.places-wrap[data-compact-state] .places-list-col {
+  padding-bottom: 2px;
+}
+
+.places-wrap[data-compact-state] .places-geo-btn {
+  min-height: 40px;
 }

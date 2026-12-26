@@ -67,7 +67,7 @@ function parseSnakeQuery(query) {
   if (!q) return false;
   if (/^!(?:snake|serpiente|serpent)\b[?!.,;:]*$/i.test(q)) return true;
   // A bare "snake" or "serpent" is an animal search; require game intent.
-  return /^(?:(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?(?:snake|serpiente|serpent)(?:\s+(?:game|juego|jeu))?|(?:snake|serpiente|serpent)\s+(?:game|juego|jeu))[?!.,;:]*$/i.test(
+  return /^(?:(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?(?:snake|serpiente|serpent)(?:\s+(?:game|juego|jeu))?|(?:snake|serpiente|serpent)\s+(?:game|juego|jeu)(?:\s+online)?|play\s+snake\s+online|(?:play\s+)?google\s+snake(?:\s+game)?)[?!.,;:]*$/i.test(
     q,
   );
 }

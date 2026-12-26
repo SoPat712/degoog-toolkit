@@ -72,7 +72,7 @@ const PLACE_ALIAS_MAP = new Map(
     washington: "America/New_York", "washington dc": "America/New_York", miami: "America/New_York", atlanta: "America/New_York",
     chicago: "America/Chicago", dallas: "America/Chicago", houston: "America/Chicago", denver: "America/Denver", phoenix: "America/Phoenix",
     "los angeles": "America/Los_Angeles", la: "America/Los_Angeles", "san francisco": "America/Los_Angeles", sf: "America/Los_Angeles",
-    seattle: "America/Los_Angeles", portland: "America/Los_Angeles", "las vegas": "America/Los_Angeles",
+    seattle: "America/Los_Angeles", portland: "America/Los_Angeles", "las vegas": "America/Los_Angeles", vegas: "America/Los_Angeles",
     canada: "America/Toronto", toronto: "America/Toronto", montreal: "America/Toronto", vancouver: "America/Vancouver",
     mexico: "America/Mexico_City", "mexico city": "America/Mexico_City", brazil: "America/Sao_Paulo", "sao paulo": "America/Sao_Paulo", rio: "America/Sao_Paulo",
     argentina: "America/Argentina/Buenos_Aires", "buenos aires": "America/Argentina/Buenos_Aires", chile: "America/Santiago", santiago: "America/Santiago",
@@ -82,6 +82,23 @@ const PLACE_ALIAS_MAP = new Map(
     utc: "UTC", gmt: "UTC",
   })
 );
+
+// US states by the zone most of the state keeps. Georgia is left to the
+// geocoder because it is also a country.
+const US_STATE_ZONES = [
+  ["America/New_York", "connecticut|delaware|florida|maine|maryland|massachusetts|michigan|new hampshire|new jersey|north carolina|ohio|pennsylvania|rhode island|south carolina|vermont|virginia|west virginia|indiana|kentucky"],
+  ["America/Chicago", "alabama|arkansas|illinois|iowa|kansas|louisiana|minnesota|mississippi|missouri|nebraska|north dakota|oklahoma|south dakota|tennessee|texas|wisconsin"],
+  ["America/Denver", "colorado|idaho|montana|new mexico|utah|wyoming"],
+  ["America/Phoenix", "arizona"],
+  ["America/Los_Angeles", "california|nevada|oregon"],
+  ["America/Anchorage", "alaska"],
+  ["Pacific/Honolulu", "hawaii"],
+];
+const US_STATES = new Set(US_STATE_ZONES.flatMap(([, names]) => names.split("|")));
+for (const [timeZone, names] of US_STATE_ZONES) {
+  for (const name of names.split("|")) PLACE_ALIAS_MAP.set(name, timeZone);
+}
+const UPPERCASE_PLACES = /^(?:utc|gmt|uk|us|usa|uae|nz|nyc|la|sf)$/i;
 
 // US zone names. "ct"/"mt" are left out because they are also Connecticut and
 // Montana, which geocode to a different zone.
@@ -110,8 +127,18 @@ const NON_PLACE_TERMS = new Set([
   "wall", "winter", "world",
   "arabic", "chinese", "czech", "danish", "dutch", "english", "finnish", "french", "german",
   "greek", "hebrew", "hindi", "italian", "japanese", "korean", "latin", "mandarin",
-  "norwegian", "polish", "portuguese", "russian", "spanish", "swedish", "thai", "turkish",
+  "advance", "force", "norwegian", "polish", "portuguese", "russian", "spanish", "swedish", "thai", "turkish",
   "ukrainian", "vietnamese", "binary", "words", "roman numerals", "sign language",
+]);
+
+// Everyday words that are also towns the geocoder knows (Nice, Split, Tool in Texas). "split time" is a
+// lap and "time clock" a machine; "time in split" still means the town.
+const TOWNS_THAT_ARE_WORDS = new Set([
+  "bake", "battle", "beach", "beer", "bell", "best", "bone", "bridge", "buy", "cash", "christmas", "church",
+  "cool", "court", "cube", "dad", "date", "deal", "dry", "early", "egg", "energy", "freedom", "golden",
+  "grill", "hard", "healing", "hell", "holiday", "hot", "job", "man", "marathon", "miller", "nice", "normal",
+  "police", "race", "rain", "sale", "sand", "sandwich", "ski", "song", "split", "spring", "star", "surprise",
+  "time", "tool", "train", "trial", "trip", "wake", "wedding", "young",
 ]);
 
 const GEO_MISS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -250,7 +277,7 @@ async function resolveTimeZone(place, context, { strict = false } = {}) {
       : "";
     return {
       timeZone: aliasTz,
-      displayPlace: zoneName || titleCasePlace(trimmed),
+      displayPlace: zoneName || (UPPERCASE_PLACES.test(trimmed) ? trimmed.toUpperCase() : titleCasePlace(trimmed)),
     };
   }
 
@@ -290,8 +317,19 @@ async function resolveTimeZone(place, context, { strict = false } = {}) {
   };
 }
 
+// "tokyo time now" and "time in germany right now" ask what "tokyo time" does.
+function withoutNow(query) {
+  const text = String(query || "").trim();
+  const rest = text.replace(/\s+(?:right\s+now|now|currently)\s*[?!.,]*$/i, "");
+  return /\b(?:time|clock)\b/i.test(rest) ? rest : text;
+}
+
+// These ask for the time without a place, which only the default place answers.
+const PLACELESS_TIME_RX = /^(?:(?:what(?:'s|s|\s+is)\s+)?(?:the\s+)?(?:current\s+|local\s+)?time|what\s+time\s+is\s+it)\s*[?!.,]*$/i;
+
 function parsePlaceFromQuery(query) {
-  let value = String(query || "").trim();
+  let value = withoutNow(query);
+  if (PLACELESS_TIME_RX.test(value)) return "";
   if (!value) return "";
 
   const lower = value.toLowerCase();
@@ -318,7 +356,17 @@ function parsePlaceFromQuery(query) {
     value = trailingMatch[1].trim();
   }
 
-  return value.replace(/^the\s+/i, "").replace(/[?.,!]+$/, "").trim();
+  value = value.replace(/^the\s+/i, "").replace(/[?.,!]+$/, "").trim();
+  // "toronto canada": the city already settles the zone, unless it is another one ("paris texas", "portland maine").
+  const words = value.split(/[\s,]+/);
+  for (let i = words.length - 1; i > 0; i -= 1) {
+    const region = words.slice(i).join(" ").toLowerCase();
+    const cityZone = PLACE_ALIAS_MAP.get(words.slice(0, i).join(" ").toLowerCase());
+    const regionZone = PLACE_ALIAS_MAP.get(region);
+    if (cityZone && regionZone && (cityZone === regionZone ||
+      (!US_STATES.has(region) && cityZone.split("/")[0] === regionZone.split("/")[0]))) return words.slice(0, i).join(" ");
+  }
+  return value;
 }
 
 function hour12ModeForContext(context) {
@@ -342,7 +390,8 @@ function formatClock(now, timeZone, context) {
   try {
     return now.toLocaleTimeString(context?.locale || context?.lang || undefined, opts);
   } catch {
-    return now.toISOString().slice(11, 16);
+    // An invalid locale ("*") must not turn the answer into UTC.
+    return now.toLocaleTimeString("en-US", opts);
   }
 }
 
@@ -370,7 +419,7 @@ function formatDateLine(now, timeZone, context) {
   try {
     dateStr = now.toLocaleDateString(context?.locale || context?.lang || undefined, opts);
   } catch {
-    dateStr = now.toISOString().slice(0, 10);
+    dateStr = now.toLocaleDateString("en-US", opts);
   }
   const offset = formatOffsetLabel(now, timeZone);
   return offset ? `${dateStr} (${offset})` : dateStr;
@@ -443,6 +492,8 @@ function hasLikelyPlaceToken(value) {
   if (/\b(?:app|application|browser|build|compile|complexity|cpu|execution|history|load|management|processing|response|runtime|screen|server|system|travel|website|working)\b/i.test(remainder)) {
     return false;
   }
+  // "in time", "wheel of time" and "around the clock" leave no name where a place would be.
+  if (/(?:^|\s)(?:in|of|on|at|for|to|the|about|after)$/i.test(remainder.trim())) return false;
   // Reference topics that follow "time zone" or "current time" as often as a place does.
   if (/\b(?:abbreviations?|api|calculator|chart|codes?|conversion|converter|database|date|difference|format|list|map|offset|planner|settings?|zones?)\b/i.test(remainder)) {
     return false;
@@ -455,8 +506,9 @@ function hasLikelyPlaceToken(value) {
 }
 
 function isTimeQuery(query) {
-  const raw = String(query || "").trim();
+  const raw = withoutNow(query);
   if (!raw) return false;
+  if (PLACELESS_TIME_RX.test(raw)) return Boolean(settings.defaultPlace);
 
   const lower = raw.toLowerCase();
   if (["time", "!time", "tz", "!tz", "clock", "!clock"].includes(lower)) {
@@ -474,7 +526,7 @@ function isTimeQuery(query) {
   }
 
   const place = parsePlaceFromQuery(raw);
-  if (!place || !hasLikelyPlaceToken(place)) return false;
+  if (!place || TOWNS_THAT_ARE_WORDS.has(normalizePlaceKey(place)) || !hasLikelyPlaceToken(place)) return false;
   return TRAILING_TIME_RX.test(raw);
 }
 
@@ -493,9 +545,13 @@ const settingsSchema = [
     type: "text",
     default: "",
     placeholder: "France",
-    description: "Optional fallback when !time is used without a place.",
+    description: "Optional place for searches that name none, such as “what time is it”.",
   },
 ];
+
+// Nobody asks the time in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
 
 const slot = {
   id: "time",
@@ -522,6 +578,7 @@ const slot = {
   configure: configureSettings,
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return isTimeQuery(query);
   },
 

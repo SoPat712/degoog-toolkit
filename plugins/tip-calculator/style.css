@@ -40,7 +40,7 @@
         display: grid;
         grid-template-columns: 1.2fr 1fr;
         gap: 24px;
-        align-items: start;
+        align-items: stretch;
     }
 }
 
@@ -79,6 +79,7 @@
     border: 1px solid var(--border);
     border-radius: var(--theme-radius-pill, 999px);
     padding: 0 14px;
+    width: 9rem;
     height: 36px;
     box-sizing: border-box;
     transition: border-color 150ms ease;
@@ -104,7 +105,9 @@
     font-family: inherit;
     font-size: 0.875rem;
     color: var(--text-primary);
-    width: 75px;
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
     padding: 0;
@@ -122,15 +125,6 @@
     appearance: textfield;
 }
 
-/* Specific size adjustment for bill input container */
-.tipcalc-input-prefix-container {
-    width: 120px;
-}
-
-.tipcalc-input-prefix-container .tipcalc-number-input {
-    width: 100%;
-}
-
 /* Slider styling */
 .tipcalc-slider-container {
     padding-top: 4px;
@@ -143,7 +137,9 @@
     height: 6px;
     box-sizing: content-box;
     border-block: 9px solid transparent;
-    border-radius: var(--theme-radius-pill, 999px);
+    /* The clipped track loses the 9px borders from the vertical radius, so
+       this leaves round 3px ends where a pill radius would leave points. */
+    border-radius: 3px / 12px;
     background: linear-gradient(
         to right,
         var(--tipcalc-slider-fill) 0%,
@@ -216,7 +212,9 @@
 
 .tipcalc-results-card {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    justify-content: space-between;
     gap: 12px;
     padding: 16px;
     border-radius: var(--theme-radius-md, 12px);

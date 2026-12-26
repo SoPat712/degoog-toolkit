@@ -19,7 +19,10 @@
     "total": "Total bill",
     "split": "Split",
     "perPerson": "Per person",
-    "people": "people",
+    "people": {
+      "one": "person",
+      "other": "people"
+    },
     "tipPerPerson": "Tip per person",
     "totalPerPerson": "Total per person"
   }

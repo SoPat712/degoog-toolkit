@@ -221,7 +221,7 @@
     border: 1px solid transparent;
     border-radius: var(--theme-radius-pill, 999px);
     padding: 0.45rem 0.9rem;
-    background: var(--primary);
+    background: var(--primary, var(--text-primary));
     color: var(--bg);
     font: inherit;
     font-size: 0.875rem;

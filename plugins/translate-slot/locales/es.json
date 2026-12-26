@@ -34,6 +34,7 @@
     "translated": "Traducido",
     "speechUnavailable": "Voz no disponible",
     "ready": "Listo",
-    "providerDisabled": "La dirección de LibreTranslate no está configurada"
+    "providerDisabled": "La dirección de LibreTranslate no está configurada",
+    "compactMore": "Idiomas y más texto"
   }
 }

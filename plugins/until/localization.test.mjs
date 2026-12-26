@@ -16,7 +16,8 @@ test("Until refresh retains translated captions and grammatical unit names", asy
       querySelector: (selector) => selector === "[data-until-caption]" ? caption : null,
     };
     const context = vm.createContext({
-      window: { scopedT: () => (key) => locale[key] || key },
+      window: {},
+      t: (key) => locale[key.replace("plugin-until.", "")] || key,
       document: { documentElement: { lang }, readyState: "loading", addEventListener() {} },
       MutationObserver: class { observe() {} },
     });

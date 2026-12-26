@@ -100,6 +100,10 @@ for (const theme of THEMES) {
       "without a saved order Web, Images, Videos and News stay, wherever core put them");
     assert.equal(row.extra, null);
 
+    row = context.pickTabRow(tabs, [], 3);
+    assert.deepEqual(names(row.overflow), ["news", "consumer", "file", "it", "music", "repos", "science"],
+      "a phone too narrow for four keeps the first three");
+
     tabs[0].classList.remove("active");
     tabs[5].classList.add("active");
     row = context.pickTabRow(tabs, []);

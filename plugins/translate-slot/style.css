@@ -164,9 +164,9 @@
 }
 
 .trc-pane {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  align-content: start;
   gap: 8px;
   min-height: 190px;
   padding: 12px 14px 10px;
@@ -261,4 +261,34 @@
     min-height: 64px;
     font-size: 1.25rem;
   }
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.trc-short:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trc-short-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trc-short-source {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.trc-short-output {
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 2rem;
 }

@@ -45,17 +45,17 @@
       "42": {
         "one": "octet",
         "many": "octets",
-        "other": "octet"
+        "other": "octets"
       },
       "43": {
         "one": "degré Celsius",
         "many": "degrés Celsius",
-        "other": "degré Celsius"
+        "other": "degrés Celsius"
       },
       "46": {
         "one": "degré Fahrenheit",
         "many": "degrés Fahrenheit",
-        "other": "degré Fahrenheit"
+        "other": "degrés Fahrenheit"
       },
       "52": {
         "one": "R",
@@ -75,27 +75,27 @@
       "62": {
         "one": "bit",
         "many": "bits",
-        "other": "bit"
+        "other": "bits"
       },
       "64": {
         "one": "jour",
         "many": "jours",
-        "other": "jour"
+        "other": "jours"
       },
       "67": {
         "one": "gramme",
         "many": "grammes",
-        "other": "gramme"
+        "other": "grammes"
       },
       "68": {
         "one": "heure",
         "many": "heures",
-        "other": "heure"
+        "other": "heures"
       },
       "73": {
         "one": "seconde",
         "many": "secondes",
-        "other": "seconde"
+        "other": "secondes"
       },
       "74": {
         "one": "t",
@@ -105,32 +105,32 @@
       "6d_6d": {
         "one": "millimètre",
         "many": "millimètres",
-        "other": "millimètre"
+        "other": "millimètres"
       },
       "63_6d": {
         "one": "centimètre",
         "many": "centimètres",
-        "other": "centimètre"
+        "other": "centimètres"
       },
       "6d": {
         "one": "mètre",
         "many": "mètres",
-        "other": "mètre"
+        "other": "mètres"
       },
       "6b_6d": {
         "one": "kilomètre",
         "many": "kilomètres",
-        "other": "kilomètre"
+        "other": "kilomètres"
       },
       "69_6e": {
         "one": "pouce",
         "many": "pouces",
-        "other": "pouce"
+        "other": "pouces"
       },
       "79_64": {
         "one": "yard",
         "many": "yards",
-        "other": "yard"
+        "other": "yards"
       },
       "66_74_2d_75_73": {
         "one": "ft-us",
@@ -140,12 +140,12 @@
       "66_74": {
         "one": "pied",
         "many": "pieds",
-        "other": "pied"
+        "other": "pieds"
       },
       "6d_69": {
         "one": "mile",
         "many": "miles",
-        "other": "mile"
+        "other": "miles"
       },
       "6d_6d_32": {
         "one": "mm2",
@@ -165,7 +165,7 @@
       "68_61": {
         "one": "hectare",
         "many": "hectares",
-        "other": "hectare"
+        "other": "hectares"
       },
       "6b_6d_32": {
         "one": "km2",
@@ -190,7 +190,7 @@
       "61_63": {
         "one": "acre anglo-saxonne",
         "many": "acres anglo-saxonnes",
-        "other": "acre anglo-saxonne"
+        "other": "acres anglo-saxonnes"
       },
       "6d_69_32": {
         "one": "mi2",
@@ -210,7 +210,7 @@
       "6b_67": {
         "one": "kilogramme",
         "many": "kilogrammes",
-        "other": "kilogramme"
+        "other": "kilogrammes"
       },
       "6d_74": {
         "one": "mt",
@@ -220,12 +220,12 @@
       "6f_7a": {
         "one": "once",
         "many": "onces",
-        "other": "once"
+        "other": "onces"
       },
       "6c_62": {
         "one": "livre",
         "many": "livres",
-        "other": "livre"
+        "other": "livres"
       },
       "6d_6d_33": {
         "one": "mm3",
@@ -240,7 +240,7 @@
       "6d_6c": {
         "one": "millilitre",
         "many": "millilitres",
-        "other": "millilitre"
+        "other": "millilitres"
       },
       "63_6c": {
         "one": "cl",
@@ -255,7 +255,7 @@
       "6c": {
         "one": "litre",
         "many": "litres",
-        "other": "litre"
+        "other": "litres"
       },
       "6b_6c": {
         "one": "kl",
@@ -320,7 +320,7 @@
       "66_6c_2d_6f_7a": {
         "one": "once liquide",
         "many": "onces liquides",
-        "other": "once liquide"
+        "other": "onces liquides"
       },
       "63_75_70": {
         "one": "cup",
@@ -340,7 +340,7 @@
       "67_61_6c": {
         "one": "gallon",
         "many": "gallons",
-        "other": "gallon"
+        "other": "gallons"
       },
       "66_74_33": {
         "one": "ft3",
@@ -370,27 +370,27 @@
       "6e_73": {
         "one": "nanoseconde",
         "many": "nanosecondes",
-        "other": "nanoseconde"
+        "other": "nanosecondes"
       },
       "6d_75": {
         "one": "microseconde",
         "many": "microsecondes",
-        "other": "microseconde"
+        "other": "microsecondes"
       },
       "6d_73": {
         "one": "milliseconde",
         "many": "millisecondes",
-        "other": "milliseconde"
+        "other": "millisecondes"
       },
       "6d_69_6e": {
         "one": "minute",
         "many": "minutes",
-        "other": "minute"
+        "other": "minutes"
       },
       "77_65_65_6b": {
         "one": "semaine",
         "many": "semaines",
-        "other": "semaine"
+        "other": "semaines"
       },
       "6d_6f_6e_74_68": {
         "one": "mois",
@@ -400,27 +400,27 @@
       "79_65_61_72": {
         "one": "an",
         "many": "ans",
-        "other": "an"
+        "other": "ans"
       },
       "4b_62": {
         "one": "kilobit",
         "many": "kilobits",
-        "other": "kilobit"
+        "other": "kilobits"
       },
       "4d_62": {
         "one": "mégabit",
         "many": "mégabits",
-        "other": "mégabit"
+        "other": "mégabits"
       },
       "47_62": {
         "one": "gigabit",
         "many": "gigabits",
-        "other": "gigabit"
+        "other": "gigabits"
       },
       "54_62": {
         "one": "térabit",
         "many": "térabits",
-        "other": "térabit"
+        "other": "térabits"
       },
       "50_62": {
         "one": "Pb",
@@ -435,27 +435,27 @@
       "4b_42": {
         "one": "kilooctet",
         "many": "kilooctets",
-        "other": "kilooctet"
+        "other": "kilooctets"
       },
       "4d_42": {
         "one": "mégaoctet",
         "many": "mégaoctets",
-        "other": "mégaoctet"
+        "other": "mégaoctets"
       },
       "47_42": {
         "one": "gigaoctet",
         "many": "gigaoctets",
-        "other": "gigaoctet"
+        "other": "gigaoctets"
       },
       "54_42": {
         "one": "téraoctet",
         "many": "téraoctets",
-        "other": "téraoctet"
+        "other": "téraoctets"
       },
       "50_42": {
         "one": "pétaoctet",
         "many": "pétaoctets",
-        "other": "pétaoctet"
+        "other": "pétaoctets"
       },
       "45_42": {
         "one": "EB",
@@ -485,17 +485,17 @@
       "6d_2f_73": {
         "one": "mètre par seconde",
         "many": "mètres par seconde",
-        "other": "mètre par seconde"
+        "other": "mètres par seconde"
       },
       "6b_6d_2f_68": {
         "one": "kilomètre par heure",
         "many": "kilomètres par heure",
-        "other": "kilomètre par heure"
+        "other": "kilomètres par heure"
       },
       "6d_2f_68": {
         "one": "mile par heure",
         "many": "miles par heure",
-        "other": "mile par heure"
+        "other": "miles par heure"
       },
       "6b_6e_6f_74": {
         "one": "knot",
@@ -505,27 +505,27 @@
       "66_74_2f_73": {
         "one": "pied par seconde",
         "many": "pieds par seconde",
-        "other": "pied par seconde"
+        "other": "pieds par seconde"
       },
       "6d_69_6e_2f_6b_6d": {
         "one": "minute par kilomètre",
         "many": "minutes par kilomètre",
-        "other": "minute par kilomètre"
+        "other": "minutes par kilomètre"
       },
       "73_2f_6d": {
         "one": "seconde par mètre",
         "many": "secondes par mètre",
-        "other": "seconde par mètre"
+        "other": "secondes par mètre"
       },
       "6d_69_6e_2f_6d_69": {
         "one": "minute par mile",
         "many": "minutes par mile",
-        "other": "minute par mile"
+        "other": "minutes par mile"
       },
       "73_2f_66_74": {
         "one": "seconde par pied",
         "many": "secondes par pied",
-        "other": "seconde par pied"
+        "other": "secondes par pied"
       },
       "50_61": {
         "one": "Pa",
@@ -730,7 +730,7 @@
       "6d_6c_2f_73": {
         "one": "millilitre par seconde",
         "many": "millilitres par seconde",
-        "other": "millilitre par seconde"
+        "other": "millilitres par seconde"
       },
       "63_6c_2f_73": {
         "one": "cl/s",
@@ -745,17 +745,17 @@
       "6c_2f_73": {
         "one": "litre par seconde",
         "many": "litres par seconde",
-        "other": "litre par seconde"
+        "other": "litres par seconde"
       },
       "6c_2f_6d_69_6e": {
         "one": "litre par minute",
         "many": "litres par minute",
-        "other": "litre par minute"
+        "other": "litres par minute"
       },
       "6c_2f_68": {
         "one": "litre par heure",
         "many": "litres par heure",
-        "other": "litre par heure"
+        "other": "litres par heure"
       },
       "6b_6c_2f_73": {
         "one": "kl/s",
@@ -820,17 +820,17 @@
       "66_6c_2d_6f_7a_2f_73": {
         "one": "once liquide par seconde",
         "many": "onces liquides par seconde",
-        "other": "once liquide par seconde"
+        "other": "onces liquides par seconde"
       },
       "66_6c_2d_6f_7a_2f_6d_69_6e": {
         "one": "once liquide par minute",
         "many": "onces liquides par minute",
-        "other": "once liquide par minute"
+        "other": "onces liquides par minute"
       },
       "66_6c_2d_6f_7a_2f_68": {
         "one": "once liquide par heure",
         "many": "onces liquides par heure",
-        "other": "once liquide par heure"
+        "other": "onces liquides par heure"
       },
       "63_75_70_2f_73": {
         "one": "cup/s",
@@ -860,17 +860,17 @@
       "67_61_6c_2f_73": {
         "one": "gallon par seconde",
         "many": "gallons par seconde",
-        "other": "gallon par seconde"
+        "other": "gallons par seconde"
       },
       "67_61_6c_2f_6d_69_6e": {
         "one": "gallon par minute",
         "many": "gallons par minute",
-        "other": "gallon par minute"
+        "other": "gallons par minute"
       },
       "67_61_6c_2f_68": {
         "one": "gallon par heure",
         "many": "gallons par heure",
-        "other": "gallon par heure"
+        "other": "gallons par heure"
       },
       "66_74_33_2f_73": {
         "one": "ft3/s",
@@ -965,7 +965,7 @@
       "64_65_67": {
         "one": "degré",
         "many": "degrés",
-        "other": "degré"
+        "other": "degrés"
       },
       "67_72_61_64": {
         "one": "grad",
@@ -1045,12 +1045,12 @@
       "62_2f_73": {
         "one": "bit par seconde",
         "many": "bits par seconde",
-        "other": "bit par seconde"
+        "other": "bits par seconde"
       },
       "4b_62_2f_73": {
         "one": "kilobit par seconde",
         "many": "kilobits par seconde",
-        "other": "kilobit par seconde"
+        "other": "kilobits par seconde"
       },
       "4b_69_62_2f_73": {
         "one": "kibibit par seconde",
@@ -1060,7 +1060,7 @@
       "4d_62_2f_73": {
         "one": "mégabit par seconde",
         "many": "mégabits par seconde",
-        "other": "mégabit par seconde"
+        "other": "mégabits par seconde"
       },
       "4d_69_62_2f_73": {
         "one": "mebibit par seconde",
@@ -1070,7 +1070,7 @@
       "47_62_2f_73": {
         "one": "gigabit par seconde",
         "many": "gigabits par seconde",
-        "other": "gigabit par seconde"
+        "other": "gigabits par seconde"
       },
       "47_69_62_2f_73": {
         "one": "gibibit par seconde",
@@ -1080,7 +1080,7 @@
       "54_62_2f_73": {
         "one": "térabit par seconde",
         "many": "térabits par seconde",
-        "other": "térabit par seconde"
+        "other": "térabits par seconde"
       },
       "54_69_62_2f_73": {
         "one": "tebibit par seconde",
@@ -1110,12 +1110,12 @@
       "42_2f_73": {
         "one": "octet par seconde",
         "many": "octets par seconde",
-        "other": "octet par seconde"
+        "other": "octets par seconde"
       },
       "4b_42_2f_73": {
         "one": "kilooctet par seconde",
         "many": "kilooctets par seconde",
-        "other": "kilooctet par seconde"
+        "other": "kilooctets par seconde"
       },
       "4b_69_42_2f_73": {
         "one": "kibioctet par seconde",
@@ -1125,7 +1125,7 @@
       "4d_42_2f_73": {
         "one": "mégaoctet par seconde",
         "many": "mégaoctets par seconde",
-        "other": "mégaoctet par seconde"
+        "other": "mégaoctets par seconde"
       },
       "4d_69_42_2f_73": {
         "one": "mébioctet par seconde",
@@ -1135,7 +1135,7 @@
       "47_42_2f_73": {
         "one": "gigaoctet par seconde",
         "many": "gigaoctets par seconde",
-        "other": "gigaoctet par seconde"
+        "other": "gigaoctets par seconde"
       },
       "47_69_42_2f_73": {
         "one": "gibioctet par seconde",
@@ -1145,7 +1145,7 @@
       "54_42_2f_73": {
         "one": "téraoctet par seconde",
         "many": "téraoctets par seconde",
-        "other": "téraoctet par seconde"
+        "other": "téraoctets par seconde"
       },
       "54_69_42_2f_73": {
         "one": "tébioctet par seconde",
@@ -1155,7 +1155,7 @@
       "50_42_2f_73": {
         "one": "pétaoctet par seconde",
         "many": "pétaoctets par seconde",
-        "other": "pétaoctet par seconde"
+        "other": "pétaoctets par seconde"
       },
       "50_69_42_2f_73": {
         "one": "pébioctet par seconde",
@@ -1171,6 +1171,36 @@
         "one": "exbioctet par seconde",
         "many": "exbioctets par seconde",
         "other": "exbioctets par seconde"
+      },
+      "73_74": {
+        "one": "stone",
+        "many": "stones",
+        "other": "stones"
+      },
+      "61_74_6d": {
+        "one": "atmosphère",
+        "many": "atmosphères",
+        "other": "atmosphères"
+      },
+      "6d_6d_48_67": {
+        "one": "millimètre de mercure",
+        "many": "millimètres de mercure",
+        "other": "millimètres de mercure"
+      },
+      "68_70": {
+        "one": "cheval-puissance",
+        "many": "chevaux-puissance",
+        "other": "chevaux-puissance"
+      },
+      "6c_79": {
+        "one": "année-lumière",
+        "many": "années-lumière",
+        "other": "années-lumière"
+      },
+      "6b_63_61_6c": {
+        "one": "kilocalorie",
+        "many": "kilocalories",
+        "other": "kilocalories"
       }
     },
     "collapseConverter": "Réduire le convertisseur",
@@ -1185,6 +1215,7 @@
       "electricityEnergy": "Électricité et énergie",
       "scienceEngineering": "Sciences et ingénierie",
       "other": "Autres mesures"
-    }
+    },
+    "compactMore": "Autres unités et formule"
   }
 }

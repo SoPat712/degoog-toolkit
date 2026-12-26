@@ -24,6 +24,23 @@ test("standings use the correct logo routes and preserve zero-valued statistics"
   }
 });
 
+test("standings list the best team first, whatever order ESPN sends", () => {
+  const table = (rows) => ({ children: [{ name: "Table", standings: { entries: rows.map(([displayName, stats]) => ({
+    team: { displayName }, stats: Object.entries(stats).map(([name, value]) => ({ name, value })),
+  })) } }] });
+  const order = (rows, sport) => sportsDataTestHelpers.normalizeEspnStandings(table(rows), sport)[0].rows.map((row) => row.team);
+
+  // The NBA table arrives worst team first.
+  assert.deepEqual(order([["Third", { winPercent: 0.2 }], ["Second", { winPercent: 0.5 }], ["First", { winPercent: 0.8 }]], "nba"), ["First", "Second", "Third"]);
+  // Level teams keep ESPN's tie-break, the playoff seed.
+  assert.deepEqual(order([["B", { winPercent: 0.5, playoffSeed: 4 }], ["A", { winPercent: 0.5, playoffSeed: 3 }]], "nba"), ["A", "B"]);
+  // Football tables come ranked, and points lead when there is no rank.
+  assert.deepEqual(order([["Two", { rank: 2, points: 40 }], ["One", { rank: 1, points: 40 }]], "soccer"), ["One", "Two"]);
+  assert.deepEqual(order([["Low", { points: 10 }], ["High", { points: 30 }]], "hockey"), ["High", "Low"]);
+  // Before a season starts nothing separates the teams, so the order stays.
+  assert.deepEqual(order([["X", { winPercent: 0 }], ["Y", { winPercent: 0 }]], "nba"), ["X", "Y"]);
+});
+
 test("new matchup connectors resolve both teams and search their schedule when absent from the scoreboard", async () => {
   for (const connector of ["vs", "v", "against", "x", "contra", "-"]) {
     const calls = [];
@@ -195,7 +212,7 @@ test("BALLDONTLIE score queries focus last night's final, live games and otherwi
   useBalldontlie(teams, [nbaGame(1, -10, "final", [110, 104]), nbaGame(2, 48, "scheduled")]);
   assert.equal(focusOf((await slot.execute("lakers score", {})).html), "final 110-104");
   assert.match((await slot.execute("lakers score", {})).html, /Latest result/);
-  assert.equal(focusOf((await slot.execute("lakers schedule", {})).html), "scheduled 0-0");
+  assert.equal(focusOf((await slot.execute("lakers schedule", {})).html), "scheduled —-—");
   assert.equal(focusOf((await slot.execute("nba scores", {})).html), "final 110-104");
   assert.equal(focusOf((await slot.execute("lakers vs celtics", {})).html), "final 110-104");
 
@@ -203,7 +220,7 @@ test("BALLDONTLIE score queries focus last night's final, live games and otherwi
   assert.equal(focusOf((await slot.execute("lakers score", {})).html), "live 70-68");
 
   useBalldontlie(teams, [nbaGame(1, -30, "final", [110, 104]), nbaGame(2, 48, "scheduled")]);
-  assert.equal(focusOf((await slot.execute("lakers score", {})).html), "scheduled 0-0", "a final over a day old yields to the next game");
+  assert.equal(focusOf((await slot.execute("lakers score", {})).html), "scheduled —-—", "a final over a day old yields to the next game");
 });
 
 // Documented MLB game shape: away_team rather than visitor_team, runs in
@@ -237,7 +254,7 @@ test("BALLDONTLIE MLB cards read away_team and runs, and STATUS_FINAL is final, 
   assert.match(score, /sports-slot__scoreboard-team-name">New York Yankees</);
   assert.match(score, /sports-slot__scoreboard-team-name">Los Angeles Dodgers</);
   assert.doesNotMatch(score, /scoreboard-team-name">Away</);
-  assert.equal(focusOf((await slot.execute("yankees schedule", {})).html), "scheduled 0-0");
+  assert.equal(focusOf((await slot.execute("yankees schedule", {})).html), "scheduled —-—");
 
   // The status code alone is enough when status_state is missing.
   const { status_state: _omitted, ...withoutState } = mlbGame(5, -10, "final", [11, 4]);
@@ -460,4 +477,30 @@ test("soccer standings use football columns and empty columns are dropped", asyn
   const nbaHead = nba.match(/sports-slot__table-row--head">([\s\S]*?)<\/div>/)[1];
   assert.match(nbaHead, /Record/);
   assert.doesNotMatch(nbaHead, /PCT|GB|<span>#<\/span>/, "columns empty for every team are dropped");
+});
+
+test("World Cup searches ask ESPN for the whole year, because it refuses a date range", async () => {
+  const asked = [];
+  slot.configure({ useEspnApi: true });
+  slot.init({ apiBase: "/api/plugin/store-sports", fetch: async (address) => {
+    const url = new URL(address);
+    if (url.pathname.endsWith("/scoreboard")) {
+      asked.push(url.searchParams.get("dates"));
+      return Response.json({ events: [event] });
+    }
+    return Response.json(url.pathname.endsWith("/standings") ? standings : {});
+  } });
+  const { html } = await slot.execute("fifa world cup 2026", {});
+  assert.deepEqual(asked, ["2026"]);
+  assert.match(html, /FIFA World Cup 2026/);
+});
+
+test("a team's name alone is enough only when it means the team", () => {
+  const { parseQuery } = sportsDataTestHelpers;
+  for (const query of ["arsenal", "lakers", "real madrid", "red sox", "miami heat"]) {
+    assert.equal(parseQuery(query)?.kind, "team", query);
+  }
+  for (const query of ["heat", "magic", "liverpool", "barcelona", "eagles", "blue jays", "red wings", "germany", "lakers hoodie"]) {
+    assert.equal(parseQuery(query), null, query);
+  }
 });

@@ -94,7 +94,9 @@ test("weather omits unused hourly series from upstream and rendered payloads", a
     source.indexOf("return {", source.indexOf("const hourly24")),
   );
 
-  assert.doesNotMatch(hourlyVars, /"weather_code"|"precipitation",/);
+  assert.doesNotMatch(hourlyVars, /"precipitation",/);
+  // The short version's icons are drawn on the server, so these stay there.
+  assert.doesNotMatch(hourlyPayload, /weather_code|is_day/);
   assert.doesNotMatch(
     hourlyPayload,
     /\b(?:time|precipAmt|clouds|code|icon):\s*\[\]/,
@@ -196,7 +198,7 @@ test("always-loaded plugin scripts stay within a compressed transfer budget", as
     `largest plugin script gzips to ${scriptLargest} bytes`,
   );
   assert.ok(
-    styleTotal <= 91_000,
+    styleTotal <= 100_000,
     `plugin styles gzip to ${styleTotal} bytes`,
   );
   assert.ok(

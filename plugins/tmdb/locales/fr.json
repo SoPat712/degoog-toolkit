@@ -120,6 +120,9 @@
     "department9": "Effets visuels",
     "department10": "Éclairage",
     "department11": "Équipe",
-    "close": "Fermer"
+    "close": "Fermer",
+    "compactTv": "Distribution, saisons et détails",
+    "compactMovie": "Distribution et détails",
+    "compactPerson": "Biographie et films"
   }
 }

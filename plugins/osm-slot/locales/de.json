@@ -14,6 +14,12 @@
     "website": "Website",
     "directions": "Route",
     "useMyLocation": "Meinen Standort verwenden",
+    "youAreHere": "Sie sind hier",
+    "showMyLocation": "Meinen Standort anzeigen",
+    "locationBlocked": "Der Standort ist für diese Website blockiert. Sie können ihn in den Browsereinstellungen erlauben.",
+    "locationNotFound": "Ihr Standort konnte nicht ermittelt werden.",
+    "locationNeedsHttps": "Browser geben den Standort nur an sichere Seiten (https) weiter.",
+    "darkMap": "Dunkle Karte",
     "places": "Orte",
     "nearLabel": "bei",
     "getDirections": "Route planen",
@@ -90,6 +96,7 @@
         "description": "Optionale Kachelvorlage für den Dunkelmodus."
       }
     },
-    "debugMode": "Debug-Modus"
+    "debugMode": "Debug-Modus",
+    "compactMap": "Karte"
   }
 }

@@ -28,6 +28,9 @@
   --ms-n7: var(--text-primary);
   --ms-n8: var(--text-secondary);
   --ms-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --ms-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
   --ms-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
   box-sizing: border-box;
   width: 100%;
@@ -51,7 +54,7 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -98,7 +101,7 @@
 
 .ms-card .ms-diff-btn.ms-active {
   background: var(--ms-tonal);
-  color: var(--primary);
+  color: var(--ms-selected);
 }
 
 /* Dashboard: mine counter, face and timer in one tile */
@@ -158,9 +161,9 @@
 .ms-card .ms-grid {
   /* Shrink cells to fit the card (100cqi is the card's content box, minus the
      container's padding, the grid's padding and the gaps), between a 20px
-     touch floor and the 32px desktop size. Past the floor the container
+     touch floor and the 40px desktop size. Past the floor the container
      scrolls. */
-  --ms-cell: clamp(20px, calc((100cqi - 20px - (var(--ms-cols, 8) - 1) * 2px) / var(--ms-cols, 8)), 32px);
+  --ms-cell: clamp(20px, calc((100cqi - 20px - (var(--ms-cols, 8) - 1) * 2px) / var(--ms-cols, 8)), 40px);
   display: grid;
   flex: none;
   margin-inline: auto;
@@ -286,9 +289,13 @@
   color: color-mix(in srgb, var(--danger) 72%, var(--text-primary));
 }
 
-.ms-card .ms-control-btn[data-ms-action="toggle-flag"]:not(.ms-flagging) .ms-flag-mode-icon {
-  filter: grayscale(1);
-  opacity: 0.6;
+.ms-card .ms-control-btn svg {
+  flex: none;
+}
+
+.ms-card .ms-control-btn.ms-muted .ms-sound-waves,
+.ms-card .ms-control-btn:not(.ms-muted) .ms-sound-cross {
+  display: none;
 }
 
 .ms-card .ms-control-btn[data-ms-action="toggle-flag"].ms-flagging .ms-flag-mode-icon {

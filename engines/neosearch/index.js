@@ -1,4 +1,5 @@
 import { load } from "cheerio";
+import { solveChallenge } from "./challenge.js";
 
 export const type = "web";
 export const site = "https://neosearch.org";
@@ -7,6 +8,7 @@ export const outgoingHosts = ["neosearch.org"];
 // Neosearch issues public search tokens for one hour. Refresh before expiry.
 const TOKEN_TTL_MS = 45 * 60 * 1000;
 const MAX_STREAM_BYTES = 4 * 1024 * 1024;
+const MAX_CHALLENGE_BYTES = 16 * 1024;
 // The page owns its POST token in browser mode; 4play need only navigate.
 const BROWSER_READY = "#container:not([v-cloak]):not(:has(.loading-skeleton)) #resultContainer, #container:not([v-cloak]) .error-message";
 
@@ -88,6 +90,19 @@ function readBrowserResults(html, context) {
     throw fail(context, "parse_error", "NeoSearch rendered result cards without recognizable links");
   }
   return results;
+}
+
+/** Read the small proof module NeoSearch returns without executing it. */
+async function readChallengeProof(response, context, wait) {
+  const source = await wait(response.text());
+  if (new TextEncoder().encode(source).byteLength > MAX_CHALLENGE_BYTES) {
+    throw fail(context, "parse_error", "NeoSearch search challenge is too large", response.status);
+  }
+  try {
+    return solveChallenge(source);
+  } catch {
+    throw fail(context, "parse_error", "NeoSearch returned an invalid search challenge", response.status);
+  }
 }
 
 /** Read the complete lenses message without waiting for summaries or plugins. */
@@ -216,7 +231,8 @@ export default class NeoSearchEngine {
         checkResponse(response, context);
         const html = await wait(response.text());
         signal?.throwIfAborted();
-        const value = load(html)('meta[name="xsrf-token"]').attr("content")?.trim();
+        const meta = load(html);
+        const value = (meta('meta[name="search-token"]').attr("content") || meta('meta[name="xsrf-token"]').attr("content"))?.trim();
         if (!value || !/^[a-f0-9]{64}$/i.test(value)) {
           throw fail(context, "parse_error", "NeoSearch homepage is missing its search token", response.status);
         }
@@ -231,11 +247,29 @@ export default class NeoSearchEngine {
         catch { /* Leave location detection to Neosearch for unknown language tags. */ }
       }
       if (loc && !/^[a-z]{2}$/.test(loc)) loc = undefined;
+      const body = JSON.stringify({ q: text, generate: "auto", ...(loc ? { loc } : {}) });
+      const headers = { "Content-Type": "application/json", "X-Search-Token": token.value };
+      const challenge = await request(`${site}/search/challenge`, {
+        ...init,
+        method: "POST",
+        headers: { Accept: "text/javascript", ...headers },
+        body,
+      });
+      if (challenge.status === 403 && this.#token === token) this.#token = undefined;
+      checkResponse(challenge, context);
+      signal?.throwIfAborted();
+      const proof = await readChallengeProof(challenge, context, wait);
+      signal?.throwIfAborted();
       response = await request(`${site}/search`, {
         ...init,
         method: "POST",
-        headers: { Accept: "application/x-ndjson", "Content-Type": "application/json", "X-XSRF-TOKEN": token.value },
-        body: JSON.stringify({ q: text, generate: "auto", ...(loc ? { loc } : {}) }),
+        headers: {
+          Accept: "application/x-ndjson",
+          ...headers,
+          "X-Search-Challenge": proof.id,
+          "X-Search-Answer": proof.answer,
+        },
+        body,
       });
       // Refresh on the next user request, without silently retrying this search.
       if (response.status === 403 && this.#token === token) this.#token = undefined;

@@ -47,7 +47,7 @@
     "temperature": "Temperature",
     "hourlyForecast": "24-hour forecast",
     "weeklyForecast": "7-day forecast",
-    "weeklyHint": "· tap a day to see its hourly breakdown",
+    "weeklyHint": "Tap a day to see its hourly breakdown",
     "currentConditions": "Current conditions",
     "windGusts": "Wind gusts",
     "uvIndex": "UV index",
@@ -137,6 +137,9 @@
     "hourlySub": "24-hour forecast",
     "usage": "Usage:",
     "cityPlaceholder": "city",
-    "cityNotFound": "City not found."
+    "cityNotFound": "City not found.",
+    "compactMore": "7 days and details",
+    "radar": "Weather radar",
+    "openRadar": "Open the live radar map"
   }
 }

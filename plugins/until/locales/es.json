@@ -41,6 +41,7 @@
     "noteDayOfDead": "Se celebra el 1 y 2 de noviembre; la cuenta atrás termina el primer día. Las tradiciones regionales varían.",
     "noteSunset": "Comienza al atardecer local de esta fecha; la cuenta atrás indica el día, no la hora exacta del atardecer.",
     "noteMoon": "Estimación del calendario; la observación local de la luna puede cambiar la fecha. La cuenta atrás indica el día.",
-    "noteCalendar": "Fecha del calendario; las celebraciones locales pueden variar."
+    "noteCalendar": "Fecha del calendario; las celebraciones locales pueden variar.",
+    "compactMore": "En otras unidades"
   }
 }

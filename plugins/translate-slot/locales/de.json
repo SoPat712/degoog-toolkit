@@ -34,6 +34,7 @@
     "translated": "Übersetzt",
     "speechUnavailable": "Sprachausgabe nicht verfügbar",
     "ready": "Bereit",
-    "providerDisabled": "LibreTranslate-Endpunkt ist nicht konfiguriert"
+    "providerDisabled": "LibreTranslate-Endpunkt ist nicht konfiguriert",
+    "compactMore": "Sprachen und mehr Text"
   }
 }

@@ -34,6 +34,7 @@
     "translated": "已翻译",
     "speechUnavailable": "语音不可用",
     "ready": "就绪",
-    "providerDisabled": "尚未配置 LibreTranslate 地址"
+    "providerDisabled": "尚未配置 LibreTranslate 地址",
+    "compactMore": "语言和更多文本"
   }
 }

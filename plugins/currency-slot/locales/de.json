@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "Währungen",
-    "description": "Währungsrechner mit aktuellen Kursen. Unterstützt !currency und Anfragen wie „100 usd to eur“.",
+    "description": "Währungsrechner mit aktuellen Kursen. Versteht Anfragen wie „100 usd to eur“.",
     "settings": {
       "defaultTo": {
         "label": "Standard-Zielwährung",
@@ -33,6 +33,7 @@
     "average": "Durchschnitt",
     "change": "Änderung",
     "noData": "Keine Diagrammdaten für dieses Paar verfügbar",
-    "copied": "Kopiert!"
+    "copied": "Kopiert!",
+    "compactMore": "Diagramm und andere Währungen"
   }
 }

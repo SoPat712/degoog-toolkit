@@ -19,6 +19,8 @@
     "lyrics": "歌词",
     "showMore": "显示更多",
     "showLess": "收起",
-    "lyricsFrom": "歌词来源："
+    "lyricsFrom": "歌词来源：",
+    "compactAlbums": "专辑和链接",
+    "compactSong": "歌词、详情和链接"
   }
 }

@@ -5,7 +5,11 @@
     "settings": {
       "enableMlab": {
         "label": "Ofrecer servidores de M-Lab",
-        "description": "Añade el servidor de M-Lab más cercano a la lista. M-Lab publica cada prueba, incluida la dirección IP de quien la hace, como datos de investigación abiertos."
+        "description": "Añade el servidor de M-Lab más cercano a la lista. M-Lab publica cada prueba, incluida la dirección IP de quien la hace, como datos de investigación abiertos. El modo automático lo omite si la siguiente opción no está activada."
+      },
+      "mlabAutomatic": {
+        "label": "Usar M-Lab en el modo automático",
+        "description": "El modo automático también compara el servidor de M-Lab más cercano y lo usa cuando tiene la menor latencia. Esas pruebas también se publican, incluida la dirección IP."
       },
       "debugMode": {
         "label": "Modo de depuración",
@@ -62,6 +66,43 @@
     "cloudflareServer": "Cloudflare (más cercano)",
     "mlabServer": "M-Lab (más cercano)",
     "mlabNotice": "M-Lab publica cada prueba como datos abiertos, incluida tu dirección IP.",
-    "locatingMlab": "Buscando el servidor de M-Lab más cercano…"
+    "mlabAutoNotice": "El modo automático puede elegir M-Lab, que publica cada prueba como datos abiertos, incluida tu dirección IP.",
+    "locatingMlab": "Buscando el servidor de M-Lab más cercano…",
+    "report": {
+      "preview": "Aquí aparecerán el servidor elegido, las muestras de latencia y cómo se calculó cada resultado.",
+      "started": "Inicio",
+      "pluginVersion": "Versión del complemento",
+      "browser": "Navegador",
+      "device": "Dispositivo",
+      "platform": "Plataforma",
+      "locale": "Idioma",
+      "viewport": "Tamaño de la ventana",
+      "screen": "Pantalla",
+      "pixelRatio": "Proporción de píxeles",
+      "userAgent": "Agente de usuario",
+      "availableServers": "Servidores disponibles",
+      "serverListSource": "Origen de la lista de servidores",
+      "builtIn": "integrada",
+      "requestedServer": "Servidor solicitado",
+      "selectedServer": "Servidor elegido",
+      "pendingSelection": "Aún sin elegir",
+      "selectionPing": "Ping de la selección",
+      "latencySamples": "Muestras de latencia",
+      "latencyMedian": "Mediana de latencia",
+      "source": "Origen",
+      "finalResult": "Resultado final",
+      "bestWindow": "Mejor ventana sostenida",
+      "trailingAverage": "Promedio de la última ventana",
+      "cumulative": "Acumulado al final",
+      "rolling": "Valor móvil al final",
+      "peakRolling": "Valor móvil máximo",
+      "transferred": "Transferido tras el arranque",
+      "measuredTime": "Tiempo medido",
+      "bestWindowLength": "Duración de la mejor ventana",
+      "trailingWindowLength": "Duración de la última ventana",
+      "trailingWindowSamples": "Muestras de la última ventana",
+      "events": "Eventos",
+      "unknown": "Desconocido"
+    }
   }
 }

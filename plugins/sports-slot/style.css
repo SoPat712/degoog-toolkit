@@ -19,6 +19,9 @@
     --sports-warning-text: color-mix(in srgb, var(--warning) 45%, var(--text-primary));
     --sports-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
     --sports-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --sports-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
 }
 
 
@@ -263,7 +266,17 @@
     background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
+/* As wide as the track, so that moving it by its own width takes the bar inside
+   from edge to edge. A transform costs the page nothing; moving `left` laid it
+   out again on every frame, for as long as a game was on. */
 .sports-slot__live-bar {
+    position: absolute;
+    inset: 0;
+    animation: sports-slot-live-sweep 2.5s ease-in-out infinite;
+}
+
+.sports-slot__live-bar::before {
+    content: "";
     position: absolute;
     top: 0;
     left: 0;
@@ -272,8 +285,6 @@
     border-radius: var(--sports-radius-pill);
     background: currentColor;
     box-shadow: 0 0 4px color-mix(in srgb, currentColor 45%, transparent);
-    animation: sports-slot-live-sweep 2.5s ease-in-out infinite;
-    will-change: left;
 }
 
 .sports-slot__badge--final {
@@ -283,7 +294,7 @@
 
 .sports-slot__badge--scheduled {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--sports-selected);
 }
 
 .sports-slot__badge--setup,
@@ -295,11 +306,11 @@
 @keyframes sports-slot-live-sweep {
     0%,
     100% {
-        left: calc(-1 * var(--sports-live-bar-size));
+        transform: translateX(calc(-1 * var(--sports-live-bar-size)));
     }
 
     50% {
-        left: 100%;
+        transform: translateX(100%);
     }
 }
 
@@ -895,7 +906,7 @@
     display: grid;
     gap: 1rem;
     padding: 1rem 1.15rem 1.15rem;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 
 .sports-slot__table {
@@ -988,7 +999,7 @@
 }
 
 .sports-slot__tab--active {
-    color: var(--primary);
+    color: var(--sports-selected);
     background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
@@ -1229,7 +1240,7 @@
 
 .sports-slot__sub-tab--active {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--sports-selected);
 }
 
 .sports-slot__bracket-matches-grid,
@@ -1313,6 +1324,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 24px;
+    text-decoration: none;
 }
 
 .sports-slot__footer-debug {
@@ -1323,6 +1335,7 @@
 
 .sports-slot__link:hover {
     color: var(--text-link);
+    text-decoration: underline;
 }
 
 /* ── Native full-width density boosts ───────────────────────────────────── */
@@ -2596,7 +2609,7 @@
 
 .sports-slot__lineup-lists {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 1.5rem;
     padding: 0.5rem;
     background: transparent;
@@ -2710,4 +2723,206 @@
     color: var(--text-secondary);
     background: transparent;
     padding: 0;
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.sports-short:not([hidden]) {
+    display: grid;
+    gap: 12px;
+}
+
+.sports-short__head {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.sports-short__head > strong {
+    flex: 0 1 auto;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__head > span:not(.sports-slot__team-mark) {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 6.5rem);
+    align-items: center;
+}
+
+.sports-short__teams {
+    display: grid;
+    gap: 12px;
+    padding-inline-end: 16px;
+    border-inline-end: 1px solid var(--sports-divider);
+}
+
+.sports-short__team {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+}
+
+.sports-short__team > span:not(.sports-slot__team-mark) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sports-short__team > strong {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.sports-short .sports-slot__team-mark {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    border-radius: var(--sports-radius-control);
+}
+
+.sports-short .sports-slot__team-mark-image {
+    padding: 2px;
+}
+
+.sports-short .sports-slot__team-mark-fallback {
+    font-size: 0.625rem;
+}
+
+.sports-short__status {
+    padding-inline-start: 16px;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+}
+
+/* Opened, the tabs and tables follow the short version, which has the title. */
+[data-compact-state] > .sports-slot__toolbar {
+    display: none;
+}
+
+[data-compact-state] :is(.sports-slot__split, .sports-slot__roster, .sports-slot__footer) {
+    padding-inline: 0;
+}
+
+/* The game above stays in view, so its teams and score aren't repeated. */
+[data-compact-state="open"]:has(.sports-short__game) :is(.sports-slot__scoreboard-header, .sports-slot__scoreboard-body) {
+    display: none;
+}
+
+/* ── Roster ─────────────────────────────────────────────────────────────────── */
+.sports-slot__toolbar-copy:has(> .sports-slot__team-mark),
+.sports-short__head:has(> .sports-slot__team-mark) {
+    align-items: center;
+}
+
+.sports-slot__toolbar .sports-slot__team-mark {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: var(--sports-radius-control);
+}
+
+.sports-slot__roster {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+}
+
+.sports-slot__roster-group > summary {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+}
+
+.sports-slot__roster-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sports-slot__roster-group > summary > span {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.sports-slot__roster-group > summary::after {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: auto 0.35rem;
+    border-block-end: 2px solid var(--text-secondary);
+    border-inline-end: 2px solid var(--text-secondary);
+    content: "";
+    transform: rotate(45deg);
+}
+
+.sports-slot__roster-group[open] > summary::after {
+    transform: rotate(-135deg);
+}
+
+.sports-slot__roster-group > summary:focus-visible {
+    border-radius: var(--sports-radius-control);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.sports-slot__roster-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sports-slot__roster-player {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--sports-divider);
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+}
+
+.sports-slot__roster-num,
+.sports-slot__roster-pos {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sports-slot__roster-name {
+    overflow-wrap: anywhere;
+}
+
+/* The full list repeats the short version's first players. */
+[data-compact-state="open"] > .sports-short > .sports-slot__roster-list {
+    display: none;
 }

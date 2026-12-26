@@ -42,6 +42,8 @@
       }
     },
     "name": "Periodic Table of Elements",
-    "description": "Show the interactive periodic table for matching queries."
+    "description": "Show the interactive periodic table for matching queries.",
+    "compactMore": "Search, filters and details",
+    "compactElement": "Full table and filters"
   }
 }

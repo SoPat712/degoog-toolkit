@@ -223,6 +223,29 @@ test("compound terms and bare origin queries do not trigger", async () => {
   }
 });
 
+test("questions about the thing itself are left to the results", async () => {
+  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  for (const query of [
+    "what is love", "What is love?", "what's love", "what is life", "whats up", "whats new", "whats app",
+    "meaning of life", "what is the meaning of life", "meaning of dreams", "what is windows", "what is python",
+    "what is steam", "what does it mean", "what does that mean", "how to pronounce this", "pronounce it",
+    "synonym finder", "definition please", "pronunciation guide", "antonyms worksheet",
+  ]) {
+    assert.equal(slot.trigger(query), false, query);
+  }
+  for (const query of [
+    // The same everyday words, asked about as words
+    "define love", "definition of love", "love definition", "love meaning", "what does love mean",
+    "what is the definition of love", "synonyms for love", "another word for love", "opposite of love",
+    "how to pronounce python", "etymology of window", "what does up mean",
+    // Words people look up
+    "what is irony", "what is entropy", "what's schadenfreude", "whats photosynthesis",
+    "meaning of ubiquitous", "what is the meaning of stoic", "synonym important", "define guide",
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+  }
+});
+
 test("long quotations and citation links stay out of definitions", async () => {
   const longQuote = "In a closed system the entropy never decreases, and this quotation keeps going " +
     "for well over the length anyone reads in a search card, citing a paper and its authors, " +

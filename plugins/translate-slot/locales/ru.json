@@ -34,6 +34,7 @@
     "translated": "Переведено",
     "speechUnavailable": "Озвучивание недоступно",
     "ready": "Готово",
-    "providerDisabled": "Адрес LibreTranslate не настроен"
+    "providerDisabled": "Адрес LibreTranslate не настроен",
+    "compactMore": "Языки и другой текст"
   }
 }

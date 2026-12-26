@@ -1,8 +1,15 @@
 import { findLyrics, findLyricsRecord, lyricsIdentity, lyricsSectionHtml } from "./lyrics.mjs";
-import { artistKey, normalizeMusicText, resultsNameArtist, streamingRecordingHint } from "./result-hints.mjs";
+import {
+  artistKey, BRACKETED, isTitleWithArtist, nameKey, normalizeMusicText, resultsNameAlbum, resultsNameArtist,
+  streamingRecordingHint, titleKeys,
+} from "./result-hints.mjs";
 
 const MUSICBRAINZ_BASE = "https://musicbrainz.org/ws/2";
-const CACHE_TTL_MS = 10 * 60 * 1000;
+// Songs and albums hardly change, and MusicBrainz is often too busy to answer
+// twice, so an answer is kept for a week.
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// "Nothing found" is asked again soon: a new song may have been added.
+const NOTHING_TTL_MS = 60 * 60 * 1000;
 const DISCOGRAPHY_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8 * 1000;
 const MIN_REQUEST_INTERVAL_MS = 1000;
@@ -11,7 +18,12 @@ const MIN_REQUEST_INTERVAL_MS = 1000;
 const SLOT_BUDGET_MS = 8500;
 // A lyrics card keeps this much of the budget for LRCLIB when MusicBrainz is slow.
 const LYRICS_RESERVE_MS = 2000;
-// MusicBrainz answers 503 when its rate limit trips; one spaced retry usually lands.
+// A busy MusicBrainz turns most requests away. Its allowance for everyone
+// starts again at one moment of each second and is gone soon after, so a retry
+// exactly a second later meets the same closed door. Each retry comes a little
+// later in the second than the one before.
+const MUSICBRAINZ_TRIES = 6;
+const RETRY_SHIFT_MS = 300;
 const MUSICBRAINZ_RETRY_STATUSES = new Set([429, 502, 503, 504]);
 const USER_AGENT =
   "degoog-toolkit/1.0 (https://github.com/SoPat712/degoog-toolkit)";
@@ -257,7 +269,7 @@ function recordingHintFromResult(result, query, { titleOnly = false } = {}) {
   if (!RECORDING_RESULT_HOSTS.has(host)) return null;
 
   const title = String(result?.title || "")
-    .replace(/\s*[([](?:official\s+)?(?:music\s+|lyric\s+)?(?:audio|video|lyrics?|visuali[sz]er)[)\]]/gi, "")
+    .replace(/\s*[([](?:official\b[^)\]]*|(?:music\s+|lyric\s+)?(?:audio|video|lyrics?|visuali[sz]er))[)\]]/gi, "")
     .replace(/\s+(?:[-|]\s*)?(?:lyrics?(?:\s*&\s*meaning)?|official\s+(?:audio|video)|audio|video)(?:\s*[-|].*)?$/i, "")
     .replace(/\s+[-|]\s+(?:Genius|AZLyrics(?:\.com)?|YouTube(?: Music)?|Musixmatch|SongLyrics).*$/i, "")
     .trim();
@@ -289,9 +301,9 @@ function recordingHintFromResult(result, query, { titleOnly = false } = {}) {
 }
 
 /** The songs the top results name, most-cited first, with each one's first rank. */
-function resultIdentities(value, results, options = {}) {
+function resultIdentities(value, results, { depth = 8, ...options } = {}) {
   const identities = new Map();
-  results.slice(0, 8).forEach((result, index) => {
+  results.slice(0, depth).forEach((result, index) => {
     const hint = recordingHintFromResult(result, value, options);
     if (!hint) return;
     const identity = JSON.stringify([normalizeMusicText(hint.recordingTitle), normalizeMusicText(hint.artist)]);
@@ -305,7 +317,12 @@ function resultIdentities(value, results, options = {}) {
 
 export function parseMusicResultHint(value, results, options = {}) {
   if (!shouldConsiderMusicResults(value) || !Array.isArray(results)) return null;
-  const [top, second] = resultIdentities(value, results, options);
+  const identities = resultIdentities(value, results, options);
+  // The query is this title and this artist, so a misspelled upload or another
+  // credit ("Mark Ronson ft. Amy Winehouse") doesn't make it unclear.
+  const named = identities.find(({ hint }) => isTitleWithArtist(value, hint.recordingTitle, hint.artist));
+  if (named) return named.hint;
+  const [top, second] = identities;
   if (!top) return null;
   if (!second) return top.hint;
   // A lyrics query names only a title, and real results list covers and
@@ -337,7 +354,8 @@ export function implicitMusicHint(value, results) {
   const query = normalizeMusicText(value);
   if (hint && normalizeMusicText(hint.recordingTitle) !== query) return hint;
   if (!shouldConsiderMusicResults(value) || !Array.isArray(results)) return null;
-  const [top, second] = resultIdentities(value, results, { titleOnly: true });
+  // The whole first page: film and encyclopedia pages share a famous title.
+  const [top, second] = resultIdentities(value, results, { titleOnly: true, depth: 10 });
   if (!top || (second && top.count < 3 * second.count)) return null;
   if (!query.includes(" ")) return topResultsNameSong(top.hint, results) ? top.hint : null;
   return top.count >= 3 && top.first < 3 ? top.hint : null;
@@ -392,41 +410,70 @@ function musicBrainzPhrase(value) {
   return `"${String(value || "").replace(/([\\"])/g, "\\$1")}"`;
 }
 
+// MusicBrainz scores every copy of a title alike: 12,000 recordings fit "Hurt",
+// and 400 albums are called "Folklore". These signs of a well-known one add a
+// little to the score each, so the famous version is among the few candidates
+// the card asks for, and a song with none of the signs is still found.
+const KNOWN_RECORDING =
+  "tag:*^=2 isrc:*^=1 status:official^=1 primarytype:single^=1 secondarytype:compilation^=1";
+const KNOWN_ALBUM =
+  "tag:*^=1 status:official^=1 primarytype:album^=1 releases:[5 TO *]^=2 releases:[15 TO *]^=2";
+const CANDIDATES = 25;
+
+/** Each word in the title or the artist, so "hello adele" finds Adele's "Hello"; the words as one title count extra. */
+function titleOrArtist(field, term) {
+  const phrase = musicBrainzPhrase(term);
+  const words = term.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word) && !LINK_WORDS.has(word.toLowerCase()));
+  if (words.length < 2) return `+${field}:${phrase}`;
+  const each = words.map(musicBrainzPhrase).map((word) => `+(${field}:${word} artist:${word})`);
+  return `${each.join(" ")} ${field}:${phrase}^=3`;
+}
+
+function searchQuery({ kind, term, recordingTitle, artist }) {
+  if (kind === "artist") return `artist:${musicBrainzPhrase(term)}`;
+  if (kind === "release-group") return `${titleOrArtist("releasegroup", term)} ${KNOWN_ALBUM}`;
+  const wanted = recordingTitle && artist
+    ? `+recording:${musicBrainzPhrase(recordingTitle)} +artist:${musicBrainzPhrase(artist)}`
+    : titleOrArtist("recording", term);
+  return `${wanted} ${KNOWN_RECORDING}`;
+}
+
 function buildSearchUrl(parsed) {
-  const { kind, term } = parsed;
-  const endpoint =
-    kind === "artist"
-      ? "artist"
-      : kind === "release-group"
-        ? "release-group"
-        : "recording";
-  const field =
-    kind === "artist"
-      ? "artist"
-      : kind === "release-group"
-        ? "releasegroup"
-        : "recording";
-  const url = new URL(`${MUSICBRAINZ_BASE}/${endpoint}`);
-  const query =
-    kind === "recording" && parsed.recordingTitle && parsed.artist
-      ? `recording:${musicBrainzPhrase(parsed.recordingTitle)} AND artist:${musicBrainzPhrase(parsed.artist)}`
-      : `${field}:${musicBrainzPhrase(term)}`;
-  url.searchParams.set("query", query);
+  const url = new URL(`${MUSICBRAINZ_BASE}/${parsed.kind}`);
+  url.searchParams.set("query", searchQuery(parsed));
   url.searchParams.set("fmt", "json");
-  url.searchParams.set("limit", kind === "artist" ? "5" : kind === "release-group" ? String(ALBUM_CANDIDATES) : "8");
+  url.searchParams.set("limit", String(parsed.kind === "artist" ? 5 : CANDIDATES));
   return url.toString();
 }
 
-// MusicBrainz scores every album with the exact title the same (419 are called
-// "Folklore"), so the card asks for many and ranks them itself.
-const ALBUM_CANDIDATES = 100;
 const ALBUMS_SHOWN = 8;
 
-/** Best match first; among equal matches, the album with the most editions. */
-function rankReleaseGroups(payload) {
+// Words people leave out or add between a title and its artist.
+const LINK_WORDS = new Set(["&", "a", "an", "and", "by", "the"]);
+
+/** Every name an artist credit answers to: each artist, all together, and "Bob Marley" for "Bob Marley & The Wailers". */
+function creditNames(entity) {
+  const credits = Array.isArray(entity?.["artist-credit"]) ? entity["artist-credit"] : [];
+  const names = credits.map((credit) => credit?.name || credit?.artist?.name || "").filter(Boolean);
+  const leads = names.map((name) => name.split(/\s(?:&|\+|and)\s/i)[0]);
+  return [...new Set([...names, names.join(" "), ...leads])].filter(Boolean);
+}
+
+/** What a term says about a song or album: its "title", its title and "artist", or "" for something else. */
+function termMatch(entity, term) {
+  if (titleKeys(entity?.title).includes(nameKey(term))) return "title";
+  return creditNames(entity).some((name) => isTitleWithArtist(term, entity?.title, name)) ? "artist" : "";
+}
+
+const editions = (entity) => Number(entity?.count) || 0;
+
+/** The albums a term names, most editions first, then the nearest others. With an artist in the term, only theirs. */
+function rankReleaseGroups(payload, { term }) {
   const groups = Array.isArray(payload?.["release-groups"]) ? payload["release-groups"] : [];
-  const ranked = [...groups].sort((a, b) =>
-    (Number(b?.score) || 0) - (Number(a?.score) || 0) || (Number(b?.count) || 0) - (Number(a?.count) || 0));
+  const named = groups.filter((group) => termMatch(group, term)).sort((a, b) => editions(b) - editions(a));
+  const ranked = termMatch(named[0], term) === "artist"
+    ? named.filter((group) => termMatch(group, term) === "artist")
+    : [...named, ...groups.filter((group) => !named.includes(group))];
   return { ...payload, "release-groups": ranked.slice(0, ALBUMS_SHOWN) };
 }
 
@@ -454,11 +501,11 @@ function withDeadline(fetcher, deadline) {
   };
 }
 
-function fetchMusicBrainz(fetcher, url, deadline = Infinity) {
+function fetchMusicBrainz(fetcher, url, deadline = Infinity, shift = 0) {
   // ponytail: process-local queue; use a shared Valkey lease if this plugin is
   // ever deployed across multiple replicas behind one outbound IP.
   const request = musicBrainzQueue.then(async () => {
-    const delay = Math.max(0, nextMusicBrainzRequestAt - Date.now());
+    const delay = Math.max(0, nextMusicBrainzRequestAt + shift - Date.now());
     if (Date.now() + delay >= deadline) throw new Error("MusicBrainz budget spent");
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     nextMusicBrainzRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
@@ -481,18 +528,26 @@ function fetchMusicBrainz(fetcher, url, deadline = Infinity) {
   return request;
 }
 
-async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity, select = (payload) => payload } = {}) {
+async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, deadline = Infinity, tries = MUSICBRAINZ_TRIES, onBusy, select = (payload) => payload } = {}) {
   const cached = await cacheGet(musicCache, key);
   if (cached) return cached;
-  let response = await fetchMusicBrainz(fetcher, url, deadline);
-  if (MUSICBRAINZ_RETRY_STATUSES.has(response?.status) && deadline - Date.now() > MIN_REQUEST_INTERVAL_MS * 2) {
-    response = await fetchMusicBrainz(fetcher, url, deadline);
+  let response = null;
+  for (let left = tries; left > 0; left--) {
+    const mayRetry = () => left > 1 && deadline - Date.now() > MIN_REQUEST_INTERVAL_MS + RETRY_SHIFT_MS * 2;
+    try {
+      response = await fetchMusicBrainz(fetcher, url, deadline, left < tries ? RETRY_SHIFT_MS : 0);
+      if (!MUSICBRAINZ_RETRY_STATUSES.has(response?.status) || !mayRetry()) break;
+    } catch (error) {
+      if (!mayRetry()) throw error;
+    }
+    onBusy?.();
   }
   if (!response?.ok) return null;
   const raw = await response.json();
   if (!raw || typeof raw !== "object") return null;
   const payload = select(raw);
-  await cacheSet(musicCache, key, payload, ttlMs);
+  const found = Object.values(payload).some((list) => Array.isArray(list) && list.length);
+  await cacheSet(musicCache, key, payload, found ? ttlMs : Math.min(ttlMs, NOTHING_TTL_MS));
   return payload;
 }
 
@@ -512,7 +567,12 @@ async function artistDiscography(artist, fetcher, deadline) {
   if (!validMbid(id)) return [];
   try {
     const browse = await cachedMusicBrainz(
-      fetcher, `release-groups:${id}`, buildReleaseGroupsUrl(id), { ttlMs: DISCOGRAPHY_TTL_MS, deadline },
+      fetcher, `release-groups:${id}`, buildReleaseGroupsUrl(id), {
+        ttlMs: DISCOGRAPHY_TTL_MS,
+        deadline,
+        // The artist card waits for this; without albums it is still a card.
+        tries: 4,
+      },
     );
     return selectDiscography(browse?.["release-groups"]);
   } catch {
@@ -550,7 +610,7 @@ function formatLength(value) {
 
 function platformLinks(term) {
   const encoded = encodeURIComponent(term);
-  return `<div class="music-links" aria-label="{{ t:plugin-music.services }}">
+  return `<div class="music-links" data-compact-more aria-label="{{ t:plugin-music.services }}">
     <a class="music-pill" href="https://open.spotify.com/search/${encoded}" target="_blank" rel="noopener"><svg class="music-service-icon music-service-icon-spotify" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg><span>Spotify</span></a>
     <a class="music-pill" href="https://music.apple.com/us/search?term=${encoded}" target="_blank" rel="noopener"><svg class="music-service-icon music-service-icon-apple" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/></svg><span>Apple Music</span></a>
     <a class="music-pill" href="https://www.deezer.com/search/${encoded}" target="_blank" rel="noopener"><svg class="music-service-icon music-service-icon-deezer" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M.693 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807C.312 4.41 0 5.666 0 7.217s.312 2.808.693 2.808ZM21.038 1.56c-.364 0-.684.805-.91 2.096C19.765 1.446 19.184 0 18.526 0c-.78 0-1.464 2.036-1.784 5-.312-2.158-.788-3.536-1.325-3.536-.745 0-1.386 2.704-1.62 6.472-.442-1.932-1.083-3.145-1.793-3.145s-1.35 1.213-1.793 3.145c-.242-3.76-.874-6.463-1.628-6.463-.537 0-1.013 1.378-1.325 3.535C6.938 2.036 6.262 0 5.474 0c-.658 0-1.247 1.447-1.602 3.665-.217-1.291-.546-2.105-.91-2.105-.675 0-1.221 2.807-1.221 6.272 0 3.466.546 6.273 1.221 6.273.277 0 .537-.476.736-1.273.32 2.928.996 4.938 1.776 4.938.606 0 1.143-1.204 1.507-3.11.251 3.622.875 6.195 1.602 6.195.46 0 .875-1.023 1.187-2.677C10.142 21.6 11 24 12.004 24c1.005 0 1.863-2.4 2.235-5.822.312 1.654.727 2.677 1.186 2.677.728 0 1.352-2.573 1.603-6.195.364 1.906.9 3.11 1.507 3.11.78 0 1.455-2.01 1.775-4.938.208.797.46 1.273.737 1.273.675 0 1.22-2.807 1.22-6.273-.008-3.457-.553-6.272-1.23-6.272ZM23.307 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807-.381 0-.693 1.256-.693 2.807s.312 2.808.693 2.808Z"/></svg><span>Deezer</span></a>
@@ -585,6 +645,18 @@ function releaseGroupHtml(group, context, extra = false) {
 
 // Phones show this many releases and a "Show more" pill; wider cards show all.
 const PHONE_RELEASES = 4;
+
+// The newest covers in one line, for the short version.
+function shortCoversHtml(groups, context) {
+  const covers = groups
+    .filter((group) => signedCoverUrl(group?.id, context))
+    .slice(0, PHONE_RELEASES)
+    .map((group) => {
+      const href = entityPageUrl("release-group", group.id);
+      return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${coverHtml(group, context)}</a>` : coverHtml(group, context);
+    });
+  return covers.length ? `<div class="music-short-covers" data-compact-only hidden>${covers.join("")}</div>` : "";
+}
 
 function releasesHtml(groups, context) {
   const tiles = groups.map((group, index) => releaseGroupHtml(group, context, index >= PHONE_RELEASES)).join("");
@@ -625,52 +697,95 @@ function renderArtist(artist, parsed, context, groups) {
     <h2 class="music-title">${titleHtml}</h2>
     ${details ? `<div class="music-meta">${escapeHtml(details)}</div>` : ""}
   </div>
-  ${discography ? `<section class="music-section"><h3>{{ t:plugin-music.discography }}</h3>${discography}</section>` : ""}
+  ${shortCoversHtml(groups, context)}
+  ${discography ? `<section class="music-section" data-compact-more><h3>{{ t:plugin-music.discography }}</h3>${discography}</section>` : ""}
   ${platformLinks(name)}`;
 }
 
-function renderReleaseGroups(payload, context) {
+function renderReleaseGroups(payload, parsed, context) {
   const groups = Array.isArray(payload?.["release-groups"]) ? payload["release-groups"] : [];
   if (!groups.length) return "";
+  // Without the word "album", only the album by the artist the search names.
+  if (parsed.fromResults && termMatch(groups[0], parsed.term) !== "artist") return "";
   // A list of releases has no single answer: one header label line names it.
-  return `<div class="music-heading"><h2 class="music-kicker">{{ t:plugin-music.albums }}</h2></div>
-    ${releasesHtml(groups.slice(0, 8), context)}
-    ${platformLinks(groups[0]?.title || "")}`;
+  const label = groups.length === 1 ? "{{ t:plugin-music.album }}" : "{{ t:plugin-music.albums }}";
+  return `<div class="music-heading"><h2 class="music-kicker">${label}</h2></div>
+    ${shortCoversHtml(groups, context)}
+    <div data-compact-more>${releasesHtml(groups.slice(0, 8), context)}</div>
+    ${platformLinks([groups[0]?.title, creditNames(groups[0])[0]].filter(Boolean).join(" "))}`;
 }
 
+const OTHER_TAKES =
+  /\b(?:live|remix|demo|acoustic|instrumental|karaoke|cover|rehearsal|session|a cappella|dj[‐-]mix)\b/i;
+
+/** 2 when a recording is by the asked artist, 1 when their name is part of a longer one ("The Jimi Hendrix Experience"). */
+function artistMatch(recording, parsed) {
+  if (!titleKeys(recording?.title).includes(nameKey(parsed.recordingTitle || parsed.term))) return 0;
+  const names = creditNames(recording).map(nameKey);
+  const asked = nameKey(parsed.artist);
+  if (names.includes(asked)) return 2;
+  return !parsed.fromStreamingResult && names.some((name) => ` ${name} `.includes(` ${asked} `)) ? 1 : 0;
+}
+
+const releaseCount = (recording) => Number(recording?.releaseCount) || recording?.releases?.length || 0;
+
+/**
+ * How well known a take is: on how many releases, times how many listeners
+ * tagged it. A live, remixed or karaoke take counts for a third: it is rarely
+ * the one people mean, but the "No Woman, No Cry" they know is live.
+ */
+function popularity(recording) {
+  const tags = Array.isArray(recording?.tags) ? recording.tags : [];
+  const votes = tags.reduce((sum, tag) => sum + (Number(tag?.count) || 0), 0);
+  const notes = [recording?.disambiguation, ...(String(recording?.title || "").match(BRACKETED) || [])].join(" ");
+  return (releaseCount(recording) + 1) * (votes + 1) / (OTHER_TAKES.test(notes) ? 3 : 1);
+}
+
+/** The well-known take, by the asked artist when there is one. */
 function selectRecording(recordings, parsed) {
-  const targetTitle = normalizeMusicText(parsed.recordingTitle || parsed.term);
-  const targetArtist = normalizeMusicText(parsed.artist);
-  const exact = recordings.filter((recording) => {
-    if (normalizeMusicText(recording?.title) !== targetTitle) return false;
-    if (!targetArtist) return true;
-    const names = (recording?.["artist-credit"] || []).map((credit) => credit?.name || credit?.artist?.name || "");
-    return parsed.fromStreamingResult
-      ? normalizeMusicText(names.join(" ")) === targetArtist || names.some((name) => normalizeMusicText(name) === targetArtist)
-      : names.some((name) => normalizeMusicText(name).includes(targetArtist));
-  });
-  // The studio recording, not a live take or a compilation's copy of it.
-  const onStudioAlbum = (recording) => (recording?.releases || []).some(isStudioAlbum);
-  return exact.find((recording) => /album version/i.test(recording?.disambiguation || ""))
-    || exact.find((recording) => !recording?.disambiguation && onStudioAlbum(recording))
-    || exact.find((recording) => !NON_STUDIO_TAKES.test(recording?.disambiguation || "") && onStudioAlbum(recording))
-    || exact.find((recording) => !recording?.disambiguation)
-    || exact[0]
-    || null;
+  const match = (recording) => parsed.artist ? artistMatch(recording, parsed) : termMatch(recording, parsed.term) ? 2 : 0;
+  return recordings.filter(match).sort((a, b) => match(b) - match(a) || popularity(b) - popularity(a))[0] || null;
 }
 
-const NON_STUDIO_TAKES = /\b(?:live|remix|demo|instrumental|karaoke|cover|dj[‐-]mix)\b/i;
+const isByVariousArtists = (release) =>
+  (release?.["artist-credit"] || []).some((credit) => credit?.name === "Various Artists");
 
-const isOfficialAlbum = (release) =>
-  release?.status === "Official" && release?.["release-group"]?.["primary-type"] === "Album";
-const isStudioAlbum = (release) =>
-  isOfficialAlbum(release) && !(release["release-group"]["secondary-types"] || []).length;
+/** An album a song comes from, soundtracks and live albums included, not a compilation that collects it. */
+function isOwnAlbum(release) {
+  const group = release?.["release-group"];
+  const kinds = group?.["secondary-types"] || [];
+  return release?.status === "Official" && group?.["primary-type"] === "Album" &&
+    kinds.every((kind) => kind === "Soundtrack" || kind === "Live") && (kinds.length > 0 || !isByVariousArtists(release));
+}
 
+/** The release with the most editions, which is the one a song is known from: its own album, else anything by the artist. */
 function recordingRelease(recording) {
-  const releases = Array.isArray(recording?.releases) ? recording.releases : [];
-  return releases.find(isStudioAlbum)
-    || releases.find(isOfficialAlbum)
-    || releases.find((release) => release?.["release-group"]?.id) || null;
+  const releases = (Array.isArray(recording?.releases) ? recording.releases : [])
+    .filter((release) => release?.["release-group"]);
+  const own = releases.filter(isOwnAlbum);
+  const byArtist = releases.filter((release) => release.status === "Official" && !isByVariousArtists(release));
+  const pool = own.length ? own : byArtist.length ? byArtist : releases;
+  const editionsOf = new Map();
+  for (const { "release-group": { id } } of pool) editionsOf.set(id, (editionsOf.get(id) || 0) + 1);
+  return pool.sort((a, b) => editionsOf.get(b["release-group"].id) - editionsOf.get(a["release-group"].id))[0] || null;
+}
+
+/** What the card needs of each candidate: a famous song lists hundreds of releases, too much to keep. */
+function trimRecordings(payload) {
+  const recordings = Array.isArray(payload?.recordings) ? payload.recordings : [];
+  return {
+    recordings: recordings.map((recording) => ({
+      id: recording?.id,
+      title: recording?.title,
+      length: recording?.length,
+      disambiguation: recording?.disambiguation,
+      "first-release-date": recording?.["first-release-date"],
+      "artist-credit": recording?.["artist-credit"],
+      tags: recording?.tags,
+      releaseCount: releaseCount(recording),
+      releases: [recordingRelease(recording)].filter(Boolean),
+    })),
+  };
 }
 
 function songCoverHtml(group, title, context) {
@@ -699,12 +814,23 @@ function lyricsSignature(recording, parsed) {
   };
 }
 
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
+
 function lyricsRouteSrc(signature) {
   if (!lyricsRoute || !signature.title || !signature.artist) return "";
   const params = new URLSearchParams({ track: signature.title, artist: signature.artist });
   if (signature.album) params.set("album", signature.album);
   if (signature.duration) params.set("duration", String(signature.duration));
-  return `${lyricsRoute}?${params}`;
+  return `${basePath()}${lyricsRoute}?${params}`;
 }
 
 // Lyrics queries embed the lyrics; other song cards load them from the plugin
@@ -758,10 +884,28 @@ function renderSong(recording, parsed, context, lyrics) {
     .map((tag) => tag?.name)
     .filter(Boolean)
     .slice(0, 3);
-  const serviceTerm = [title, parsed.artist || ""].filter(Boolean).join(" ");
+  const serviceTerm = [title, parsed.artist || creditNames(recording)[0]].filter(Boolean).join(" ");
 
-  return `<article class="music-song">
-    ${songCoverHtml(group, albumTitle || title, context)}
+  const cover = songCoverHtml(group, albumTitle || title, context);
+  const line = [albumTitle ? albumHtml : "", escapeHtml(year), escapeHtml(length)].filter(Boolean).join(" · ");
+
+  const words = lyricsHtml(recording, parsed, lyrics);
+  // A lyrics query is answered by the words, so the short version starts them:
+  // the first verse, up to four lines.
+  const verse = parsed.lyrics && lyrics?.length ? lyrics.slice(0, 4) : [];
+  const firstLines = verse.includes("") ? verse.slice(0, verse.indexOf("")) : verse;
+
+  return `<div class="music-short" data-compact-only hidden>
+    ${cover}
+    <div class="music-short-copy">
+      <strong>${escapeHtml(title)}</strong>
+      ${artists ? `<span>${artists}</span>` : ""}
+      ${line ? `<span>${line}</span>` : ""}
+    </div>
+  </div>
+  ${firstLines.length ? `<p class="music-short-lyrics" data-compact-only hidden>${firstLines.map(escapeHtml).join("<br>")}</p>` : ""}
+  <article class="music-song" data-compact-more>
+    ${cover}
     <div class="music-song-content">
       <div class="music-kicker">{{ t:plugin-music.song }}</div>
       <h2 class="music-song-title">${escapeHtml(title)}</h2>
@@ -776,12 +920,12 @@ function renderSong(recording, parsed, context, lyrics) {
       ${platformLinks(serviceTerm)}
     </div>
   </article>
-  ${lyricsHtml(recording, parsed, lyrics)}`;
+  ${parsed.lyrics && words ? `<div class="music-lyrics-asked" data-compact-more>${words}</div>` : words}`;
 }
 
 function renderPayload(payload, parsed, context, groups, lyrics) {
   if (parsed.kind === "artist") return renderArtist(selectArtist(payload, parsed), parsed, context, groups);
-  if (parsed.kind === "release-group") return renderReleaseGroups(payload, context);
+  if (parsed.kind === "release-group") return renderReleaseGroups(payload, parsed, context);
   return renderRecordings(payload, parsed, context, lyrics);
 }
 
@@ -794,9 +938,16 @@ async function lyricsQueryIdentity(parsed, results, fetcher) {
   return lyricsIdentity(parsed.term, fetcher, musicCache);
 }
 
+// "known" keeps these apart from answers kept before the well-known version came first.
 function musicBrainzKey(parsed) {
-  return [parsed.kind, parsed.recordingTitle || parsed.term, parsed.artist]
+  return [parsed.kind, parsed.kind !== "artist" && "known", parsed.recordingTitle || parsed.term, parsed.artist]
     .filter(Boolean).join(":").toLowerCase();
+}
+
+/** Trims an answer to the candidates worth keeping. */
+function candidates(parsed) {
+  if (parsed.kind === "recording") return trimRecordings;
+  return parsed.kind === "release-group" ? (payload) => rankReleaseGroups(payload, parsed) : (payload) => payload;
 }
 
 /**
@@ -811,25 +962,32 @@ async function renderLyricsQuery(parsed, context, doFetch, deadline) {
     if (!identity) return empty;
     parsed = { ...parsed, ...identity };
   }
+  let byName = null;
+  const recordByName = () => (byName ??= findLyricsRecord(
+    { title: parsed.recordingTitle, artist: parsed.artist }, doFetch, musicCache,
+  ).catch(() => null));
   const payload = await cachedMusicBrainz(doFetch, musicBrainzKey(parsed), buildSearchUrl(parsed), {
     deadline: deadline - LYRICS_RESERVE_MS,
+    tries: 2,
+    select: candidates(parsed),
+    // The words arrive while MusicBrainz is asked again.
+    onBusy: recordByName,
   }).catch(() => null);
   const recording = selectRecording(Array.isArray(payload?.recordings) ? payload.recordings : [], parsed);
   if (recording) {
     const lyrics = await findLyrics(lyricsSignature(recording, parsed), doFetch, musicCache).catch(() => null);
-    return { title: "", html: wrapTemplate(renderSong(recording, parsed, context, lyrics)) };
+    return { title: "", html: wrapTemplate(renderSong(recording, parsed, context, lyrics), parsed) };
   }
-  const found = await findLyricsRecord(
-    { title: parsed.recordingTitle, artist: parsed.artist }, doFetch, musicCache,
-  ).catch(() => null);
+  const found = await recordByName();
   if (!found) return empty;
   const song = { ...parsed, recordingTitle: found.title, artist: found.artist };
-  return { title: "", html: wrapTemplate(renderSong(lrclibSong(found), song, context, found.lines)) };
+  return { title: "", html: wrapTemplate(renderSong(lrclibSong(found), song, context, found.lines), parsed) };
 }
 
-function wrapTemplate(content) {
+function wrapTemplate(content, parsed) {
   const source = template || '<div class="music-card">{{content}}</div>';
-  return source.replace(/\{\{content\}\}/g, content);
+  const label = parsed?.kind === "artist" || parsed?.kind === "release-group" ? "compactAlbums" : "compactSong";
+  return source.replace("{{compact_label}}", label).replace(/\{\{content\}\}/g, () => content);
 }
 
 export const slot = {
@@ -865,10 +1023,15 @@ export const slot = {
       resultsNameArtist(query, context?.results)
       ? { kind: "artist", term: String(query).trim(), exactArtist: true, fromResults: true }
       : null;
+    // A title and artist the results have an album page for: "adele 21".
+    const albumHint = !explicit && !resultHint && shouldConsiderMusicResults(query) &&
+      resultsNameAlbum(query, context?.results)
+      ? { kind: "release-group", term: String(query).trim(), fromResults: true }
+      : null;
     let parsed =
       explicit?.kind === "recording" && resultHint
         ? { ...explicit, ...resultHint }
-        : explicit || resultHint || artistHint;
+        : explicit || resultHint || albumHint || artistHint;
     if (!parsed) return { title: "", html: "" };
 
     const baseFetch =
@@ -884,14 +1047,14 @@ export const slot = {
       const key = musicBrainzKey(parsed);
       const payload = await cachedMusicBrainz(doFetch, key, buildSearchUrl(parsed), {
         deadline,
-        ...(parsed.kind === "release-group" ? { select: rankReleaseGroups } : {}),
+        select: candidates(parsed),
       });
       if (!payload) return { title: "", html: "" };
       const groups = parsed.kind === "artist"
         ? await artistDiscography(selectArtist(payload, parsed), doFetch, deadline)
         : [];
       const content = renderPayload(payload, parsed, context, groups, null);
-      return content ? { title: "", html: wrapTemplate(content) } : { title: "", html: "" };
+      return content ? { title: "", html: wrapTemplate(content, parsed) } : { title: "", html: "" };
     } catch {
       return { title: "", html: "" };
     }

@@ -452,3 +452,40 @@
     transform: scale(0.95) translateY(10px);
   }
 }
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.dslot-card[data-compact-state] {
+  gap: 12px;
+}
+
+.dslot-card[data-compact-state] .dslot-kicker {
+  display: none;
+}
+
+.dslot-card[data-compact-state] .dslot-word {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+}
+
+/* The row follows the part that was asked for, wherever that sits. */
+.dslot-card[data-compact-state] > .lg-row {
+  order: 1;
+  margin-top: 0 !important;
+}
+
+.dslot-card[data-compact-state] > [data-compact-more] {
+  order: 2;
+}
+
+.dslot-card[data-compact-state="closed"] :is(
+  .dslot-def:nth-child(n + 3),
+  .dslot-example,
+  .dslot-related-group:nth-child(n + 2),
+  .dslot-term:nth-child(n + 9),
+  .dslot-term-detail,
+  .dslot-more
+) {
+  display: none;
+}

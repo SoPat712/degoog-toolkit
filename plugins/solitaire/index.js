@@ -26,7 +26,8 @@ const SOLITAIRE_QUERY =
   /^(?:!(?:solitaire|klondike)|(?:(?:play|jugar(?:\s+al)?|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:klondike(?:\s+solitaire)?|solitaire(?:\s+klondike)?)(?:\s+game)?|jugar\s+(?:al\s+)?solitario(?:\s+klondike)?)[?!.,;:]*$/i;
 
 export function parseSolitaireQuery(query) {
-  return SOLITAIRE_QUERY.test(String(query || "").trim().replace(/\s+/g, " "));
+  const text = String(query || "").trim().replace(/\s+/g, " ").replace(/^(?:google|free)\s+|\s+online$/gi, "");
+  return SOLITAIRE_QUERY.test(text);
 }
 
 export const slot = {

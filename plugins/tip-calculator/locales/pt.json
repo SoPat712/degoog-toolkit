@@ -19,7 +19,11 @@
     "total": "Total da conta",
     "split": "Dividir",
     "perPerson": "Por pessoa",
-    "people": "pessoas",
+    "people": {
+      "one": "pessoa",
+      "many": "de pessoas",
+      "other": "pessoas"
+    },
     "tipPerPerson": "Gorjeta por pessoa",
     "totalPerPerson": "Total por pessoa"
   }

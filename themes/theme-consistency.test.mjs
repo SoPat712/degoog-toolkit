@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { load } from "cheerio";
 
@@ -342,7 +342,10 @@ test("the results count sits in the two-column tabs row, in CSS only", async () 
     }
     assert.match(wide, new RegExp(`${web}\\s*#results-meta \\{\\s*position: relative;`));
     // Pinned filters hide Filter; the count then ends the row.
-    assert.match(wide, new RegExp(`${web}:has\\(\\s*#tools-bar\\[style\\*="none"\\]\\s*\\)\\s*#results-meta\\s*> \\.results-meta-stats \\{\\s*inset-inline-end: 0;`));
+    assert.match(wide, new RegExp(`${web.replace("#results-page", String.raw`#results-page\[data-lg-filter-hidden\]`)}\\s*#results-meta\\s*> \\.results-meta-stats \\{\\s*inset-inline-end: 0;`));
+    // [style] inside :has() makes every card that moves by inline style restyle
+    // the whole results page on every frame.
+    assert.doesNotMatch(style.replace(/\/\*[\s\S]*?\*\//g, ""), /:has\([^{}]*\[style/);
     // Without spell-check or engine chrome the meta row keeps only its top padding.
     assert.match(wide, new RegExp(`${web}\\s*#results-meta:not\\(:has\\(> :not\\(\\.results-meta-stats\\)\\)\\) \\{\\s*padding-block: ${top} 0;`));
     // Narrower layouts, Images and command pages keep the meta row as before.
@@ -787,7 +790,7 @@ test("themes keep the results column, tool cards and pager usable", async () => 
     // The glance placeholder has a height for each layout band.
     assert.match(style, /@media \(max-width: 599px\)\s*\{\s*#results-page #at-a-glance > \.glance-box:has\(> \.skeleton-glance\)\s*\{\s*height:/, theme);
     // Page numbers keep a 24px pitch on narrow pagers.
-    assert.match(style, /@container lg-pagination \(max-width: 34rem\)[\s\S]*?--lg-pager-page-size:\s*1\.5rem;/, theme);
+    assert.match(style, /@container lg-pagination \(max-width: 34rem\)[\s\S]*?--lg-pager-page-size:\s*(?:clamp\()?1\.5rem\b/, theme);
     if (theme === "literallygoogle") {
       assert.doesNotMatch(style, /\.lg-pager-control\s*\{[^}]*grid-row:\s*2;/, theme);
       assert.match(style, /\.lg-pager-control--prev10,\s*\.lg-pager-control--next10\s*\{\s*display:\s*none;/, theme);
@@ -805,7 +808,10 @@ test("themes keep the results column, tool cards and pager usable", async () => 
     // Below 1000px the image preview is a bottom sheet, not a docked column.
     assert.match(style, /@media \(min-width: 768px\) and \(max-width: 999px\)\s*\{\s*#results-page:has\(#results-layout\.media-mode\) #media-preview-panel\s*\{[^}]*position:\s*fixed;/, theme);
     const about = await readTheme(theme, "scripts/result-about.js");
-    assert.match(about, /new ResizeObserver\(entries => entries\.forEach\(entry => fitCrumbs\(entry\.target\)\)\)/, theme);
+    // All lines are measured together; one by one, each would lay out the page again.
+    assert.match(about, /new ResizeObserver\(entries => fitCrumbs\(entries\.map\(entry => entry\.target\)\)\)/, theme);
+    assert.match(about, /const widths = cites\.map\(crumbExtent\);\s*cites\.forEach/, theme);
+    assert.doesNotMatch(await readTheme(theme, "scripts/search.js"), /function isDesktopViewport\(\) \{\s*return window\.innerWidth/, theme);
   }
   const apple = await readTheme("literallyapple", "style.css");
   assert.match(apple, /#results-page\s*\{[^}]*--literallyapple-results-rail-inline-size:\s*var\(\s*--literallyapple-results-main-col-max\s*\);/);
@@ -821,4 +827,18 @@ test("themes keep the results column, tool cards and pager usable", async () => 
   assert.match(google, /\.lg-results-tabs__list > \.results-tab:first-child\s*\{\s*margin-inline-start:\s*0;/);
   assert.match(google, /#results-page #results-tabs\s*\{\s*padding-inline-start:\s*1rem;/);
   assert.match(google, /@media \(hover: hover\)\s*\{\s*#results-page #results-tabs \.results-tab:not\(\.active\):not\(\[aria-selected="true"\]\):hover/);
+});
+
+test("no stylesheet asks for almost-zero transitions", async () => {
+  // With Reduce Motion, "0.01ms on every element" animates each inherited change
+  // separately, and Safari can hang when the window is resized. Zero is instant.
+  const root = new URL("../", import.meta.url);
+  const sheets = (await readdir(root, { recursive: true })).filter(
+    (path) => /^(plugins|themes)\/.*\.css$/.test(path),
+  );
+  assert.ok(sheets.length > 30);
+  for (const path of sheets) {
+    const css = await readFile(new URL(path, root), "utf8");
+    assert.doesNotMatch(css, /transition(-duration)?:[^;}]*\b0?\.(\d+ms|00\d*s)/, path);
+  }
 });

@@ -1,4 +1,4 @@
-<div class="snake-card" data-snake-widget tabindex="-1" data-initial-speed="{{initial_speed_ms}}" data-grid-cols="{{grid_cols}}" data-grid-rows="{{grid_rows}}" data-cell-px="{{cell_px}}" data-board-preset="{{board_preset}}"
+<div class="snake-card" data-snake-widget data-compact="answer" tabindex="-1" data-initial-speed="{{initial_speed_ms}}" data-grid-cols="{{grid_cols}}" data-grid-rows="{{grid_rows}}" data-cell-px="{{cell_px}}" data-board-preset="{{board_preset}}"
   data-t-pause="{{ t:plugin-snake.pause }}"
   data-t-resume="{{ t:plugin-snake.resume }}"
   data-t-new-best="{{ t:plugin-snake.newBest }}"
@@ -52,9 +52,8 @@
             <div class="snake-overlay-panel snake-overlay-panel--start">
               <div class="snake-overlay-icon snake-overlay-icon--start" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M6 14c0-2.2 1.8-4 4-4h2.5a2.5 2.5 0 1 0 0-5H10a6 6 0 0 0-6 6v1.5c0 1.4 1.1 2.5 2.5 2.5H8v2H6.5A4.5 4.5 0 0 1 2 16.5V14Z" fill="currentColor"/>
-                  <circle class="snake-overlay-eye" cx="17.5" cy="8.5" r="1.35"/>
-                  <circle class="snake-overlay-eye" cx="20" cy="8.5" r="1.35"/>
+                  <path d="M4 19h11.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                  <circle class="snake-overlay-eye" cx="17.75" cy="4.5" r="0.95"/>
                 </svg>
               </div>
               <h2 class="snake-overlay-title">{{ t:plugin-snake.snake }}</h2>

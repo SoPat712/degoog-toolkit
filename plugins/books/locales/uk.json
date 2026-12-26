@@ -39,6 +39,8 @@
     },
     "hardcoverFormat": "Неправильний формат токена Hardcover. Вставте повний токен hc_pat_ з налаштувань облікового запису. Також підтримуються токени OAuth та старі JWT. Показано дані Open Library.",
     "hardcoverScope": "Hardcover повідомляє про недостатні дозволи (HTTP 403). Увімкніть read:catalog:search і знову збережіть налаштування плагіна. Показано дані Open Library.",
-    "hardcoverForbidden": "Hardcover відхилив пошуковий запит (HTTP 403). Це не обов’язково означає, що токен недійсний. Показано дані Open Library."
+    "hardcoverForbidden": "Hardcover відхилив пошуковий запит (HTTP 403). Це не обов’язково означає, що токен недійсний. Показано дані Open Library.",
+    "compactMore": "Опис, видання й посилання",
+    "compactAuthor": "Назви та інші книги"
   }
 }

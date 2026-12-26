@@ -14,6 +14,17 @@ let enabled = true;
 let stopwatchCycleSeconds = DEFAULT_STOPWATCH_CYCLE_SECONDS;
 let pluginDir = "";
 let pluginRouteBase = "";
+
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
 /** @type {{ id: string, file: string, label: string }[]} */
 let alarmSounds = [];
 let alarmTone = "";
@@ -60,8 +71,9 @@ const CLOCK_RX = /\b(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\b/;
 const BARE_NUMBER_RX = /\b(\d{1,4})\b/;
 // A unitless number counts as minutes only in a bare "timer 5", "5 timer" or
 // "countdown 10"; "555 timer pinout" and "the final countdown 1986" are not timers.
+// Nor are the bare names of the 555 chip and a film: "555 timer", "countdown 2019".
 const BARE_TIMER_RX =
-  /^(?:(?:start|set|run|iniciar|lancer|régler|regler|establecer)\s+)?(?:(?:a|un|une)\s+)?(?:timer|countdown|count\s+down|minuteur|compte\s+à\s+rebours|temporizador)\s+(?:(?:for|de|pour)\s+)?\d{1,4}[.!?]*$|^\d{1,4}\s+(?:timer|countdown|minuteur|temporizador)[.!?]*$/i;
+  /^(?:(?:start|set|run|iniciar|lancer|régler|regler|establecer)\s+)?(?:(?:a|un|une)\s+)?(?:timer|countdown|count\s+down|minuteur|compte\s+à\s+rebours|temporizador)\s+(?:(?:for|de|pour)\s+)?(?!(?:19|20)\d\d\b)\d{1,4}[.!?]*$|^(?!55[56]\s)\d{1,4}\s+(?:timer|countdown|minuteur|temporizador)[.!?]*$/i;
 
 const settingsSchema = [
   {
@@ -130,7 +142,7 @@ function syncDefaultAlarmTone() {
 }
 
 function soundUrl(file) {
-  return `${pluginRouteBase}/sounds/file?f=${encodeURIComponent(file)}`;
+  return `${basePath()}${pluginRouteBase}/sounds/file?f=${encodeURIComponent(file)}`;
 }
 
 function alarmSoundsPayload() {
@@ -234,8 +246,36 @@ function parseDuration(value, options = {}) {
   return null;
 }
 
+// Words that can surround a duration in a timer request. Anything else makes it
+// a search about timers ("javascript timer 5 seconds").
+const TIMER_FILLER_WORDS = new Set([
+  "a", "an", "and", "the", "my", "me", "for", "of", "on", "to", "with", "please", "set", "start",
+  "run", "create", "make", "begin", "new", "online", "google", "long", "hey",
+  "de", "y", "e", "et", "un", "una", "une", "para", "pour", "por", "iniciar", "poner", "establecer",
+  "lancer", "régler", "regler", "mettre",
+]);
+
+function isTimerSentence(value) {
+  const rest = normalizeQuery(value)
+    .toLowerCase()
+    .replace(CLOCK_RX, " ")
+    .replace(UNIT_TOKEN_RX, " ")
+    .replace(TIMER_KEYWORD_RX, " ");
+  return (rest.match(/\p{L}+/gu) || []).every((word) => TIMER_FILLER_WORDS.has(word));
+}
+
+// Named kinds of timer that are the same tool: a pomodoro runs 25 minutes.
+function plainTimerName(value) {
+  return value
+    .replace(/^(?:(?:online|google|free|digital)\s+)?(?:egg|kitchen|countdown|cooking|study)\s+timer(?:\s+online)?$/i, "timer")
+    .replace(/^(?:online|google|free|digital)\s+(timer|stop\s*watch)$/i, "$1")
+    .replace(/^(timer|stop\s*watch)\s+online$/i, "$1")
+    .replace(/^set\s+(?:an?\s+)?alarm\s+for\s+(?=\d+\s*(?:h|m|s))/i, "set a timer for ")
+    .replace(/^(?:online\s+)?pomodoro\s+timer(?:\s+online)?$/i, "25 minute timer");
+}
+
 function parseRequest(input) {
-  const original = normalizeQuery(input);
+  const original = plainTimerName(normalizeQuery(input));
   if (!original || original.length > 160) return null;
 
   const commandMatch = COMMAND_PREFIX_RX.exec(original);
@@ -270,7 +310,7 @@ function parseRequest(input) {
   if (
     isTimerCommand ||
     SIMPLE_TIMER_RX.test(original) ||
-    (hasTimerKeyword && timerDuration !== null)
+    (hasTimerKeyword && timerDuration !== null && isTimerSentence(original))
   ) {
     return {
       mode: "timer",

@@ -5,7 +5,7 @@
 
   function pluginBase() {
     const id = typeof __PLUGIN_ID__ !== "undefined" ? __PLUGIN_ID__ : "color-translator";
-    return `/api/plugin/${encodeURIComponent(id)}`;
+    return `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(id)}`;
   }
 
   function ensureHexToName() {
@@ -509,6 +509,16 @@
       if (colorNameSpan && namedColorListReady()) {
         colorNameSpan.textContent = formatNamedColor(currentColor.r, currentColor.g, currentColor.b, currentColor.a);
       }
+
+      const shortSwatch = card.querySelector("[data-clrtr-short-swatch]");
+      if (shortSwatch) shortSwatch.style.backgroundColor = rgbCss;
+      card.querySelectorAll("[data-clrtr-short]").forEach((spot) => {
+        const kind = spot.getAttribute("data-clrtr-short");
+        const text = kind === "name" ? colorNameSpan?.textContent : formatColor(currentColor, kind);
+        if (!text) return;
+        spot.textContent = text;
+        spot.parentElement.querySelector(":scope > .clrtr-copy-btn")?.setAttribute("data-copy", text);
+      });
 
       for (const [type, input] of Object.entries(inputs)) {
         const val = input === source ? input.value : formatColor(currentColor, type);

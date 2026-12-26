@@ -4,7 +4,10 @@ import test from "node:test";
 import NeoSearchEngine, { type, site, outgoingHosts } from "./neosearch/index.js";
 
 const token = "a".repeat(64);
-const home = () => new Response(`<html><meta content='${token}' name='xsrf-token'></html>`);
+const proofId = "b".repeat(64);
+const proofAnswer = "c".repeat(64);
+const home = () => new Response(`<html><meta content='${token}' name='search-token'></html>`);
+const challengeModule = (id = proofId, answer = proofAnswer) => `export default { id: '${id}', answer: '${answer}' };`;
 const resultsMessage = (links) => ({ lenses: [{ categories: [{ links }] }] });
 const link = { title: "Home Assistant", url: "https://www.home-assistant.io/", description: "Local home automation." };
 const stream = (...messages) => new Response(messages.map(JSON.stringify).join("\r\n"), {
@@ -41,10 +44,10 @@ test("NeoSearch supports explicit API/browser modes and transport changes", asyn
   const mock = fakeFetch();
   engine.configure({ outgoingTransport: "lolcat-4play", resultsFormat: "api" });
   await engine.executeSearch("test", 1, undefined, mock);
-  assert.equal(mock.calls.length, 2);
+  assert.equal(mock.calls.length, 3);
   engine.configure({ resultsFormat: "auto", outgoingTransport: "fetch" });
   await engine.executeSearch("test", 1, undefined, mock);
-  assert.equal(mock.calls.length, 3);
+  assert.equal(mock.calls.length, 5);
   engine.configure({ resultsFormat: "browser" });
   assert.equal((await engine.executeSearch("test", 1, undefined, { fetch: async () => new Response(browserPage()) })).length, 1);
 });
@@ -114,7 +117,9 @@ function fakeFetch(search = () => stream({ location: "us", botwarning: true }, r
     calls,
     fetch: async (url, init) => {
       calls.push({ url, init });
-      return url === `${site}/` ? home() : search(url, init);
+      if (url === `${site}/`) return home();
+      if (url === `${site}/search/challenge`) return new Response(challengeModule(), { headers: { "Content-Type": "text/javascript" } });
+      return search(url, init);
     },
   };
 }
@@ -133,13 +138,22 @@ test("NeoSearch uses the current POST contract, declares its host and reports on
   assert.equal(engine.isClientExposed, false);
   assert.deepEqual(outgoingHosts, ["neosearch.org"]);
   assert.deepEqual(pages, [{ total: 1 }]);
-  assert.deepEqual(checked, [[200, "NeoSearch"], [200, "NeoSearch"]]);
-  assert.equal(mock.calls.length, 2);
-  const { url, init } = mock.calls[1];
+  assert.deepEqual(checked, [[200, "NeoSearch"], [200, "NeoSearch"], [200, "NeoSearch"]]);
+  assert.equal(mock.calls.length, 3);
+  const challengeCall = mock.calls[1];
+  assert.equal(challengeCall.url, "https://neosearch.org/search/challenge");
+  assert.equal(challengeCall.init.method, "POST");
+  assert.equal(challengeCall.init.headers["X-Search-Token"], token);
+  assert.equal(challengeCall.init.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(challengeCall.init.body), { q: "home assistant", generate: "auto", loc: "us" });
+  const { url, init } = mock.calls[2];
   assert.equal(url, "https://neosearch.org/search");
   assert.equal(init.method, "POST");
-  assert.equal(init.headers["X-XSRF-TOKEN"], token);
+  assert.equal(init.headers["X-Search-Token"], token);
+  assert.equal(init.headers["X-Search-Challenge"], proofId);
+  assert.equal(init.headers["X-Search-Answer"], proofAnswer);
   assert.equal(init.headers["Content-Type"], "application/json");
+  assert.equal(init.headers["Accept"], "application/x-ndjson");
   assert.deepEqual(JSON.parse(init.body), { q: "home assistant", generate: "auto", loc: "us" });
   for (const call of mock.calls) assert.equal(Object.hasOwn(call.init, "signal"), false);
   assert.deepEqual(results, [{ title: link.title, url: link.url, snippet: link.description, source: "NeoSearch" }]);
@@ -150,8 +164,8 @@ test("NeoSearch caches the public token, not query results", async () => {
   const mock = fakeFetch();
   await engine.executeSearch("one", 1, undefined, mock);
   await engine.executeSearch("two", 1, undefined, mock);
-  assert.deepEqual(mock.calls.map(c => c.url), [`${site}/`, `${site}/search`, `${site}/search`]);
-  assert.equal(JSON.parse(mock.calls[2].init.body).q, "two");
+  assert.deepEqual(mock.calls.map(c => c.url), [`${site}/`, `${site}/search/challenge`, `${site}/search`, `${site}/search/challenge`, `${site}/search`]);
+  assert.equal(JSON.parse(mock.calls[4].init.body).q, "two");
 });
 
 test("NeoSearch renews an old token before its one-hour expiry", async (t) => {
@@ -244,16 +258,31 @@ for (const [name, payload, status] of [
 test("NeoSearch rejects a homepage without a valid token before posting a query", async () => {
   let calls = 0;
   await assert.rejects(new NeoSearchEngine().executeSearch("test", 1, undefined, {
-    fetch: async () => { calls++; return new Response('<meta name="xsrf-token" content="invalid">'); },
+    fetch: async () => { calls++; return new Response('<meta name="search-token" content="invalid">'); },
   }), error => error.status === "parse_error");
   assert.equal(calls, 1);
 });
+
+for (const challenge of [
+  "export default { id: 'not-hex', answer: 'x' };",
+  "export default { id: '" + proofId + "' };",
+  "export default {",
+]) {
+  test(`NeoSearch rejects an invalid search challenge: ${challenge.slice(0, 32)}`, async () => {
+    const mock = fakeFetch();
+    mock.fetch = (fetch => async (url, init) => url === `${site}/search/challenge`
+      ? new Response(challenge, { headers: { "Content-Type": "text/javascript" } })
+      : fetch(url, init))(mock.fetch);
+    await assert.rejects(new NeoSearchEngine().executeSearch("test", 1, undefined, mock), error => error.status === "parse_error");
+    assert.equal(mock.calls.filter(c => c.url === `${site}/search`).length, 0);
+  });
+}
 
 for (const [httpStatus, status] of [[403, "blocked"], [429, "rate_limited"], [503, "network"]]) {
   test(`NeoSearch classifies HTTP ${httpStatus} and does not retry`, async () => {
     const mock = fakeFetch(() => new Response("", { status: httpStatus }));
     await assert.rejects(new NeoSearchEngine().executeSearch("test", 1, undefined, mock), e => e.status === status && e.httpStatus === httpStatus);
-    assert.equal(mock.calls.length, 2);
+    assert.equal(mock.calls.length, 3);
   });
 }
 
@@ -262,7 +291,7 @@ test("NeoSearch refreshes a rejected token only on the next user search", async 
   let reject = true;
   const mock = fakeFetch(() => reject ? new Response("", { status: 403 }) : stream(resultsMessage([link])));
   await assert.rejects(engine.executeSearch("one", 1, undefined, mock));
-  assert.equal(mock.calls.length, 2);
+  assert.equal(mock.calls.length, 3);
   reject = false;
   assert.equal((await engine.executeSearch("two", 1, undefined, mock)).length, 1);
   assert.equal(mock.calls.filter(c => c.url === `${site}/`).length, 2);
@@ -291,7 +320,7 @@ test("NeoSearch refuses pre-aborted requests", async () => {
   assert.equal(mock.calls.length, 0);
 });
 
-for (const stage of ["homepage", "homepage body", "search", "stream"]) {
+for (const stage of ["homepage", "homepage body", "challenge", "challenge body", "search", "stream"]) {
   test(`NeoSearch promptly cancels a stalled ${stage} without leaking listeners`, async () => {
     const controller = new AbortController();
     let entered;
@@ -306,6 +335,11 @@ for (const stage of ["homepage", "homepage body", "search", "stream"]) {
           if (stage === "homepage") return never();
           if (stage === "homepage body") return { ok: true, status: 200, text: never };
           return home();
+        }
+        if (url === `${site}/search/challenge`) {
+          if (stage === "challenge") return never();
+          if (stage === "challenge body") return { ok: true, status: 200, text: never };
+          return new Response(challengeModule());
         }
         if (stage === "search") return never();
         return new Response(new ReadableStream({ pull: never, cancel() { cancelled = true; } }, { highWaterMark: 0 }));

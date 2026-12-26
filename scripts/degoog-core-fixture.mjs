@@ -37,6 +37,10 @@ export async function loadCoreFixtureStyles() {
     `html {${capture(base, /^html\s*\{([^}]+)\}/m)}}`,
     `body {${capture(base, /^body\s*\{([^}]+)\}/m)}}`,
   ].join("\n"));
+  // The colors of degoog's own theme. Kept apart from the rest, because a theme
+  // under test brings its own.
+  const palette = ["Light", "Dark"].map(mode =>
+    `[data-theme="${mode.toLowerCase()}"] {${capture(base, new RegExp(`@mixin _theme${mode}Vars \\{([^}]+)\\}`))}}`).join("\n");
   const nativeCss = [
     `.degoog-panel {${capture(panels, /\.degoog-panel\s*\{([\s\S]*?)\s*&--stack-item/)}}`,
     `.degoog-panel--accordion {${capture(panels, /&--accordion\s*\{([^}]+)\}/)}}`,
@@ -56,5 +60,5 @@ export async function loadCoreFixtureStyles() {
     const bytes = await readFile(new URL(`themes/literallygoogle/${source}`, root));
     return rule.replace(/url\("[^"]+"\)/, `url("data:font/woff2;base64,${bytes.toString("base64")}")`);
   }));
-  return { css: componentCss + "\n" + globalCss, fontsCss: fonts.join("\n"), source: process.env.DEGOOG_CORE_CSS || "bundled degoog SCSS" };
+  return { css: componentCss + "\n" + globalCss, fontsCss: fonts.join("\n"), palette, source: process.env.DEGOOG_CORE_CSS || "bundled degoog SCSS" };
 }

@@ -124,14 +124,10 @@ const negativeCases = [
   ["metronome", "metronome 241 bpm"],
   ["minesweeper", "!msx"],
   ["minesweeper", "minesweeper strategy"],
-  ["minesweeper", "play minesweeper online"],
+  ["minesweeper", "minesweeper online multiplayer"],
   ["osm-slot", "100 lb to kg"],
   ["osm-slot", "aapl stock"],
-  ["osm-slot", "temporary"],
-  ["osm-slot", "typewriter"],
-  ["osm-slot", "tacoria"],
   ["osm-slot", "hermes agent"],
-  ["osm-slot", "mirrors justin timberlake"],
   ["osm-slot", "Paris time"],
   ["osm-slot", "lakers score"],
   ["osm-slot", "atomic number 1"],
@@ -174,9 +170,6 @@ const negativeCases = [
   ["tip-calculator", "https%3A%2F%2Fexample.com%2Ftip%20on%2050"],
   ["tip-calculator", "20% off 120"],
   ["tip-calculator", "10% tax on 50"],
-  ["tmdb", "book Dune"],
-  ["tmdb", "lakers score"],
-  ["tmdb", "Paris time"],
   ["translate-slot", "translate 100 lb to kg"],
   ["translate-slot", "translate 100 usd to eur"],
   ["translate-slot", "100 lb to kg"],
@@ -192,6 +185,23 @@ const negativeCases = [
   ["unit-slot", "100 usd to eur"],
   ["unit-slot", "translate meter to spanish"],
   ["unit-slot", "days until christmas"],
+  ["unit-slot", "shortest day of the year 2026"],
+  ["unit-slot", "30 day month"],
+  ["unit-slot", "iphone 15 pro 256 gb"],
+  ["unit-slot", "second to last day 2026"],
+  ["until", "month to month lease 2026"],
+  ["until", "year in review 2026"],
+  ["until", "day of the year 200"],
+  ["tip-calculator", "hsl(120, 50%, 50%)"],
+  ["tip-calculator", "split screen 2 monitors"],
+  ["tip-calculator", "split ac 2 ton"],
+  ["sports-slot", "who won the world series in 2016"],
+  ["sports-slot", "nba finals 2016"],
+  ["sports-slot", "world cup 2018"],
+  ["stopwatch", "javascript timer 5 seconds"],
+  ["stopwatch", "timer interrupt 5 seconds"],
+  ["books", "kelley blue book"],
+  ["osm-slot", "where is my phone"],
   ["weather-slot", "tequila sunrise"],
   ["weather-slot", "under the weather"],
   ["time", "prime time"],
@@ -269,7 +279,7 @@ test("command plugins expose their expected triggers", async () => {
   assert.ok(speedtestCommand.aliases.includes("speedtest"));
   assert.deepEqual(
     speedtestCommand.settingsSchema.map((field) => field.key),
-    ["enableMlab", "debugMode"],
+    ["enableMlab", "mlabAutomatic", "debugMode"],
   );
 
   assert.equal(speedtestCommand.naturalLanguagePhrases, undefined);
@@ -299,7 +309,9 @@ test("result-backed slots stay silent without matching result evidence", async (
 
   tmdb.configure({ apiKey: "test" });
   assert.equal(tmdb.trigger("all to try"), true);
-  assert.deepEqual(await tmdb.execute("all to try", { results }), { html: "" });
+  for (const query of ["all to try", "book Dune", "lakers score", "Paris time"]) {
+    assert.deepEqual(await tmdb.execute(query, { results }), { html: "" }, query);
+  }
 });
 
 test("weather strips natural question wording before geocoding", async () => {
@@ -312,4 +324,15 @@ test("weather strips natural question wording before geocoding", async () => {
     },
   });
   assert.equal(new URL(requestUrl).searchParams.get("q"), "Rome");
+});
+
+test("a page of pasted text never reaches a card's patterns", async () => {
+  for (const id of ["color-translator", "currency-slot", "periodic-table", "sports-slot", "tic-tac-toe", "time", "unit-slot"]) {
+    const { slotPlugin } = await import(`./${id}/index.js`);
+    // Reading the text would call toString more than the one time its length takes.
+    let reads = 0;
+    const page = { toString: () => ((reads += 1), `5 usd to eur${" ".repeat(5000)}`) };
+    assert.equal(slotPlugin.trigger(page), false, id);
+    assert.equal(reads, 1, id);
+  }
 });

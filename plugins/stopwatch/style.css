@@ -9,6 +9,9 @@
     color: var(--text-primary);
     font-family: inherit;
     user-select: none;
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --timer-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
 }
 
 .timer-header {
@@ -57,7 +60,7 @@
 }
 
 .timer-tab[aria-selected="true"] {
-    color: var(--primary);
+    color: var(--timer-selected);
     background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 

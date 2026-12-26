@@ -19,8 +19,10 @@
   const PLUGIN_API_BASE =
     typeof __PLUGIN_ID__ === "undefined"
       ? ""
-      : `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+      : `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const CHART_CACHE_TTL_MS = 60_000;
+  // Days and years of prices barely move while someone looks at the card.
+  const LONG_CHART_CACHE_TTL_MS = 5 * 60_000;
   const REQUEST_TIMEOUT_MS = 8_000;
   const LIVE_MIN_INTERVAL_MS = 5_000;
   const chartCache = new Map();
@@ -145,7 +147,7 @@
         if (!payload?.ok || !Array.isArray(payload.points)) return null;
         chartCache.set(key, {
           payload,
-          expiresAt: Date.now() + CHART_CACHE_TTL_MS,
+          expiresAt: Date.now() + (period === "1d" ? CHART_CACHE_TTL_MS : LONG_CHART_CACHE_TTL_MS),
         });
         return payload;
       } finally {
@@ -161,6 +163,26 @@
     } finally {
       chartInFlight.delete(key);
     }
+  }
+
+  // Fetches what a button would show before it is pressed: as the finger or
+  // mouse arrives, and for the buttons beside the active one once they are seen.
+  function fetchAhead(buttons, active, load) {
+    buttons.forEach((button) => {
+      ["pointerenter", "pointerdown", "focus"].forEach((type) =>
+        button.addEventListener(type, () => load(button), { passive: true }),
+      );
+    });
+    const connection = navigator.connection;
+    if (connection?.saveData || /2g/.test(connection?.effectiveType || "")) return;
+    if (!buttons.length || typeof IntersectionObserver !== "function") return;
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      const at = buttons.findIndex((button) => button.classList.contains(active));
+      setTimeout(() => [buttons[at + 1], buttons[at + 2], buttons[at - 1]].filter(Boolean).forEach(load), 600);
+    });
+    seen.observe(buttons[0]);
   }
 
   function setActivePeriod(chart, period) {
@@ -672,6 +694,10 @@
         renderChart(chart, body, stats, payload);
       });
     });
+
+    fetchAhead([...chart.querySelectorAll(".stocks-period")], "stocks-period--active", (button) =>
+      fetchChart(symbol, button.dataset.period || "1d"),
+    );
 
     if (Array.isArray(initialPayload?.points) && initialPayload.points.length > 1) {
       card._lastPayload = initialPayload;

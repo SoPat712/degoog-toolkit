@@ -364,3 +364,64 @@ test("Jellyfin requests carry the Authorization header newer servers require", a
   assert.equal(seen.length, 1);
   assert.equal(seen[0].get("x-emby-token"), "jf-key", "older servers still get the token header");
 });
+
+test("searches that name no title or person never reach TMDB", async () => {
+  tmdb = () => { throw new Error("must not search"); };
+  for (const query of [
+    "new movies", "best movies", "100 best movies", "free movies", "movies near me", "movies out now", "time travel movies",
+    "tv shows", "soundtrack", "screenplay", "plaster cast", "manic episode", "flu season", "travel trailer", "xbox series x",
+  ]) {
+    assert.equal(await render(query), null, query);
+  }
+  assert.deepEqual(searches, []);
+});
+
+test("a plural asks for a list, so only a name in full gets a card", async () => {
+  tmdb = (url) => {
+    if (url.pathname === "/3/search/multi") {
+      const results = {
+        "star wars": [{ id: 11, media_type: "movie", title: "Star Wars", popularity: 90 }],
+        "space travel": [{ id: 12, media_type: "movie", title: "Space Travel Girl", popularity: 20, vote_count: 500 }],
+        "hurricane": [{ id: 13, media_type: "movie", title: "Hurricane", popularity: 20 }],
+      }[url.searchParams.get("query")];
+      return { results: results || [] };
+    }
+    const movie = url.pathname.match(/^\/3\/movie\/(\d+)$/);
+    return movie ? movieDetails(Number(movie[1]), { 11: "Star Wars", 12: "Space Travel Girl", 13: "Hurricane" }[movie[1]]) : {};
+  };
+  assert.equal(await render("star wars movies"), "Star Wars");
+  assert.equal(await render("space travel movies"), null);
+  assert.equal(await render("space travel movie"), "Space Travel Girl", "one film may be named in part");
+  assert.equal(await render("hurricane movie"), "Hurricane");
+});
+
+test("a title that reads like another kind of search needs its own page among the first results", async () => {
+  const names = { 1: "Green Book", 2: "About Time", 3: "How I Met Your Mother", 4: "Dune" };
+  tmdb = (url) => {
+    const found = url.pathname.match(/^\/3\/find\/tt(\d)$/);
+    if (found) return { movie_results: [{ id: Number(found[1]) }] };
+    const movie = url.pathname.match(/^\/3\/movie\/(\d)$/);
+    return movie ? movieDetails(Number(movie[1]), names[movie[1]]) : {};
+  };
+  const other = { title: "Something else", url: "https://example.com/" };
+  const page = (id, title) => ({ title, url: `https://www.imdb.com/title/tt${id}` });
+  for (const [query, id, title] of [
+    ["green book", 1, "Green Book (2018) ⭐ 8.2 | Biography, Comedy, Drama"],
+    ["about time", 2, "About Time (2013) - IMDb"],
+    ["how i met your mother", 3, "How I Met Your Mother (TV Series 2005–2014) - IMDb"],
+    ["the green book", 1, "Green Book (2018) - IMDb"],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.equal(await render(query, [other, page(id, title)]), names[id], query);
+    assert.equal(await render(query, [other, other, other, other, other, page(id, title)]), null, `${query}: too far down`);
+    assert.equal(await render(query, [other]), null, `${query}: no film page`);
+  }
+  // Another title's page is no evidence, and a color or a bang never becomes a film.
+  calls = [];
+  assert.equal(await render("dune book", [page(4, "Dune (2021) - IMDb")]), null);
+  assert.equal(await render("paris time", [page(4, "Paris (2008) - IMDb")]), null);
+  assert.equal(await render("red", [page(4, "Red (2010) - IMDb")]), null);
+  assert.equal(slot.trigger("red"), false);
+  assert.equal(slot.trigger("!time"), false);
+  assert.equal(calls.length, 0);
+});

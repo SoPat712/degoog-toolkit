@@ -1,4 +1,4 @@
-<div class="uxs-wrap" data-measure="{{measure}}" data-collapsed="false">
+<div class="uxs-wrap" data-measure="{{measure}}" data-amount="{{amount_for_js}}" data-units='{{units}}' data-collapsed="false" data-compact-label="{{ t:plugin-unit-slot.compactMore }}">
   <div class="uxs-main">
     <div class="uxs-top-bar uxs-pane sidebar-panel degoog-panel degoog-panel--accordion">
       <button type="button" class="degoog-accordion-toggle uxs-toggle" aria-expanded="true" aria-controls="uxs-body" aria-label="{{ t:plugin-unit-slot.collapseConverter }}" title="{{ t:plugin-unit-slot.collapseConverter }}">
@@ -7,7 +7,7 @@
       </button>
       <div class="degoog-select-wrap uxs-category-wrap">
         <span class="uxs-category-size" aria-hidden="true">{{measure}}</span>
-        <select class="degoog-input uxs-category-select" id="uxs-category-select" aria-label="{{ t:plugin-unit-slot.category }}"></select>
+        <select class="degoog-input uxs-category-select" id="uxs-category-select" aria-label="{{ t:plugin-unit-slot.category }}"><option value="{{measure}}">{{measure_label}}</option></select>
         <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
     </div>
@@ -19,7 +19,7 @@
         <input class="degoog-input uxs-amount" id="uxs-amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="{{amount}}" style="--uxs-amount-chars: {{amount_len}}" aria-label="{{ t:plugin-unit-slot.amount }}"/>
       </div>
       <div class="degoog-select-wrap uxs-select-wrap">
-        <select class="degoog-input uxs-unit-select" id="uxs-from-select" data-selected="{{from_code}}" aria-label="{{ t:plugin-unit-slot.fromUnit }}"></select>
+        <select class="degoog-input uxs-unit-select" id="uxs-from-select" data-selected="{{from_code}}" aria-label="{{ t:plugin-unit-slot.fromUnit }}"><option value="{{from_code}}">{{from_label}}</option></select>
       </div>
     </div>
 
@@ -50,15 +50,15 @@
         </div>
       </div>
       <div class="degoog-select-wrap uxs-select-wrap">
-        <select class="degoog-input uxs-unit-select" id="uxs-to-select" data-selected="{{to_code}}" aria-label="{{ t:plugin-unit-slot.toUnit }}"></select>
+        <select class="degoog-input uxs-unit-select" id="uxs-to-select" data-selected="{{to_code}}" aria-label="{{ t:plugin-unit-slot.toUnit }}"><option value="{{to_code}}">{{to_label}}</option></select>
       </div>
     </div>
 
-    <div class="uxs-formula-bar" id="uxs-formula">
+    <div class="uxs-formula-bar" data-compact-more id="uxs-formula">
       {{amount_short}} {{from_label}} = {{result}} {{to_label}}
     </div>
-    <div class="uxs-quick" role="group" aria-label="{{ t:plugin-unit-slot.quickConversions }}"></div>
-    <p class="uxs-storage-hint" hidden>{{ t:plugin-unit-slot.storageHint }}</p>
+    <div class="uxs-quick" data-compact-more role="group" aria-label="{{ t:plugin-unit-slot.quickConversions }}"></div>
+    <p class="uxs-storage-hint" data-compact-more hidden>{{ t:plugin-unit-slot.storageHint }}</p>
     </div>
   </div>
 </div>

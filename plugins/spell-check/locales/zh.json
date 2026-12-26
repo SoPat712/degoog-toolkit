@@ -3,14 +3,20 @@
     "name": "拼写检查",
     "description": "使用 Yandex Speller 为拼写错误的搜索提供更正建议，且不拖慢搜索。",
     "didYouMean": "您是不是要找：",
+    "showingResultsFor": "显示的是以下查询字词的结果：",
+    "searchInsteadFor": "仍然搜索：",
     "settings": {
       "language": {
         "label": "语言",
         "description": "传递给 Yandex Speller 的语言代码（en、ru、uk）。"
       },
+      "fixTypos": {
+        "label": "自动更正明显的拼写错误",
+        "description": "当某个单词错了一个字母时，直接搜索更正后的字词，并提供返回原输入的链接。可能会改动它不认识的名称。关闭后仅提供建议。"
+      },
       "timeBudgetMs": {
         "label": "等待时间上限（毫秒）",
-        "description": "结果出现后，建议等待 Yandex 的时长。设为 0 时，仅在 Yandex 已经回复时显示建议。"
+        "description": "结果出现后，建议等待 Yandex 的时间，也是搜索等待自动更正的最长时间。设为 0 时从不等待，也不会自动更正。"
       }
     }
   }

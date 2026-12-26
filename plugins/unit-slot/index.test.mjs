@@ -4,12 +4,13 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 import { slot } from "./index.js";
-import convert from "./convert-units.js";
+import convert, { UNITS } from "./convert-units.js";
 
-await slot.init({
+const shortTemplate = {
   template:
     '<div data-from="{{from_code}}" data-to="{{to_code}}" data-result="{{result}}"></div>',
-});
+};
+await slot.init(shortTemplate);
 
 test("storage queries distinguish decimal, binary, bits, and lowercase byte shorthand", async () => {
   const cases = [
@@ -60,21 +61,40 @@ test("data rates preserve bit/byte case and support binary rates and full names"
   assert.equal(slot.trigger("internet speed 100 Mbps"), false);
 });
 
-test("browser and server conversion engines agree for every digital unit pair", async () => {
+// The card's own functions, and the unit table as the page carries it.
+async function loadCard(lang = "en", strings = {}) {
+  await slot.init({ template: await readFile(new URL("./template.html", import.meta.url), "utf8") });
+  const { html } = await slot.execute("5 miles to km", { tab: "all" });
+  await slot.init(shortTemplate);
+  const units = html.match(/ data-units='([^']*)'/)[1].replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   const source = await readFile(new URL("./card.js", import.meta.url), "utf8");
-  const context = vm.createContext({});
-  const runtimeStart = source.indexOf("(function () {\n  var convert =");
-  assert.ok(runtimeStart > 0);
-  vm.runInContext(source.slice(0, runtimeStart), context);
-  const browserConvert = context.convertUnits;
-  for (const measure of ["digital", "dataRate"]) {
+  const context = vm.createContext({
+    t: (key) => key.split(".").reduce((value, part) => value?.[part], strings) ?? key,
+    document: { documentElement: { lang }, readyState: "loading", addEventListener() {} },
+    MutationObserver: class { observe() {} },
+  });
+  const exposed = source.replace("  function escapeLabel(", "  Object.assign(globalThis, { convertAmount, fmt, unitLabel });\n  function escapeLabel(");
+  assert.notEqual(exposed, source);
+  vm.runInContext(exposed, context);
+  return { ...context, units: JSON.parse(units) };
+}
+
+test("the card comes to the server's answer for every pair of units", async () => {
+  const card = await loadCard();
+  assert.deepEqual(card.units, UNITS);
+  let pairs = 0;
+  for (const measure of convert().measures()) {
     const codes = convert().possibilities(measure);
-    assert.deepEqual(Array.from(browserConvert().possibilities(measure)), codes);
     for (const from of codes) for (const to of codes) {
-      const expected = convert(15).from(from).to(to);
-      assert.equal(browserConvert(15).from(from).to(to), expected, `${from} → ${to}`);
+      for (const amount of [1, 5, 72, -40, 1 / 3, 1e-11, 1234567.89]) {
+        const answer = convert(amount).from(from).to(to);
+        assert.ok(Number.isFinite(answer), `${from} to ${to}`);
+        assert.equal(card.convertAmount(amount, card.units[measure][from], card.units[measure][to]), answer, `${amount} ${from} to ${to}`);
+      }
+      pairs += 1;
     }
   }
+  assert.ok(pairs > 4000);
   assert.equal(convert(1).from("GB").to("B"), 1e9);
   assert.equal(convert(1).from("GiB").to("B"), 2 ** 30);
   assert.equal(convert(100).from("Mb/s").to("MB/s"), 12.5);
@@ -220,23 +240,119 @@ test("everyday plural and short unit spellings resolve", async () => {
   }
 });
 
-test("metric and imperial units convert with their exact definitions", () => {
-  const close = (actual, expected) =>
-    assert.ok(Math.abs(actual - expected) <= Math.abs(expected) * 1e-12, `${actual} != ${expected}`);
-  close(convert(5).from("mi").to("mm"), 8046720);
-  close(convert(1).from("ft").to("m"), 0.3048);
-  close(convert(1).from("ft2").to("m2"), 0.09290304);
-  close(convert(1).from("lb").to("kg"), 0.45359237);
-  close(convert(1).from("fl-oz").to("ml"), 29.5735295625);
-  close(convert(1).from("gal").to("l"), 3.785411784);
-  close(convert(1).from("psi").to("Pa"), 6894.757293168);
+// How many of the first unit make one of each of the others, to at most seven
+// digits: from NIST Special Publication 811, appendix B.8, where it lists the
+// unit, or else from the SI prefix or the unit's definition.
+const REFERENCE = {
+  length: { m: 1, mm: 1e-3, cm: 1e-2, km: 1e3, in: 2.54e-2, yd: 9.144e-1, "ft-us": 3.048006e-1, ft: 3.048e-1, mi: 1.609344e3, ly: 9.46073e15 },
+  // An acre is 43,560 square feet; NIST lists the one based on the survey foot.
+  area: { m2: 1, mm2: 1e-6, cm2: 1e-4, ha: 1e4, km2: 1e6, in2: 6.4516e-4, yd2: 8.361274e-1, ft2: 9.290304e-2, ac: 4.046856e3, mi2: 2.589988e6 },
+  // A stone is 14 pounds.
+  mass: { kg: 1, mcg: 1e-9, mg: 1e-6, g: 1e-3, mt: 1e3, oz: 2.834952e-2, lb: 4.535924e-1, st: 6.350293, t: 9.071847e2 },
+  // The Swedish kitchen measures are 1, 5, 15, 150 and 200 ml; the kanna was 2.617 l.
+  volume: {
+    l: 1, mm3: 1e-6, cm3: 1e-3, ml: 1e-3, cl: 1e-2, dl: 1e-1, kl: 1e3, m3: 1e3, km3: 1e12,
+    krm: 1e-3, tsk: 5e-3, msk: 15e-3, kkp: 0.15, glas: 0.2, kanna: 2.617,
+    tsp: 4.928922e-3, Tbs: 1.478676e-2, in3: 1.638706e-2, "fl-oz": 2.957353e-2, cup: 2.365882e-1, pnt: 4.731765e-1, qt: 9.463529e-1, gal: 3.785412, ft3: 2.831685e1, yd3: 7.645549e2,
+  },
+  each: { ea: 1, dz: 12 },
+  time: { s: 1, ns: 1e-9, mu: 1e-6, ms: 1e-3, min: 60, h: 3.6e3, d: 8.64e4, week: 6.048e5, month: 2.6298e6, year: 3.15576e7 },
+  partsPer: { ppm: 1, ppb: 1e-3, ppt: 1e-6, ppq: 1e-9 },
+  speed: { "m/s": 1, "km/h": 2.777778e-1, "m/h": 4.4704e-1, knot: 5.144444e-1, "ft/s": 3.048e-1 },
+  pressure: { Pa: 1, kPa: 1e3, MPa: 1e6, hPa: 1e2, bar: 1e5, atm: 1.01325e5, mmHg: 1.333224e2, torr: 1.333224e2, psi: 6.894757e3, ksi: 6.894757e6 },
+  current: { A: 1, mA: 1e-3, kA: 1e3 },
+  voltage: { V: 1, mV: 1e-3, kV: 1e3 },
+  power: { W: 1, hp: 7.456999e2, mW: 1e-3, kW: 1e3, MW: 1e6, GW: 1e9 },
+  reactivePower: { VAR: 1, mVAR: 1e-3, kVAR: 1e3, MVAR: 1e6, GVAR: 1e9 },
+  apparentPower: { VA: 1, mVA: 1e-3, kVA: 1e3, MVA: 1e6, GVA: 1e9 },
+  energy: { J: 1, kJ: 1e3, Wh: 3.6e3, mWh: 3.6, kWh: 3.6e6, MWh: 3.6e9, GWh: 3.6e12, kcal: 4.184e3 },
+  reactiveEnergy: { VARh: 1, mVARh: 1e-3, kVARh: 1e3, MVARh: 1e6, GVARh: 1e9 },
+  illuminance: { lx: 1, "ft-cd": 1.076391e1 },
+  // One turn is 6.283185 radians or 360 degrees.
+  frequency: { Hz: 1, mHz: 1e-3, kHz: 1e3, MHz: 1e6, GHz: 1e9, THz: 1e12, rpm: 1.666667e-2, "deg/s": 2.777778e-3, "rad/s": 1.591549e-1 },
+  angle: { rad: 1, deg: 1.745329e-2, grad: 1.570796e-2, arcmin: 2.908882e-4, arcsec: 4.848137e-6 },
+};
+REFERENCE.pace = { "s/m": 1, "min/km": 60 / 1e3, "min/mi": 60 / REFERENCE.length.mi, "s/ft": 1 / REFERENCE.length.ft };
+REFERENCE.digital = { b: 1, B: 8 };
+["K", "M", "G", "T", "P", "E"].forEach((prefix, index) => {
+  for (const [unit, bits] of [["b", 1], ["B", 8]]) {
+    REFERENCE.digital[prefix + unit] = bits * 1000 ** (index + 1);
+    REFERENCE.digital[`${prefix}i${unit}`] = bits * 1024 ** (index + 1);
+  }
+});
+REFERENCE.dataRate = Object.fromEntries(Object.entries(REFERENCE.digital).map(([unit, bits]) => [`${unit}/s`, bits]));
+REFERENCE.volumeFlowRate = { "l/s": 1 };
+for (const code of convert().possibilities("volumeFlowRate")) {
+  const [volume, time] = code.split("/");
+  REFERENCE.volumeFlowRate[code] = REFERENCE.volume[volume] / REFERENCE.time[time];
+}
+
+test("British and American spellings give the same answer", async () => {
+  for (const [british, american] of [
+    ["5 kilometres to miles", "5 kilometers to miles"],
+    ["10 centimetres to inches", "10 centimeters to inches"],
+    ["10 square metres to square feet", "10 square meters to square feet"],
+    ["5 cubic metres to litres", "5 cubic meters to liters"],
+    ["3 millilitres to teaspoons", "3 milliliters to teaspoons"],
+    ["100 grammes to ounces", "100 grams to ounces"],
+    ["2 kilogrammes to pounds", "2 kilograms to pounds"],
+    ["10 metres per second to km/h", "10 meters per second to km/h"],
+  ]) {
+    assert.equal(slot.trigger(british), true, british);
+    const [first, second] = await Promise.all([british, american].map((query) => slot.execute(query)));
+    assert.match(first.html, /data-result="[\d.,]+"/, british);
+    assert.equal(first.html, second.html, british);
+  }
 });
 
-test("the browser copy of the converter uses the same factors", async () => {
-  const ratios = (source) => [...source.matchAll(/ratio: ([^,\n}]+)/g)].map((m) => m[1].trim());
-  const server = await readFile(new URL("./convert-units.js", import.meta.url), "utf8");
-  const client = await readFile(new URL("./card.js", import.meta.url), "utf8");
-  assert.deepEqual(ratios(client), ratios(server));
+test("every unit has the size NIST or its definition gives it", () => {
+  assert.deepEqual([...Object.keys(REFERENCE), "temperature"].sort(), convert().measures().sort());
+  for (const [measure, sizes] of Object.entries(REFERENCE)) {
+    assert.deepEqual(Object.keys(sizes).sort(), convert().possibilities(measure).sort(), measure);
+    const [base] = Object.keys(sizes);
+    for (const [code, size] of Object.entries(sizes)) {
+      const actual = convert(1).from(code).to(base);
+      assert.ok(Math.abs(actual - size) <= size * 6e-7, `1 ${code} is ${size} ${base}, not ${actual}`);
+    }
+  }
+});
+
+test("units defined by an exact number use exactly that number", () => {
+  const close = (actual, expected) =>
+    assert.ok(Math.abs(actual - expected) <= Math.abs(expected) * 1e-14, `${actual} != ${expected}`);
+  close(convert(5).from("mi").to("mm"), 8046720);
+  close(convert(1).from("lb").to("kg"), 0.45359237);
+  close(convert(1).from("gal").to("in3"), 231);
+  close(convert(1).from("yd3").to("ft3"), 27);
+  close(convert(1).from("ft3/min").to("in3/s"), 28.8);
+  close(convert(1).from("ac").to("ft2"), 43560);
+  close(convert(1).from("mi2").to("ac"), 640);
+  close(convert(1).from("gal").to("Tbs"), 256);
+  close(convert(1000).from("knot").to("km/h"), 1852);
+  close(convert(3600).from("ft/s").to("m/h"), (3600 * 3600) / 5280);
+  close(convert(1.609344).from("min/mi").to("min/km"), 1);
+  close(convert(760).from("torr").to("atm"), 1);
+  close(convert(1).from("psi").to("Pa"), (0.45359237 * 9.80665) / 0.0254 ** 2);
+  close(convert(1).from("hp").to("W"), 550 * 0.3048 * 0.45359237 * 9.80665);
+  close(convert(1).from("ly").to("km"), (299792458 * 365.25 * 86400) / 1000);
+  close(convert(200).from("kcal").to("kJ"), 836.8);
+});
+
+test("temperature scales meet at their fixed points", () => {
+  // Absolute zero, 0 °F, freezing, where Celsius and Fahrenheit cross, boiling.
+  const points = [
+    { C: -273.15, K: 0, F: -459.67, R: 0 },
+    { C: -40, K: 233.15, F: -40, R: 419.67 },
+    { C: 0, K: 273.15, F: 32, R: 491.67 },
+    { C: 100, K: 373.15, F: 212, R: 671.67 },
+  ];
+  for (const point of points) for (const [from, reading] of Object.entries(point)) for (const [to, expected] of Object.entries(point)) {
+    const actual = convert(reading).from(from).to(to);
+    assert.ok(Math.abs(actual - expected) < 1e-9, `${reading} ${from} is ${expected} ${to}, not ${actual}`);
+    if (expected === 0) assert.ok(Object.is(actual, 0), `${reading} ${from} is exactly 0 ${to}, not ${actual}`);
+  }
+  assert.throws(() => convert(1).from("C").to("m"), /Cannot convert/);
+  assert.throws(() => convert(1).from("nope").to("m"), /Unsupported unit/);
 });
 
 test("the answer, equation and amount share one number style and readable symbols", async () => {
@@ -259,6 +375,47 @@ test("the answer, equation and amount share one number style and readable symbol
     ["style.css", "card.js"].map((file) => readFile(new URL(`./${file}`, import.meta.url), "utf8")),
   );
   assert.match(css, /\.uxs-unit-select \{[^}]*border-radius: var\(--theme-radius-pill, 999px\)/s);
-  assert.match(client, /var UNIT_SYMBOLS = \{ C: "°C", F: "°F", R: "°R", mt: "t", t: "ton" \}/);
+  assert.match(client, /var UNIT_SYMBOLS = \{ C: "°C", F: "°F", R: "°R", mt: "t", t: "ton", "m\/h": "mph"/);
   assert.doesNotMatch(client, /compactNumber/);
+});
+
+test("unit names are translated, and never just repeat the code", async () => {
+  for (const [lang, kilometers] of [["en", "Kilometers"], ["de", "Kilometer"], ["fr", "kilomètres"], ["pt", "quilômetros"], ["zh", "公里"]]) {
+    const strings = JSON.parse(await readFile(new URL(`./locales/${lang}.json`, import.meta.url), "utf8"));
+    const card = await loadCard(lang, strings);
+    assert.equal(card.unitLabel(card.units.length, "km", 2), kilometers);
+    for (const units of Object.values(card.units)) for (const [code, [, singular, plural]] of Object.entries(units)) {
+      const names = strings["plugin-unit-slot"].units[Array.from(code, (character) => character.codePointAt(0).toString(16)).join("_")];
+      assert.ok(names, `${lang}: ${code} has no entry`);
+      if (lang === "en") assert.deepEqual(names, { one: singular, other: plural });
+      // The bar and the torr really are called that.
+      if (plural !== code) assert.notEqual(card.unitLabel(units, code, 2), code, `${lang}: ${code}`);
+    }
+  }
+});
+
+test("no two units share a name", () => {
+  const owners = new Map();
+  for (const code of convert().measures().flatMap((measure) => convert().possibilities(measure))) {
+    const { singular, plural } = convert().describe(code);
+    for (const name of new Set([singular, plural])) {
+      assert.equal(owners.get(name) ?? code, code, `${name} is both ${owners.get(name)} and ${code}`);
+      owners.set(name, code);
+    }
+  }
+});
+
+test("lengths spelled out in centimeters are not read as areas", async () => {
+  await slot.init({ template: "{{amount}} {{from_code}} = {{result}} {{to_code}}" });
+  for (const [query, answer] of [
+    ["5 centimeters to inches", "5 cm = 1.9685 in"],
+    ["how many centimeters in an inch", "1 in = 2.54 cm"],
+    ["4 square centimeters to mm2", "4 cm2 = 400 mm2"],
+    ["5 light years to km", "5 ly = 47,303,652,362,904 km"],
+    ["200 kcal to kj", "200 kcal = 836.8 kJ"],
+    ["0.00000000001 km to m", "1e-11 km = 1e-8 m"],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.equal((await slot.execute(query, { tab: "all" })).html, answer);
+  }
 });

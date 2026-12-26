@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
-const repositoryRoots = ["engines", "plugins", "themes"];
+const repositoryRoots = ["engines", "plugins", "scripts", "themes"];
 
 async function collectFiles(directory, predicate) {
   const files = [];
@@ -52,6 +52,7 @@ if (!isBun) {
 }
 
 runNode(
-  isBun ? ["test", ...testFiles] : ["--test", ...testFiles],
+  // Bun stops a test after 5 seconds; Music's wait out MusicBrainz's real pauses.
+  isBun ? ["test", "--timeout", "20000", ...testFiles] : ["--test", ...testFiles],
   "Repository test suite",
 );

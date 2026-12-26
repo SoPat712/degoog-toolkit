@@ -5,7 +5,11 @@
     "settings": {
       "enableMlab": {
         "label": "Offri i server M-Lab",
-        "description": "Aggiunge all'elenco il server M-Lab più vicino. M-Lab pubblica ogni test, incluso l'indirizzo IP di chi lo esegue, come dati di ricerca aperti."
+        "description": "Aggiunge all'elenco il server M-Lab più vicino. M-Lab pubblica ogni test, incluso l'indirizzo IP di chi lo esegue, come dati di ricerca aperti. La modalità automatica lo ignora se l'opzione successiva non è attiva."
+      },
+      "mlabAutomatic": {
+        "label": "Usa M-Lab in modalità automatica",
+        "description": "La modalità automatica confronta anche il server M-Lab più vicino e lo usa quando ha la latenza minima. Anche questi test vengono pubblicati, incluso l'indirizzo IP."
       },
       "debugMode": {
         "label": "Modalità debug",
@@ -62,6 +66,43 @@
     "cloudflareServer": "Cloudflare (più vicino)",
     "mlabServer": "M-Lab (più vicino)",
     "mlabNotice": "M-Lab pubblica ogni test come dati aperti, incluso il tuo indirizzo IP.",
-    "locatingMlab": "Ricerca del server M-Lab più vicino…"
+    "mlabAutoNotice": "La modalità automatica può scegliere M-Lab, che pubblica ogni test come dati aperti, incluso il tuo indirizzo IP.",
+    "locatingMlab": "Ricerca del server M-Lab più vicino…",
+    "report": {
+      "preview": "Qui compariranno il server scelto, i campioni di latenza e il calcolo di ogni risultato.",
+      "started": "Inizio",
+      "pluginVersion": "Versione del plugin",
+      "browser": "Browser",
+      "device": "Dispositivo",
+      "platform": "Piattaforma",
+      "locale": "Lingua",
+      "viewport": "Dimensioni della finestra",
+      "screen": "Schermo",
+      "pixelRatio": "Rapporto pixel",
+      "userAgent": "User agent",
+      "availableServers": "Server disponibili",
+      "serverListSource": "Origine dell'elenco dei server",
+      "builtIn": "integrato",
+      "requestedServer": "Server richiesto",
+      "selectedServer": "Server scelto",
+      "pendingSelection": "Non ancora scelto",
+      "selectionPing": "Ping della selezione",
+      "latencySamples": "Campioni di latenza",
+      "latencyMedian": "Latenza mediana",
+      "source": "Origine",
+      "finalResult": "Risultato finale",
+      "bestWindow": "Migliore finestra sostenuta",
+      "trailingAverage": "Media dell'ultima finestra",
+      "cumulative": "Cumulativo alla fine",
+      "rolling": "Valore mobile alla fine",
+      "peakRolling": "Valore mobile massimo",
+      "transferred": "Trasferiti dopo l'avvio",
+      "measuredTime": "Tempo misurato",
+      "bestWindowLength": "Durata della finestra migliore",
+      "trailingWindowLength": "Durata dell'ultima finestra",
+      "trailingWindowSamples": "Campioni dell'ultima finestra",
+      "events": "Eventi",
+      "unknown": "Sconosciuto"
+    }
   }
 }

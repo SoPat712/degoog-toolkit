@@ -1,0 +1,44 @@
+/* Home page only. The bar joins its dropdown while a suggestions pane is open.
+   The results page's script marks the open bar with .lg-ac-open (style.css); the
+   home page has no such script, so the pane's own inline display is matched.
+   These rules stay out of style.css: with [style] inside :has() there, every
+   card that moves by inline style would restyle the whole results page. */
+.search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+/* Dropdown panes stay shadowless on light, so the bar carries the elevation. */
+:is([data-theme="light"], [data-theme="dark"]) .search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])) {
+    box-shadow: var(--lg-search-shadow);
+}
+
+[data-theme="light"] .search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])) {
+    border-color: #dadce0;
+}
+
+/* Short rule between bar and list (not full width). */
+.search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"]))::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    inset-inline: 4%;
+    height: 1.5px;
+    background: var(--border-light);
+    opacity: 0.9;
+    pointer-events: none;
+    z-index: 101;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])) {
+        box-shadow: var(--lg-search-shadow);
+    }
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) .search-bar:has(> :is(.ac-dropdown, .bang-ac-dropdown)[style*="display"]:not([style*="display: none"])) {
+        border-color: #dadce0;
+        box-shadow: var(--lg-search-shadow);
+    }
+}

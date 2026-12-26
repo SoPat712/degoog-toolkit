@@ -1,9 +1,12 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
 
   function t(key, fallback) {
-    var translated = typeof window.scopedT === "function" ? window.scopedT("plugin-calculator")(key) : null;
-    return translated && translated !== key && translated !== "plugin-calculator." + key ? translated : fallback;
+    var translated = pluginText(`plugin-calculator.${key}`);
+    return translated !== `plugin-calculator.${key}` ? translated : fallback;
   }
   function displayResult(value) {
     return value === "Error" ? t("error", "Error") : value === "Not a number" ? t("notANumber", "Not a number") : value === "Infinity" ? "∞" : value === "-Infinity" ? "−∞" : value;
@@ -77,7 +80,7 @@
       script.async = true;
       script.dataset.calcParser = "1";
       script.src =
-        "/api/plugin/" + encodeURIComponent(__PLUGIN_ID__) + "/parser";
+        (window.__DEGOOG_BASE_URL__ || "") + "/api/plugin/" + encodeURIComponent(__PLUGIN_ID__) + "/parser";
       script.onload = function () {
         if (window.safeMathParser && window.safeMathParser.Parser) resolve(window.safeMathParser);
         else reject(new Error("Parser failed to load"));
@@ -108,7 +111,7 @@
     var retry = graphEngineAttempts ? "?retry=" + graphEngineAttempts : "";
     graphEngineAttempts += 1;
     graphEngineLoad = import(
-      "/api/plugin/" +
+      (window.__DEGOOG_BASE_URL__ || "") + "/api/plugin/" +
         encodeURIComponent(__PLUGIN_ID__) +
         "/graph-engine" +
         retry
@@ -240,6 +243,12 @@
       .replace(/\s*\bper\s?cent\b/gi, "%")
       .replace(/(\d|\))\s*squared\b/gi, "$1^2")
       .replace(/(\d|\))\s*cubed\b/gi, "$1^3")
+      .replace(/\bcube\s+root\s+of\s*(\d+(?:\.\d+)?)/gi, "$1^(1/3)")
+      .replace(/(\d|\))\s*factorial\b/gi, "$1!")
+      .replace(/\bhalf\s+of\s+(?=[\d(])/gi, "0.5*")
+      .replace(/\*\*/g, "^")
+      // An angle with its unit does not depend on the calculator's mode.
+      .replace(/\b(sin|cos|tan)\s*\(?\s*(\d+(?:\.\d+)?)\s*(?:degrees?\b|deg\b|°)\s*\)?/gi, "$1($2*pi/180)")
       .replace(/\bsquare\s+root\s+of\s*/gi, "\u221a")
       .replace(/\u00d7/g, "*")
       .replace(/\u00f7/g, "/")

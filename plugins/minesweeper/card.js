@@ -1,9 +1,12 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
   
   function getTranslation(key, fallback) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-minesweeper")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-minesweeper.${key}`) return translated;
+    const translated = pluginText(`plugin-minesweeper.${key}`);
+    if (translated !== `plugin-minesweeper.${key}`) return translated;
 
     const el = widgetEl || document.querySelector("[data-ms-widget]");
     const attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
@@ -58,6 +61,31 @@
       if (resumed && typeof resumed.catch === "function") resumed.catch(() => {});
     }
     return audioCtx;
+  }
+
+  // Chrome and Firefox stand still for about 0.3 seconds the first time a page
+  // asks for sound. That happens here, while the page is quiet, and not at a
+  // press. Nothing plays until something is pressed.
+  function prepareSound() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!soundEnabled || audioCtx || !AudioContextClass || typeof window.requestIdleCallback !== "function") return;
+    const prepare = () => {
+      try {
+        if (audioCtx) return;
+        audioCtx = new AudioContextClass();
+        audioCtx.suspend().catch(() => {});
+      } catch {
+        // The press itself reports missing sound.
+      }
+    };
+    // The results are still coming in at first.
+    setTimeout(() => window.requestIdleCallback(prepare), 1500);
+  }
+
+  // Browsers only start sound from a tap, and starting it takes a moment: not
+  // worth it for a muted game.
+  function unlockSound() {
+    if (soundEnabled) getAudioContext();
   }
 
   function playRevealSound() {
@@ -174,17 +202,14 @@
   function updateSoundButtonUI() {
     const soundBtn = qs('[data-ms-action="toggle-sound"]');
     if (soundBtn) {
-      const iconEl = soundBtn.querySelector(".ms-sound-icon");
       const textEl = soundBtn.querySelector(".ms-sound-text");
       if (soundEnabled) {
         soundBtn.classList.remove("ms-muted");
         soundBtn.setAttribute("aria-pressed", "true");
-        if (iconEl) iconEl.textContent = "🔊";
         if (textEl) textEl.textContent = getTranslation("soundOn", "Sound: On");
       } else {
         soundBtn.classList.add("ms-muted");
         soundBtn.setAttribute("aria-pressed", "false");
-        if (iconEl) iconEl.textContent = "🔇";
         if (textEl) textEl.textContent = getTranslation("soundOff", "Sound: Off");
       }
     }
@@ -617,6 +642,7 @@
     const activeDiffEl = w.querySelector(".ms-diff-btn.ms-active");
     const diff = activeDiffEl?.dataset.difficulty;
     initGame(CONFIGS[diff] ? diff : "easy");
+    prepareSound();
   }
 
   function initListeners() {
@@ -628,7 +654,7 @@
 
       const diffBtn = event.target.closest(".ms-diff-btn");
       if (diffBtn && w.contains(diffBtn)) {
-        getAudioContext();
+        unlockSound();
         const diff = diffBtn.dataset.difficulty;
         if (!CONFIGS[diff]) return;
         w.querySelectorAll(".ms-diff-btn").forEach(btn => btn.classList.remove("ms-active"));
@@ -642,7 +668,7 @@
 
       const faceBtn = event.target.closest("[data-ms-face]");
       if (faceBtn && w.contains(faceBtn)) {
-        getAudioContext();
+        unlockSound();
         initGame(currentDifficulty);
         return;
       }
@@ -650,7 +676,7 @@
 
       const cellEl = event.target.closest(".ms-cell");
       if (cellEl && w.contains(cellEl)) {
-        getAudioContext();
+        unlockSound();
         const r = parseInt(cellEl.dataset.row, 10);
         const c = parseInt(cellEl.dataset.col, 10);
         handleCellClick(r, c);
@@ -660,7 +686,7 @@
 
       const actionBtn = event.target.closest("[data-ms-action]");
       if (actionBtn && w.contains(actionBtn)) {
-        getAudioContext();
+        unlockSound();
         const action = actionBtn.dataset.msAction;
         if (action === "toggle-flag") {
           flaggingMode = !flaggingMode;
@@ -689,7 +715,7 @@
       const cellEl = event.target.closest(".ms-cell");
       if (cellEl && w.contains(cellEl)) {
         event.preventDefault();
-        getAudioContext();
+        unlockSound();
         const r = parseInt(cellEl.dataset.row, 10);
         const c = parseInt(cellEl.dataset.col, 10);
         toggleFlag(r, c);

@@ -44,6 +44,13 @@ const IMAGE_BLOCK_RX = new RegExp(
     "id", "passport", "profile", "picture in picture", "license", "licensing", "copyright",
     "storage", "backup", "recovery", "removal", "near me", "shops?", "stores?", "salons?",
     "prices?", "cost",
+    // Photo apps, sayings, and compounds that name something else
+    "(?:google|apple|icloud|amazon|microsoft|windows) (?:photos?|images?)", "\\d+ hour photo", "one hour photo",
+    "\\d+ (?:pics?|pictures?) \\d+ words?", "(?:mirror|self|body|spitting) images?", "image comics",
+    "(?:big(?:ger)?|motion|moving) pictures?", "picture (?:perfect|day)", "poster (?:child|boards?)",
+    "memes? (?:coins?|stocks?)", "wallpaper engine", "tattoo artists?", "poster beds?", "logo quiz",
+    "(?:paramount|sony|universal|columbia) pictures", "picture of dorian gray", "drawing (?:pins?|rooms?|straws|boards?)",
+    "(?:prize|lottery|powerball|mega millions|raffle) drawings?",
   ].join("|")})\\b|\\b(?:png|jpe?g|gif|svg|webp|heic|image|photo|pdf)s?\\s+(?:to|into)\\s+\\w`,
   "i",
 );
@@ -66,17 +73,25 @@ const VIDEO_BLOCK_RX = new RegExp(
       "codecs?", "formats?", "resolution", "players?", "drivers?", "memory", "ram", "output",
       "input", "ports?", "cables?", "recorder", "recording", "encod(?:er|ing)", "streaming",
       "surveillance", "doorbell", "cameras?", "production", "marketing", "agency", "jobs?",
-      "size", "length", "file",
+      "size", "length", "file", "stores?", "rentals?", "assistant", "village",
     ].join("|")})\\b`,
     `\\b(?:video|mp4|mov|avi|mkv|webm|gif)s?\\s+(?:to|into)\\s+\\w`,
     `\\b(?:${[
       "literature", "peer", "code", "performance", "judicial", "annual", "systematic",
       "employee", "self", "case", "mid-year", "book", "restaurant", "hotel", "product",
-      "customer", "google", "yelp", "tripadvisor", "trustpilot",
+      "customer", "google", "yelp", "tripadvisor", "trustpilot", "glassdoor", "business", "national", "law",
+      "in", "under",
     ].join("|")})\\s+reviews?\\b`,
+    // Streaming services, vehicles, hair and clothes rather than something to watch
+    `\\b(?:amazon|prime|apple|facebook)\\s+(?:prime\\s+)?videos?\\b`,
+    `\\b(?:travel|horse|utility|cargo|dump|boat|car|camper|enclosed|flatbed|gooseneck|livestock|equipment|tractor|semi)\\s+trailers?\\b`,
+    `\\btrailers?\\s+(?:parks?|hitch(?:es)?|for (?:sale|rent)|rentals?|tires?|brakes?|lights?|plugs?|wiring|parts|dealers?|homes?|jockeys?)\\b`,
+    `\\b(?:hair|blondes?|brown|caramel|red|balayage)\\s+highlights\\b|\\bhighlights\\s+(?:hair|magazine)\\b`,
+    `\\bworkouts?\\s+(?:clothes|clothing|leggings|shoes|shorts|pants|shirts?|bench|gear|anytime|playlists?|music|songs|timers?|apps?|tracker|logs?)\\b`,
+    `\\bbrain teasers?\\b`,
     `\\breviews?\\s+(?:${[
       "questions?", "process", "templates?", "forms?", "policy", "guidelines?", "board",
-      "sheet", "centers?", "articles?", "papers?", "sites?", "scores?",
+      "sheet", "centers?", "articles?", "papers?", "sites?", "scores?", "of systems",
     ].join("|")})\\b`,
     `^how to (?:say|spell|pronounce|cancel|unsubscribe|contact|call|email|get to|delete my|deactivate)\\b`,
   ].join("|"),
@@ -140,8 +155,7 @@ const ICONS = {
   arrow: "M12 4 10.6 5.4 16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z",
 };
 
-// Same frame as Top Stories: a heading over a divider, the row, then a
-// "View all" pill on a divider line.
+// The heading shares its line with "View all", so the link costs no height.
 function renderSection(kind, query) {
   const href = `search?${new URLSearchParams({ q: query, type: kind })}`;
   const skeleton = Array.from(
@@ -150,16 +164,15 @@ function renderSection(kind, query) {
   ).join("");
   const label = LABELS[kind];
   return `<section class="mstrips__strip mstrips__strip--${kind}" data-mstrips-kind="${kind}" aria-label="${label.title}">
-    <h2 class="mstrips__title">${label.title}</h2>
+    <div class="mstrips__head">
+      <h2 class="mstrips__title">${label.title}</h2>
+      <a class="mstrips__all" href="${escapeHtml(href)}" data-mstrips-all="${kind}" aria-label="${label.all}">{{ t:plugin-media-strips.viewAll }}${icon(ICONS.arrow)}</a>
+    </div>
     <div class="mstrips__carousel">
       <button type="button" class="mstrips__nav mstrips__nav--prev" data-mstrips-nav="prev" aria-label="{{ t:plugin-media-strips.previous }}" hidden>${icon(ICONS.prev)}</button>
       <ul class="mstrips__track" role="list" aria-busy="true">${skeleton}</ul>
       <button type="button" class="mstrips__nav mstrips__nav--next" data-mstrips-nav="next" aria-label="{{ t:plugin-media-strips.next }}" hidden>${icon(ICONS.next)}</button>
-    </div>
-    <div class="mstrips__foot">
-      <a class="mstrips__all" href="${escapeHtml(href)}" data-mstrips-all="${kind}" aria-label="${label.all}">{{ t:plugin-media-strips.viewAll }}${icon(ICONS.arrow)}</a>
-    </div>
-  </section>`;
+    </div>  </section>`;
 }
 
 // Function replacements keep "$&" and similar sequences in a query literal.

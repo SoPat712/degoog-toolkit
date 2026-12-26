@@ -427,6 +427,33 @@ function _makeFlag(code) {
 }
 
 // ── Query parser ──────────────────────────────────────────────
+const COUNTRY_CURRENCY = {
+  india: "INR", japan: "JPY", mexico: "MXN", canada: "CAD", uk: "GBP", "the uk": "GBP", england: "GBP",
+  europe: "EUR", germany: "EUR", france: "EUR", italy: "EUR", spain: "EUR", china: "CNY", korea: "KRW",
+  "south korea": "KRW", thailand: "THB", brazil: "BRL", australia: "AUD", switzerland: "CHF",
+  turkey: "TRY", philippines: "PHP", "the philippines": "PHP", indonesia: "IDR", singapore: "SGD",
+};
+const COUNTRY_TARGET_RE = new RegExp(`\\s+in\\s+(${Object.keys(COUNTRY_CURRENCY).join("|")})\\s*\\??$`, "i");
+const CRYPTO_PRICE_RE =
+  /^(?:(?:current|live)\s+)?(?:(?:price|value)\s+of\s+)?(?:an?\s+|one\s+)?(bitcoin|btc|ethereum|eth)(?:\s+(?:price|value|rate))?(?:\s+(?:today|now|live))?(?:\s+(?:in\s+)?(?:usd|dollars?))?\s*\??$/i;
+
+// Spoken forms of the plain "1 euro in dollars" the parser reads.
+function plainCurrencyQuery(query) {
+  const text = String(query || "").trim().replace(/^(?:how\s+much|what)(?:'s|\s+is|\s+are)\s+(?=[$€£¥₹]?\s*\d|(?:one|an?)\s)/i, "");
+  const turned = text.match(/^how\s+many\s+(\p{L}+(?:\s+\p{L}+)?)\s+(?:is|are|in|for)\s+([$€£¥₹]?\s*\d.*?|(?:one|an?)\s+\p{L}+)\s*\??$/iu);
+  // "how many ounces in a pound" weighs something, though both words can be money.
+  if (turned && !/^(?:troy\s+)?(?:ounces?|oz|grams?|pennyweights?)$/i.test(turned[1])) return `${turned[2].replace(/^(?:one|an?)\s+/i, "1 ")} to ${turned[1]}`;
+  const crypto = text.match(CRYPTO_PRICE_RE);
+  // A bare "bitcoin" is a topic; it takes a price word to ask for the rate.
+  if (crypto && /\b(?:price|value|rate|usd|dollars?)\b/i.test(text)) {
+    return `1 ${/^b/i.test(crypto[1]) ? "BTC" : "ETH"} to USD`;
+  }
+  return text
+    .replace(/^(?:one|an?)\s+(?=\p{L}+\s+(?:in|to|into)\s)/iu, "1 ")
+    .replace(COUNTRY_TARGET_RE, (match, country) =>
+      /^\s*[$€£¥₹]?\s*\d/.test(text) || /^(?:one|an?)\s/i.test(text) ? ` to ${COUNTRY_CURRENCY[country.toLowerCase()]}` : match);
+}
+
 function parseQuery(query) {
   return parseCurrencyQuery(query, CURRENCY_ALIAS_INDEX, {
     validCodes: CODES,
@@ -451,6 +478,10 @@ const BARE_LOWERCASE_CODES = new Set([
   "usd", "eur", "gbp", "jpy", "cny", "cad", "aud", "nzd", "chf", "inr", "mxn",
   "brl", "krw", "sek", "nok", "dkk", "pln", "uah", "hkd", "sgd", "zar", "btc", "eth",
 ]);
+
+// "euro 2028" is a tournament and "bitcoin 2025" a conference; amounts of money in that order use a
+// code or a symbol ("EUR 2000").
+const NAME_AND_YEAR_RE = /^\p{L}{4,}\s+(?:19|20)\d\d$/u;
 
 function _isBareAmountQuery(parsed) {
   const token = parsed?.bareToken;
@@ -873,11 +904,15 @@ function isTranslationQuery(q) {
   return /\b(translate|translation|say|говорить|mean|meaning)\b/i.test(q) || /how (do|would|can) you say\b/i.test(q);
 }
 
+// Nobody asks for an exchange rate in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "currency-slot",
   name: "Currency",
   description:
-    "Currency converter with live rates. Supports !currency, or natural queries like '100 usd to eur'.",
+    "Currency converter with live rates. Understands searches like '100 usd to eur'.",
   isClientExposed: false,
   position: "full-width-above-results",
 
@@ -909,11 +944,12 @@ export const slot = {
   },
 
   trigger(query) {
-    const q = query.trim();
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
+    const q = plainCurrencyQuery(query);
     if (q.length < 3) return false;
     if (isInformationalQuestion(q) && !/\d/.test(q)) return false;
     if (COMMAND_PREFIX_RE.test(q)) return true;
-    if (isTranslationQuery(q)) return false;
+    if (isTranslationQuery(q) || NAME_AND_YEAR_RE.test(q)) return false;
     const parsed = parseQuery(q);
     if (_isBareAmountQuery(parsed)) return true;
     return Boolean(parsed?.from && parsed?.to && _hasCurrencyTriggerIntent(q, parsed));
@@ -923,7 +959,7 @@ export const slot = {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
     try {
-      const clean = query.replace(
+      const clean = plainCurrencyQuery(query).replace(
         /^!(currency|convert|cur|\u043a\u0443\u0440\u0441|\u0432\u0430\u043b\u044e\u0442\u0430)\s*/i,
         "",
       );
@@ -984,10 +1020,10 @@ export const slot = {
       const html = _fillTemplate(template, {
         from_flag: _makeFlag(from),
         from_code: from,
-        from_name: _esc(currencyName(from, context?.lang)),
+        from_name: _esc(currencyName(from, context?.locale || context?.lang)),
         to_flag: _makeFlag(to),
         to_code: to,
-        to_name: _esc(currencyName(to, context?.lang)),
+        to_name: _esc(currencyName(to, context?.locale || context?.lang)),
         amount_for_js: amount,
         rate_for_js: rates[to] || 0,
         from_for_js: from,

@@ -114,6 +114,17 @@ function departmentLabel(value, ctx) {
 
 let pluginRouteBase = "";
 
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
+
 // ── Constants ─────────────────────────────────────────────────────────────────
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const LOCAL_BRAND_ICON_PREFIX = "tmdb-brand-icon:";
@@ -191,10 +202,21 @@ const NON_MEDIA_PATTERN =
 const OTHER_PLUGIN_QUERY_PATTERN =
   /^(?:!|about(?::|%3a)|atomic\s+number\b|book\b|days?\s+(?:since|until)|element\s+\w+\b|flip\s+(?:a\s+)?coin\b|heads\s+or\s+tails\b|hello\s+world\b|metronome\b|periodic\s+table\b|play\s+(?:minesweeper|snake|tic[\s-]?tac[\s-]?toe)\b|random\s+number\b|study\b|time\s+(?:at|for|in)\b|translate\b|what(?:'s|s|\s+is)?\s+(?:the\s+)?time\b|yes\s+or\s+no\b)|^(?:minesweeper|tic[\s-]?tac[\s-]?toe)\s*[?!.,;:]*$|^(?:black|blue|gold|green|orange|pink|purple|red|silver|white|yellow)\s*[?!.,;:]*$|\b(?:discography|doi|isbn|research\s+paper|academic\s+paper|score|standings|weather|forecast|temperature)\b|\b(?:albums?|books?|novels?|songs?|tracks?)\s*[?!.,;:]*$|\b(?:clock|time|time\s*zone|timezone)\s*[?!.,;:]*$|^-?\d[\d\s.,]*\s*(?:%|percent\b)|^-?\d[\d\s.,]*\s*\S+\s+(?:in|into|to|=)\s+\S+/i;
 
-const _hasMediaIntent = (query) => MEDIA_KEYWORDS.test(query) || CAST_PATTERN.test(query);
+// "plaster cast" and "manic episode" use a film word for something else, and what is left of them
+// ("Plaster", "Manic") happens to be a title.
+const OTHER_MEANING_PATTERN =
+  /\b(?:(?:plaster|arm|leg|foot|wrist|ankle|walking|sand|die)\s+cast|cast\s+iron|(?:manic|psychotic|depressive|hypomanic|bipolar)\s+episodes?|(?:flu|fire|hurricane|tornado|hunting|fishing|deer|allergy|tax|rainy|mating|holiday|baseball|football|basketball|hockey)\s+season|(?:world|taylor|fourier|time|harmonic|geometric|bmw|xbox|web)\s+series|(?:travel|horse|utility|cargo|boat|camper|dump|flatbed|tractor|semi|stock)\s+trailers?|(?:creative|funeral|executive|managing|medical|athletic|art)\s+directors?|(?:window|plastic|cling|camera|stretch)\s+films?)\b/i;
+
+const _hasMediaIntent = (query) => {
+  const rest = String(query).replace(OTHER_MEANING_PATTERN, " ");
+  return MEDIA_KEYWORDS.test(rest) || CAST_PATTERN.test(rest);
+};
 const _isClearlyNonMediaQuery = (query) =>
   !_hasMediaIntent(query) &&
   (NON_MEDIA_PATTERN.test(query) || OTHER_PLUGIN_QUERY_PATTERN.test(query));
+// Bangs, addresses and bare colors are never meant as a title.
+const NEVER_A_TITLE_PATTERN =
+  /^(?:!|about(?::|%3a)|https?:|www\.)|^(?:black|blue|gold|green|orange|pink|purple|red|silver|white|yellow)\s*[?!.,;:]*$/i;
 
 const YEAR_WORD = /^(?:18|19|20)\d{2}$/;
 
@@ -234,7 +256,8 @@ const _titleSimilarity = (query, title) => {
 
 // Confidence gate so we don't show random stuff for ambiguous queries.
 // `terms` is one search term or several spellings of it; the best one counts.
-const _isConfidentMatch = (terms, result, mediaIntent) => {
+// A search for a list ("time travel movies") only gets a title or person it names in full.
+const _isConfidentMatch = (terms, result, mediaIntent, isList = false) => {
   if (!result) return false;
   // The original title counts too: with a TMDB language override, "le bureau
   // des légendes" comes back titled "The Bureau".
@@ -248,6 +271,7 @@ const _isConfidentMatch = (terms, result, mediaIntent) => {
   const pop = Number(result.popularity) || 0;
   const votes = Number(result.vote_count) || 0;
 
+  if (isList && sim < 1) return false;
   if (sim >= 1 && pop >= 5) return true;
   if (sim >= 0.9 && pop >= 15) return true;
   if (sim >= 0.7 && pop >= 40) return true;
@@ -273,6 +297,27 @@ const _stripMediaKeywords = (query) =>
 // ("the truman show movie" → "the truman show").
 const _stripStrongMediaKeywords = (query) =>
   _collapseSpaces(query.replace(MEDIA_KEYWORDS_ALL, " "));
+
+// "tom hanks movies" is about that person and "star wars movies" about that film; the plural otherwise
+// asks for a list no single title answers.
+const LIST_PATTERN = /\b(?:movies|films|shows|trailers|actors|actresses|directors)\b/i;
+const NO_TITLE_WORDS = new Set(
+  "new best good great free latest recent upcoming popular worst nouveaux nouvelles meilleurs meilleures".split(" "),
+);
+const NO_TITLE_LIST_WORDS = new Set(
+  ("a about all and at for from in me my near now of on out playing right the this to today tonight top watch with " +
+    "action adult animated animation black christmas classic comedy crime disaster drama family fantasy foreign " +
+    "funny holiday horror indie kids kung fu martial arts musical mystery old romance romantic sad " +
+    "scary short silent spy sports superhero teen thriller time travel vampire war western zombie").split(" "),
+);
+
+// Nothing in "soundtrack", "new movies" or "100 best movies" names a title.
+const _namesNoTitle = (query) => {
+  const isList = LIST_PATTERN.test(query);
+  return _titleWords(_stripMediaKeywords(query)).every(
+    (word) => NO_TITLE_WORDS.has(word) || (isList && (NO_TITLE_LIST_WORDS.has(word) || /^\d+$/.test(word))),
+  );
+};
 
 const _parseQuery = (query) => {
   const q = (query || "").trim();
@@ -412,13 +457,13 @@ const _normalizeAssetUrl = (url) => {
 };
 
 const _localAssetProxyUrl = (url) =>
-  `${pluginRouteBase}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
+  `${basePath()}${pluginRouteBase}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
 
 const _proxiedAssetUrl = (url, ctx) => {
   if (url?.startsWith(LOCAL_BRAND_ICON_PREFIX)) {
     const name = url.slice(LOCAL_BRAND_ICON_PREFIX.length);
     return localBrandIcons.has(name)
-      ? `${pluginRouteBase}/brand-icon?name=${encodeURIComponent(name)}`
+      ? `${basePath()}${pluginRouteBase}/brand-icon?name=${encodeURIComponent(name)}`
       : "";
   }
   const clean = _normalizeAssetUrl(url);
@@ -737,6 +782,21 @@ const _detectFromResults = (results) => {
   return null;
 };
 
+// "green book", "about time" and "how i met your mother" read like a search for a book, the clock or
+// advice. They are a title when a film site's page with exactly that name is among the first results.
+const TITLE_PAGE_PATTERNS = [TMDB_PATTERN, IMDB_TITLE_PATTERN, ALLOCINE_FILM_PATTERN, ALLOCINE_SERIES_PATTERN];
+const _titleKey = (value) => _titleWords(value).join(" ").replace(/^(?:the|an?) (?=.)/, "");
+const _findPageNamed = (query, results) => {
+  const wanted = _titleKey(query);
+  if (!wanted || !Array.isArray(results)) return null;
+  return results.slice(0, 5).find(
+    (result) =>
+      TITLE_PAGE_PATTERNS.some((pattern) => pattern.test(result?.url || "")) &&
+      // "Green Book (2018) - IMDb", "Green Book (2018) ⭐ 8.2 | Biography"
+      _titleKey(String(result.title || "").split(/\s*[(|⭐]|\s[-–—]\s/u)[0]) === wanted,
+  ) || null;
+};
+
 // ── Entity Resolution ─────────────────────────────────────────────────────────
 const _resolveEntity = async (detected, query, ctx) => {
   try {
@@ -838,28 +898,29 @@ const _resolveEntity = async (detected, query, ctx) => {
 // querying TMDB's multi-search and applying a confidence gate.
 const _resolveFromQuery = async (query, ctx) => {
   const { intent, term } = _parseQuery(query);
-  if (!term) return null;
+  if (!term || _namesNoTitle(query)) return null;
 
   const searchTerm = _stripMediaKeywords(term) || term;
   const matchTerms = [searchTerm, _stripStrongMediaKeywords(term)].filter(Boolean);
   const mediaIntent = _hasMediaIntent(query);
+  const isList = LIST_PATTERN.test(query);
   const path = `search/multi?query=${encodeURIComponent(searchTerm)}`;
 
   // TMDB returns titles in the language it is asked for. People search in
   // the interface language, so when a TMDB language override differs, a miss
   // is retried there ("les dents de la mer" is only Jaws's French title).
   try {
-    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent);
+    const found = _pickFromSearch(await _tmdb(path, ctx), intent, matchTerms, mediaIntent, isList);
     if (found) return found;
     const interfaceLanguage = _localeTag(ctx);
     if (interfaceLanguage.toLowerCase() === contentLanguage(ctx).toLowerCase()) return null;
-    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent);
+    return _pickFromSearch(await _tmdb(path, ctx, interfaceLanguage), intent, matchTerms, mediaIntent, isList);
   } catch {
     return null;
   }
 };
 
-const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
+const _pickFromSearch = (multi, intent, matchTerms, mediaIntent, isList) => {
   try {
     const results = (multi?.results || []).filter(
       (r) =>
@@ -882,7 +943,7 @@ const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
 
     // Person match (e.g. "emma stone").
     const person = results.find((r) => r.media_type === "person");
-    if (person && _isConfidentMatch(matchTerms, person, mediaIntent)) {
+    if (person && _isConfidentMatch(matchTerms, person, mediaIntent, isList)) {
       return { type: "person", id: person.id };
     }
 
@@ -890,7 +951,7 @@ const _pickFromSearch = (multi, intent, matchTerms, mediaIntent) => {
     const media = results.find(
       (r) => r.media_type === "movie" || r.media_type === "tv",
     );
-    if (media && _isConfidentMatch(matchTerms, media, mediaIntent)) {
+    if (media && _isConfidentMatch(matchTerms, media, mediaIntent, isList)) {
       return { type: media.media_type, id: media.id };
     }
 
@@ -1244,10 +1305,10 @@ const _buildCastStrip = (cast, ctx) => {
 };
 
 /** Horizontal cast strip + overlay carousel arrows (see script.js + style.css). */
-const _buildCastCarousel = (stripHtml, ctx) => {
+const _buildCastCarousel = (stripHtml, ctx, moreAttrs = "") => {
   if (!stripHtml) return "";
   return (
-    `<div class="tmdb-cast-carousel">` +
+    `<div class="tmdb-cast-carousel"${moreAttrs}>` +
     `<button type="button" class="tmdb-cast-nav tmdb-cast-nav--prev" data-tmdb-cast-nav="prev" aria-label="${_esc(t("previousCast", ctx))}">` +
     `<span class="tmdb-cast-nav-icon" aria-hidden="true">\u2039</span>` +
     `</button>` +
@@ -1259,9 +1320,16 @@ const _buildCastCarousel = (stripHtml, ctx) => {
   );
 };
 
+// A long-running show lists everyone who ever appeared, 800 people and more.
+// Laying them all out takes phones seconds, so a panel starts with the first
+// ones and card.js asks for the next batch as the strip is swiped.
+const CAST_FIRST = 24;
+const CAST_BATCH = 60;
+
 /** Cast heading + horizontal carousel in a rounded panel. */
-const _buildCastSection = (cast, ctx) => {
-  const castStrip = _buildCastStrip(cast, ctx);
+const _buildCastSection = (cast, ctx, source = null) => {
+  const batched = source && cast.length > CAST_FIRST + 6;
+  const castStrip = _buildCastStrip(batched ? cast.slice(0, CAST_FIRST) : cast, ctx);
   if (!castStrip) return "";
   const castCountLabel = _formatCastCountLabel(cast.length, ctx);
   return (
@@ -1270,7 +1338,13 @@ const _buildCastSection = (cast, ctx) => {
     `<div class="tmdb-section-heading">${_esc(t("cast", ctx))}` +
     ` <span class="tmdb-section-count">${castCountLabel}</span>` +
     `</div>` +
-    _buildCastCarousel(castStrip, ctx) +
+    _buildCastCarousel(
+      castStrip,
+      ctx,
+      batched
+        ? ` data-tmdb-cast-type="${source.type}" data-tmdb-cast-id="${_esc(source.id)}" data-tmdb-cast-next="${CAST_FIRST}"`
+        : "",
+    ) +
     `</div>` +
     `</div>`
   );
@@ -1298,13 +1372,13 @@ const _renderEpisodes = (seasonData, tvId, ctx) => {
       const name = _esc(
         ep.name || (num != null ? `${t("episode", ctx)} ${num}` : t("episode", ctx)),
       );
-      const air = ep.air_date || "";
+      const air = _formatMediumDate(ep.air_date, ctx) || ep.air_date || "";
       const runtime = ep.runtime ? _formatRuntime(ep.runtime, ctx) : "";
       const rating = ep.vote_average ? _ratingStr(ep.vote_average) : "";
       const stillUrl = _imgUrl(ep.still_path, "w300", ctx);
       const stillHtml = stillUrl
         ? `<img src="${_esc(stillUrl)}" alt="" loading="lazy" class="tmdb-episode-still">`
-        : `<div class="tmdb-episode-still tmdb-episode-still--empty"></div>`;
+        : "";
       const overviewRaw = ep.overview ? String(ep.overview).trim() : "";
       const overviewEscaped = overviewRaw ? _esc(overviewRaw) : "";
       const overviewHtml = overviewEscaped
@@ -1678,35 +1752,44 @@ const _renderPerson = (details, images, credits, imdbId, ctx) => {
     ) +
     `</div>`;
 
+  const titleButton = _buildTitleButton(
+    `<span class="tmdb-title-text">${name}</span>`,
+    details.name || "",
+    [
+      {
+        id: "tmdb",
+        name: "TMDB",
+        href: tmdbHref,
+        icon: TMDB_LOGO,
+      },
+      {
+        id: "imdb",
+        name: "IMDb",
+        href: imdbId ? `https://www.imdb.com/name/${imdbId}/` : null,
+        icon: IMDB_LOGO,
+      },
+    ],
+    ctx,
+  );
+
   const nameHeader =
     `<div class="tmdb-person-heading">` +
     `<span class="tmdb-person-eyebrow">${_esc(knownFor || t("personProfile", ctx))}</span>` +
-    `<h3 class="tmdb-title">` +
-    _buildTitleButton(
-      `<span class="tmdb-title-text">${name}</span>`,
-      details.name || "",
-      [
-        {
-          id: "tmdb",
-          name: "TMDB",
-          href: tmdbHref,
-          icon: TMDB_LOGO,
-        },
-        {
-          id: "imdb",
-          name: "IMDb",
-          href: imdbId ? `https://www.imdb.com/name/${imdbId}/` : null,
-          icon: IMDB_LOGO,
-        },
-      ],
-      ctx,
-    ) +
-    `</h3>` +
+    `<h3 class="tmdb-title">${titleButton}</h3>` +
     `</div>`;
 
   return (
-    `<div class="tmdb-panel tmdb-panel--person" data-tmdb-label="${name}"${clientLabels(ctx)}>` +
-    `<div class="tmdb-person-hero">` +
+    `<div class="tmdb-panel tmdb-panel--person" data-tmdb-label="${name}" data-compact-label="${_esc(t("compactPerson", ctx))}"${clientLabels(ctx)}>` +
+    _buildShort(
+      {
+        picture: primaryProfile?.file_path,
+        titleHtml: titleButton,
+        line: _joinLine([knownFor, birthday]),
+        plot: bio,
+      },
+      ctx,
+    ) +
+    `<div class="tmdb-person-hero" data-compact-more>` +
     `<div class="tmdb-person-portrait">${portraitHtml}</div>` +
     `<div class="tmdb-person-content">` +
     nameHeader +
@@ -1919,6 +2002,28 @@ const _buildEntityFacts = (facts) => {
   );
 };
 
+// The short version for themes with a compact phone layout: hidden here, shown
+// by the theme with the rest of the panel folded behind one row.
+const _buildShort = ({ picture, titleHtml, line, ratingsHtml = "", plot }, ctx) => {
+  const src = _imgUrl(picture, "w185", ctx);
+  const pictureHtml = src
+    ? `<img class="tmdb-short-picture" src="${_esc(src)}" alt="" width="88" height="132" loading="lazy" data-tmdb-image-fallback="cast">`
+    : "";
+  return (
+    `<div class="tmdb-short" data-compact-only hidden>` +
+    pictureHtml +
+    `<div class="tmdb-short-copy">` +
+    `<h3 class="tmdb-title">${titleHtml}</h3>` +
+    (line ? `<p class="tmdb-short-line">${_esc(line)}</p>` : "") +
+    ratingsHtml +
+    (plot ? `<p class="tmdb-short-plot">${_esc(plot)}</p>` : "") +
+    `</div>` +
+    `</div>`
+  );
+};
+
+const _joinLine = (parts) => parts.filter(Boolean).join(" \u00b7 ");
+
 const _renderMovie = (
   details,
   credits,
@@ -2008,19 +2113,19 @@ const _renderMovie = (
     trailerEmbed || _buildHeroBackdrop(backdrop ? _imgUrl(backdrop, "w780", ctx) : "", ctx);
 
   const heroMain = sideMedia
-    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-split">` +
+    ? `<div class="tmdb-hero tmdb-hero--movie tmdb-hero--movie-split" data-compact-more>` +
       `<div class="tmdb-hero-media">${imageCombo}</div>` +
       `<div class="tmdb-hero-side">` +
       `<div class="tmdb-hero-trailer">${sideMedia}</div>` +
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>` +
       `</div>`
-    : `<div class="tmdb-hero tmdb-hero--movie">` +
+    : `<div class="tmdb-hero tmdb-hero--movie" data-compact-more>` +
       `<div class="tmdb-hero-media">${imageCombo}</div>` +
       `<div class="tmdb-hero-info">${heroInfoInner}</div>` +
       `</div>`;
 
-  const castSection = _buildCastSection(credits?.cast || [], ctx);
+  const castSection = _buildCastSection(credits?.cast || [], ctx, { type: "movie", id: details.id });
 
   const labelText = `${title}${year ? ` (${year})` : ""}`;
   const titleButton = _buildTitleButton(
@@ -2062,8 +2167,18 @@ const _renderMovie = (
   );
 
   return (
-    `<div class="tmdb-panel" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-    `<div class="tmdb-header">` +
+    `<div class="tmdb-panel" data-tmdb-label="${labelText}" data-compact-label="${_esc(t("compactMovie", ctx))}"${clientLabels(ctx)}>` +
+    _buildShort(
+      {
+        picture: details.poster_path || (images?.posters || [])[0]?.file_path,
+        titleHtml: titleButton,
+        line: _joinLine([(details.release_date || "").slice(0, 4), details.genres?.[0]?.name, runtime]),
+        ratingsHtml,
+        plot: overview,
+      },
+      ctx,
+    ) +
+    `<div class="tmdb-header" data-compact-more>` +
     `<div class="tmdb-header-primary">` +
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
@@ -2074,7 +2189,7 @@ const _renderMovie = (
     `</div>` +
     `</div>` +
     heroMain +
-    castSection +
+    (castSection ? `<div data-compact-more>${castSection}</div>` : "") +
     `</div>`
   );
 };
@@ -2173,7 +2288,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     },
   ]);
 
-  const castSection = _buildCastSection(credits?.cast || [], ctx);
+  const castSection = _buildCastSection(credits?.cast || [], ctx, { type: "tv", id: details.id });
 
   const seasonsAccordion = _buildSeasonsRail(details, ctx);
   const seasonCount =
@@ -2197,7 +2312,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     `</div>`;
 
   const tvMainStacked =
-    `<div class="tmdb-tv-main">` + tvHeroBlock + castSection + `</div>`;
+    `<div class="tmdb-tv-main" data-compact-more>` + tvHeroBlock + castSection + `</div>`;
 
   const tvMainHeroOnly = `<div class="tmdb-tv-main">` + tvHeroBlock + `</div>`;
   const titleButton = _buildTitleButton(
@@ -2233,7 +2348,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
   );
 
   const tvHeaderBlock =
-    `<div class="tmdb-header">` +
+    `<div class="tmdb-header" data-compact-more>` +
     `<div class="tmdb-header-primary">` +
     `<div class="tmdb-header-title-row">` +
     `<h3 class="tmdb-title">` +
@@ -2245,7 +2360,7 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     `</div>`;
 
   const tvBodyWithRail =
-    `<div class="tmdb-tv-body">` +
+    `<div class="tmdb-tv-body" data-compact-more>` +
     `<div class="tmdb-tv-band tmdb-tv-band--with-head">` +
     `<div class="tmdb-tv-band-head">` +
     tvHeaderBlock +
@@ -2256,39 +2371,80 @@ const _renderTv = (details, credits, images, jellyfinItem, omdbRatings, imdbId, 
     castSection +
     `</div>`;
 
-  if (seasonsRail) {
-    return (
-      `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-      tvBodyWithRail +
-      `</div>`
-    );
-  }
-
+  const short = _buildShort(
+    {
+      picture: details.poster_path || (images?.posters || [])[0]?.file_path,
+      titleHtml: titleButton,
+      line: _joinLine([_airYears(details), details.genres?.[0]?.name, seasons]),
+      ratingsHtml,
+      plot: overview,
+    },
+    ctx,
+  );
   return (
-    `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}"${clientLabels(ctx)}>` +
-    tvHeaderBlock +
-    tvMainStacked +
+    `<div class="tmdb-panel tmdb-panel--tv" data-tmdb-label="${labelText}" data-compact-label="${_esc(t("compactTv", ctx))}"${clientLabels(ctx)}>` +
+    short +
+    (seasonsRail ? tvBodyWithRail : tvHeaderBlock + tvMainStacked) +
     `</div>`
   );
 };
 
 // ── Panel Builders (shared between slot execute() and plugin routes) ──────────
+// Starts several lookups now and hands them over later. One that fails before
+// anyone waits for it must not count as an unhandled error.
+const _together = (lookups) => {
+  const all = Promise.all(lookups);
+  all.catch(() => {});
+  return all;
+};
+
+// Everyone who appeared in a show, most episodes first, plus the crew.
+const _tvCredits = async (id, ctx) => {
+  const [credits, aggregateCredits] = await Promise.all([
+    _tmdb(`tv/${id}/credits`, ctx),
+    _tmdb(`tv/${id}/aggregate_credits`, ctx),
+  ]);
+  return {
+    cast:
+      Array.isArray(aggregateCredits?.cast) && aggregateCredits.cast.length
+        ? aggregateCredits.cast.map((c) => {
+            const roles = Array.isArray(c.roles) ? c.roles : [];
+            const firstRole = roles[0] || {};
+            return {
+              id: c.id,
+              name: c.name,
+              profile_path: c.profile_path,
+              character: firstRole.character || "",
+              total_episode_count: c.total_episode_count || 0,
+              order: c.order,
+            };
+          })
+        : credits?.cast || [],
+    crew: credits?.crew || [],
+  };
+};
+
 const _buildMoviePanel = async (id, ctx) => {
-  const details = await _tmdb(`movie/${id}`, ctx);
-  if (!details) return null;
-  const [credits, images, jellyfinItem, ext, videos, seerrData] = await Promise.all([
+  // Whatever needs only the id starts together with the details.
+  const ids = _tmdb(`movie/${id}/external_ids`, ctx);
+  const early = _together([
     _tmdb(`movie/${id}/credits`, ctx),
     _tmdb(`movie/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
-    (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
-      ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
-      : Promise.resolve(null),
-    _tmdb(`movie/${id}/external_ids`, ctx),
-    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
+    ids,
     seerrUrl && seerrApiKey
       ? _withTimeout((signal) => _seerrLookup("movie", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for movie/${id} at ${seerrUrl}`)
-      : Promise.resolve(null),
+      : null,
   ]);
-  let omdbRatings = await _withTimeout((signal) => _loadOmdbRatings(details, ext, "movie", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings");
+  const details = await _tmdb(`movie/${id}`, ctx);
+  if (!details) return null;
+  let [[credits, images, ext, seerrData], jellyfinItem, videos, omdbRatings] = await Promise.all([
+    early,
+    (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
+      ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "movie", tmdbId: id, title: details.title || details.original_title || "", year: (details.release_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.title || details.original_title || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
+      : null,
+    _tmdb(`movie/${id}/videos?include_video_language=${_trailerLanguages(ctx, details.original_language).join(",")}`, ctx),
+    _withTimeout(async (signal) => _loadOmdbRatings(details, await ids, "movie", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings"),
+  ]);
   if (seerrData) {
     if (!omdbRatings) {
       omdbRatings = {
@@ -2332,22 +2488,25 @@ const _buildMoviePanel = async (id, ctx) => {
 };
 
 const _buildTvPanel = async (id, ctx) => {
+  const ids = _tmdb(`tv/${id}/external_ids`, ctx);
+  const early = _together([
+    _tvCredits(id, ctx),
+    _tmdb(`tv/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
+    ids,
+    seerrUrl && seerrApiKey
+      ? _withTimeout((signal) => _seerrLookup("tv", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for tv/${id} at ${seerrUrl}`)
+      : null,
+  ]);
   const details = await _tmdb(`tv/${id}`, ctx);
   if (!details) return null;
-  const [credits, aggregateCredits, images, jellyfinItem, ext, seerrData] =
+  let [[credits, images, ext, seerrData], jellyfinItem, omdbRatings] =
     await Promise.all([
-      _tmdb(`tv/${id}/credits`, ctx),
-      _tmdb(`tv/${id}/aggregate_credits`, ctx),
-      _tmdb(`tv/${id}/images?include_image_language=${encodeURIComponent(contentLanguage(ctx))},en,null`, ctx),
+      early,
       (jellyfinUrl || jellyfinExternalUrl) && jellyfinApiKey
         ? _withTimeout((signal) => _jellyfinSearch({ mediaType: "tv", tmdbId: id, title: details.name || details.original_name || "", year: (details.first_air_date || "").slice(0, 4) }, ctx, signal), EXTERNAL_TIMEOUT_MS, `Jellyfin search for "${details.name || details.original_name || ""}" at ${jellyfinUrl || jellyfinExternalUrl}`)
-        : Promise.resolve(null),
-      _tmdb(`tv/${id}/external_ids`, ctx),
-      seerrUrl && seerrApiKey
-        ? _withTimeout((signal) => _seerrLookup("tv", id, ctx, signal), EXTERNAL_TIMEOUT_MS, `Seerr lookup for tv/${id} at ${seerrUrl}`)
-        : Promise.resolve(null),
+        : null,
+      _withTimeout(async (signal) => _loadOmdbRatings(details, await ids, "tv", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings"),
     ]);
-  let omdbRatings = await _withTimeout((signal) => _loadOmdbRatings(details, ext, "tv", ctx, signal), EXTERNAL_TIMEOUT_MS, "OMDb ratings");
   if (seerrData) {
     if (!omdbRatings) {
       omdbRatings = {
@@ -2375,30 +2534,11 @@ const _buildTvPanel = async (id, ctx) => {
     omdbRatings.seerrStatus = seerrData.statusKey;
   }
   const imdbId = ext?.imdb_id || omdbRatings?.imdbId || null;
-  const normalizedCredits = {
-    cast:
-      Array.isArray(aggregateCredits?.cast) && aggregateCredits.cast.length
-        ? aggregateCredits.cast.map((c) => {
-            const roles = Array.isArray(c.roles) ? c.roles : [];
-            const firstRole = roles[0] || {};
-            return {
-              id: c.id,
-              name: c.name,
-              profile_path: c.profile_path,
-              character: firstRole.character || "",
-              total_episode_count: c.total_episode_count || 0,
-              order: c.order,
-            };
-          })
-        : credits?.cast || [],
-    crew: credits?.crew || [],
-  };
-
   return {
     title: details.name || "TV Show",
     html: _renderTv(
       details,
-      normalizedCredits,
+      credits,
       images,
       jellyfinItem,
       omdbRatings,
@@ -2458,6 +2598,32 @@ const _routeContext = (request) => {
   };
 };
 
+// The next people of a long cast strip, for card.js.
+const _castHandler = async (request) => {
+  try {
+    const ctx = _routeContext(request);
+    const params = new URL(request.url).searchParams;
+    const type = params.get("type");
+    const id = parseInt(params.get("id") || "", 10);
+    const from = parseInt(params.get("from") || "", 10);
+    if (!["movie", "tv"].includes(type) || !(id > 0) || !(from >= 0)) {
+      return _jsonResponse({ error: "Missing or invalid type/id/from" }, 400);
+    }
+    if (!tmdbApiKey) {
+      return _jsonResponse({ error: "TMDB API key not configured" }, 503);
+    }
+    const credits = type === "tv" ? await _tvCredits(id, ctx) : await _tmdb(`movie/${id}/credits`, ctx);
+    const cast = Array.isArray(credits?.cast) ? credits.cast : [];
+    const next = from + CAST_BATCH;
+    return _jsonResponse({
+      html: _buildCastStrip(cast.slice(from, next), ctx),
+      next: next < cast.length ? next : null,
+    });
+  } catch {
+    return _jsonResponse({ error: "Internal error" }, 500);
+  }
+};
+
 const _entityHandler = (builder) => async (request) => {
   try {
     const ctx = _routeContext(request);
@@ -2488,7 +2654,8 @@ function _jsonResponse(body, status = 200) {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "no-store",
+      // A film someone comes back to within minutes needn't be asked for again.
+      "Cache-Control": status === 200 ? "private, max-age=600" : "no-store",
     },
   });
 }
@@ -2622,6 +2789,11 @@ export const routes = [
     path: "season",
     method: "get",
     handler: _seasonHandler,
+  },
+  {
+    path: "cast",
+    method: "get",
+    handler: _castHandler,
   },
 ];
 
@@ -2814,21 +2986,25 @@ export const slot = {
 
   trigger(query) {
     const q = (query || "").trim();
-    if (q.length < 2 || q.length > 150) return false;
-    if (_isClearlyNonMediaQuery(q)) return false;
-    return true;
+    return q.length >= 2 && q.length <= 150 && !NEVER_A_TITLE_PATTERN.test(q);
   },
 
   async execute(query, ctx) {
     const q = (query || "").trim();
     if (q.length < 2 || q.length > 150) return { html: "" };
     if (!tmdbApiKey) return { html: "" };
-    if (_isClearlyNonMediaQuery(q)) return { html: "" };
+    if (NEVER_A_TITLE_PATTERN.test(q)) return { html: "" };
+    let results = ctx?.results;
+    if (_isClearlyNonMediaQuery(q)) {
+      const page = _findPageNamed(q, results);
+      if (!page) return { html: "" };
+      results = [page];
+    }
 
     try {
       // 1) Fast path: detect a TMDB/IMDB/Allocine URL in the organic results.
       let entity = null;
-      const detected = _detectFromResults(ctx?.results);
+      const detected = _detectFromResults(results);
       if (detected) {
         entity = await _resolveEntity(detected, q, ctx);
       }

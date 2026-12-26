@@ -14,6 +14,12 @@
     "website": "Site web",
     "directions": "Itinéraire",
     "useMyLocation": "Utiliser ma position",
+    "youAreHere": "Vous êtes ici",
+    "showMyLocation": "Afficher ma position",
+    "locationBlocked": "La localisation est bloquée pour ce site. Vous pouvez l’autoriser dans les réglages du navigateur.",
+    "locationNotFound": "Votre position est introuvable.",
+    "locationNeedsHttps": "Les navigateurs ne partagent la position qu’avec les pages sécurisées (https).",
+    "darkMap": "Carte sombre",
     "places": "Lieux",
     "nearLabel": "près de",
     "getDirections": "Obtenir l’itinéraire",
@@ -90,6 +96,7 @@
         "description": "Modèle facultatif pour le mode sombre."
       }
     },
-    "debugMode": "Mode débogage"
+    "debugMode": "Mode débogage",
+    "compactMap": "Carte"
   }
 }

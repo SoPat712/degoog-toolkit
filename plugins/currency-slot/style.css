@@ -13,6 +13,9 @@
     --cxs-pad: 0px;
     --cxs-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
     --cxs-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --cxs-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
 }
 
 /* Core draws no panel around native full-width slots, so here the root stands
@@ -485,6 +488,9 @@
     border-radius: var(--theme-radius-sm, 8px);
     cursor: pointer;
     transition: background-color 160ms ease;
+    /* The list holds every currency; rows below the fold wait until scrolled to. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2.1875rem;
 }
 
 .cxs-picker-item:hover {
@@ -657,7 +663,7 @@
 .cxs-period--active,
 .cxs-period--active:hover {
     background: color-mix(in srgb, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--cxs-selected);
 }
 
 /* The plot stays at renderChart()'s fixed H in card.js, so axis labels keep
@@ -817,4 +823,52 @@
     .cxs-chart-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they add the "more" row and set
+   data-compact-state. Both amounts and both pickers stay in reach. */
+.cxs-wrap[data-compact-state] .cxs-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "input button";
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+}
+
+.cxs-wrap[data-compact-state] .cxs-main > .cxs-row:last-of-type {
+    margin-top: 4px;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-flag, .cxs-label) {
+    display: none;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-cur-btn, .cxs-amount, .cxs-result, .cxs-result-line) {
+    align-self: center;
+    align-items: center;
+    margin-block: 0;
+}
+
+.cxs-wrap[data-compact-state] :is(.cxs-amount, .cxs-result) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+}
+
+.cxs-wrap[data-compact-state] .cxs-divider {
+    margin-block: 12px;
+}
+
+.cxs-wrap[data-compact-state] .cxs-swap {
+    width: 32px;
+    height: 32px;
+}
+
+.cxs-wrap[data-compact-state] .cxs-layout {
+    gap: 0;
+    margin-bottom: 0;
+}
+
+.cxs-wrap[data-compact-state="open"] .cxs-layout {
+    margin-bottom: 16px;
 }

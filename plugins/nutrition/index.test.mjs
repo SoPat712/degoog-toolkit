@@ -283,7 +283,7 @@ test("the asked nutrient is highlighted, and an unshown one gets its row when US
   assert.match(zinc, /<li class="nutr-micro nutr-row-focus">\s*<span class="nutr-micro-name">\{\{ t:plugin-nutrition\.zinc \}\}/);
   assert.match(zinc, /data-nutr-value="zinc" data-nutr-unit="mg">0\.62 mg</);
   assert.match(zinc, /data-nutr-dv="zinc" data-nutr-base="11">6%</);
-  assert.equal(shownKeys(zinc).filter((key) => key === "zinc").length, 1);
+  assert.equal(shownKeys(zinc).filter((key) => key === "zinc").length, 2, "once in the short version, once in the list");
   assert.match(zinc, /data-nutr-per100="[^"]*&quot;zinc&quot;:1\.24/);
 
   // Folate reads dietary folate equivalents, selenium stays in micrograms.
@@ -291,7 +291,7 @@ test("the asked nutrient is highlighted, and an unshown one gets its row when US
   assert.match(await render("selenium in eggs"), /data-nutr-value="selenium" data-nutr-unit="µg">15\.6 µg</);
   const poly = await render("polyunsaturated fat in eggs");
   assert.match(poly, /<tr class="nutr-row nutr-row-sub nutr-row-focus"><th scope="row"><span class="nutr-name">\{\{ t:plugin-nutrition\.polyFat \}\}/);
-  assert.ok(shownKeys(poly).indexOf("polyFat") > shownKeys(poly).indexOf("saturatedFat"), "listed under fat");
+  assert.ok(shownKeys(poly).lastIndexOf("polyFat") > shownKeys(poly).lastIndexOf("saturatedFat"), "listed under fat");
 
   // USDA has no manganese or trans fat for this food: the card shows, unhighlighted.
   for (const query of ["manganese in eggs", "trans fat in eggs"]) {

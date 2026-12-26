@@ -20,6 +20,7 @@
     "lightness": "Lightness",
     "alpha": "Alpha",
     "moreFormats": "More formats",
-    "fewerFormats": "Fewer formats"
+    "fewerFormats": "Fewer formats",
+    "compactMore": "Color picker and more formats"
   }
 }

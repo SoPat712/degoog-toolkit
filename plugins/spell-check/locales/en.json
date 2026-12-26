@@ -3,14 +3,20 @@
     "name": "Spell Check",
     "description": "Suggests spelling fixes for searches with Yandex Speller, without holding searches up.",
     "didYouMean": "Did you mean:",
+    "showingResultsFor": "Showing results for",
+    "searchInsteadFor": "Search instead for",
     "settings": {
       "language": {
         "label": "Language",
         "description": "Language code passed to Yandex Speller (en, ru, uk)."
       },
+      "fixTypos": {
+        "label": "Fix clear typos automatically",
+        "description": "Searches the corrected words when one is a letter off, with a link back to what was typed. It can change names it doesn't know. Off, it only suggests."
+      },
       "timeBudgetMs": {
         "label": "Time budget (ms)",
-        "description": "How long the suggestion waits for Yandex once results are in. 0 shows it only when Yandex has already answered."
+        "description": "How long the suggestion waits for Yandex once results are in, and at most how long a search waits for an automatic fix. 0 never waits, so it fixes nothing by itself."
       }
     }
   }

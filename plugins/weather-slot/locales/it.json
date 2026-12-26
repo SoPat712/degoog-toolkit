@@ -47,7 +47,7 @@
     "temperature": "Temperatura",
     "hourlyForecast": "Previsioni orarie",
     "weeklyForecast": "Previsioni a 7 giorni",
-    "weeklyHint": "· tocca un giorno per vedere il dettaglio orario",
+    "weeklyHint": "Tocca un giorno per vedere il dettaglio orario",
     "currentConditions": "Condizioni attuali",
     "windGusts": "Raffiche di vento",
     "uvIndex": "Indice UV",
@@ -137,6 +137,9 @@
     "hourlySub": "Previsioni orarie",
     "usage": "Uso:",
     "cityPlaceholder": "città",
-    "cityNotFound": "Città non trovata."
+    "cityNotFound": "Città non trovata.",
+    "compactMore": "7 giorni e dettagli",
+    "radar": "Radar meteo",
+    "openRadar": "Apri la mappa radar in tempo reale"
   }
 }

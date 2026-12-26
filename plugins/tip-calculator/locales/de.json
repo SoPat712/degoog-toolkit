@@ -19,7 +19,10 @@
     "total": "Gesamtbetrag",
     "split": "Aufteilen",
     "perPerson": "Pro Person",
-    "people": "Personen",
+    "people": {
+      "one": "Person",
+      "other": "Personen"
+    },
     "tipPerPerson": "Trinkgeld pro Person",
     "totalPerPerson": "Gesamt pro Person"
   }

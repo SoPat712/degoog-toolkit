@@ -1,6 +1,6 @@
-const PLUGIN_API = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+const PLUGIN_API = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
 const SETTINGS_URL = `${PLUGIN_API}/settings`;
-const COMMANDS_URL = "/api/commands";
+const COMMANDS_URL = `${window.__DEGOOG_BASE_URL__ || ""}/api/commands`;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const HIDDEN_BANG_TRIGGERS = new Set(["autobang", "gif"]);
 

@@ -34,7 +34,7 @@ function loadClient({ lang = "", fetch = async () => Response.json({}) } = {}) {
   vm.runInContext(
     source.replace(
       BOOT,
-      "  globalThis.__tmdbClient = { loadSeasonEpisodes, resetRestoredState, formatMediumDateFromIso };\n" + BOOT,
+      "  globalThis.__tmdbClient = { loadSeasonEpisodes, resetRestoredState, formatMediumDateFromIso, addCast };\n" + BOOT,
     ),
     context,
   );
@@ -126,4 +126,41 @@ test("provisional season dates follow the document language", () => {
     loadClient({ lang: "not a locale!" }).formatMediumDateFromIso("2010-07-15"),
     date.toLocaleDateString(undefined, options),
   );
+});
+
+test("a season is asked for once and a failed one again", async () => {
+  const asked = [];
+  let fail = true;
+  const client = loadClient({
+    fetch: async (url) => {
+      asked.push(url);
+      return fail ? new Response("", { status: 502 }) : Response.json({ html: "<p>Season 2</p>" });
+    },
+  });
+  const pane = episodesPane();
+  await client.loadSeasonEpisodes(pane, "42", "2", null);
+  assert.match(pane.innerHTML, /tmdb-episodes-error/);
+  fail = false;
+  await client.loadSeasonEpisodes(pane, "42", "2", null);
+  assert.equal(pane.innerHTML, "<p>Season 2</p>");
+  await client.loadSeasonEpisodes(episodesPane(), "42", "2", null);
+  assert.equal(asked.length, 2, "another panel for the same show reuses the answer");
+});
+
+test("more cast that fails to arrive waits for the next swipe", async () => {
+  let answer = () => new Response("", { status: 502 });
+  const client = loadClient({ fetch: async () => answer() });
+  const added = [];
+  const carousel = {
+    dataset: { tmdbCastType: "tv", tmdbCastId: "42", tmdbCastNext: "24" },
+    querySelector: () => ({ insertAdjacentHTML: (_, html) => added.push(html) }),
+  };
+  let refreshed = 0;
+  const refresh = () => (refreshed += 1);
+  await client.addCast(carousel, refresh);
+  assert.equal(refreshed, 0, "checking the strip again would ask again at once, without end");
+  assert.equal(carousel.dataset.tmdbCastNext, "24");
+  answer = () => Response.json({ html: "<p>25</p>", next: null });
+  await client.addCast(carousel, refresh);
+  assert.deepEqual([added, refreshed, carousel.dataset.tmdbCastNext], [["<p>25</p>"], 1, undefined]);
 });

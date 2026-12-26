@@ -47,7 +47,7 @@
     "temperature": "Temperatur",
     "hourlyForecast": "24-Stunden-Vorhersage",
     "weeklyForecast": "7-Tage-Vorhersage",
-    "weeklyHint": "· Tippen Sie auf einen Tag, um den stündlichen Verlauf zu sehen",
+    "weeklyHint": "Tippen Sie auf einen Tag, um den stündlichen Verlauf zu sehen",
     "currentConditions": "Aktuelle Bedingungen",
     "windGusts": "Windböen",
     "uvIndex": "UV-Index",
@@ -137,6 +137,9 @@
     "hourlySub": "24-Stunden-Vorhersage",
     "usage": "Verwendung:",
     "cityPlaceholder": "Stadt",
-    "cityNotFound": "Stadt nicht gefunden."
+    "cityNotFound": "Stadt nicht gefunden.",
+    "compactMore": "7 Tage und Details",
+    "radar": "Wetterradar",
+    "openRadar": "Live-Radarkarte öffnen"
   }
 }

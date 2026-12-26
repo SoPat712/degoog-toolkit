@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "Divisas",
-    "description": "Conversor de divisas con tasas en vivo. Admite !currency o consultas en lenguaje natural como '100 usd to eur'.",
+    "description": "Conversor de divisas con tasas en vivo. Entiende consultas como '100 usd to eur'.",
     "settings": {
       "defaultTo": {
         "label": "Moneda de destino predeterminada",
@@ -33,6 +33,7 @@
     "average": "Promedio",
     "change": "Cambio",
     "noData": "Sin datos de gráfico disponibles para este par",
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "compactMore": "Gráfico y otras monedas"
   }
 }

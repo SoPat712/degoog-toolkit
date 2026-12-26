@@ -61,6 +61,7 @@
     "periodytd": "YTD",
     "period1y": "1Y",
     "period5y": "5Y",
-    "periodmax": "Max"
+    "periodmax": "Max",
+    "compactMore": "Chart and key numbers"
   }
 }

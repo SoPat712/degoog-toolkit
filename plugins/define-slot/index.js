@@ -1,7 +1,19 @@
+import { EVERYDAY_WORDS } from "./everyday-words.mjs";
 
 let template = "";
 let pluginFetch = (...args) => fetch(...args);
 let pluginRouteBase = "";
+
+// Links stay on this instance when degoog is served under a sub-path.
+function basePath() {
+  const raw = String(globalThis.process?.env?.DEGOOG_BASE_URL || "").trim().replace(/\/+$/, "");
+  try {
+    const path = /^https?:\/\//i.test(raw) ? new URL(raw).pathname.replace(/\/+$/, "") : raw;
+    return /^(?:\/[\w.~%-]+)+$/.test(path) ? path : "";
+  } catch {
+    return "";
+  }
+}
 let dictionaryCache = null;
 
 const DICTIONARY_API_BASE =
@@ -95,9 +107,20 @@ const QUERY_PATTERNS = [
   {
     intent: "definition",
     pattern: new RegExp(
-      `^!?\\s*(?:define|definition|meaning)\\b(?:\\s+(?:of|for))?\\s*[:=-]?\\s*${WORD_CAPTURE}$`,
+      `^!?\\s*(?:define|(?:word\\s+)?(?:definition|meaning))\\b(?:\\s+(?:of|for))?\\s*[:=-]?\\s*${WORD_CAPTURE}$`,
       "i",
     ),
+  },
+  {
+    intent: "synonym",
+    pattern: new RegExp(
+      `^(?:what(?:'s|\\s+is)\\s+)?(?:(?:another|a\\s+(?:better|different))\\s+word\\s+for|other\\s+words\\s+for|words?\\s+(?:similar\\s+to|like))\\s+${WORD_CAPTURE}$`,
+      "i",
+    ),
+  },
+  {
+    intent: "antonym",
+    pattern: new RegExp(`^(?:what(?:'s|\\s+is)\\s+)?(?:the\\s+)?opposite\\s+(?:of|word\\s+(?:of|for))\\s+${WORD_CAPTURE}$`, "i"),
   },
   {
     intent: "synonym",
@@ -152,7 +175,7 @@ const QUERY_PATTERNS = [
   {
     intent: "pronunciation",
     pattern: new RegExp(
-      `^how\\s+(?:do\\s+i\\s+)?pronounce\\s+${WORD_CAPTURE}$`,
+      `^how\\s+(?:(?:do|to)\\s+(?:(?:i|you)\\s+)?)?pronounce\\s+${WORD_CAPTURE}$`,
       "i",
     ),
   },
@@ -247,6 +270,24 @@ const TRAILING_MODIFIER_BLOCKLIST = new Set([
   "folk",
   "false",
 ]);
+
+// Questions about the thing X names rather than about the word.
+const ABOUT_THE_THING_RE =
+  /^(?:(?:what\s+is|what's|whats)\s+(?:(?:the\s+)?meaning\s+of\s+)?|meaning\s+of\s+)\S+$/i;
+
+// "what does it mean" and "how to pronounce this" point at something else.
+const POINTING_WORDS = new Set([
+  "it", "this", "that", "these", "those", "he", "she", "they", "him", "her", "them", "you",
+]);
+const POINTING_QUERY_RE = /^(?:what\s+does\s+\S+\s+mean|.*\bpronounce\s+\S+)$/i;
+
+// "synonym finder" and "pronunciation guide" want a tool, not that word.
+const KEYWORD_TOOL_RE = new RegExp(
+  "^(?:definition|meaning|synonyms?|antonyms?|pronunciation|etymology)\\s+" +
+    "(?:apps?|checker|dictionary|finder|generator|lookup|maker|online|pdf|please|quiz|thesaurus|tools?|" +
+    "website|worksheets?)$|^pronunciation\\s+(?:guide|practice|rules|symbols)$",
+  "i",
+);
 
 const SINGLE_WORD_BLOCKLIST = new Set([
   "weather",
@@ -409,6 +450,19 @@ export const slot = {
       lookupPowerThesaurus(parsed.word, context),
     ]);
 
+    // Wiktionary's definitions carry no word lists, and Power Thesaurus often
+    // turns servers away. The Free Dictionary API has both kinds.
+    const wanted = { synonym: "synonyms", antonym: "antonyms" }[parsed.intent];
+    if (wanted && result.source === "wiktionary" && !relatedTerms[wanted].length) {
+      const other = await lookupFreeDictionary(parsed.word, context);
+      if (other.data) {
+        const lists = normalizeDictionaryData(other.data, parsed.word);
+        for (const [key, kind] of [["synonyms", "synonym"], ["antonyms", "antonym"]]) {
+          relatedTerms[key] = mergeRelatedTerms(relatedTerms[key], lists[key], kind);
+        }
+      }
+    }
+
     if (result.status === "ok" || result.status === "incomplete") {
       const entry = normalizeDictionaryData(result.data, parsed.word);
       entry.source = result.source;
@@ -516,7 +570,7 @@ function setPluginRouteBase(ctx) {
 
 function parseDictionaryQuery(query) {
   const q = normalizeQuery(query);
-  if (!q) return null;
+  if (!q || KEYWORD_TOOL_RE.test(q)) return null;
 
   for (const { intent, pattern, trailing, weak } of QUERY_PATTERNS) {
     const match = q.match(pattern);
@@ -524,6 +578,8 @@ function parseDictionaryQuery(query) {
     const word = cleanLookupWord(match[1]);
     if (!word) continue;
     if (trailing && TRAILING_MODIFIER_BLOCKLIST.has(word)) continue;
+    if (EVERYDAY_WORDS.has(word) && ABOUT_THE_THING_RE.test(q)) continue;
+    if (POINTING_WORDS.has(word) && POINTING_QUERY_RE.test(q)) continue;
     const isWeakWhatIsQuery = /^(?:what\s+is|what's|whats)\b/i.test(q);
     if (!(isWeakWhatIsQuery && SINGLE_WORD_BLOCKLIST.has(word))) {
       return { word, intent, explicit: !weak, weak: Boolean(weak) };
@@ -1232,8 +1288,16 @@ async function fetchDictionaryJson(fetcher, url, init) {
 
 function renderEntry(entry, intent, definitionStatus) {
   const audioRoute = entry.audioUrl
-    ? `${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
+    ? `${basePath()}${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
     : "";
+
+  // The part the search asks for stays in the short version; the rest folds.
+  const asked = {
+    synonym: entry.synonyms.length ? "related" : "",
+    antonym: entry.antonyms.length ? "related" : "",
+    origin: entry.origin ? "origin" : "",
+  }[intent] || "definitions";
+  const more = (part) => (part === asked ? "" : " data-compact-more");
 
   return applyTemplate({
     word: esc(entry.word),
@@ -1242,10 +1306,10 @@ function renderEntry(entry, intent, definitionStatus) {
       : "",
     audio_button: audioRoute ? renderAudioButton(audioRoute, entry.word) : "",
     body_html: entry.definitions.length
-      ? renderDefinitions(entry.definitions)
+      ? renderDefinitions(entry.definitions, more("definitions"))
       : intent === "definition" ? renderDefinitionNotice(definitionStatus) : "",
-    related_html: renderRelated(entry.synonyms, entry.antonyms, intent),
-    origin_html: entry.origin ? renderOrigin(entry.origin) : "",
+    related_html: renderRelated(entry.synonyms, entry.antonyms, intent, more("related")),
+    origin_html: entry.origin ? renderOrigin(entry.origin, more("origin")) : "",
     dictionary_source: renderDictionarySource(entry.word, entry.source),
   });
 }
@@ -1336,7 +1400,7 @@ function pickDefinitions(definitions, max) {
   return order.flatMap(group => group.items.filter(item => picked.has(item)));
 }
 
-function renderDefinitions(definitions) {
+function renderDefinitions(definitions, more = "") {
   const visibleDefinitions = pickDefinitions(definitions, settings.maxDefinitions);
   const rows = visibleDefinitions
     .map((item, index) => {
@@ -1358,10 +1422,10 @@ function renderDefinitions(definitions) {
     })
     .join("");
 
-  return `<ol class="dslot-definitions">${rows}</ol>`;
+  return `<ol class="dslot-definitions"${more}>${rows}</ol>`;
 }
 
-function renderRelated(synonyms, antonyms, intent) {
+function renderRelated(synonyms, antonyms, intent, more = "") {
   const groups = [];
   const synonymGroup = renderRelatedGroup(t("synonyms"), synonyms, "synonym");
   const antonymGroup = renderRelatedGroup(t("antonyms"), antonyms, "antonym");
@@ -1375,7 +1439,7 @@ function renderRelated(synonyms, antonyms, intent) {
   }
 
   if (!groups.length) return "";
-  return `<div class="dslot-related">${groups.join("")}</div>`;
+  return `<div class="dslot-related"${more}>${groups.join("")}</div>`;
 }
 
 function renderRelatedGroup(label, terms, kind) {
@@ -1425,8 +1489,8 @@ function renderTerm(term, kind) {
   </span>`;
 }
 
-function renderOrigin(origin) {
-  return `<div class="dslot-origin">
+function renderOrigin(origin, more = "") {
+  return `<div class="dslot-origin"${more}>
     <div class="dslot-label">${esc(t("origin"))}</div>
     <p>${esc(origin)}</p>
   </div>`;

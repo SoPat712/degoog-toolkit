@@ -1,6 +1,6 @@
 (() => {
   const PANEL_SELECTOR = ".sports-slot[data-sports-query]";
-  const PLUGIN_API_BASE = `/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
+  const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
   const REFRESH_ENDPOINT = `${PLUGIN_API_BASE}/refresh`;
   const REFRESH_TIMEOUT_MS = 12_000;
 
@@ -23,13 +23,8 @@
       return date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
     }
     if (style === "display") {
-      return date.toLocaleString(locale, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
+      const time = date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+      return `${formatLocalTime(date, "short", locale)}${/^zh/i.test(locale) ? " " : ", "}${time}`;
     }
     return "";
   }
@@ -589,6 +584,16 @@
     if (panel.dataset.refreshable === "true") {
       bindRefreshTrigger(panel);
       updateRefreshTrigger(panel);
+    }
+
+    // The short version shows the top of the table: its details start there too.
+    if (panel.querySelector(".sports-short .sports-slot__table")) {
+      const opened = new MutationObserver(() => {
+        if (panel.getAttribute("data-compact-state") !== "open") return;
+        opened.disconnect();
+        panel.querySelector('.sports-slot__tab[data-tab="standings"]')?.click();
+      });
+      opened.observe(panel, { attributes: true, attributeFilter: ["data-compact-state"] });
     }
 
     const initialActiveTab = panel.querySelector(".sports-slot__tab--active")?.dataset.tab;

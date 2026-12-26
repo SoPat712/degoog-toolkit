@@ -1,7 +1,7 @@
 {
   "plugin-currency-slot": {
     "name": "Devises",
-    "description": "Convertisseur de devises avec taux en direct. Prend en charge !currency ou des requêtes naturelles comme '100 usd to eur'.",
+    "description": "Convertisseur de devises avec taux en direct. Comprend des requêtes comme '100 usd to eur'.",
     "settings": {
       "defaultTo": {
         "label": "Devise cible par défaut",
@@ -33,6 +33,7 @@
     "average": "Moyenne",
     "change": "Variation",
     "noData": "Aucune donnée de graphique disponible pour cette paire",
-    "copied": "Copié !"
+    "copied": "Copié !",
+    "compactMore": "Graphique et autres devises"
   }
 }

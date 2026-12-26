@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
+import { launchBrowser } from "./browser-engine.mjs";
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 const { slot: books } = await import(new URL("plugins/books/index.js", root));
@@ -65,7 +66,7 @@ const pluginCss = (await Promise.all([
   read("plugins/sports-slot/style.css"),
 ])).join("\n");
 const coreStyles = await loadCoreFixtureStyles();
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   for (const theme of ["literallygoogle", "literallyapple"]) {
     const source = await read(`themes/${theme}/scripts/search.js`);
@@ -92,7 +93,7 @@ try {
         ${accordion("Related searches", '<a class="related-search-link" href="#">More searches</a>', "related-searches-panel")}
         </div><div id="slot-full-width-above-results"><div class="results-slot-panel-full-width">${score}</div></div></main></body></html>`);
       await page.addScriptTag({ content: `
-        window.scopedT=namespace=>key=>(${JSON.stringify(translations)})[namespace]?.[key]||key;
+        window.__DEGOOG_T__=${JSON.stringify(Object.fromEntries(Object.entries(translations).map(([name, strings]) => [`slots/example-store-${name}-slot`, { [name]: strings }])))};
         window.fixtureUnitRoot=document.querySelector('.uxs-wrap');
         window.fixtureUnitParent=window.fixtureUnitRoot.parentNode;
         const SEARCH_ACTIVITY_TEXT={streamingPattern:/streaming/i,searchingPattern:/searching/i,completePattern:/results/i,completeTimePattern:/seconds/i};
@@ -110,7 +111,7 @@ try {
           return {
             font: Object.fromEntries(properties.map(property => [property, label[property]])),
             padding: style.padding,
-            height: button.getBoundingClientRect().height,
+            height: Math.round(button.getBoundingClientRect().height * 100) / 100,
             border: [style.borderTopWidth, style.borderBottomWidth],
             background: style.backgroundColor,
             color: style.color,
@@ -158,12 +159,16 @@ try {
         assert.equal(await toggle.getAttribute("aria-expanded"), String(!wasOpen));
         assert.equal(await panel.locator(":scope > .sidebar-accordion-body").isVisible(), !wasOpen);
         assert.equal(await panel.evaluate(el => getComputedStyle(el).rowGap), "2px");
+        // Closing the panel moves the page; let that settle before the next key.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
         await toggle.press("Space");
         assert.equal(await toggle.getAttribute("aria-expanded"), String(wasOpen), `${theme}/${width}/${await panel.getAttribute("class")}: Space`);
         if (!wasOpen) await toggle.click();
         const separation = await panel.evaluate(panel => {
           const toggle = panel.querySelector(":scope > button"), body = panel.querySelector(":scope > .sidebar-accordion-body");
-          return { gap: body.getBoundingClientRect().top - toggle.getBoundingClientRect().bottom, background: getComputedStyle(panel).backgroundColor };
+          const gap = body.getBoundingClientRect().top - toggle.getBoundingClientRect().bottom;
+          // Firefox reports 1.99997.
+          return { gap: Math.round(gap * 100) / 100, background: getComputedStyle(panel).backgroundColor };
         });
         assert.deepEqual(separation, { gap: 2, background: "rgba(0, 0, 0, 0)" }, `${theme}/${width}: visible native header gap`);
         const rootGeometry = await panel.locator(":scope > .sidebar-accordion-body").evaluate(body => {
@@ -211,8 +216,8 @@ try {
       await toggle.click();
       if (await bookPanel.locator(":scope > .sidebar-accordion-toggle").getAttribute("aria-expanded") === "false") await bookPanel.locator(":scope > .sidebar-accordion-toggle").click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      await page.screenshot({ path: `/private/tmp/${theme}-plugin-panels-${width}.png`, fullPage: true, animations: "disabled" });
-      await bookPanel.screenshot({ path: `/private/tmp/${theme}-books-gap-${width}.png`, animations: "disabled" });
+      await page.screenshot({ path: `${tmpdir()}/${theme}-plugin-panels-${width}.png`, fullPage: true, animations: "disabled" });
+      await bookPanel.screenshot({ path: `${tmpdir()}/${theme}-books-gap-${width}.png`, animations: "disabled" });
       assert.deepEqual(errors, []);
       await page.close();
     }

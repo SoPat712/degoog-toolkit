@@ -42,6 +42,8 @@
       }
     },
     "name": "Tavola periodica degli elementi",
-    "description": "Mostra la tavola periodica interattiva per ricerche pertinenti."
+    "description": "Mostra la tavola periodica interattiva per ricerche pertinenti.",
+    "compactMore": "Ricerca, filtri e dettagli",
+    "compactElement": "Tavola completa e filtri"
   }
 }

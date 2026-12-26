@@ -573,6 +573,7 @@ document.addEventListener("click", event => {
     const RESULTS_PER_PAGE_HINT = 10;
     const MIN_DEGOOG_PAGES = 2;
     const MAX_DEGOOG_PAGES = 10;
+    const NEAR_PAGES = 5;
     const PAGE_JUMP = MAX_DEGOOG_PAGES;
 
     function getSearchQueryKey() {
@@ -727,9 +728,12 @@ document.addEventListener("click", event => {
         return Number.isFinite(page) && page > 0 ? page : null;
     }
 
+    // The pager's own Previous and Next also name a page. They are not one of the
+    // numbers: counted as such, Previous took the place of the page before, and
+    // the total grew with every sync to pages degoog never offered.
     function getPageNodes(pagination) {
         return [
-            ...pagination.querySelectorAll("[data-page]"),
+            ...pagination.querySelectorAll("[data-page]:not(.lg-pager-control)"),
             ...pagination.querySelectorAll(".pagination-current")
         ].filter(node => getPageNumber(node) !== null);
     }
@@ -830,6 +834,8 @@ document.addEventListener("click", event => {
         const windowStart = Math.floor((activePage - 1) / visibleCount) * visibleCount + 1;
         const loops = totalPages > MAX_DEGOOG_PAGES;
         const displayPages = [];
+        // Narrow pagers show the five pages around the current one.
+        const nearStart = Math.max(0, Math.min(activeOIndex - 2, visibleCount - NEAR_PAGES));
 
         for (let i = 0; i < visibleCount; i++) {
             const page = loops
@@ -840,6 +846,7 @@ document.addEventListener("click", event => {
                 page,
                 node: existing?.node || null,
                 oActive: i === activeOIndex,
+                near: i >= nearStart && i < nearStart + NEAR_PAGES,
             });
         }
 
@@ -976,7 +983,7 @@ document.addEventListener("click", event => {
             const oClass = item.oActive
                 ? "lg-pager-o lg-pager-o--active"
                 : "lg-pager-o";
-            oTrack.appendChild(makeLetter("o", oClass));
+            oTrack.appendChild(makeLetter("o", item.near ? `${oClass} lg-pager-near` : oClass));
         }
     }
 
@@ -997,6 +1004,7 @@ document.addEventListener("click", event => {
                 node.classList.add("lg-pager-page");
             }
             node.classList.toggle("lg-pager-page--active", item.page === activePage);
+            node.classList.toggle("lg-pager-near", item.near);
             node.textContent = String(item.page);
             numberRow.appendChild(node);
         }
@@ -2123,6 +2131,7 @@ document.addEventListener("click", event => {
     const mobileQuery = window.matchMedia("(max-width: 767px)");
     let savedTabOrder = [];
     let pendingTabFocus = null;
+    let tabFit = { key: "", count: PRIMARY_TAB_COUNT };
     const NAV_ICON_PREV =
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>`;
     const NAV_ICON_NEXT =
@@ -2146,6 +2155,17 @@ document.addEventListener("click", event => {
         nextBtn.disabled = atEnd;
     }
 
+    // The rail is checked again with every engine that answers. Measuring it
+    // each time would lay out the page each time; once per frame is enough.
+    let navFrame = 0;
+    function scheduleTabsNavState() {
+        if (navFrame) return;
+        navFrame = requestAnimationFrame(() => {
+            navFrame = 0;
+            updateTabsNavState();
+        });
+    }
+
     function initTabsRail(rail) {
         if (!rail || rail.dataset.lgTabsRailInit === "1") return;
         const scrollEl = rail.querySelector(TABS_SCROLL_SELECTOR);
@@ -2154,13 +2174,17 @@ document.addEventListener("click", event => {
         if (!scrollEl || !prevBtn || !nextBtn) return;
         rail.dataset.lgTabsRailInit = "1";
 
-        const refresh = () => updateTabsNavState();
+        const refresh = scheduleTabsNavState;
         scrollEl.addEventListener("scroll", refresh, { passive: true });
         scrollEl.addEventListener("scroll", placeMoreMenu, { passive: true });
         // A tapped item (More, Filter) comes out from under the faded edges.
         scrollEl.addEventListener("click", event =>
             event.target.closest?.("button")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
-        const ro = new ResizeObserver(refresh);
+        const ro = new ResizeObserver(() => {
+            syncTabOverflow();
+            refresh();
+        });
+        document.fonts?.ready.then(syncTabOverflow);
         ro.observe(scrollEl);
         ro.observe(rail);
         // Core inserts plugin tabs next to #tools-bar and replaces them later.
@@ -2246,9 +2270,21 @@ document.addEventListener("click", event => {
             }
         }
 
+        watchToolsBar(toolsBar);
         initTabsRail(rail);
         syncTabOverflow();
-        updateTabsNavState();
+        scheduleTabsNavState();
+    }
+
+    // Core hides Filter while the filters panel is pinned; the result count then
+    // moves into its place (style.css).
+    function watchToolsBar(toolsBar) {
+        if (!toolsBar || toolsBar.dataset.lgWatched) return;
+        toolsBar.dataset.lgWatched = "1";
+        const sync = () =>
+            getResultsPage()?.toggleAttribute("data-lg-filter-hidden", toolsBar.style.display === "none");
+        new MutationObserver(sync).observe(toolsBar, { attributes: true, attributeFilter: ["style"] });
+        sync();
     }
 
     function tabKey(tab) {
@@ -2275,20 +2311,18 @@ document.addEventListener("click", event => {
         return !tab.hidden && tab.style.display !== "none" && tab.dataset.bangHidden !== "true";
     }
 
-    function pickTabRow(tabs, savedOrder) {
+    function pickTabRow(tabs, savedOrder, count = PRIMARY_TAB_COUNT) {
         // The first four tabs stay in the row: the user's saved order when
         // there is one, else Web, Images, Videos and News, topped up in DOM
         // order. An active tab from the rest joins them after the four; a
         // lone extra tab is shown instead of a one-item menu.
         const shown = tabs.filter(isTabListed);
-        let primary = shown.slice(0, PRIMARY_TAB_COUNT);
+        let primary = shown;
         if (!savedOrder.length) {
             primary = DEFAULT_PRIMARY_TABS.map(key => shown.find(tab => tabKey(tab) === key)).filter(Boolean);
-            for (const tab of shown) {
-                if (primary.length >= PRIMARY_TAB_COUNT) break;
-                if (!primary.includes(tab)) primary.push(tab);
-            }
+            primary.push(...shown.filter(tab => !primary.includes(tab)));
         }
+        primary = primary.slice(0, count);
         const active = shown.find(tab => tab.classList.contains("active"));
         const rest = shown.filter(tab => !primary.includes(tab));
         if (rest.length <= 1) return { overflow: [], extra: null };
@@ -2307,14 +2341,8 @@ document.addEventListener("click", event => {
             .catch(() => {});
     }
 
-    function syncTabOverflow() {
-        const tabs = getResultsTabs();
-        const list = tabs?.querySelector(TABS_LIST_SELECTOR);
-        const more = tabs?.querySelector(".lg-tabs-more");
-        if (!list || !more) return;
-        const all = collectTabNodes(list);
-        all.forEach(relabelTab);
-        const row = pickTabRow(all, savedTabOrder);
+    function foldTabs(all, count) {
+        const row = pickTabRow(all, savedTabOrder, count);
         const overflow = new Set(row.overflow);
         for (const tab of all) {
             const hide = overflow.has(tab);
@@ -2323,8 +2351,39 @@ document.addEventListener("click", event => {
             if (hide && tab.getAttribute("aria-hidden") !== "true") tab.setAttribute("aria-hidden", "true");
             else if (!hide && tab.hasAttribute("aria-hidden")) tab.removeAttribute("aria-hidden");
         }
+        return overflow;
+    }
+
+    // The slim phone layout keeps its whole row in view, so where four tabs,
+    // More and the filter are too wide (a small phone, long words) fewer stay.
+    // The answer is kept until something about the row changes, because trying
+    // out a row counts as a change to the observers that call this.
+    function tabCountThatFits(all, scrollEl) {
+        if (!mobileQuery.matches || !getResultsPage()?.classList.contains("lg-phone")) return PRIMARY_TAB_COUNT;
+        const names = all.filter(isTabListed).map(tab => `${tab.textContent}${tab.classList.contains("active") ? "*" : ""}`);
+        const filter = scrollEl.querySelector("#tools-bar");
+        const key = [scrollEl.clientWidth, filter?.offsetWidth, document.fonts?.status, savedTabOrder.join(), ...names].join("|");
+        if (tabFit.key === key) return tabFit.count;
+        const more = scrollEl.querySelector(".lg-tabs-more");
+        let count = PRIMARY_TAB_COUNT;
+        for (; count > 1; count--) {
+            more.hidden = !foldTabs(all, count).size;
+            if (scrollEl.scrollWidth <= scrollEl.clientWidth) break;
+        }
+        tabFit = { key, count };
+        return count;
+    }
+
+    function syncTabOverflow() {
+        const tabs = getResultsTabs();
+        const list = tabs?.querySelector(TABS_LIST_SELECTOR);
+        const more = tabs?.querySelector(".lg-tabs-more");
+        if (!list || !more) return;
+        const all = collectTabNodes(list);
+        all.forEach(relabelTab);
         const label = more.querySelector(".lg-tabs-more__label");
         if (label && label.textContent !== getLaTranslation("more")) label.textContent = getLaTranslation("more");
+        const overflow = foldTabs(all, tabCountThatFits(all, list.parentElement));
         if (more.hidden !== !overflow.size) more.hidden = !overflow.size;
         if (!overflow.size) closeMoreMenu(false);
         renderMoreMenu([...overflow]);
@@ -4939,8 +4998,10 @@ onReady(() => {
     let lastIsDesktop = null;
     let sidebarSyncFrame = 0;
 
+    // Unlike innerWidth, this doesn't make the browser lay out the page.
+    const desktopQuery = window.matchMedia(`(min-width: ${DESKTOP_MIN}px)`);
     function isDesktopViewport() {
-        return window.innerWidth >= DESKTOP_MIN;
+        return desktopQuery.matches;
     }
 
     function sidebarRoots() {
@@ -5140,11 +5201,12 @@ onReady(() => {
     }
 
     function toolkitPanelTitle([, folder, key, fallback]) {
-        const namespace = `plugin-${folder}`;
-        const translated = window.scopedT?.(namespace)?.(key);
-        return translated && translated !== key && translated !== `${namespace}.${key}`
-            ? translated
-            : fallback;
+        // degoog files a plugin's strings under its installed ID, which the theme
+        // can't know. The name inside them stays the same.
+        const strings = Object.values(window.__DEGOOG_T__ || {})
+            .map(entry => entry[`plugin-${folder}`])
+            .find(Boolean);
+        return strings?.[key] || fallback;
     }
 
     function syncPluginPanels() {
