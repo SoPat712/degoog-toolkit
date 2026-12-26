@@ -478,6 +478,120 @@
   fill: var(--places-map-control-text);
 }
 
+/* Round buttons the map draws itself: my location, light or dark. */
+.places-map-btn {
+  position: relative;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: 50%;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* A 44px touch area around the 32px circle. */
+.places-map-btn::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.places-map-btn:hover {
+  background: var(--places-map-control-hover);
+}
+
+.places-map-switch {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+}
+
+/* The icon shows what a press gives: a moon on a light map, a sun on a dark one. */
+.places-map-switch[aria-pressed="false"] .places-map-icon-sun,
+.places-map-switch[aria-pressed="true"] .places-map-icon-moon {
+  display: none;
+}
+
+.places-map-icon-dot {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+}
+
+/* Filled while the map is centered on the visitor. */
+.places-tile-map[data-map-centered="true"] .places-map-locate {
+  color: color-mix(in srgb, var(--primary) 80%, var(--places-map-control-text));
+}
+
+.places-tile-map[data-map-centered="true"] .places-map-icon-dot {
+  opacity: 1;
+}
+
+.places-map-locate[aria-busy="true"] {
+  cursor: progress;
+}
+
+.places-map-locate[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid transparent;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: places-map-busy 0.8s linear infinite;
+}
+
+@keyframes places-map-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-map-locate[aria-busy="true"]::after {
+    animation: none;
+    border-color: var(--primary);
+  }
+}
+
+/* Read out by screen readers, and shown when something went wrong. */
+.places-map-status {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.places-map-status-shown {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  /* Clear of the buttons and credits in the other corner. */
+  max-width: min(320px, calc(100% - 128px));
+  padding: 8px 12px;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: var(--theme-radius-md, 12px);
+  clip-path: none;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .places-tile-layer {
   position: absolute;
   inset: 0;
@@ -768,6 +882,11 @@
     top: 8px;
     right: 8px;
     gap: 4px;
+  }
+
+  .places-map-switch {
+    top: 8px;
+    left: 8px;
   }
 
   .places-map-ext-btn {

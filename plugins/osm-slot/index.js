@@ -118,6 +118,25 @@ const HERE_CATEGORY_MAP = [
   { re: /\b((?:auto|car) repair(?: shops?)?|mechanics?)\b/i, codes: "700-7850-0122" },
   { re: /\b(urgent care(?: centers?)?)\b/i, codes: "800-8000-0160" },
   { re: /\b(movie ?theat(?:er|re)s?|cinemas?)\b/i, codes: "200-2100-0019" },
+  { re: /\b(hair ?cuts?)\b/i, codes: "600-6950-0401,600-6950-0399" },
+  { re: /\b(locksmiths?)\b/i, codes: "700-7200-0263" },
+  { re: /\b(key cutting)\b/i, codes: "700-7200-0263,600-6600-0077" },
+  { re: /\b(passport photos?)\b/i, codes: "700-7400-0144,600-6400-0069" },
+  { re: /\b(florists?|flower (?:shops?|stores?))\b/i, codes: "600-6900-0355" },
+  { re: /\b((?:bike|bicycle) (?:shops?|stores?|repair(?: shops?)?))\b/i, codes: "600-6900-0246,700-7400-0281" },
+  { re: /\b(ev charg(?:ing|ers?)(?: stations?)?)\b/i, codes: "700-7600-0322" },
+  { re: /\b(currency exchanges?)\b/i, codes: "700-7050-0110" },
+  { re: /\b((?:tire|tyre) (?:shops?|repair))\b/i, codes: "700-7850-0125" },
+  { re: /\b(tailors?)\b/i, codes: "700-7400-0149" },
+  { re: /\b(tattoo (?:shops?|parlou?rs?|studios?))\b/i, codes: "700-7400-0283" },
+  { re: /\b(print(?:ing)? shops?|copy shops?)\b/i, codes: "600-6900-0095" },
+  { re: /\b(phone repair(?: shops?)?)\b/i, codes: "600-6500-0074" },
+  { re: /\b((?:mobile|cell) ?phone (?:shops?|stores?))\b/i, codes: "600-6500-0073" },
+  { re: /\b(opticians?)\b/i, codes: "800-8000-0161" },
+  { re: /\b(blood donation cent(?:er|re)s?)\b/i, codes: "800-8000-0367" },
+  { re: /\b(recycling cent(?:er|re)s?)\b/i, codes: "700-7400-0352" },
+  { re: /\b(public (?:restrooms?|toilets?|bathrooms?))\b/i, codes: "800-8700-0198" },
+  { re: /\b(parking(?: lots?| garages?)?|car parks?)\b/i, codes: "800-8500-0177,800-8500-0178" },
 ];
 
 const PRAISE_PREFIX_RE = /^(?:(?:the|best|top|good|cheap|local)\s+)+/i;
@@ -1675,7 +1694,7 @@ function _renderCard(places, rawQuery, locationLabel, showGeoBtn, apiStatus, con
     : "";
 
   return `
-<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" class="places-wrap" data-compact-label="${_esc(t("compactMap", context))}" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
+<div data-t-locating="${_esc(t("locating", context))}" data-t-searching="${_esc(t("searching", context))}" data-t-noResults="${_esc(t("noResults", context))}" data-t-timeout="${_esc(t("timeout", context))}" data-t-refreshError="${_esc(t("refreshError", context))}" data-t-mapFor="${_esc(t("mapFor", context))}" data-t-youAreHere="${_esc(t("youAreHere", context))}" data-t-locationBlocked="${_esc(t("locationBlocked", context))}" data-t-locationNotFound="${_esc(t("locationNotFound", context))}" data-t-locationNeedsHttps="${_esc(t("locationNeedsHttps", context))}" class="places-wrap" data-compact-label="${_esc(t("compactMap", context))}" data-places-version="${PLUGIN_VERSION}"${debugAttributes}>
   <div class="places-header">
     <span class="places-label">${_esc(t("places", context))}</span>
     <span class="places-subhead">${t("nearLabel", context)} ${_esc(locationLabel)}</span>
@@ -1721,6 +1740,12 @@ function _renderDebugEmptyCard(query, locationLabel, apiStatus, context) {
 </div>`;
 }
 
+const _mapIcon = (name, shapes) =>
+  `<svg class="places-map-icon-${name}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
+const LOCATE_ICON = _mapIcon("locate", '<circle cx="12" cy="12" r="6.5"/><circle class="places-map-icon-dot" cx="12" cy="12" r="2.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>');
+const MOON_ICON = _mapIcon("moon", '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/>');
+const SUN_ICON = _mapIcon("sun", '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>');
+
 function _renderMap(places, context) {
   const located = places.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
   if (located.length === 0) return "";
@@ -1732,6 +1757,8 @@ function _renderMap(places, context) {
   const pointsJson = JSON.stringify(points);
 
   const tiles = mapTiles(_settings);
+  // Without a dark version of these tiles a switch would do nothing.
+  const canSwitch = tiles.filterDark || Boolean(tiles.dark && tiles.dark !== tiles.light && !tiles.baseDark);
 
   // Initial center = center of the bounds covering all pins.
   const bounds = _mapBounds(located);
@@ -1761,13 +1788,16 @@ function _renderMap(places, context) {
         data-zoom="15"
         data-fit-bounds="1"
         data-places-points="${_esc(pointsJson)}"
-        role="img"
+        role="group"
         aria-label="${_esc(t("mapResults", context))}"
       >
         ${_renderMapExtLinks(centerLat, centerLon, firstName, context)}
+        ${canSwitch ? `<button class="places-map-btn places-map-switch" data-map-switch type="button" aria-pressed="false" title="${_esc(t("darkMap", context))}" aria-label="${_esc(t("darkMap", context))}">${MOON_ICON}${SUN_ICON}</button>` : ""}
         <div class="places-tile-layer"></div>
         <div class="places-pin-layer"></div>
+        <div class="places-map-status" data-map-status role="status"></div>
         <div class="places-map-corner">
+          <button class="places-map-btn places-map-locate" data-map-locate type="button" title="${_esc(t("showMyLocation", context))}" aria-label="${_esc(t("showMyLocation", context))}">${LOCATE_ICON}</button>
           <div class="places-zoom-controls">
             <button class="places-zoom-btn" data-zoom-in type="button" aria-label="${_esc(t("zoomIn", context))}">+</button>
             <button class="places-zoom-btn" data-zoom-out type="button" aria-label="${_esc(t("zoomOut", context))}">−</button>

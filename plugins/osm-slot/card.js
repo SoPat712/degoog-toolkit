@@ -22,6 +22,7 @@
   }
 
   var GEO_TIMEOUT_MS = 8000;
+  var GEO_OPTIONS = { enableHighAccuracy: false, timeout: GEO_TIMEOUT_MS, maximumAge: 60000 };
 
   function _initGeoButtons() {
     document.querySelectorAll(".places-geo-btn:not([data-places-init])").forEach(function (btn) {
@@ -120,7 +121,7 @@
             }
             _sendRefreshRequest(null, null);
           },
-          { enableHighAccuracy: false, timeout: GEO_TIMEOUT_MS, maximumAge: 60000 }
+          GEO_OPTIONS
         );
       });
     });
@@ -426,7 +427,9 @@
 
   function _updateMapLinksFromState(mapEl, state) {
     var panel = mapEl.closest("[data-map-panel]");
-    if (!panel) return;
+    // The links open the view on other sites. Finding yourself on this map must
+    // not put your position into them.
+    if (!panel || _isCenteredOnHere(state)) return;
     panel.dataset.lat = String(state.lat);
     panel.dataset.lon = String(state.lon);
     _updateMapExtLinks(panel, state.lat, state.lon, panel.dataset.placeName || "");
@@ -580,14 +583,7 @@
         mapEl.dataset.lat = String(state.lat);
         mapEl.dataset.lon = String(state.lon);
 
-        if (updateLinks) {
-          var panel = mapEl.closest("[data-map-panel]");
-          if (panel) {
-            panel.dataset.lat = String(state.lat);
-            panel.dataset.lon = String(state.lon);
-            _updateMapExtLinks(panel, state.lat, state.lon, panel.dataset.placeName || "");
-          }
-        }
+        if (updateLinks) _updateMapLinksFromState(mapEl, state);
 
         _renderTiles(mapEl, state);
       }
@@ -716,6 +712,20 @@
         });
       }
 
+      var locate = mapEl.querySelector("[data-map-locate]");
+      if (locate) {
+        locate.addEventListener("click", function () {
+          _locate(mapEl, state, locate);
+        });
+      }
+
+      var mapSwitch = mapEl.querySelector("[data-map-switch]");
+      if (mapSwitch) {
+        mapSwitch.addEventListener("click", function () {
+          _switchAppearance(mapEl);
+        });
+      }
+
       // Pin click -> select the matching card (highlights row, recenters, marks pin active).
       mapEl.addEventListener("click", function (e) {
         var pinEl = e.target.closest(".places-pin");
@@ -731,11 +741,142 @@
     });
   }
 
-  function _mapIsDark(mapEl) {
+  /* -- "Show my location" button on the map -- */
+
+  // Also the longest a permission prompt may stay unanswered: Firefox reports
+  // nothing when it is dismissed.
+  var LOCATE_TIMEOUT_MS = 30000;
+  var LOCATE_ZOOM = 14;
+
+  function _isCenteredOnHere(state) {
+    var here = state.here;
+    return Boolean(here) && !state.offsetX && !state.offsetY &&
+      Math.abs(state.lat - here.lat) < 1e-4 && Math.abs(state.lon - here.lon) < 1e-4;
+  }
+
+  function _setMapStatus(mapEl, text, isProblem) {
+    var status = mapEl.querySelector("[data-map-status]");
+    if (!status) return;
+    window.clearTimeout(status._placesTimer);
+    // Problems are shown; the rest the map itself makes visible, so it is only
+    // for screen readers.
+    status.classList.toggle("places-map-status-shown", isProblem);
+    status.textContent = text;
+    if (isProblem) {
+      status._placesTimer = window.setTimeout(function () { _setMapStatus(mapEl, "", false); }, 10000);
+    }
+  }
+
+  // The position stays in this page: it moves the map and places the dot, and
+  // nothing here sends it to the server.
+  function _locate(mapEl, state, btn) {
+    if (btn.getAttribute("aria-busy") === "true") return;
+    if (window.isSecureContext === false) {
+      _setMapStatus(mapEl, translate("locationNeedsHttps", mapEl, "Browsers only share your location with secure (https) pages."), true);
+      return;
+    }
+    var notFound = translate("locationNotFound", mapEl, "Your location could not be found.");
+    if (!navigator.geolocation) {
+      _setMapStatus(mapEl, notFound, true);
+      return;
+    }
+
+    var request = {};
+    state.locateRequest = request;
+    btn.setAttribute("aria-busy", "true");
+    _setMapStatus(mapEl, translate("locating", mapEl, "Locating\u2026"), false);
+    var timer = window.setTimeout(function () {
+      finish(translate("timeout", mapEl, "Timed out \u2014 try again"), true);
+    }, LOCATE_TIMEOUT_MS);
+
+    function finish(text, isProblem) {
+      window.clearTimeout(timer);
+      btn.removeAttribute("aria-busy");
+      _setMapStatus(mapEl, text, isProblem);
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        // A prompt allowed after the time limit still counts, unless the button
+        // was pressed again since.
+        if (state.locateRequest !== request || !mapEl.isConnected) return;
+        finish(translate("youAreHere", mapEl, "You are here"), false);
+        _showHere(mapEl, state, { lat: pos.coords.latitude, lon: pos.coords.longitude });
+      },
+      function (error) {
+        if (state.locateRequest !== request || !mapEl.isConnected) return;
+        var code = error && error.code;
+        finish(
+          code === 1 ? translate("locationBlocked", mapEl, "Location is blocked for this site. You can allow it in your browser\u2019s settings.")
+            : code === 3 ? translate("timeout", mapEl, "Timed out \u2014 try again") : notFound,
+          true
+        );
+      },
+      GEO_OPTIONS
+    );
+  }
+
+  function _showHere(mapEl, state, here) {
+    _cancelZoomAnim(state);
+    var zoom = Math.max(LOCATE_ZOOM, state.zoomFloat);
+    var hadDot = Boolean(state.here);
+    state.here = here;
+    if (hadDot && zoom === state.zoomFloat && _isCenteredOnHere(state)) return;
+    state.lastRenderKey = null; // draws the dot even when the map doesn't move
+    var from = _latLonToTile(state.lat, state.lon, zoom);
+    var to = _latLonToTile(here.lat, here.lon, zoom);
+    var tilesAway = Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y));
+    // Sliding across a country would fetch every tile on the way.
+    var slides = !_isCenteredOnHere(state) && tilesAway < 4 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (slides) {
+      _animatePanAndZoom(mapEl, state, here.lat, here.lon, zoom, 400);
+      return;
+    }
+    state.lat = here.lat;
+    state.lon = here.lon;
+    state.offsetX = 0;
+    state.offsetY = 0;
+    state.zoomFloat = zoom;
+    _syncMapDataset(mapEl, state);
+    _renderTiles(mapEl, state);
+  }
+
+  /* -- Light or dark map -- */
+
+  var APPEARANCE_KEY = "places-map-appearance";
+  var chosenAppearance = null; // "light" or "dark" once the switch was used
+  try {
+    chosenAppearance = window.localStorage.getItem(APPEARANCE_KEY);
+  } catch (e) {
+    // Storage can be blocked; the switch then lasts until the page closes.
+  }
+
+  // What the map shows until the switch is used: the plugin's setting, or the page.
+  function _defaultIsDark(mapEl) {
     var preference = mapEl.dataset.mapAppearance || "auto";
     if (preference !== "auto") return preference === "dark";
     var theme = document.documentElement.getAttribute("data-theme");
     return theme === "dark" || (theme !== "light" && darkMedia.matches);
+  }
+
+  function _mapIsDark(mapEl) {
+    var isChosen = (chosenAppearance === "light" || chosenAppearance === "dark") &&
+      mapEl.querySelector("[data-map-switch]");
+    return isChosen ? chosenAppearance === "dark" : _defaultIsDark(mapEl);
+  }
+
+  function _switchAppearance(mapEl) {
+    var dark = !_mapIsDark(mapEl);
+    // Back to what the page would show anyway: follow the page again.
+    chosenAppearance = dark === _defaultIsDark(mapEl) ? null : dark ? "dark" : "light";
+    try {
+      if (chosenAppearance) window.localStorage.setItem(APPEARANCE_KEY, chosenAppearance);
+      else window.localStorage.removeItem(APPEARANCE_KEY);
+    } catch (e) {
+      // As above.
+    }
+    _refreshMapAppearance();
   }
 
   function _renderTiles(mapEl, state) {
@@ -749,6 +890,9 @@
     // describes the default OSM fallback, not the selected map's appearance.
     mapEl.dataset.mapTheme = dark || mapEl.dataset.baseMapDark === "true" ? "dark" : "light";
     mapEl.dataset.mapDarkened = dark && mapEl.dataset.filterDark === "true" ? "true" : "false";
+    var mapSwitch = mapEl.querySelector("[data-map-switch]");
+    if (mapSwitch) mapSwitch.setAttribute("aria-pressed", String(dark));
+    mapEl.dataset.mapCentered = String(_isCenteredOnHere(state));
     var width = Math.max(mapEl.clientWidth, TILE_SIZE);
     var height = Math.max(mapEl.clientHeight, TILE_SIZE);
 

@@ -1,4 +1,5 @@
 import nlp from "./vendor/compromise-three.mjs";
+import { readErrand } from "./errands.mjs";
 import { isHolidayName } from "./holiday-names.mjs";
 import {
   isChemicalElementQuery,
@@ -385,6 +386,31 @@ function blockedQuery(query, hasExplicitIntent, hasCategory, parsed) {
   return false;
 }
 
+/** "Where can I buy stamps near me": the kind of place that sells or does it. */
+function errandIntent(query, locale) {
+  const errand = query.length <= 100 && readErrand(query);
+  if (!errand) return null;
+  let locationText = errand.locationText;
+  if (locationText) {
+    // "At 8 pm" and "by Friday" are times; "at Example Airport" is a place.
+    if (/^(?:at|by)$/.test(errand.relation) && !GEOGRAPHIC_TARGET_RE.test(locationText)) return null;
+    const fullName = PLACE_ABBREVIATIONS.get(locationText.toLowerCase());
+    if (!fullName && !hasPlausibleRelationTarget(locationText, readingOf(locale, query))) return null;
+    locationText = fullName || locationText;
+  }
+  return {
+    kind: "category",
+    mode: "local",
+    confidence: "high",
+    searchText: errand.kind,
+    locationText,
+    qualifiers: { openNow: /\bopen\b/i.test(query), nearest: /\b(?:nearest|closest)\b/i.test(query) },
+    evidence: ["errand", ...(locationText ? [`relation:${errand.relation}`] : [])],
+    validationRequired: Boolean(locationText && errand.relation !== "near"),
+    locale,
+  };
+}
+
 /**
  * Return a locale-neutral place intent, or null when Places should not run.
  * Additional language adapters can emit the same parsed evidence shape.
@@ -397,6 +423,11 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
     .replace(/^(where\b.+?)\s+(?:located|located\s+at|at)$/i, "$1");
   // Lost belongings are not on a map.
   if (/^(?:where(?:['’]?s|\s+(?:is|are))|find)\s+(?:my|your|his|her|our|their)\b/i.test(query)) return null;
+  const locale = options.locale || "en";
+  const errand = errandIntent(query, locale);
+  if (errand) return errand;
+  // Any other "where can I watch the office" is a question, not a venue's name.
+  if (/^where\s+(?:can|could)\s+(?:i|you|we|one)(?:$|\s+(?!(?:find|get)\s))/i.test(query)) return null;
   // Cheap guards run before NLP, geocoding, or HERE. A calendar question is not
   // a POI even when the festival is also tagged as a proper noun.
   if (!query || query.length < 3 || query.length > 100 || URL_OR_CODE_RE.test(query)
@@ -411,7 +442,6 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   const tokens = query.toLowerCase().split(/\s+/);
   if (tokens.some(token => NON_PLACE_COMPOUND_HEADWORDS.has(token)
     && !/^(?:library|libraries)$/i.test(token))) return null;
-  const locale = options.locale || "en";
   const parsed = readingOf(locale, query);
   const categoryMatch = query.match(CATEGORY_RE);
   const detailSubject = query.replace(BUSINESS_DETAIL_RE, "");
