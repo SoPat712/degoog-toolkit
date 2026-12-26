@@ -38,6 +38,23 @@ const page = `<!doctype html><html data-theme="dark"><head><meta name="viewport"
   </div></div></div></div>
 </div></body></html>`;
 
+// Waits until nothing on the page moves any more, however slow the machine is.
+const settle = (tab) => tab.evaluate(async () => {
+  const start = performance.now();
+  let last = "";
+  let same = 0;
+  while (same < 6 && performance.now() - start < 10_000) {
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 20)));
+    const now = [...document.querySelectorAll("body *")].map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return `${x} ${y} ${width} ${height}`;
+    }).join();
+    const moving = document.getAnimations().some((animation) => animation.playState === "running" && animation.effect.getComputedTiming().iterations !== Infinity);
+    same = now === last && !moving ? same + 1 : 0;
+    last = now;
+  }
+});
+
 const browser = await launchBrowser();
 try {
   const open = async (width, attrs = "") => {
@@ -57,7 +74,7 @@ try {
     await tab.addScriptTag({ content: search });
     await tab.addScriptTag({ content: script });
     await tab.waitForSelector(".lg-results-tabs__list > .results-tab");
-    await tab.waitForTimeout(300);
+    await settle(tab);
     return { tab };
   };
   const openGlance = async (body) => {
@@ -99,7 +116,7 @@ try {
   for (const row of await tab.locator(".lg-row:visible, [data-lg-kind=engines] > .sidebar-accordion-toggle:visible").all()) {
     await row.hover();
     await tab.mouse.down();
-    await tab.waitForTimeout(200);
+    await settle(tab);
     const look = await row.evaluate((node) => {
       const fill = getComputedStyle(node, "::before");
       const panel = node.closest("[data-lg-kind]");
@@ -151,7 +168,7 @@ try {
     [430, ["File", "Music", "Science"]], [402, ["File", "Music", "Science"]], [360, ["File", "Music", "Science"]],
     [320, ["File", "Music", "Science"]], [402, ["Wissenschaftliches", "Nachrichtendienste"]], [360, []],
   ].flatMap((row) => [-0.4, 0, 0.5, 1].map((spacing) => [...row, spacing]));
-  await Promise.all(rows.map(async ([width, names, spacing]) => {
+  const checkRow = async ([width, names, spacing]) => {
     const { tab: row } = await openTabs(width, extra(names), spacing);
     const look = await row.evaluate(() => {
       const box = (node) => node.getBoundingClientRect();
@@ -171,6 +188,9 @@ try {
     assert.equal(look.more, look.folded > 0, at);
     assert.ok(look.named >= (spacing > 0 ? 2 : 3), at);
     await row.close();
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (rows.length) await checkRow(rows.pop());
   }));
 
   // The top is one row, with or without Apps Pocket's launcher, and typing
@@ -183,7 +203,7 @@ try {
     await top.addScriptTag({ content: script });
     await top.fill("#results-search-input", "a search with quite a few words in it");
     await top.evaluate(() => document.activeElement.blur());
-    await top.waitForTimeout(350);
+    await settle(top);
     const measure = () => top.evaluate(() => {
       const nodes = [".lg-logo-mark", "#results-search-bar", ".apps-pocket-launcher", "#nav-settings-results"].map((query) => document.querySelector(query)).filter(Boolean);
       const boxes = nodes.filter((node) => getComputedStyle(node).visibility !== "hidden").map((node) => node.getBoundingClientRect()).sort((a, b) => a.left - b.left);
@@ -201,7 +221,7 @@ try {
     assert.equal(still.seen, apps ? 4 : 3, at);
     assert.ok(still.ends.every((end) => end >= 0) && still.words >= (width < 360 ? 70 : 125), at);
     await top.focus("#results-search-input");
-    await top.waitForTimeout(50);
+    await settle(top);
     const typing = await measure();
     assert.ok(typing.seen === 2 && typing.apart && typing.bar >= still.bar + 28 && typing.ends.every((end) => end >= 15), `typing: ${JSON.stringify(typing)}; ${at}`);
     await top.close();
