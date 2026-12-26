@@ -1,3 +1,6 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 // Solitaire's card runtime. The Klondike rules come first, as pure functions over
 // plain state objects, so index.test.mjs can run them without a DOM. The board UI
 // below renders that state and turns drags, taps and keys into rule moves.
@@ -363,8 +366,8 @@
   const bound = new WeakSet();
 
   function t(key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-solitaire")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-solitaire.${key}`) return translated;
+    const translated = pluginText(`plugin-solitaire.${key}`);
+    if (translated !== `plugin-solitaire.${key}`) return translated;
     const attr = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     return (widgetEl && widgetEl.getAttribute(attr)) || FALLBACK[key] || key;
   }

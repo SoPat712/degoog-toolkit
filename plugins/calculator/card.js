@@ -1,9 +1,12 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
 
   function t(key, fallback) {
-    var translated = typeof window.scopedT === "function" ? window.scopedT("plugin-calculator")(key) : null;
-    return translated && translated !== key && translated !== "plugin-calculator." + key ? translated : fallback;
+    var translated = pluginText(`plugin-calculator.${key}`);
+    return translated !== `plugin-calculator.${key}` ? translated : fallback;
   }
   function displayResult(value) {
     return value === "Error" ? t("error", "Error") : value === "Not a number" ? t("notANumber", "Not a number") : value === "Infinity" ? "∞" : value === "-Infinity" ? "−∞" : value;

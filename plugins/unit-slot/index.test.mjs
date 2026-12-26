@@ -262,3 +262,22 @@ test("the answer, equation and amount share one number style and readable symbol
   assert.match(client, /var UNIT_SYMBOLS = \{ C: "°C", F: "°F", R: "°R", mt: "t", t: "ton", "m\/h": "mph"/);
   assert.doesNotMatch(client, /compactNumber/);
 });
+
+test("unit names are translated, and never just repeat the code", async () => {
+  const source = await readFile(new URL("./card.js", import.meta.url), "utf8");
+  for (const [lang, kilometers] of [["en", "Kilometers"], ["de", "Kilometer"], ["fr", "kilomètres"], ["pt", "quilômetros"], ["zh", "公里"]]) {
+    const strings = JSON.parse(await readFile(new URL(`./locales/${lang}.json`, import.meta.url), "utf8"));
+    const context = vm.createContext({
+      t: (key) => key.split(".").reduce((value, part) => value?.[part], strings) ?? key,
+      document: { documentElement: { lang }, readyState: "loading", addEventListener() {} },
+      MutationObserver: class { observe() {} },
+    });
+    vm.runInContext(source.replace("  function escapeLabel(", "  globalThis.unitLabel = unitLabel;\n  function escapeLabel("), context);
+    assert.equal(context.unitLabel("km", 2), kilometers);
+    for (const code of context.convertUnits().possibilities()) {
+      assert.ok(strings["plugin-unit-slot"].units[Array.from(code, (character) => character.codePointAt(0).toString(16)).join("_")], `${lang}: ${code} has no entry`);
+      // The bar and the torr really are called that.
+      if (context.convertUnits().describe(code).plural !== code) assert.notEqual(context.unitLabel(code, 2), code, `${lang}: ${code}`);
+    }
+  }
+});

@@ -8,7 +8,8 @@ test("Minesweeper cell positions use localized labels and substitute coordinates
   for (const lang of ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"]) {
     const data = JSON.parse(await readFile(new URL(`./locales/${lang}.json`, import.meta.url), "utf8"))["plugin-minesweeper"];
     const context = vm.createContext({
-      window: { scopedT: () => (key) => data[key] || key },
+      window: {},
+      t: (key) => data[key.replace("plugin-minesweeper.", "")] || key,
       document: { body: {}, querySelector() { return null; } },
       MutationObserver: class { observe() {} },
     });

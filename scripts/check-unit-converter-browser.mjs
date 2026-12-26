@@ -83,7 +83,7 @@ try {
       ${css}
       </style></head><body><main id="results-page"><div id="results-sidebar"><div id="fixtures">${content}${mode === "classic" ? "" : nativeReferences}</div><div id="native-pane-reference" class="sidebar-panel degoog-panel degoog-panel--accordion" hidden>${nativeChevron}</div><div id="theme-surface-reference" style="background:var(--bg-light)" hidden></div></div></main><script>
       window.unitCatalog=${JSON.stringify(catalog).replace(/</g, "\\u003c")};
-      window.scopedT=()=>key=>key.split('.').reduce((node,part)=>node?.[part],window.unitCatalog)||key;
+      window.t=key=>key.replace('plugin-unit-slot.','').split('.').reduce((node,part)=>node?.[part],window.unitCatalog)||key;
       </script><script src="/script.js"></script>${mode === "classic" ? "" : `<script>
       const SEARCH_ACTIVITY_TEXT={streamingPattern:/streaming/i,searchingPattern:/searching/i,completePattern:/results/i,completeTimePattern:/seconds/i};
       const onReady=fn=>fn(),getResultsList=()=>null,getResultsMeta=()=>null,getResultsSearchButton=()=>null,getResultsSearchInput=()=>null;

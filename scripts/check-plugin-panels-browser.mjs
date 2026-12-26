@@ -93,7 +93,7 @@ try {
         ${accordion("Related searches", '<a class="related-search-link" href="#">More searches</a>', "related-searches-panel")}
         </div><div id="slot-full-width-above-results"><div class="results-slot-panel-full-width">${score}</div></div></main></body></html>`);
       await page.addScriptTag({ content: `
-        window.scopedT=namespace=>key=>(${JSON.stringify(translations)})[namespace]?.[key]||key;
+        window.__DEGOOG_T__=${JSON.stringify(Object.fromEntries(Object.entries(translations).map(([name, strings]) => [`slots/example-store-${name}-slot`, { [name]: strings }])))};
         window.fixtureUnitRoot=document.querySelector('.uxs-wrap');
         window.fixtureUnitParent=window.fixtureUnitRoot.parentNode;
         const SEARCH_ACTIVITY_TEXT={streamingPattern:/streaming/i,searchingPattern:/searching/i,completePattern:/results/i,completeTimePattern:/seconds/i};

@@ -5201,11 +5201,12 @@ onReady(() => {
     }
 
     function toolkitPanelTitle([, folder, key, fallback]) {
-        const namespace = `plugin-${folder}`;
-        const translated = window.scopedT?.(namespace)?.(key);
-        return translated && translated !== key && translated !== `${namespace}.${key}`
-            ? translated
-            : fallback;
+        // degoog files a plugin's strings under its installed ID, which the theme
+        // can't know. The name inside them stays the same.
+        const strings = Object.values(window.__DEGOOG_T__ || {})
+            .map(entry => entry[`plugin-${folder}`])
+            .find(Boolean);
+        return strings?.[key] || fallback;
     }
 
     function syncPluginPanels() {

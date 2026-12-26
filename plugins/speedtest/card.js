@@ -1,3 +1,6 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (() => {
   const CARD_SELECTOR = ".speedtest-card[data-speedtest-card]";
   const CLIENT_PLUGIN_VERSION = "1.8.0";
@@ -57,8 +60,8 @@
   }
 };
   function getSpTranslation(key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-speedtest")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-speedtest.${key}`) return translated;
+    const translated = pluginText(`plugin-speedtest.${key}`);
+    if (translated !== `plugin-speedtest.${key}`) return translated;
 
     var attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     var el = document.querySelector(CARD_SELECTOR);

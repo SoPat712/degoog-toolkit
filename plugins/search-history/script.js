@@ -1,7 +1,10 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 const HISTORY_TEXT = {"name": "Search history", "description": "Stores search history in this browser with timestamps; !history shows a deletable list.", "history": "History", "clearHistory": "Clear history", "delete": "Delete", "noHistory": "No history yet", "page": "page", "confirmClear": "Are you sure you want to clear your search history?", "loading": "Loading…", "deleteEntry": "Delete history entry", "pages": "Search history pages", "previousPage": "Previous history page", "nextPage": "Next history page", "previous": "Previous", "next": "Next", "pageStatus": "Page {page} of {total}", "showing": "Showing {start} to {end} of {count}"};
 function historyText(key, values = {}) {
-  const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-search-history")(key) : null;
-  const text = translated && translated !== key && translated !== `plugin-search-history.${key}` ? translated : HISTORY_TEXT[key] || key;
+  const translated = pluginText(`plugin-search-history.${key}`);
+  const text = translated !== `plugin-search-history.${key}` ? translated : HISTORY_TEXT[key] || key;
   return text.replace(/\{(\w+)\}/g, (match, name) => values[name] == null ? match : String(values[name]));
 }
 

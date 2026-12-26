@@ -68,7 +68,7 @@ function loadScript(elements = {}) {
     HTMLInputElement: FakeInput,
     Node: FakeElement,
     MutationObserver: FakeMutationObserver,
-    window: { scopedT: () => (key) => key },
+    window: {},
     document: {
       readyState: "loading",
       body: new FakeElement(),

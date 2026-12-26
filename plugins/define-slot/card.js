@@ -1,8 +1,11 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
   function t(key, fallback) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-define-slot")(key) : null;
-    return translated && translated !== key && translated !== `plugin-define-slot.${key}` ? translated : fallback;
+    const translated = pluginText(`plugin-define-slot.${key}`);
+    return translated !== `plugin-define-slot.${key}` ? translated : fallback;
   }
 
 

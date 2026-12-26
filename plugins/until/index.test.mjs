@@ -21,7 +21,7 @@ function withTimeZone(t, zone) {
 // Loads card.js in a sandbox and exposes its internals for one card.
 function loadClient(lang = "en") {
   const context = vm.createContext({
-    window: { scopedT: () => (key) => key, setInterval() {}, clearInterval() {} },
+    window: { setInterval() {}, clearInterval() {} },
     document: { documentElement: { lang }, readyState: "loading", addEventListener() {} },
     MutationObserver: class { observe() {} },
     Date, Intl, Number, String, Math, Map,

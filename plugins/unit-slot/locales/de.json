@@ -944,6 +944,22 @@
       "45_69_42_2f_73": {
         "one": "Exbibyte pro Sekunde",
         "other": "Exbibytes pro Sekunde"
+      },
+      "73_74": {
+        "one": "Stone",
+        "other": "Stones"
+      },
+      "61_74_6d": {
+        "one": "Atmosphäre",
+        "other": "Atmosphären"
+      },
+      "6d_6d_48_67": {
+        "one": "Millimeter Quecksilbersäule",
+        "other": "Millimeter Quecksilbersäule"
+      },
+      "68_70": {
+        "one": "britische Pferdestärke",
+        "other": "britische Pferdestärken"
       }
     },
     "collapseConverter": "Umrechner einklappen",

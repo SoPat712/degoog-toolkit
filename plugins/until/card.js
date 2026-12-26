@@ -1,7 +1,10 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   function t(key, fallback = key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-until")(key) : null;
-    return translated && translated !== key && translated !== `plugin-until.${key}` ? translated : fallback;
+    const translated = pluginText(`plugin-until.${key}`);
+    return translated !== `plugin-until.${key}` ? translated : fallback;
   }
   const locale = document.documentElement?.lang || "en";
 

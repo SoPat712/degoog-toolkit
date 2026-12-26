@@ -132,7 +132,7 @@
       "path": "plugins/search-history",
       "name": "Search History",
       "description": "Keeps your past searches in this browser and suggests them from the search bar. Use !history to review or delete them.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.13",
+      "version": "1.3.14",
       "type": "command"
     },
     {
@@ -154,7 +154,7 @@
       "path": "plugins/speedtest",
       "name": "Speedtest",
       "description": "Internet speed test with server choice, latency and a live gauge. Search 'speed test' or use !speed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "type": "command"
     },
     {

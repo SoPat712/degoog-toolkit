@@ -1,3 +1,6 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 var global = typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : {});
 var convertUnits = (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -2530,8 +2533,8 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
     typeof convertUnits === "function" ? convertUnits : window.convertUnits;
 
   function translateLabel(key, fallback) {
-    var translated = typeof window.scopedT === "function" ? window.scopedT("plugin-unit-slot")(key) : null;
-    return translated && translated !== key && translated !== "plugin-unit-slot." + key ? translated : fallback;
+    var translated = pluginText(`plugin-unit-slot.${key}`);
+    return translated !== `plugin-unit-slot.${key}` ? translated : fallback;
   }
   function unitLabel(code, value) {
     var key = Array.from(code).map(function (character) { return character.codePointAt(0).toString(16); }).join("_");
@@ -2539,8 +2542,11 @@ var require_digital = function () { return toolkitDigitalDefinitions(false); };
     var desc = convert().describe(code);
     // Each language lists only the plural forms it uses; a browser whose plural
     // data names another form still gets this language's general form.
-    return translateLabel("units." + key + "." + category, null) ||
-      translateLabel("units." + key + ".other", category === "one" ? desc.singular : desc.plural);
+    var name = translateLabel("units." + key + "." + category, null) ||
+      translateLabel("units." + key + ".other", null);
+    // Units without a translated name have only their code there, and the menu
+    // already shows the code; the English name says more.
+    return name && name !== code ? name : category === "one" ? desc.singular : desc.plural;
   }
   function escapeLabel(value) {
     return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

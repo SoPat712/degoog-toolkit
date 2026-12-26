@@ -42,8 +42,8 @@
         "other": "Amperes"
       },
       "42": {
-        "one": "byte",
-        "other": "bytes"
+        "one": "Byte",
+        "other": "Bytes"
       },
       "43": {
         "one": "degree Celsius",
@@ -66,64 +66,64 @@
         "other": "Watts"
       },
       "62": {
-        "one": "bit",
-        "other": "bits"
+        "one": "Bit",
+        "other": "Bits"
       },
       "64": {
-        "one": "day",
-        "other": "days"
+        "one": "Day",
+        "other": "Days"
       },
       "67": {
-        "one": "gram",
-        "other": "grams"
+        "one": "Gram",
+        "other": "Grams"
       },
       "68": {
-        "one": "hour",
-        "other": "hours"
+        "one": "Hour",
+        "other": "Hours"
       },
       "73": {
-        "one": "second",
-        "other": "seconds"
+        "one": "Second",
+        "other": "Seconds"
       },
       "74": {
         "one": "Ton",
         "other": "Tons"
       },
       "6d_6d": {
-        "one": "millimeter",
-        "other": "millimeters"
+        "one": "Millimeter",
+        "other": "Millimeters"
       },
       "63_6d": {
-        "one": "centimeter",
-        "other": "centimeters"
+        "one": "Centimeter",
+        "other": "Centimeters"
       },
       "6d": {
-        "one": "meter",
-        "other": "meters"
+        "one": "Meter",
+        "other": "Meters"
       },
       "6b_6d": {
-        "one": "kilometer",
-        "other": "kilometers"
+        "one": "Kilometer",
+        "other": "Kilometers"
       },
       "69_6e": {
-        "one": "inch",
-        "other": "inches"
+        "one": "Inch",
+        "other": "Inches"
       },
       "79_64": {
-        "one": "yard",
-        "other": "yards"
+        "one": "Yard",
+        "other": "Yards"
       },
       "66_74_2d_75_73": {
         "one": "US Survey Foot",
         "other": "US Survey Feet"
       },
       "66_74": {
-        "one": "foot",
-        "other": "feet"
+        "one": "Foot",
+        "other": "Feet"
       },
       "6d_69": {
-        "one": "mile",
-        "other": "miles"
+        "one": "Mile",
+        "other": "Miles"
       },
       "6d_6d_32": {
         "one": "Square Millimeter",
@@ -138,8 +138,8 @@
         "other": "Square Meters"
       },
       "68_61": {
-        "one": "hectare",
-        "other": "hectares"
+        "one": "Hectare",
+        "other": "Hectares"
       },
       "6b_6d_32": {
         "one": "Square Kilometer",
@@ -158,8 +158,8 @@
         "other": "Square Feet"
       },
       "61_63": {
-        "one": "acre",
-        "other": "acres"
+        "one": "Acre",
+        "other": "Acres"
       },
       "6d_69_32": {
         "one": "Square Mile",
@@ -174,20 +174,20 @@
         "other": "Milligrams"
       },
       "6b_67": {
-        "one": "kilogram",
-        "other": "kilograms"
+        "one": "Kilogram",
+        "other": "Kilograms"
       },
       "6d_74": {
         "one": "Metric Tonne",
         "other": "Metric Tonnes"
       },
       "6f_7a": {
-        "one": "ounce",
-        "other": "ounces"
+        "one": "Ounce",
+        "other": "Ounces"
       },
       "6c_62": {
-        "one": "pound",
-        "other": "pounds"
+        "one": "Pound",
+        "other": "Pounds"
       },
       "6d_6d_33": {
         "one": "Cubic Millimeter",
@@ -198,8 +198,8 @@
         "other": "Cubic Centimeters"
       },
       "6d_6c": {
-        "one": "milliliter",
-        "other": "milliliters"
+        "one": "Millilitre",
+        "other": "Millilitres"
       },
       "63_6c": {
         "one": "Centilitre",
@@ -210,8 +210,8 @@
         "other": "Decilitres"
       },
       "6c": {
-        "one": "liter",
-        "other": "liters"
+        "one": "Litre",
+        "other": "Litres"
       },
       "6b_6c": {
         "one": "Kilolitre",
@@ -262,8 +262,8 @@
         "other": "Cubic inches"
       },
       "66_6c_2d_6f_7a": {
-        "one": "fluid ounce",
-        "other": "fluid ounces"
+        "one": "Fluid Ounce",
+        "other": "Fluid Ounces"
       },
       "63_75_70": {
         "one": "Cup",
@@ -278,8 +278,8 @@
         "other": "Quarts"
       },
       "67_61_6c": {
-        "one": "gallon",
-        "other": "gallons"
+        "one": "Gallon",
+        "other": "Gallons"
       },
       "66_74_33": {
         "one": "Cubic foot",
@@ -302,48 +302,48 @@
         "other": "degrees Kelvin"
       },
       "6e_73": {
-        "one": "nanosecond",
-        "other": "nanoseconds"
+        "one": "Nanosecond",
+        "other": "Nanoseconds"
       },
       "6d_75": {
-        "one": "microsecond",
-        "other": "microseconds"
+        "one": "Microsecond",
+        "other": "Microseconds"
       },
       "6d_73": {
-        "one": "millisecond",
-        "other": "milliseconds"
+        "one": "Millisecond",
+        "other": "Milliseconds"
       },
       "6d_69_6e": {
-        "one": "minute",
-        "other": "minutes"
+        "one": "Minute",
+        "other": "Minutes"
       },
       "77_65_65_6b": {
-        "one": "week",
-        "other": "weeks"
+        "one": "Week",
+        "other": "Weeks"
       },
       "6d_6f_6e_74_68": {
-        "one": "month",
-        "other": "months"
+        "one": "Month",
+        "other": "Months"
       },
       "79_65_61_72": {
-        "one": "year",
-        "other": "years"
+        "one": "Year",
+        "other": "Years"
       },
       "4b_62": {
-        "one": "kilobit",
-        "other": "kilobits"
+        "one": "Kilobit",
+        "other": "Kilobits"
       },
       "4d_62": {
-        "one": "megabit",
-        "other": "megabits"
+        "one": "Megabit",
+        "other": "Megabits"
       },
       "47_62": {
-        "one": "gigabit",
-        "other": "gigabits"
+        "one": "Gigabit",
+        "other": "Gigabits"
       },
       "54_62": {
-        "one": "terabit",
-        "other": "terabits"
+        "one": "Terabit",
+        "other": "Terabits"
       },
       "50_62": {
         "one": "Petabit",
@@ -354,24 +354,24 @@
         "other": "Exabits"
       },
       "4b_42": {
-        "one": "kilobyte",
-        "other": "kilobytes"
+        "one": "Kilobyte",
+        "other": "Kilobytes"
       },
       "4d_42": {
-        "one": "megabyte",
-        "other": "megabytes"
+        "one": "Megabyte",
+        "other": "Megabytes"
       },
       "47_42": {
-        "one": "gigabyte",
-        "other": "gigabytes"
+        "one": "Gigabyte",
+        "other": "Gigabytes"
       },
       "54_42": {
-        "one": "terabyte",
-        "other": "terabytes"
+        "one": "Terabyte",
+        "other": "Terabytes"
       },
       "50_42": {
-        "one": "petabyte",
-        "other": "petabytes"
+        "one": "Petabyte",
+        "other": "Petabytes"
       },
       "45_42": {
         "one": "Exabyte",
@@ -394,40 +394,40 @@
         "other": "Parts-per Quadrillion"
       },
       "6d_2f_73": {
-        "one": "meter per second",
-        "other": "meters per second"
+        "one": "Metre per second",
+        "other": "Metres per second"
       },
       "6b_6d_2f_68": {
-        "one": "kilometer per hour",
-        "other": "kilometers per hour"
+        "one": "Kilometre per hour",
+        "other": "Kilometres per hour"
       },
       "6d_2f_68": {
-        "one": "mile per hour",
-        "other": "miles per hour"
+        "one": "Mile per hour",
+        "other": "Miles per hour"
       },
       "6b_6e_6f_74": {
         "one": "Knot",
         "other": "Knots"
       },
       "66_74_2f_73": {
-        "one": "foot per second",
-        "other": "feet per second"
+        "one": "Foot per second",
+        "other": "Feet per second"
       },
       "6d_69_6e_2f_6b_6d": {
-        "one": "minute per kilometer",
-        "other": "minutes per kilometer"
+        "one": "Minute per kilometre",
+        "other": "Minutes per kilometre"
       },
       "73_2f_6d": {
-        "one": "second per meter",
-        "other": "seconds per meter"
+        "one": "Second per metre",
+        "other": "Seconds per metre"
       },
       "6d_69_6e_2f_6d_69": {
-        "one": "minute per mile",
-        "other": "minutes per mile"
+        "one": "Minute per mile",
+        "other": "Minutes per mile"
       },
       "73_2f_66_74": {
-        "one": "second per foot",
-        "other": "seconds per foot"
+        "one": "Second per foot",
+        "other": "Seconds per foot"
       },
       "50_61": {
         "one": "pascal",
@@ -590,8 +590,8 @@
         "other": "Cubic Centimeters per second"
       },
       "6d_6c_2f_73": {
-        "one": "milliliter per second",
-        "other": "milliliters per second"
+        "one": "Millilitre per second",
+        "other": "Millilitres per second"
       },
       "63_6c_2f_73": {
         "one": "Centilitre per second",
@@ -602,16 +602,16 @@
         "other": "Decilitres per second"
       },
       "6c_2f_73": {
-        "one": "liter per second",
-        "other": "liters per second"
+        "one": "Litre per second",
+        "other": "Litres per second"
       },
       "6c_2f_6d_69_6e": {
-        "one": "liter per minute",
-        "other": "liters per minute"
+        "one": "Litre per minute",
+        "other": "Litres per minute"
       },
       "6c_2f_68": {
-        "one": "liter per hour",
-        "other": "liters per hour"
+        "one": "Litre per hour",
+        "other": "Litres per hour"
       },
       "6b_6c_2f_73": {
         "one": "Kilolitre per second",
@@ -662,16 +662,16 @@
         "other": "Cubic inches per hour"
       },
       "66_6c_2d_6f_7a_2f_73": {
-        "one": "fluid ounce per second",
-        "other": "fluid ounces per second"
+        "one": "Fluid Ounce per second",
+        "other": "Fluid Ounces per second"
       },
       "66_6c_2d_6f_7a_2f_6d_69_6e": {
-        "one": "fluid ounce per minute",
-        "other": "fluid ounces per minute"
+        "one": "Fluid Ounce per minute",
+        "other": "Fluid Ounces per minute"
       },
       "66_6c_2d_6f_7a_2f_68": {
-        "one": "fluid ounce per hour",
-        "other": "fluid ounces per hour"
+        "one": "Fluid Ounce per hour",
+        "other": "Fluid Ounces per hour"
       },
       "63_75_70_2f_73": {
         "one": "Cup per second",
@@ -694,16 +694,16 @@
         "other": "Quarts per second"
       },
       "67_61_6c_2f_73": {
-        "one": "gallon per second",
-        "other": "gallons per second"
+        "one": "Gallon per second",
+        "other": "Gallons per second"
       },
       "67_61_6c_2f_6d_69_6e": {
-        "one": "gallon per minute",
-        "other": "gallons per minute"
+        "one": "Gallon per minute",
+        "other": "Gallons per minute"
       },
       "67_61_6c_2f_68": {
-        "one": "gallon per hour",
-        "other": "gallons per hour"
+        "one": "Gallon per hour",
+        "other": "Gallons per hour"
       },
       "66_74_33_2f_73": {
         "one": "Cubic foot per second",
@@ -794,156 +794,172 @@
         "other": "arcseconds"
       },
       "4b_69_62": {
-        "one": "kibibit",
-        "other": "kibibits"
+        "one": "Kibibit",
+        "other": "Kibibits"
       },
       "4d_69_62": {
-        "one": "mebibit",
-        "other": "mebibits"
+        "one": "Mebibit",
+        "other": "Mebibits"
       },
       "47_69_62": {
-        "one": "gibibit",
-        "other": "gibibits"
+        "one": "Gibibit",
+        "other": "Gibibits"
       },
       "54_69_62": {
-        "one": "tebibit",
-        "other": "tebibits"
+        "one": "Tebibit",
+        "other": "Tebibits"
       },
       "50_69_62": {
-        "one": "pebibit",
-        "other": "pebibits"
+        "one": "Pebibit",
+        "other": "Pebibits"
       },
       "45_69_62": {
-        "one": "exbibit",
-        "other": "exbibits"
+        "one": "Exbibit",
+        "other": "Exbibits"
       },
       "4b_69_42": {
-        "one": "kibibyte",
-        "other": "kibibytes"
+        "one": "Kibibyte",
+        "other": "Kibibytes"
       },
       "4d_69_42": {
-        "one": "mebibyte",
-        "other": "mebibytes"
+        "one": "Mebibyte",
+        "other": "Mebibytes"
       },
       "47_69_42": {
-        "one": "gibibyte",
-        "other": "gibibytes"
+        "one": "Gibibyte",
+        "other": "Gibibytes"
       },
       "54_69_42": {
-        "one": "tebibyte",
-        "other": "tebibytes"
+        "one": "Tebibyte",
+        "other": "Tebibytes"
       },
       "50_69_42": {
-        "one": "pebibyte",
-        "other": "pebibytes"
+        "one": "Pebibyte",
+        "other": "Pebibytes"
       },
       "45_69_42": {
-        "one": "exbibyte",
-        "other": "exbibytes"
+        "one": "Exbibyte",
+        "other": "Exbibytes"
       },
       "62_2f_73": {
-        "one": "bit per second",
-        "other": "bits per second"
+        "one": "Bit per second",
+        "other": "Bits per second"
       },
       "4b_62_2f_73": {
-        "one": "kilobit per second",
-        "other": "kilobits per second"
+        "one": "Kilobit per second",
+        "other": "Kilobits per second"
       },
       "4b_69_62_2f_73": {
-        "one": "kibibit per second",
-        "other": "kibibits per second"
+        "one": "Kibibit per second",
+        "other": "Kibibits per second"
       },
       "4d_62_2f_73": {
-        "one": "megabit per second",
-        "other": "megabits per second"
+        "one": "Megabit per second",
+        "other": "Megabits per second"
       },
       "4d_69_62_2f_73": {
-        "one": "mebibit per second",
-        "other": "mebibits per second"
+        "one": "Mebibit per second",
+        "other": "Mebibits per second"
       },
       "47_62_2f_73": {
-        "one": "gigabit per second",
-        "other": "gigabits per second"
+        "one": "Gigabit per second",
+        "other": "Gigabits per second"
       },
       "47_69_62_2f_73": {
-        "one": "gibibit per second",
-        "other": "gibibits per second"
+        "one": "Gibibit per second",
+        "other": "Gibibits per second"
       },
       "54_62_2f_73": {
-        "one": "terabit per second",
-        "other": "terabits per second"
+        "one": "Terabit per second",
+        "other": "Terabits per second"
       },
       "54_69_62_2f_73": {
-        "one": "tebibit per second",
-        "other": "tebibits per second"
+        "one": "Tebibit per second",
+        "other": "Tebibits per second"
       },
       "50_62_2f_73": {
         "one": "Petabit per second",
         "other": "Petabits per second"
       },
       "50_69_62_2f_73": {
-        "one": "pebibit per second",
-        "other": "pebibits per second"
+        "one": "Pebibit per second",
+        "other": "Pebibits per second"
       },
       "45_62_2f_73": {
         "one": "Exabit per second",
         "other": "Exabits per second"
       },
       "45_69_62_2f_73": {
-        "one": "exbibit per second",
-        "other": "exbibits per second"
+        "one": "Exbibit per second",
+        "other": "Exbibits per second"
       },
       "42_2f_73": {
-        "one": "byte per second",
-        "other": "bytes per second"
+        "one": "Byte per second",
+        "other": "Bytes per second"
       },
       "4b_42_2f_73": {
-        "one": "kilobyte per second",
-        "other": "kilobytes per second"
+        "one": "Kilobyte per second",
+        "other": "Kilobytes per second"
       },
       "4b_69_42_2f_73": {
-        "one": "kibibyte per second",
-        "other": "kibibytes per second"
+        "one": "Kibibyte per second",
+        "other": "Kibibytes per second"
       },
       "4d_42_2f_73": {
-        "one": "megabyte per second",
-        "other": "megabytes per second"
+        "one": "Megabyte per second",
+        "other": "Megabytes per second"
       },
       "4d_69_42_2f_73": {
-        "one": "mebibyte per second",
-        "other": "mebibytes per second"
+        "one": "Mebibyte per second",
+        "other": "Mebibytes per second"
       },
       "47_42_2f_73": {
-        "one": "gigabyte per second",
-        "other": "gigabytes per second"
+        "one": "Gigabyte per second",
+        "other": "Gigabytes per second"
       },
       "47_69_42_2f_73": {
-        "one": "gibibyte per second",
-        "other": "gibibytes per second"
+        "one": "Gibibyte per second",
+        "other": "Gibibytes per second"
       },
       "54_42_2f_73": {
-        "one": "terabyte per second",
-        "other": "terabytes per second"
+        "one": "Terabyte per second",
+        "other": "Terabytes per second"
       },
       "54_69_42_2f_73": {
-        "one": "tebibyte per second",
-        "other": "tebibytes per second"
+        "one": "Tebibyte per second",
+        "other": "Tebibytes per second"
       },
       "50_42_2f_73": {
-        "one": "petabyte per second",
-        "other": "petabytes per second"
+        "one": "Petabyte per second",
+        "other": "Petabytes per second"
       },
       "50_69_42_2f_73": {
-        "one": "pebibyte per second",
-        "other": "pebibytes per second"
+        "one": "Pebibyte per second",
+        "other": "Pebibytes per second"
       },
       "45_42_2f_73": {
         "one": "Exabyte per second",
         "other": "Exabytes per second"
       },
       "45_69_42_2f_73": {
-        "one": "exbibyte per second",
-        "other": "exbibytes per second"
+        "one": "Exbibyte per second",
+        "other": "Exbibytes per second"
+      },
+      "73_74": {
+        "one": "Stone",
+        "other": "Stone"
+      },
+      "61_74_6d": {
+        "one": "standard atmosphere",
+        "other": "standard atmospheres"
+      },
+      "6d_6d_48_67": {
+        "one": "millimeter of mercury",
+        "other": "millimeters of mercury"
+      },
+      "68_70": {
+        "one": "Horsepower",
+        "other": "Horsepower"
       }
     },
     "collapseConverter": "Collapse converter",

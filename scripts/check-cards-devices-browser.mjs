@@ -190,7 +190,7 @@ try {
         if (closed.height !== seen.height) problems.push(`${where}, ${width}px: ${seen.height}px became ${closed.height}px`);
       }
       await tab.setViewportSize({ width: 1440, height: 900 });
-      await tab.waitForLoadState("networkidle");
+      await settle(tab);
       await tab.addStyleTag({ content: "*{transition:none!important}" });
       for (const mode of ["light", "dark"]) {
         await tab.evaluate((value) => { document.documentElement.dataset.theme = value; }, mode);

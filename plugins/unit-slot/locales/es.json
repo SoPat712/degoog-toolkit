@@ -1171,6 +1171,26 @@
         "one": "exbibyte por segundo",
         "many": "exbibytes por segundo",
         "other": "exbibytes por segundo"
+      },
+      "73_74": {
+        "one": "stone",
+        "many": "stones",
+        "other": "stones"
+      },
+      "61_74_6d": {
+        "one": "atmósfera",
+        "many": "atmósferas",
+        "other": "atmósferas"
+      },
+      "6d_6d_48_67": {
+        "one": "milímetro de mercurio",
+        "many": "milímetros de mercurio",
+        "other": "milímetros de mercurio"
+      },
+      "68_70": {
+        "one": "caballo de fuerza",
+        "many": "caballos de fuerza",
+        "other": "caballos de fuerza"
       }
     },
     "collapseConverter": "Contraer conversor",

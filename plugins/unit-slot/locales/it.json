@@ -1171,6 +1171,26 @@
         "one": "exbibyte al secondo",
         "many": "exbibyte al secondo",
         "other": "exbibyte al secondo"
+      },
+      "73_74": {
+        "one": "stone",
+        "many": "stone",
+        "other": "stone"
+      },
+      "61_74_6d": {
+        "one": "atmosfera",
+        "many": "atmosfere",
+        "other": "atmosfere"
+      },
+      "6d_6d_48_67": {
+        "one": "millimetro di mercurio",
+        "many": "millimetri di mercurio",
+        "other": "millimetri di mercurio"
+      },
+      "68_70": {
+        "one": "cavallo vapore britannico",
+        "many": "cavalli vapore britannici",
+        "other": "cavalli vapore britannici"
       }
     },
     "collapseConverter": "Comprimi convertitore",

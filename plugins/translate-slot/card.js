@@ -1,3 +1,6 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   const CARD_SELECTOR = ".trc-card[data-trc-card]";
   const PLUGIN_API_BASE = `${window.__DEGOOG_BASE_URL__ || ""}/api/plugin/${encodeURIComponent(__PLUGIN_ID__)}`;
@@ -17,8 +20,8 @@
   };
 
   function tc(key) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-translate-slot")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-translate-slot.${key}`) return translated;
+    const translated = pluginText(`plugin-translate-slot.${key}`);
+    if (translated !== `plugin-translate-slot.${key}`) return translated;
 
     const attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     const el = document.querySelector(CARD_SELECTOR) || document.querySelector(".trc-card[data-trc-card]");

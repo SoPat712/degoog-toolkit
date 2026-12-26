@@ -1,9 +1,12 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
   
   function getTranslation(key, fallback) {
-    const translated = typeof window.scopedT === "function" ? window.scopedT("plugin-minesweeper")(key) : null;
-    if (translated && translated !== key && translated !== `plugin-minesweeper.${key}`) return translated;
+    const translated = pluginText(`plugin-minesweeper.${key}`);
+    if (translated !== `plugin-minesweeper.${key}`) return translated;
 
     const el = widgetEl || document.querySelector("[data-ms-widget]");
     const attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();

@@ -61,8 +61,8 @@ async function loadRuntime(lang, { fetch: fetchImpl } = {}) {
       calls.fetch += 1;
       return new Promise(() => {});
     }),
+    t: (key) => data[key.replace("plugin-speedtest.", "")] || key,
     window: {
-      scopedT: () => (key) => data[key] || key,
       requestAnimationFrame: (callback) => calls.frames.push(callback),
       cancelAnimationFrame: () => {},
       setTimeout: () => 0,

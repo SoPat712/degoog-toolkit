@@ -1,3 +1,6 @@
+// degoog wraps this file in a function whose `t` reads the plugin's strings.
+var pluginText = typeof t === "function" ? t : (key) => key;
+
 (function () {
   "use strict";
 
@@ -7,8 +10,8 @@
   var VALID_DIFFICULTIES = ["easy", "medium", "hard", "impossible", "pvp"];
 
   function getT(key) {
-    var translated = typeof window.scopedT === "function" ? window.scopedT("plugin-tic-tac-toe")(key) : null;
-    if (translated && translated !== key && translated !== "plugin-tic-tac-toe." + key) return translated;
+    var translated = pluginText(`plugin-tic-tac-toe.${key}`);
+    if (translated !== `plugin-tic-tac-toe.${key}`) return translated;
 
     var attrName = "data-t-" + key.replace(/([A-Z])/g, "-$1").toLowerCase();
     var el = currentWidget || document.querySelector(".ttt-card");
