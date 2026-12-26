@@ -6,3 +6,13 @@ examples
 source
 /docs/*
 !/docs/plugin-translations.md
+!/docs/README.md
+!/docs/developers.md
+!/docs/engines.md
+!/docs/keys.md
+!/docs/plugins/
+!/docs/privacy.md
+!/docs/problems.md
+!/docs/start.md
+!/docs/themes.md
+/_site/

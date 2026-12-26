@@ -49,8 +49,9 @@ build step.
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
   `themes/literallygoogle/design.md` holds the results-layout contract.
 - `scripts/`: the verifier, browser checks and vendor builders.
-- `docs/plugin-translations.md`: the translation rules. `.gitignore` ignores the rest of `docs/`; a new public doc
-  is listed there by name.
+- `docs/`: the guides, and the website built from them by `scripts/build-site.mjs`. `npm test` fails when a plugin's
+  settings or example searches differ from its guide. A new guide is listed in `.gitignore`, which ignores the rest
+  of `docs/`, and in `docs/README.md`. `docs/plugin-translations.md` has the translation rules.
 - `examples/` and `source/` are local reference checkouts, ignored by git. Read them; don't edit them.
 
 ## Code conventions

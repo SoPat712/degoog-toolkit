@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
-const repositoryRoots = ["engines", "plugins", "themes"];
+const repositoryRoots = ["engines", "plugins", "scripts", "themes"];
 
 async function collectFiles(directory, predicate) {
   const files = [];
