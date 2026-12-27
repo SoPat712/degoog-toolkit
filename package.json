@@ -367,7 +367,7 @@
       "path": "engines/google-lens",
       "name": "Google Lens",
       "description": "Search with a picture: similar pictures and products, or pages with the same one. Needs a free SerpApi key.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "minDegoogVersion": "1.1.0"
     },
     {

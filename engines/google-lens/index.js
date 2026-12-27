@@ -65,7 +65,7 @@ export default class GoogleLensEngine {
       options: ["similar", "exact", "both"],
       optionLabels: ["Similar pictures", "Pages with the same picture", "Both"],
       default: "similar",
-      description: "Both uses two of your SerpApi searches each time.",
+      description: "Similar pictures finds things that look like yours. Pages with the same picture finds where that exact photo is posted. Both does the two and uses two searches.",
     },
   ];
 
