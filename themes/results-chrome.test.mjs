@@ -319,6 +319,20 @@ for (const theme of THEMES) {
     assert.match(context.aboutLinks(url, "zh-TW").translate, /tl=zh-TW/);
   });
 
+  test(`${theme}: every part of the breadcrumb leads to its own level`, () => {
+    const context = vm.createContext({ URL, decodeURIComponent });
+    vm.runInContext(aboutSection("    function siteName(host) {", "    function aboutLinks("), context);
+    const linksOf = (href) => [...context.breadcrumbLinks(context.parseResultUrl(href))];
+    for (const [href, links] of [
+      ["https://example.com/a%20b/c/?ref=x#top", ["https://example.com/", "https://example.com/a%20b", "https://example.com/a%20b/c/?ref=x#top"]],
+      ["https://example.com/?p=12", ["https://example.com/?p=12"]],
+      ["http://example.com:8080/a//b", ["http://example.com:8080/", "http://example.com:8080/a", "http://example.com:8080/a//b"]],
+    ]) {
+      assert.deepEqual(linksOf(href), links);
+      assert.equal(context.breadcrumbParts(context.parseResultUrl(href)).length, links.length, "one link for each part");
+    }
+  });
+
   test(`${theme}: the result template keeps core's ids and hooks`, async () => {
     const template = await readTheme(theme, "search-templates/result.html");
     const manifest = JSON.parse(await readTheme(theme, "theme.json"));

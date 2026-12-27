@@ -87,6 +87,15 @@ function setSheetScrim(owner, on, close) {
         return [`${url.protocol}//${url.host}`, ...segments];
     }
 
+    // Where each of those parts leads: the site, its folders, and last the
+    // result itself, query and hash included.
+    function breadcrumbLinks(url) {
+        const ends = [...url.pathname.matchAll(/[^/]+/g)].map(match => match.index + match[0].length);
+        const links = [`${url.origin}/`, ...ends.map(end => url.origin + url.pathname.slice(0, end))];
+        links[links.length - 1] = url.href;
+        return links;
+    }
+
     function aboutLinks(url, lang) {
         const site = siteName(url.hostname);
         const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
@@ -107,11 +116,18 @@ function setSheetScrim(owner, on, close) {
         // Segments wrap onto a clipped second line, so the visible crumb
         // always ends at a segment boundary at any width.
         cite.classList.add("lg-result-crumbs");
+        const targets = breadcrumbLinks(url);
         cite.replaceChildren(
             ...breadcrumbParts(url).map((part, index) => {
-                const crumb = document.createElement("span");
+                const crumb = document.createElement("a");
                 crumb.className = index ? "lg-crumb" : "lg-crumb lg-crumb--origin";
                 crumb.textContent = part;
+                crumb.href = targets[index];
+                crumb.target = link.target;
+                crumb.rel = link.rel;
+                // Tab goes from title to title, not through every folder, and
+                // never to a part that is clipped.
+                crumb.tabIndex = -1;
                 return crumb;
             }),
         );
