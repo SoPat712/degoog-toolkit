@@ -41,9 +41,32 @@
 
             const listen = (target, type, handler) =>
                 target.addEventListener(type, handler, { signal: this.events.signal });
-            listen(button, "click", () => {
+            const toggle = () => {
                 if (!this.open) closeTools();
                 this.setOpen(!this.open);
+            };
+            // A finger works as soon as it lifts. While results are still
+            // arriving, iOS can take a tap for a hover and never send the
+            // click, and a busy page sends it late.
+            let finger = null;
+            let tappedAt = -Infinity;
+            listen(button, "pointerdown", event => {
+                finger = event.pointerType === "touch" && event.isPrimary ? event.pointerId : null;
+            });
+            listen(button, "pointercancel", () => { finger = null; });
+            listen(button, "pointerup", event => {
+                if (finger === null || event.pointerId !== finger) return;
+                finger = null;
+                const box = button.getBoundingClientRect();
+                if (event.clientX < box.left || event.clientX > box.right ||
+                    event.clientY < box.top || event.clientY > box.bottom) return;
+                tappedAt = event.timeStamp;
+                toggle();
+            });
+            listen(button, "click", event => {
+                // The click that follows a tap already handled above.
+                if (event.timeStamp - tappedAt < 700) return;
+                toggle();
             });
             listen(document, "pointerdown", event => {
                 if (!shell.contains(event.target)) this.setOpen(false, false);

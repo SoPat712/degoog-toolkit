@@ -114,7 +114,10 @@
     text-align: start;
     -webkit-tap-highlight-color: transparent;
 }
-#lg-image-filter-control #lg-image-tools-fab:hover { background: var(--bg-hover); }
+@media (hover: hover) {
+    #lg-image-filter-control #lg-image-tools-fab:hover { background: var(--bg-hover); }
+}
+#lg-image-filter-control #lg-image-tools-fab:active { background: var(--bg-hover); }
 #lg-image-filter-control #lg-image-tools-fab:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: -4px;
