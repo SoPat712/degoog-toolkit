@@ -1,0 +1,40 @@
+{
+  "groups": {
+    "books": ["livros", "os livros", "todos os livros", "melhores livros", "os melhores livros", "romances", "os romances", "obras", "as obras", "poemas", "contos"],
+    "genre": [
+      "amor", "romance", "romances", "terror", "mistério", "suspense", "ficção", "ficção científica", "fantasia", "história", "historia", "matemática", "português", "inglês", "ciências",
+      "geografia", "química", "física", "biologia", "psicologia", "filosofia", "autoajuda", "receitas", "culinária", "colorir", "pintar", "poesia", "direito", "medicina", "visitas", "ponto",
+      "ocorrências", "reclamações", "registo", "registro", "bolso", "leitura", "crianças", "oração", "orações", "atas", "assinaturas", "instruções", "magia"
+    ],
+    "book": ["livro", "o livro", "um livro", "este livro", "esse livro", "aquele livro", "do livro", "o romance", "do romance", "esse romance"],
+    "story": ["conto", "o conto", "crônica", "peça de teatro"]
+  },
+  "asks": {
+    "new books": [
+      "(que|qual|quais) (livro|livros) (me)? (recomenda|recomendas|recomendam|indica|ler) {x?}", "(me)? (recomenda|recomende|indica|indique) (um|uns|algum) (livro|livros) {x?}",
+      "{books} (de|sobre|para|do|da|com) {genre}", "(um|meu|este|esse|bom|um bom|melhor|o melhor|novo|áudio) (livro|livros)", "{genre} (livro|livros)",
+      "livro (novo|usado|usados|aberto|digital|didático|caixa|razão|diário|infantil)", "livro (de|sobre|para|do|da|com) {genre}", "(o|um|aquele|esse|este) livro (lá)?"
+    ],
+    "book called {title} by {author}": ["{title} (aquele|esse|este|o) livro (de|do|da) {author:4}"],
+    "book called {title}": [
+      "(aquele|esse|este) livro (que se chama|que se chamava|chamado|intitulado) {title}", "o livro (aquele|esse|lá) (do|da|de|que se chama)? {title}",
+      "{title} (aquele|esse|este|o) livro (lá)?", "(do que se trata|do que fala|sobre o que é|de que trata|de que se trata|do que trata) {book} {title}",
+      "quem (escreveu|escreve|é o autor|é a autora) (de|do|da)? {book} {title}", "(quem é)? (o autor|a autora|autor) (de|do|da)? {book} {title}",
+      "(quero|queria|gostaria de|vou) ler {book} {title}", "(você)? (me)? (recomenda|recomendas|recomendam|indica|aconselhas) {book} {title}", "(conhece|já leu|conheces) {book} {title}",
+      "(este|esse|aquele) livro {title}", "{book} (que se chama|chamado|intitulado|com o título) {title}", "{title} (esse livro|este livro|livro autor)",
+      "(qual é)? a história (do livro|do romance) {title}",
+      "(o)? (livro|romance) {title} (é de quem|de quem é|fala de quê|fala sobre o quê)"
+    ],
+    "who wrote {title}": ["quem escreveu {title}", "quem é (o autor|a autora|o escritor) (de|do|da) {title}"],
+    "books by {author}": [
+      "{books} (de|do|da|do autor|da autora|escrito por|escritos por|do escritor|da escritora) {author}", "(quais|que) (livros|romances) (escreveu|foram escritos por) {author}",
+      "quais livros {author} escreveu"
+    ],
+    "book by {author}": ["(o)? livro (de|do|da|do autor|da autora|escrito por|escritos por|do escritor|da escritora) {author}"],
+    "book {title}": ["(o|um)? livro (chamado|intitulado)? {title}", "{title} (o)? livro"],
+    "novel {title}": ["(o)? romance {title}", "{title} (o)? romance"],
+    "story {title}": ["{story} {title}", "{title} {story}"],
+    "book {title} by {author}": ["{title} (livro|romance) (de|do|da) {author:4}", "{author:3} (livro|romance) {title}"]
+  },
+  "not": ["comprar", "vender", "venda", "grátis", "gratis", "pdf", "epub", "baixar", "descarregar", "escrever", "livraria*", "sebo", "resumo", "filme", "netflix", "série", "ano", "ensino", "amazon", "face", "recomendação*"]
+}

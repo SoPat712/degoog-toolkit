@@ -1,8 +1,10 @@
-import { findLyrics, findLyricsRecord, lyricsIdentity, lyricsSectionHtml } from "./lyrics.mjs";
+import { cachedSearch, findLyrics, findLyricsRecord, lyricsIdentity, lyricsSectionHtml } from "./lyrics.mjs";
+import { artistSearch, selectNamedArtist, songIdentity, songInResults, startsWithBy, termVariants, withPoliteWords } from "./other-languages.mjs";
 import {
   artistKey, BRACKETED, isTitleWithArtist, nameKey, normalizeMusicText, resultsNameAlbum, resultsNameArtist,
   streamingRecordingHint, titleKeys,
 } from "./result-hints.mjs";
+import { readSearchPhrases } from "./search-phrases.js";
 
 const MUSICBRAINZ_BASE = "https://musicbrainz.org/ws/2";
 // Songs and albums hardly change, and MusicBrainz is often too busy to answer
@@ -39,6 +41,7 @@ let musicCache = null;
 let lyricsRoute = "";
 let nextMusicBrainzRequestAt = 0;
 let musicBrainzQueue = Promise.resolve();
+let inOtherLanguages = () => [];
 
 const STOP_TERMS = new Set([
   "album",
@@ -235,6 +238,41 @@ export function parseMusicQuery(value) {
   }
 
   return null;
+}
+
+/** What a search in another language asks for, the page's language first. English searches have none. */
+function readOtherLanguages(query, context) {
+  const readings = inOtherLanguages(query);
+  if (!readings.length || readings.some(({ values }) => !values.title && !values.artist)) return [];
+  // "album" is a word in many languages. "album de stromae" isn't one called "de stromae".
+  const english = parseMusicQuery(query);
+  // Nor is "stromae tous les albums" by "stromae tous les".
+  const isShorter = ({ values }) => values.artist && values.artist.length < english.term.length && english.term.toLowerCase().includes(values.artist.toLowerCase());
+  if (english && !startsWithBy(english.term) && !readings.some(isShorter)) return [];
+  const home = String(context?.locale || context?.lang || "").split(/[-_]/)[0].toLowerCase();
+  // "life without parole" is only a song to an Italian.
+  if (/\bparole$/i.test(String(query).trim()) && home !== "it") return [];
+  // Nor is "bold text" a song, unless the page is German or the results are lyrics.
+  if (/\stext$/i.test(String(query).trim()) && home !== "de" &&
+    !(context?.results || []).some((result) => /song-?text|liedtext|\blyrics\b/i.test(result?.title || ""))) return [];
+  const asked = readings.flatMap(({ search, lang, values }) => {
+    const term = cleanTerm(values.title || values.artist);
+    const words = normalizeMusicText(term).split(" ");
+    const isArtist = Boolean(values.artist);
+    if (!term || (startsWithBy(term) && !(isArtist && /^d['’]/i.test(term))) || words.some((word) => /^(?:\d0s|\d0|(?:19|20)\d{2})$/.test(word))) return [];
+    // "discographie d'angelo" may be D'Angelo's.
+    if (isArtist) {
+      const also = /[\s](d['’])$/i.test(query.slice(0, query.toLowerCase().lastIndexOf(term.toLowerCase()))) ? [`d'${term}`] : [];
+      return words.some((word) => NON_MUSIC_TERMS.has(word) || SONG_TOPIC_WORDS.has(word)) ? [] : [{ kind: "artist", term, lang, also }];
+    }
+    const whole = withPoliteWords(term, query);
+    return [...(whole ? [whole] : []), term].map((name) => ({
+      kind: search.startsWith("album ") ? "release-group" : "recording", term: name, lang, query, isWhole: Boolean(whole) && name === whole,
+      ...(search.endsWith(" lyrics") ? { lyrics: true } : {}),
+    }));
+    // The language that knows more of the words leaves the shorter term: "текст песни кукушка" isn't Ukrainian.
+  }).sort((a, b) => Number(Boolean(b.isWhole)) - Number(Boolean(a.isWhole)) || a.term.length - b.term.length || Number(b.lang === home) - Number(a.lang === home));
+  return asked.filter((one, index) => asked.findIndex(({ kind, term }) => kind === one.kind && term === one.term) === index).slice(0, 2);
 }
 
 function shouldConsiderMusicResults(value) {
@@ -975,13 +1013,101 @@ async function renderLyricsQuery(parsed, context, doFetch, deadline) {
   }).catch(() => null);
   const recording = selectRecording(Array.isArray(payload?.recordings) ? payload.recordings : [], parsed);
   if (recording) {
-    const lyrics = await findLyrics(lyricsSignature(recording, parsed), doFetch, musicCache).catch(() => null);
+    let lyrics = await findLyrics(lyricsSignature(recording, parsed), doFetch, musicCache).catch(() => null);
+    // MusicBrainz may add a translation to the title: 晴天 (Sunny Day).
+    if (!lyrics?.length && parsed.lang) lyrics = (await recordByName())?.lines;
     return { title: "", html: wrapTemplate(renderSong(recording, parsed, context, lyrics), parsed) };
   }
   const found = await recordByName();
   if (!found) return empty;
   const song = { ...parsed, recordingTitle: found.title, artist: found.artist };
   return { title: "", html: wrapTemplate(renderSong(lrclibSong(found), song, context, found.lines), parsed) };
+}
+
+// Words that can only mean a song. "Letra", "testo" and "текст" are letters and other texts too.
+const SONG_WORD_RX = /canci[oó]n|chanson|paroles|songtext|liedtext|\blyrics\b|\blied\b|canzone|m[uú]sica|песн|пісн|поет|поёт|співає|歌|唱/iu;
+const LOOK_UPS = 4;
+
+/** What finding out which song is meant may ask, and it never asks twice or more than a few times. */
+function songLookUp(doFetch, deadline) {
+  const seen = new Map();
+  let left = LOOK_UPS;
+  const once = (key, ask) => {
+    if (!seen.has(key)) seen.set(key, left-- > 0 ? ask().catch(() => []) : []);
+    return seen.get(key);
+  };
+  return {
+    search: async (params) => once(JSON.stringify(params), () => cachedSearch(doFetch, musicCache, params)),
+    known: async (title) => once(`known:${title}`, async () => {
+      const url = new URL(`${MUSICBRAINZ_BASE}/recording`);
+      url.search = new URLSearchParams({ query: `+recording:${musicBrainzPhrase(title)} ${KNOWN_RECORDING}`, fmt: "json", limit: String(CANDIDATES) });
+      const payload = await cachedMusicBrainz(doFetch, `recording:titled:${title.toLowerCase()}`, url.toString(), { deadline: deadline - LYRICS_RESERVE_MS, tries: 2, select: trimRecordings });
+      return (payload?.recordings || []).filter((recording) => titleKeys(recording.title).includes(nameKey(title)))
+        .map((recording) => ({ names: creditNames(recording), weight: popularity(recording) })).filter(({ names }) => names.length);
+    }),
+  };
+}
+
+/** The card for a song in another language, or null when it isn't clear which one is meant. */
+async function answerSong(one, context, lookUp, doFetch, deadline) {
+  const isClear = !one.lyrics || SONG_WORD_RX.test(one.query);
+  const show = async (parsed) => {
+    if (one.lyrics) return renderLyricsQuery(parsed, context, doFetch, deadline);
+    const payload = await cachedMusicBrainz(doFetch, musicBrainzKey(parsed), buildSearchUrl(parsed), { deadline, select: candidates(parsed) });
+    const content = payload && (!one.isWhole || termMatch(payload.recordings?.[0], parsed.term)) && renderPayload(payload, parsed, context, [], null);
+    return { title: "", html: content ? wrapTemplate(content, parsed) : "" };
+  };
+  for (const results of [context?.results, []]) {
+    const { isGuess = false, ...named } = await songIdentity(one, results, { ...lookUp, isClear }) || {};
+    if (named.artist) {
+      const answer = await show({ ...one, ...named });
+      if (answer.html) return answer;
+    }
+    // Only the results named that artist, so without them someone else may fit.
+    if (!isGuess) break;
+  }
+  const hint = parseMusicResultHint(one.term, context?.results, { titleOnly: Boolean(one.lyrics) });
+  if (one.lyrics && !hint) return null;
+  const answer = await show({ ...one, ...hint });
+  return answer.html ? answer : null;
+}
+
+/** The card for a search in another language. Unlike the English ones, it always needs the name or title to match. */
+async function answerInLanguage(asked, context) {
+  const baseFetch = typeof context?.fetch === "function" ? context.fetch.bind(context) : runtimeFetch;
+  const deadline = Date.now() + SLOT_BUDGET_MS;
+  const doFetch = withDeadline(baseFetch, deadline);
+  const empty = { title: "", html: "" };
+  const lookUp = songLookUp(doFetch, deadline);
+  try {
+    for (const one of asked) {
+      if (one.kind === "artist") {
+        const url = new URL(buildSearchUrl(one));
+        url.searchParams.set("query", artistSearch(one));
+        // Someone better known may be further down.
+        url.searchParams.set("limit", "25");
+        const payload = await cachedMusicBrainz(doFetch, `artist-known:${one.lang}:${[...(one.also || []), one.term].join("|").toLowerCase()}`, url.toString(), { deadline });
+        const artist = selectNamedArtist(payload, one);
+        if (artist) return { title: "", html: wrapTemplate(renderArtist(artist, one, context, await artistDiscography(artist, doFetch, deadline)), one) };
+        continue;
+      }
+      if (one.kind === "recording") {
+        const answer = await answerSong(one, context, lookUp, doFetch, deadline);
+        if (answer) return answer;
+        continue;
+      }
+      for (const term of termVariants(one.term, one.lang)) {
+        const parsed = { ...one, term };
+        const payload = await cachedMusicBrainz(doFetch, musicBrainzKey(parsed), buildSearchUrl(parsed), { deadline, select: candidates(parsed) });
+        if (!termMatch(payload?.["release-groups"]?.[0], term)) continue;
+        const content = renderPayload(payload, parsed, context, [], null);
+        if (content) return { title: "", html: wrapTemplate(content, parsed) };
+      }
+    }
+  } catch {
+    return empty;
+  }
+  return empty;
 }
 
 function wrapTemplate(content, parsed) {
@@ -999,19 +1125,22 @@ export const slot = {
   slotPositions: ["full-width-above-results", "knowledge-panel"],
   waitForResults: true,
 
-  init(ctx) {
+  async init(ctx) {
     runtimeContext = ctx || null;
     template = ctx?.template || "";
     if (typeof ctx?.fetch === "function") runtimeFetch = ctx.fetch.bind(ctx);
     musicCache = createExtensionCache(ctx, "music", CACHE_TTL_MS);
     lyricsRoute = typeof ctx?.routeUrl === "function" ? ctx.routeUrl("lyrics") : "";
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   trigger(query) {
-    return Boolean(parseMusicQuery(query)) || shouldConsiderMusicResults(query);
+    return Boolean(parseMusicQuery(query)) || shouldConsiderMusicResults(query) || readOtherLanguages(query).length > 0;
   },
 
   async execute(query, context) {
+    const asked = readOtherLanguages(query, context);
+    if (asked.length) return answerInLanguage(asked, context);
     const explicit = parseMusicQuery(query);
     const resultHint = !explicit
       ? implicitMusicHint(query, context?.results)
@@ -1032,6 +1161,10 @@ export const slot = {
       explicit?.kind === "recording" && resultHint
         ? { ...explicit, ...resultHint }
         : explicit || resultHint || albumHint || artistHint;
+    if (!parsed && shouldConsiderMusicResults(query)) {
+      const song = songInResults(query, context?.results);
+      if (song) parsed = { kind: "recording", term: String(query).trim(), ...song };
+    }
     if (!parsed) return { title: "", html: "" };
 
     const baseFetch =

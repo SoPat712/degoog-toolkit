@@ -1,14 +1,19 @@
 import { parseBookResultHint, selectHintedBook, shouldConsiderBookResults } from "./result-hints.mjs";
 import { bookSubjects, editionDates, plainDescription, selectAuthorBooks } from "./catalog.mjs";
 import { createHardcoverClient } from "./hardcover.mjs";
+import { readSearchPhrases } from "./search-phrases.js";
+import { findTranslated, hasArticleOf } from "./translated.mjs";
 
 let template = '<article class="books-card" data-theme-panel-title="{{ t:plugin-books.name }}" data-compact-label="{{ t:plugin-books.compactMore }}" aria-label="{{ t:plugin-books.information }}">{{CONTENT}}</article>';
 let pluginFetch = (...args) => fetch(...args);
 let bookCache = null;
 let proxyCover = null;
+let inOtherLanguages = () => [];
 const hardcover = createHardcoverClient();
 
 const OPEN_LIBRARY_SEARCH = "https://openlibrary.org/search.json";
+const SEARCH_FIELDS =
+  "key,title,subtitle,author_name,first_publish_year,publish_date,edition_count,isbn,subject,cover_i,public_scan_b,ebook_access,ratings_average,ratings_count,number_of_pages_median";
 const USER_AGENT =
   "degoog-toolkit/1.0 (https://github.com/SoPat712/degoog-toolkit)";
 const CACHE_TTL_MS = 6 * 60 * 60_000;
@@ -132,6 +137,27 @@ export function parseBookQuery(query) {
   return term.length >= 2 ? { kind: "title", term } : null;
 }
 
+/** Books asked for in another language: [{ kind, term, lang }], the page's language first. */
+function readOtherLanguages(query, context) {
+  const home = String(context?.locale || context?.lang || "").split(/[-_]/)[0].toLowerCase();
+  const readings = inOtherLanguages(query);
+  // "libro de recetas" is no title in Spanish, so it isn't an Italian one either.
+  if (readings.some(({ values }) => !values.author && !values.title)) return [];
+  return readings.flatMap(({ search, lang, values }) => {
+    const isBoth = Boolean(values.author && values.title);
+    const term = isBoth ? `${values.title} ${values.author}`.trim() : String(values.author || values.title).trim();
+    // "roman" is a first name too: "roman polanski".
+    if (term.length < 2 || (search.startsWith("novel ") && !term.includes(" "))) return [];
+    // "summer romance" and "korean drama" are English.
+    const isStory = search.startsWith("story ") || (search.startsWith("novel ") && /\bromance\b/i.test(query));
+    if (isStory && lang !== home && !/\p{Script=Cyrillic}/u.test(term) && !hasArticleOf(lang, term)) return [];
+    // One book "of" something may be called that: "livro do desassossego".
+    // "quién escribió imagine" may be about a song, and "nouvelle star" about a show.
+    return [{ kind: values.title ? "title" : search.startsWith("book ") ? "either" : "author", term, lang, isBoth, halves: isBoth ? { title: values.title, author: values.author } : null, isLoose: search.startsWith("who wrote ") || (isStory && !/\p{Script=Cyrillic}/u.test(term)), isStrict: isStory || search.startsWith("who wrote ") }];
+  }).sort((a, b) => Number(b.lang === home) - Number(a.lang === home) ||
+    Number(hasArticleOf(b.lang, b.term)) - Number(hasArticleOf(a.lang, a.term))).slice(0, 2);
+}
+
 const titleWords = (value) =>
   bookWords(String(value ?? "").normalize("NFKD").replace(/[\p{M}'\u2019]/gu, "")).filter((word) => !/^(?:a|an|the)$/.test(word));
 
@@ -190,6 +216,23 @@ async function fetchJson(url, fetcher) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+const searchWords = (term) => term.replace(/[^\p{L}\p{M}\p{N}'’.-]+/gu, " ").trim();
+
+async function searchTranslated(kind, term, lang, fetcher) {
+  const params = new URLSearchParams({
+    limit: kind === "author" ? "16" : kind === "q" || kind === "halves" ? "10" : "5",
+    fields: `${SEARCH_FIELDS},author_alternative_name${kind === "author" ? "" : ",work.description,editions,editions.title"}`,
+    // Colons and quotes are search commands there. One command asks for every way of telling the title from the author,
+    // whose name the catalog may have in Latin letters only.
+    ...(kind === "halves" ? { q: term.map(({ title, author }) => /\p{Script=Latin}/u.test(author)
+      ? `(title:"${searchWords(title)}" AND author:"${searchWords(author)}")` : `title:"${searchWords(title)}"`).join(" OR ") } : { [kind]: searchWords(term) }),
+    lang,
+  });
+  if (kind === "author") params.set("sort", "readinglog");
+  const data = await cachedJson(params.toString(), `${OPEN_LIBRARY_SEARCH}?${params}`, fetcher);
+  return Array.isArray(data?.docs) ? data.docs : [];
 }
 
 function safeWorkKey(value) {
@@ -379,29 +422,31 @@ export const slot = {
     hardcover.configure(settings.hardcoverToken);
   },
 
-  init(ctx) {
+  async init(ctx) {
     if (ctx?.template) template = ctx.template;
     if (typeof ctx?.fetch === "function") {
       pluginFetch = (...args) => ctx.fetch(...args);
     }
     bookCache = createCache(ctx);
     proxyCover = typeof ctx?.signProxyUrl === "function" ? (url) => ctx.signProxyUrl(url) : null;
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   trigger(query) {
-    return Boolean(parseBookQuery(query)) || shouldConsiderBookResults(query);
+    return Boolean(parseBookQuery(query)) || shouldConsiderBookResults(query) || readOtherLanguages(query).length > 0;
   },
 
   async execute(query, context) {
     const explicit = parseBookQuery(query);
-    const hint = explicit ? null : parseBookResultHint(query, context?.results);
-    const parsed = explicit || hint;
+    const asked = explicit ? [] : readOtherLanguages(query, context);
+    const hint = explicit || asked.length ? null : parseBookResultHint(query, context?.results);
+    let parsed = explicit || hint || asked[0];
     if (!parsed) return { html: "" };
 
     const params = new URLSearchParams({
       limit: parsed.kind === "author" ? "16" : parsed.kind === "title" ? "5" : "1",
       fields:
-        "key,title,subtitle,author_name,first_publish_year,publish_date,edition_count,isbn,subject,cover_i,public_scan_b,ebook_access,ratings_average,ratings_count,number_of_pages_median" +
+        SEARCH_FIELDS +
         (parsed.kind === "author" ? "" : ",work.description") +
         (parsed.kind === "title" ? ",editions,editions.title" : ""),
     });
@@ -427,8 +472,12 @@ export const slot = {
       let note = "";
       if (hardcover.isConfigured() && (!hint || hint.author)) {
         try {
-          const docs = await hardcover.search(parsed, fetcher, bookCache);
-          const selected = parsed.kind === "author" ? selectAuthorBooks(docs, parsed.term)
+          const translated = asked.length ? await findTranslated(asked, query, context?.results, (kind, term) =>
+            // One catalog search covers titles and authors alike.
+            kind === "title" ? Promise.resolve([]) : hardcover.search(kind === "author" ? { kind, term } : { kind: "title", term: kind === "halves" ? term[0].title : term }, fetcher, bookCache)) : null;
+          if (translated) parsed = translated.parsed;
+          const docs = translated?.docs || (asked.length ? [] : await hardcover.search(parsed, fetcher, bookCache));
+          const selected = asked.length ? (parsed.kind === "author" ? selectAuthorBooks(docs, parsed.term) : docs) : parsed.kind === "author" ? selectAuthorBooks(docs, parsed.term)
             : hint ? [selectHintedBook(docs, { ...hint, workKey: "" })].filter(Boolean)
             : parsed.kind === "isbn" ? docs.filter((doc) => doc.isbn?.some((isbn) => String(isbn).replace(/[\s-]/g, "").toUpperCase() === parsed.term))
             : [selectTitledBook(docs, parsed, query, context?.results)].filter(Boolean);
@@ -442,6 +491,12 @@ export const slot = {
             : error?.reason === "limit" ? "hardcoverLimit" : "hardcoverUnavailable";
         }
       }
+      if (!data && asked.length) {
+        const found = await findTranslated(asked, query, context?.results, (kind, term, lang) => searchTranslated(kind, term, lang, fetcher));
+        if (!found) return { html: "" };
+        parsed = found.parsed;
+        data = found;
+      }
       if (!data) data = await cachedJson(cacheKey, `${OPEN_LIBRARY_SEARCH}?${params}`, fetcher);
       const cardTemplate = parsed.kind === "author" ? template.replace("books.compactMore", "books.compactAuthor") : template;
       const wrap = (content) => ({ title: "Books / ISBN", html: content ? cardTemplate.replace("{{CONTENT}}", content +
@@ -450,7 +505,7 @@ export const slot = {
         const content = renderAuthorBooks(data?.docs, parsed, context);
         return wrap(content);
       }
-      let doc = data?.docs?.[0]?._source === "Hardcover" ? data.docs[0]
+      let doc = data?.docs?.[0]?._source === "Hardcover" || asked.length ? data.docs[0]
         : hint ? selectHintedBook(data?.docs, hint)
         : parsed.kind === "title" ? selectTitledBook(data?.docs, parsed, query, context?.results) : data?.docs?.[0];
       if (doc?._source === "Hardcover") {

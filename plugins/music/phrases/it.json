@@ -1,0 +1,39 @@
+{
+  "groups": {
+    "topic": [
+      "amore", "natale", "natalizie", "compleanno", "bambini", "matrimonio", "disney", "estate", "estive", "chiesa", "messa", "sanremo", "italiane", "tristi", "ballare", "rock", "rap",
+      "popolari", "montagna", "alpini", "guerra", "karaoke", "tiktok", "anni 80", "cresima", "comunione", "relax", "rilassante", "classica"
+    ],
+    "songs": ["canzoni", "le canzoni", "tutte le canzoni", "migliori canzoni", "le migliori canzoni", "musica", "brani", "successi"],
+    "lyrics": [
+      "testo", "testi", "il testo", "testo di", "testo canzone", "testo della canzone", "il testo di", "il testo della canzone", "parole di", "parole canzone", "parole della canzone",
+      "testo della canzone di", "il testo della canzone di", "le parole di", "le parole della canzone", "testo completo di"
+    ]
+  },
+  "asks": {
+    "new songs": [
+      "chi canta (stasera|oggi|domani|a|al|l'inno) {x?}", "chi ha cantato (a|al|l'inno) {x?}", "{songs} (di|d'|da|per|sul|sulla|del) {topic}", "{topic} canzoni", "canzoni {topic}",
+      "testo unico {x}", "testo (unico|argomentativo|narrativo|descrittivo|espositivo|regolativo|informativo|poetico|in inglese|scolastico)",
+      "testi (argomentativi|narrativi|descrittivi|scolastici|sacri)"
+    ],
+    "{title} lyrics": [
+      "(come fa|qual è|come fanno|com'è|dimmi|cerco|come sono|quali sono|quale è|come va) (il|le|la)? (testo|parole|canzone) (di|della|del|della canzone)? (canzone)? {title}",
+      "come si canta {title}", "(la)? canzone {title} (testo|parole)", "{lyrics} {title}", "{title} (testo|testo canzone|il testo|parole|canzone testo)"
+    ],
+    "{artist} discography": [
+      "(la)? (discografia completa|tutta la discografia) (di|dei|degli|delle|del|della)? {artist}", "(la)? discografia (completa)? (di|dei|degli|delle|del|della)? {artist}",
+      "{artist} (discografia|discografia completa)"
+    ],
+    "{artist} albums": [
+      "(tutti gli|gli|ultimi)? (album|dischi) (di|dei|degli|del|della) {artist}", "{artist} (tutti gli album|dischi|nuovo album|ultimo album|i suoi album)", "quanti album ha fatto {artist}",
+      "{artist} (tutti i|tutti gli|i suoi) (album|dischi)", "(quali|quanti) (album|dischi) (ha|hanno|ha fatto|ha pubblicato) {artist}", "tutti gli album {artist}"
+    ],
+    "{artist} songs": ["{songs} (di|dei|degli|delle|del|della|del gruppo|del cantante) {artist}", "{artist} (canzoni|migliori canzoni|le canzoni)", "canzoni {artist}"],
+    "album {title}": ["(l')? album {title}", "(il)? disco {title}", "{title} (l'album)"],
+    "song {title}": [
+      "chi (canta|cantava|ha cantato|interpreta) (la canzone)? {title}", "di chi è (la canzone|il brano) {title}", "{title} (chi la canta|chi canta|di chi è)", "(la)? canzone {title}",
+      "{title} (canzone|la canzone)"
+    ]
+  },
+  "not": ["traduzione", "tradotto", "tradotta", "tradurre", "in italiano", "significato", "accordi", "spartito", "spartiti", "chitarra", "pianoforte", "karaoke", "scaricare", "mp3", "scrivere", "foto", "fotografico", "figurine", "panini", "francobolli", "ninna", "generatore", "legge", "decreto", "tuir", "tuf", "analisi", "verifica", "concerto", "biglietti", "sicurezza", "duro", "externo", "de cambio"]
+}

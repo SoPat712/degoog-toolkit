@@ -1,0 +1,38 @@
+{
+  "groups": {
+    "topic": [
+      "amor", "ninar", "natal", "natalinas", "aniversário", "criança", "crianças", "infantis", "infantil", "casamento", "disney", "verão", "igreja", "missa", "evangélicas", "gospel",
+      "sertanejo", "forró", "samba", "rock", "funk", "dormir", "dançar", "festa", "festa junina", "carnaval", "tiktok", "filme", "filmes", "tristes", "antigas", "românticas", "academia",
+      "estudar", "relaxar", "capoeira", "roda"
+    ],
+    "songs": ["músicas", "as músicas", "todas as músicas", "melhores músicas", "as melhores músicas", "canções", "as canções", "sucessos", "música"],
+    "lyrics": [
+      "letra", "letras", "a letra", "letra de", "a letra de", "letra da música", "a letra da música", "letra da música de", "letra música", "letra da canção", "qual a letra de",
+      "as letras de", "letra completa de", "a letra completa de", "letra da cantiga"
+    ]
+  },
+  "asks": {
+    "new songs": [
+      "quem (canta|cantou|vai cantar) (hoje|amanhã|o hino|no|em) {x?}", "{songs} (de|para|do|da|sobre) {topic}", "{topic} (músicas|música|canções)", "músicas {topic}",
+      "letra (cursiva|bastão|de forma|gótica|bonita|a|b|k|de médico|maiúscula|script)", "letras (cursivas|bonitas|diferentes|para tatuagem|para copiar|góticas|maiúsculas|bastão)"
+    ],
+    "{title} lyrics": [
+      "(como|qual|quais|como é que) (é|são|vai|é que é|fica|diz) (a|as)? (letra|letras|palavras) (de|da|do|da música|da canção)? {title}", "como (canta|se canta|é que se canta) {title}",
+      "(música|canção|cantiga) {title} (letra|letras)", "(me dá|quero|busco|procuro) a letra (de|da música|da) {title}", "{lyrics} {title}",
+      "{title} (letra|letras|letra da música|música letra|letra completa|a letra)"
+    ],
+    "{artist} discography": ["(a)? (discografia completa|toda a discografia) (de|do|da|dos|das)? {artist}", "(a)? discografia (completa)? (de|do|da|dos|das)? {artist}", "{artist} (discografia|discografia completa)"],
+    "{artist} albums": [
+      "(todos os|os|últimos)? (álbuns|álbums|discos|cds) (de|do|da|dos|das) {artist}", "álbuns {artist}", "{artist} (álbuns|álbums|discos|todos os álbuns|novo álbum)",
+      "quantos álbuns tem {artist}", "{artist} (todos os|todos os seus|seus) (álbuns|álbums|discos|cds)", "(quais|quantos|que) (álbuns|discos) (tem|lançou|gravou|são de) (a|o|os)? {artist}",
+      "todos os álbuns {artist}"
+    ],
+    "{artist} songs": ["{songs} (de|do|da|dos|das|do cantor|da cantora|da banda) {artist}", "{artist} (músicas|melhores músicas|canções)", "músicas {artist}"],
+    "album {title}": ["(o)? álbum {title}", "(o)? disco {title}", "{title} (o álbum|álbum)"],
+    "song {title}": [
+      "quem (canta|cantava|cantou|interpreta) (a música|a canção)? {title}", "de quem é (a música|a canção) {title}", "{title} (quem canta|de quem é)", "(a)? (música|canção) {title}",
+      "{title} (música|canção|a música)"
+    ]
+  },
+  "not": ["tradução", "traduzida", "traduzir", "em português", "em inglês", "significado", "cifra", "cifras", "acordes", "partitura", "violão", "karaokê", "baixar", "mp3", "escrever", "gerador", "conversor", "fotos", "figurinha*", "copa", "panini", "tipos", "fonte", "ensino", "aula", "disco rígido", "voador", "freio", "ingressos", "show", "traducida", "traducción", "traducir", "en español", "en inglés", "tabs", "tablatura", "karaoke", "descargar", "escribir", "generador", "convertidor", "fotográfico", "cromos", "disco duro", "discoteca", "externo", "freno", "frenos", "solar", "graduación", "bebé", "tamaño", "tipo", "fuente", "crear", "entradas", "concierto*"]
+}

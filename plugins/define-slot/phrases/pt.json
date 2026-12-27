@@ -1,0 +1,51 @@
+{
+  "groups": {
+    "the": ["o", "a", "os", "as", "um", "uma", "de", "do", "da"],
+    "theword": ["a palavra", "palavra", "o termo", "termo", "da palavra", "do termo", "a expressão"],
+    "means": [
+      "o que significa", "oq significa", "o q significa", "que significa", "o que é que significa", "o que quer dizer", "oq quer dizer", "que quer dizer", "o que significa ser",
+      "o que quer dizer ser", "qual o significado de", "qual é o significado de", "qual o significado da palavra", "qual é o significado da palavra", "o que se entende por",
+      "o que guer dizer", "oque significa", "oque quer dizer", "o quê significa", "que significa a palavra"
+    ],
+    "meaning": ["significado", "significado de", "o significado de", "significado da palavra", "significado palavra", "siguinificado de", "significado do termo"],
+    "define": [
+      "definição", "definição de", "a definição de", "definição da palavra", "definição do termo", "definir", "defina", "qual a definição de", "qual é a definição de", "conceito de",
+      "definiçao de"
+    ],
+    "synonym": [
+      "sinônimo", "sinônimos", "sinónimo", "sinónimos", "sinônimo de", "sinônimos de", "sinónimo de", "sinónimos de", "sinônimo para", "sinônimos para", "sinônimo da palavra",
+      "um sinônimo de", "qual o sinônimo de", "qual é o sinônimo de", "quais são os sinônimos de", "outra palavra para", "outras palavras para", "outra forma de dizer",
+      "palavras parecidas com", "palavras semelhantes a", "me dá um sinônimo de", "me dê um sinônimo de", "qual um sinônimo de", "qual sinônimo de", "um sinônimo para", "sinônimo da",
+      "quais sinônimos de", "outro modo de dizer", "outro jeito de dizer", "outro nome para"
+    ],
+    "antonym": [
+      "antônimo", "antônimos", "antónimo", "antónimos", "antônimo de", "antônimos de", "antónimo de", "antónimos de", "antônimo da palavra", "contrário de", "o contrário de",
+      "qual o contrário de", "qual é o contrário de", "qual o antônimo de", "qual é o antónimo de", "oposto de", "o oposto de", "qual o oposto de", "me dá um antônimo de"
+    ],
+    "pronounce": ["como se pronuncia", "como pronunciar", "como pronuncia", "como se pronúncia", "pronúncia", "pronúncia de", "a pronúncia de", "pronúncia correta de", "qual a pronúncia de"],
+    "etymology": [
+      "etimologia", "etimologia de", "etimologia da palavra", "a etimologia de", "origem da palavra", "origem do termo", "origem etimológica de", "de onde vem a palavra",
+      "de onde surgiu a palavra", "qual a origem da palavra", "qual a etimologia de"
+    ],
+    "pointing": ["isso", "isto", "esto", "eso", "ese", "aquilo", "este", "esta", "esse", "essa", "ele", "ela", "essa palavra", "esta palavra", "esse símbolo", "esse emoji", "esta luz"],
+    "tool": ["online", "dicionário", "lista", "exemplos", "exercícios", "atividades", "pdf", "app", "gerador", "dicio", "5 ano"]
+  },
+  "asks": {
+    "what does this mean": ["{means} {pointing}", "{pronounce} {pointing}"],
+    "synonym finder": [
+      "dicionário (de)? (sinônimos|sinónimos|antônimos|antónimos)", "(sinônimos|sinónimos|antônimos|antónimos|sinônimos e antônimos|definição|etimologia|significado) {tool}",
+      "(sinônimos e antônimos|sinónimos e antónimos)"
+    ],
+    "synonyms for {word}": ["{synonym} {theword?} {the?} {word:2}", "{word:2} (sinônimo|sinônimos|sinónimo|sinónimos)"],
+    "antonyms for {word}": ["{antonym} {theword?} {the?} {word:2}", "{word:2} (antônimo|antônimos|antónimo|antónimos|contrário|oposto)"],
+    "how to pronounce {word}": ["{pronounce} {theword?} {word:2} (corretamente|corretamente)?", "{word:2} (pronúncia|como se pronuncia|como pronunciar)", "como se fala {word:2} (corretamente|certo)?"],
+    "etymology of {word}": ["{etymology} {theword?} {the?} {word:2}", "{word:2} (etimologia|origem da palavra)"],
+    "define {word}": ["{define} {theword?} {the?} {word:2}", "{word:2} (definição|conceito|dicio|dicionário)"],
+    "what does it mean {word}": [
+      "{means} {theword?} {the?} {word:2}", "{meaning} {theword?} {the?} {word:2}",
+      "{word:2} (significado|o que significa|oq significa|que significa|o que quer dizer|significa o que|quer dizer o que)"
+    ],
+    "what is {word}": ["(o que é|oq é|o que é ser|o que são|que é) {the?} {word:2}", "{word:2} (o que é|oq é|é o que)", "oque é {word:2}"]
+  },
+  "not": ["sonhar", "sonho", "sonhos", "nome", "nomes", "sobrenome*", "tatuagem", "tatuagens", "música", "letra", "emoji*", "filme*", "tarô", "tarot", "cores", "bandeira", "palavras cruzadas", "inglês", "português"]
+}

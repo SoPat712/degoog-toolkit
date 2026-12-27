@@ -1,0 +1,46 @@
+{
+  "groups": {
+    "topic": [
+      "liebe", "liebes", "kinder", "weihnachten", "weihnachts", "geburtstag", "hochzeit", "hochzeits", "party", "karneval", "sommer", "schlager", "disney", "deutsche", "traurige", "schöne",
+      "beliebte", "bekannte", "alte", "neue", "lustige", "beste", "die besten", "kirchen", "volks", "einschlafen", "zum einschlafen", "zum tanzen", "mitsingen", "zum mitsingen", "abschied",
+      "trauer", "beerdigung", "wald", "advent", "st martin"
+    ],
+    "songs": ["lieder", "songs", "alle lieder", "die besten lieder", "hits", "bekannteste lieder", "musik", "top lieder"],
+    "lyrics": [
+      "songtext", "songtexte", "liedtext", "text lied", "songtext von", "songtext zu", "liedtext von", "liedtext zu", "text von dem lied", "text vom lied", "text zu dem lied",
+      "text zum lied", "der text von", "songtext lied", "der songtext von", "den text von", "der text zu", "text des liedes", "den songtext von", "der liedtext von", "songtext vom lied"
+    ]
+  },
+  "asks": {
+    "new songs": [
+      "wer (singt|sang) (heute|morgen|am|bei|im|in|die nationalhymne) {x?}", "{x?} (textmarker|textaufgabe|textfeld|textbaustein|textverarbeitung) {y?}",
+      "text (von|zu) (einem|einer|beileid|hochzeit|geburtstag|bild) {x?}",
+      "(einladung|weihnachtskarte|geburtstagskarte|einladungskarte|beileid|whatsapp|bewerbung|instagram|kündigung|glückwunsch|geburtstag|hochzeit|taufe|abschied|danke|email|bild|pdf|word) {x?} text",
+      "{topic} {songs}", "{songs} (für|zu|zum|über|von|der|aus) {topic}",
+      "(songtext|songtexte|liedtext|lied|lieder|musik|album|alben) (schreiben|suchen|suche|erkennen|finden|erstellen|generator|hören|download)", "das lied (der|vom|von|zum) {topic}"
+    ],
+    "{title} lyrics": [
+      "(wie geht|wie lautet|was ist|wie heißt|wie ist|zeig mir|kennst du|gib mir) (der|den)? (text|songtext|liedtext|lied) (von|zu|vom|zum|des|von dem|zu dem)? (lied|song|liedes)? {title}",
+      "(wie|was) (sind|lauten) die (worte|wörter|lyrics|zeilen) (von|zu|vom)? (lied|song)? {title}", "text (von|zu) {title}", "{title} text (lied|song)?",
+      "(das)? lied {title} (text|songtext|liedtext)", "lyrics (von|zu) {title}", "{lyrics} {title}", "{title} (songtext|liedtext|songtext deutsch|text lied|lied text)",
+      "songtext (von)? {title} (lied|song)"
+    ],
+    "{artist} discography": [
+      "(komplette|vollständige|ganze|gesamte) (diskografie|diskographie|discografie) (von|der|des)? {artist}",
+      "{artist} (komplette|vollständige|gesamte)? (diskografie|diskographie|discografie) (komplett|vollständig)?", "(diskografie|diskographie|discografie) (von|der|des)? {artist}",
+      "{artist} (diskografie|diskographie|discografie)"
+    ],
+    "{artist} albums": [
+      "{artist} (alle|sämtliche) (alben|studioalben|platten)", "(welche|wie viele) (alben|platten) (hat|haben|gibt es von) {artist} (veröffentlicht|gemacht|rausgebracht)?",
+      "(alle|sämtliche) (alben|platten) (von|der|des)? {artist}", "(alle|die)? (alben|studioalben) (von|der|des) {artist}", "alben {artist}",
+      "{artist} (alben|studioalben|alle alben|neues album)", "(wie viele|welche) alben (hat|gibt es von) {artist}"
+    ],
+    "{artist} songs": ["{songs} (von|der band|der gruppe|der sängerin|des sängers) {artist}", "{artist} (lieder|alle lieder|beste lieder|bekannteste lieder)"],
+    "album {title}": ["(das)? album {title}", "{title} (das)? album"],
+    "song {title}": [
+      "wer (singt|sang|hat gesungen) (das)? (lied|song)? {title}", "von wem (ist|stammt) (das|der) (lied|song) {title}", "wer singt {title}", "{title} (wer singt das|von wem ist das lied)",
+      "(das|der)? (lied|song|musikstück) {title}", "{title} (lied|das lied)"
+    ]
+  },
+  "not": ["übersetzung*", "übersetzen", "übersetzt", "auf deutsch", "akkorde", "chords", "tabs", "noten", "gitarre", "klavier", "karaoke", "mp3", "download", "bedeutung", "instrumental", "kostenlos", "fotos", "foto*", "panini", "sticker", "briefmarken", "nibelungen", "wiegenlied", "ki", "generator", "tickets", "konzert"]
+}

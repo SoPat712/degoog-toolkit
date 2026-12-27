@@ -1,0 +1,72 @@
+{
+  "groups": {
+    "news": [
+      "notizie", "notizia", "ultime notizie", "ultim'ora", "ultima ora", "ultimissime", "telegiornale", "prime pagine", "titoli dei giornali", "cronaca", "attualità", "comunicato stampa",
+      "comunicati stampa", "rassegna stampa", "ultimi aggiornamenti", "ultime novità su"
+    ],
+    "other": [
+      "ricetta", "ricette", "meteo", "previsioni del tempo", "testo canzone", "testo di", "traduttore", "contrario di", "prezzo", "prezzi", "dove comprare", "comprare online", "comprare un",
+      "comprare una", "usato", "libro", "libri", "romanzo", "serie tv da vedere", "orari", "orario", "mappa", "cartina di", "immagini", "foto", "sfondi", "disegni", "canzone", "canzoni",
+      "accordi chitarra", "accordi di", "che ore sono", "che ora è", "ora a", "ora in", "fuso orario", "temperatura", "quante calorie", "calorie di", "calorie del", "scaricare",
+      "installare", "accedi", "istruzioni", "barzellette", "frasi", "citazioni", "idee", "consigli", "calcolatrice", "convertire", "convertitore", "in inglese", "in italiano", "in francese",
+      "vicino a me", "gratis", "recensioni", "capitale di", "capitale del", "capitale della", "dizionario", "pronuncia", "sudoku", "come arrivare"
+    ],
+    "lead": [
+      "come è", "come sono", "come sta", "come stanno", "come si", "come va", "cosa fa", "cosa ha", "cosa dice", "cosa cambia", "cosa prevede", "cosa c'è", "cosa vuole", "cosa sappiamo",
+      "che cosa", "perché", "quando è", "quando sarà", "quando inizia", "quando finisce", "quando esce", "quando riapre", "quando si vota", "quando arriva", "quando gioca", "dove è",
+      "dove sono", "dove si", "chi è", "chi sono", "chi ha", "qual è", "quali", "quale", "quanto", "quanti", "quante", "è vero che", "si può", "c'è", "ci sono"
+    ],
+    "screen": ["film", "cinema", "serie tv", "serie", "netflix", "musica", "gossip"],
+    "anynews": [
+      "notizia", "notizie", "ultime notizie", "ultim'ora", "ultima ora", "ultimissime", "telegiornale", "prime pagine", "titoli dei giornali", "cronaca", "attualità", "comunicato stampa",
+      "comunicati stampa", "rassegna stampa", "ultimi aggiornamenti", "ultime novità su"
+    ],
+    "always": [
+      "testo", "accordi", "trama", "riassunto", "racconto", "racconti", "traduzione", "tradurre", "significato", "definizione", "sinonimo", "sinonimi", "etimologia", "ortografia",
+      "stipendio", "offerte di lavoro", "assunzioni", "lavoro come", "tirocinio", "esempio", "esempi", "modello", "diritto di", "per bambini"
+    ],
+    "action": [
+      "togliere", "eliminare", "cancellare", "disattivare", "nascondere", "bloccare", "disinstallare", "rimuovere", "disabilitare", "disdire", "silenziare", "spegnere", "eliminare account",
+      "cancellare account", "chiudere account"
+    ],
+    "kind": ["film", "serie", "serie tv", "libro", "romanzo", "stagione", "cast", "trailer", "documentario", "netflix", "pdf", "autore", "personaggi", "recensione"],
+    "music": ["canzone", "canzoni", "spartito", "karaoke"],
+    "good": ["buone", "cattive", "buona", "cattiva", "belle", "brutte", "false"],
+    "newest": ["ultime", "ultima", "nuove"],
+    "time": ["oggi", "di oggi", "ieri", "italia", "in diretta", "adesso"],
+    "called": ["intitolato", "intitolata", "chiamato", "chiamata", "che si chiama", "dal titolo"],
+    "language": ["in inglese", "in francese", "in spagnolo", "in tedesco", "in russo", "in latino"],
+    "about": ["su", "sul", "sulla"],
+    "loan": ["news", "headlines"],
+    "strong": ["togliere", "disattivare", "nascondere", "rimuovere", "disinstallare", "testo canzone", "significato", "traduzione", "stipendio", "canzone", "libro"]
+  },
+  "asks": {
+    "not news": [
+      "{x?} {anynews} {y?} {always} {z?}", "{x?} {always} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {action} {z?}", "{x?} {action} {y?} {anynews} {z?}", "{anynews} {language}",
+      "come (scrivere|si scrive|si dice|fare) {x?} {anynews} {y?}", "(cosa significa|che cos'è|cos'è) (una|la)? {anynews} {y?}", "(notizia|notizie) (di reato|criminis) {x?}",
+      "diritto di cronaca {x?}", "cronaca (di|familiare) {x} (libro|riassunto|trama|marquez)", "ultime notizie dalla famiglia {x?}",
+      "(giornalista|conduttore|conduttrice) {x?} stipendio {y?}", "{x?} {loan} {y?} {strong} {z?}", "{x?} {strong} {y?} {loan} {z?}",
+      "(scrivere|come scrivere|esempio di|esempi di) (un|una)? (notizia|articolo di cronaca|comunicato stampa) {x?}", "cronaca (di una morte|familiare|nera libro) {x?}"
+    ],
+    "news about a film": [
+      "{screen} {news} {time?}", "{newest} {news} {y?}", "{news} {about} {y}", "(notizie|notizia) {y?} (nuovo|ultimo|prossimo) (film) {z?}",
+      "(notizie|notizia) {y} (film) (di|del|della|su|sul) {z}"
+    ],
+    "a film called news": [
+      "{kind} {anynews}", "{x} {anynews} {y?} {kind} {z:2}", "{x} {anynews} {y?} {kind}", "{anynews} {y} {kind}", "{good} {anynews} {kind?}", "{kind} {good} {anynews} {y?}",
+      "{kind} {anynews} {y}", "{kind} {called} {x?} {anynews} {y?}", "{x?} {music} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {music} {z?}",
+      "(notizie|notizia) (dal|dalla|del|della|da) {y:3} (film) (con)? {z:3}", "{x:3} (film) (notizie|notizia) (dal|dalla|del|della|da) {y:3}"
+    ],
+    "news": [
+      "{x?} {news} {y?}", "(le)? ultime (su|da|dal|dalla|dall'|sulla|sul|di oggi) {x?}",
+      "(cosa|che cosa|che) (è successo|sta succedendo|è accaduto) (oggi|ieri)? (a|in|con|al|alla|nel|nella|ad|a|di) {x}",
+      "(cosa|che cosa) (è successo|sta succedendo|succede) (oggi|ieri) {x?}", "chi ha vinto {x}", "{x} (oggi ultime|in tempo reale)"
+    ],
+    "another card": [
+      "{x?} {always} {y?}", "{x?} {other} {y?}", "(cos'è|che cos'è|cosa è|cosa sono|cosa significa|che significa|che cosa significa) (un|uno|una|il|lo|la|l'|i|le|gli)? {x:2}",
+      "come (fare|si fa|cucinare|si dice|si scrive|si chiama|funziona|installare|scaricare|togliere|pulire|pulire|sapere) {x}", "quanto (è|fa|costa|vale|pesa|è alto|è lontano) {x}",
+      "(quanti|quante) {x} (ci sono|ha|sono) {y?}", "(eliminare|cancellare|chiudere|disattivare) {x?} (account|profilo) {y?}"
+    ],
+    "question": ["{lead} {x}"]
+  }
+}

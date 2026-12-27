@@ -1,0 +1,45 @@
+{
+  "groups": {
+    "books": ["libros", "los libros", "todos los libros", "mejores libros", "los mejores libros", "novelas", "las novelas", "obras", "las obras", "poemas", "cuentos"],
+    "genre": [
+      "amor", "terror", "miedo", "misterio", "suspenso", "suspense", "romance", "romanticos", "ficción", "ciencia ficción", "fantasía", "aventura", "aventuras", "historia",
+      "historia universal", "texto", "matemáticas", "inglés", "español", "química", "física", "biología", "psicología", "filosofía", "autoayuda", "cocina", "recetas", "colorear", "poesía",
+      "economía", "finanzas", "derecho", "medicina", "anatomía", "arte", "lectura", "primaria", "secundaria", "visitas", "familia", "reclamaciones", "contabilidad", "firmas", "actas",
+      "instrucciones", "bolsillo", "segunda mano", "la sep", "santillana", "televisa", "televisión", "caballería", "vampiros", "la biblia", "niños", "dibujo", "ajedrez", "mercado", "mormón",
+      "cuentos", "magia", "hechizos", "la vida"
+    ],
+    "book": ["libro", "el libro", "un libro", "este libro", "ese libro", "aquel libro", "la novela", "esa novela", "esta novela", "novela"],
+    "story": ["cuento", "el cuento", "relato", "obra de teatro"]
+  },
+  "asks": {
+    "new books": [
+      "(qué|cuál|algún|un) (libro|libros|novela) (me)? (recomiendas|recomiendan|leer|recomendable) {x?}",
+      "(recomiéndame|recomiendas|recomiendan|me recomiendas) (un|algún|unos|una)? (libro|libros|novela|novelas) (de|para|sobre) {x}",
+      "(recomiéndame|recomiendas|recomiendan|me recomiendas) (un|algún|unos|una)? (libro|libros|novela|novelas)", "{x?} telenovela {y?}",
+      "novela (de televisa|turca|brasileña|en vivo|completa|capítulo) {x?}", "{books} (de|sobre|para|del) {genre}",
+      "(un|mi|tu|este|ese|buen|un buen|mejor|el mejor|nuevo|nuevos|gran|algún|audio) (libro|libros)", "{genre} (libro|libros)",
+      "libro (nuevo|nuevos|usado|usados|abierto|digital|electrónico|gratis|online)", "libro (de|sobre|para|del) {genre}", "(el|ese|este|aquel) libro (ese|aquel|este)?"
+    ],
+    "book called {title} by {author}": ["{title} (ese|este|aquel|el) libro (de|del) {author:4}"],
+    "book called {title}": [
+      "(el|la) (libro|novela) (ese|esa|aquel|aquella|este|esta) (de|que se llama|que se llamaba|llamado|titulado)? {title}",
+      "(ese|este|aquel) libro (que se llama|que se llamaba|llamado|titulado) {title}", "{title} (el libro ese|el libro aquel|ese libro|aquel libro|este libro|la novela esa|esa novela)",
+      "de qué (trata|se trata|va|habla) {book} {title}", "quién (escribió|es el autor de|es la autora de|ha escrito|escribe) {book} {title}",
+      "(quiero|quisiera|me gustaría|voy a) (leer|leerme) {book} {title}", "(me)? (recomiendas|recomiendan|recomiéndame|aconsejas) {book} {title}",
+      "(conoces|has leído|alguien ha leído) {book} {title}", "(este|ese|aquel) libro (de)? {title}", "{book} (que se llama|llamado|llamada|titulado|titulada) {title}",
+      "(autor|autora) (de|del) {book} {title}", "{title} (este libro|ese libro|de qué trata el libro|libro autor)",
+      "(el)? (libro|novela) {title} de (qué va|qué trata|qué habla|q va|q trata|quién es)"
+    ],
+    "who wrote {title}": ["quién (escribió|ha escrito) {title}", "quién es (el autor|la autora|el escritor) (de|del) {title}", "de quién es el libro {title}"],
+    "books by {author}": [
+      "{books} (de|del autor|de la autora|escritos por|escritas por|del escritor|de la escritora) {author}", "(qué|cuáles) (libros|novelas) (escribió|ha escrito) {author}",
+      "{author} (libros escritos|bibliografía)"
+    ],
+    "book by {author}": ["(el)? libro (de|del autor|de la autora|escritos por|escritas por|del escritor|de la escritora) {author}"],
+    "book {title}": ["(el|un)? libro (llamado|titulado|de título)? {title}", "{title} (el)? libro"],
+    "novel {title}": ["(la)? novela {title}", "{title} (la)? novela"],
+    "story {title}": ["{story} {title}", "{title} {story}"],
+    "book {title} by {author}": ["{title} (libro|novela) (de|del) {author:4}", "{author:3} (libro|novela) {title}"]
+  },
+  "not": ["comprar", "vender", "venta", "gratis", "pdf", "epub", "descargar", "escribir", "alquiler", "recomendado*", "recomendación*", "librería*", "resumen", "grado", "sexto", "quinto", "año", "sep", "película", "netflix", "serie", "telenovela*", "contestado", "resuelto", "volar", "face", "comprare", "vendere", "vendita", "scaricare", "scrivere", "libreria", "librerie", "riassunto", "film", "elementare", "superiore", "scolastici", "consigliati", "da leggere", "amazon", "volontario"]
+}

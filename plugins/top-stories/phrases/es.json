@@ -1,0 +1,73 @@
+{
+  "groups": {
+    "news": [
+      "noticias", "noticia", "titulares de hoy", "titulares del día", "titulares de prensa", "titulares de los periódicos", "titulares deportivos", "titulares noticias", "última hora",
+      "ultimas noticias", "noticiero", "noticiario", "actualidad", "comunicado de prensa", "nota de prensa", "avance informativo", "boletín informativo", "últimos acontecimientos"
+    ],
+    "other": [
+      "receta", "recetas", "letra de", "letra canción", "traductor", "antónimo", "antónimos", "precio", "precios de", "comprar", "barato", "baratos", "libro", "libros", "película",
+      "películas", "reparto", "horario", "horarios", "cómo llegar", "cómo hacer", "mapa", "imágenes", "fotos", "dibujos", "canción", "canciones", "clima", "el tiempo en", "tiempo en",
+      "temperatura", "hora en", "qué hora es", "qué hora", "cuántas calorías", "calorías de", "calorías del", "descargar", "instalar", "iniciar sesión", "manual", "plantillas", "chistes",
+      "frases", "ideas", "consejos", "calculadora", "convertir", "en inglés", "en español", "en francés", "cerca de mí", "gratis", "ofertas", "cupón", "opiniones de", "opiniones sobre",
+      "tabla periódica", "capital de", "diccionario", "pronunciación", "sudoku", "tutorial", "ofertas de trabajo"
+    ],
+    "lead": [
+      "cómo se", "cómo es", "cómo está", "cómo puedo", "cómo afecta", "qué", "por qué", "cuándo", "dónde", "quién", "quiénes", "cuál", "cuáles", "cuánto", "cuánta", "cuántos", "cuántas",
+      "es verdad que", "se puede"
+    ],
+    "screen": ["película", "películas", "cine", "serie", "series", "televisión", "netflix", "música", "farándula"],
+    "anynews": [
+      "titulares", "noticias", "noticia", "titulares de hoy", "titulares del día", "titulares de prensa", "titulares de los periódicos", "titulares deportivos", "titulares noticias",
+      "última hora", "ultimas noticias", "noticiero", "noticiario", "actualidad", "comunicado de prensa", "nota de prensa", "avance informativo", "boletín informativo",
+      "últimos acontecimientos"
+    ],
+    "always": [
+      "letra", "letras", "acordes", "argumento", "sinopsis", "cuento", "cuentos", "relato", "relatos", "traducción", "traducir", "significado", "definición", "sinónimo", "sinónimos",
+      "etimología", "ortografía", "sueldo", "salario", "empleo de", "ofertas de empleo", "trabajo de", "trabajar en", "vacantes", "ejemplo", "ejemplos", "plantilla", "estructura", "partes"
+    ],
+    "action": [
+      "quitar", "eliminar", "borrar", "desactivar", "ocultar", "bloquear", "desinstalar", "cancelar", "apagar", "silenciar", "deshabilitar", "dar de baja", "parar", "sacar",
+      "cancelar suscripción", "borrar cuenta", "eliminar cuenta", "cerrar cuenta"
+    ],
+    "kind": ["película", "pelicula", "peli", "serie", "series", "libro", "novela", "temporada", "reparto", "tráiler", "telenovela", "documental", "netflix", "pdf", "autor", "resumen", "personajes"],
+    "music": ["canción", "canciones", "disco", "karaoke", "partitura"],
+    "good": ["buenas", "malas", "buena", "mala", "tristes", "falsas"],
+    "newest": ["últimas", "ultimas", "nuevas"],
+    "time": ["hoy", "de hoy", "ayer", "españa", "méxico", "argentina", "ahora"],
+    "called": ["llamada", "llamado", "titulada", "que se llama"],
+    "language": ["en inglés", "en francés", "en alemán", "en italiano", "en ruso", "en latín", "en chino"],
+    "about": ["sobre"],
+    "loan": ["news", "headlines"],
+    "strong": ["quitar", "eliminar", "borrar", "desactivar", "ocultar", "bloquear", "desinstalar", "letra", "traducción", "significado", "sinopsis", "reparto", "película", "canción", "sueldo", "libro"]
+  },
+  "asks": {
+    "not news": [
+      "{x?} {anynews} {y?} {always} {z?}", "{x?} {always} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {action} {z?}", "{x?} {action} {y?} {anynews} {z?}", "{anynews} {language}",
+      "cómo (escribir|redactar|se escribe|se dice|hacer) {x?} {anynews} {y?}", "(qué es|qué significa) (la|una)? {anynews} {y?}", "(noticia|noticias) (criminal|criminis|de un delito) {x?}",
+      "{x?} titulares (de derechos|de una cuenta|de la cuenta|de cuenta|de datos|de tarjeta|registrales|del contrato) {y?}",
+      "{x?} (presentador|presentadora|reportero|periodista) de {anynews} (sueldo|salario|gana|trabajo) {y?}", "{x?} {loan} {y?} {strong} {z?}", "{x?} {strong} {y?} {loan} {z?}",
+      "(escribir|redactar|cómo hacer|estructura de|partes de|qué es) (una|la)? (noticia|nota de prensa) {x?}",
+      "{x?} (noticia|noticias) (falsa|inventada|para niños|ejemplo|ejemplos|corta para tarea) {y?}"
+    ],
+    "news about a film": [
+      "{screen} {news} {time?}", "{newest} {news} {y?}", "{news} {about} {y}", "(noticias|noticia) {y?} (nueva|última|próxima|nuevo|último) (película|peli|film) {z?}",
+      "(noticias|noticia) {y} (película|peli|film) (de|del|sobre) {z}"
+    ],
+    "a film called news": [
+      "{kind} {anynews}", "{x} {anynews} {y?} {kind} {z:2}", "{x} {anynews} {y?} {kind}", "{anynews} {y} {kind}", "{good} {anynews} {kind?}", "{kind} {good} {anynews} {y?}",
+      "{kind} {anynews} {y}", "{kind} {called} {x?} {anynews} {y?}", "{x?} {music} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {music} {z?}",
+      "(noticias|noticia) (del|de la|de) {y:3} (película|peli|film) (con)? {z:3}", "{x:3} (película|peli|film) (noticias|noticia) (del|de la|de) {y:3}"
+    ],
+    "news": [
+      "{x?} {news} {y?}", "titulares", "(las)? (últimas|novedades) (sobre|de la guerra|de hoy|del día) {x?}",
+      "qué (ha pasado|pasó|está pasando|ocurrió|sucedió|ha ocurrido) (hoy|ayer)? (en|con|a|al|con la|en la|con el|en el) {x}", "qué (ha pasado|pasó|está pasando) (hoy|ayer) {x?}",
+      "quién (ganó|ha ganado) {x}", "qué pasa (en|con) {x}", "lo último (de|sobre|en) {x}", "{x} (hoy en vivo noticias|minuto a minuto)"
+    ],
+    "another card": [
+      "{x?} {always} {y?}", "{x?} {other} {y?}", "qué (es|son|significa) (un|una|el|la|los|las)? {x:2}",
+      "cómo (hacer|se hace|se dice|se escribe|se llama|cocinar|funciona|instalar|descargar|quitar|limpiar|bajar|saber) {x}", "cuánto (es|son|cuesta|vale|mide|pesa) {x}",
+      "cuántos {x} (hay|tiene|son) {y?}", "(eliminar|borrar|cerrar|desactivar) {x?} (cuenta|perfil) {y?}"
+    ],
+    "question": ["{lead} {x}"]
+  }
+}

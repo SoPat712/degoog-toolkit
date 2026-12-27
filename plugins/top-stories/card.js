@@ -35,6 +35,14 @@
     "our", "really", "right", "should", "still", "today", "we", "what", "whats", "when", "where",
     "which", "who", "whom", "whose", "why", "would", "you", "your",
   ]);
+  const OTHER_QUESTION_WORDS = new Set([
+    "das", "der", "die", "es", "gibt", "ist", "kann", "man", "sind", "soll", "wann", "warum", "wer", "wie", "wird", "wo",
+    "como", "cual", "cuando", "cuanto", "donde", "el", "esta", "la", "las", "los", "por", "que", "quien", "se", "son",
+    "comment", "est", "le", "les", "ou", "pourquoi", "quand", "quel", "quelle", "qui", "sont",
+    "che", "chi", "come", "cosa", "dove", "gli", "il", "perche", "quale", "quando", "sono",
+    "onde", "os", "porque", "qual", "quem", "где", "как", "какой", "когда", "кто", "ли", "почему", "сколько", "что",
+    "де", "коли", "скільки", "хто", "чи", "чому", "що", "як", "який",
+  ].map((word) => word.normalize("NFKD").replace(/\p{M}/gu, "")));
   const DATE_ONLY_RX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
   // ── Story selection: pure functions, tested in node ───────────────────────
@@ -100,6 +108,14 @@
     }
     return named >= 2 && named >= plain * 3;
   }
+
+  // German capitalizes every noun ("Kaffee"), so a capital says nothing in its headlines.
+  const GERMAN_RX = /(?:^|\s)(?:der|die|das|und|mit|für|ist|ein|eine|im|auf|nach|wird|nicht)(?=\s|$)/;
+  const areGerman = (stories) => stories.filter((story) => GERMAN_RX.test(story.title)).length * 2 > stories.length;
+
+  // Chinese has no spaces: "美国大选" is two words, as "us election" is.
+  const isOneWord = (query) =>
+    !query.includes(" ") && !(/^\p{Script=Han}+$/u.test(query) && [...query].length >= 4);
 
   function titleTokens(title) {
     return new Set(
@@ -215,8 +231,15 @@
     return fresh >= MIN_STORIES && fresh / echoes.length >= MIN_FRESH_SHARE;
   }
 
+  // "die" and "come" only ask something in a question that begins in German or Italian. "was" could be English.
+  function questionWords(query) {
+    const [first, second] = query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/);
+    return OTHER_QUESTION_WORDS.has(first === "was" ? second : first) ? OTHER_QUESTION_WORDS : QUESTION_WORDS;
+  }
+
   function questionHasNews(ranked, query, share, now, windowMs) {
-    const words = [...titleTokens(query)].filter((word) => !QUESTION_WORDS.has(word));
+    const asking = questionWords(query);
+    const words = [...titleTokens(query)].filter((word) => !asking.has(word));
     // One topic word ("what is inflation") asks for a definition.
     if (words.length < 2) return false;
     return share >= QUESTION_FRESH_SHARE || echoesAreFresh(ranked, words, now, windowMs);
@@ -230,7 +253,7 @@
       const share = ranked.length >= THIN_RESULTS ? freshShare(ranked, now, windowMs) : 0;
       if (share < MIN_FRESH_SHARE) return null;
       const fresh = ranked.filter((story) => isFresh(story, now, windowMs));
-      if (!query.includes(" ") && !looksLikeName(query, fresh)) return null;
+      if (isOneWord(query) && (!looksLikeName(query, fresh) || (share < QUESTION_FRESH_SHARE && areGerman(fresh)))) return null;
       if (question && !questionHasNews(ranked, query, share, now, windowMs)) return null;
     }
     const picked = [];

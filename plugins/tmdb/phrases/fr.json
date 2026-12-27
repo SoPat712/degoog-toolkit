@@ -1,0 +1,62 @@
+{
+  "groups": {
+    "kind": ["le film", "film", "la série", "série", "dessin animé", "l'anime", "anime", "ce film", "cette série", "du film", "de la série"],
+    "movie": ["film", "le film", "film complet", "dessin animé", "ce film", "ce film là"],
+    "series": ["série", "la série", "série tv", "série netflix", "cette série"],
+    "cast": [
+      "casting", "le casting", "acteurs", "les acteurs", "actrices", "actrice", "acteur", "acteur principal", "réalisateur", "personnages", "acteurs principaux", "l'acteur", "l'actrice",
+      "l'acteur principal", "le réalisateur", "les personnages"
+    ],
+    "lists": ["films", "séries", "les films", "les séries", "meilleurs films", "les meilleurs films", "meilleures séries"],
+    "genre": [
+      "horreur", "action", "amour", "comédie", "comédies", "drame", "guerre", "noël", "enfants", "enfant", "science fiction", "aventure", "animation", "disney", "netflix", "prime",
+      "amazon prime", "prime video", "disney plus", "policier", "policiers", "policière", "français", "françaises", "coréennes", "coréen", "romantique", "romantiques", "nouveaux",
+      "nouvelles", "gratuit", "gratuits", "streaming", "cinéma", "au cinéma", "ce soir", "à l'affiche", "famille", "familial", "suspense", "thriller", "zombie", "zombies", "vampire",
+      "vampires", "histoire vraie", "à voir", "western", "requin", "super héros", "cultes", "culte"
+    ],
+    "who": ["qui", "mais qui", "et qui", "qui c'est qui", "c'est qui qui", "qui est-ce qui", "qui est ce qui", "c'est qui"]
+  },
+  "asks": {
+    "another search": [
+      "(météo|recette|recette de|traduction|paroles|paroles de|livre|le livre|roman|prix|prix du|signification|chanson|album) {x}",
+      "{x} (météo|recette|traduction|paroles|livre|roman|prix|acheter|signification|chanson|déguisement|album)", "comment (faire|cuisiner|installer|réparer|télécharger) {x}",
+      "(où|comment) (regarder|voir) {x?} (match|foot|ligue 1|éclipse|perséides|aurores|coupe du monde|formule 1) {x2?}",
+      "casting (film|série)? (paris|lyon|marseille|enfant|enfants|figurant|figurants|bébé|cinéma|photo|pub|the voice|koh lanta|top chef|gratuit|mannequin|agence) {x?}",
+      "casting (film|série)", "casting (film|série)? {number} {x?}", "(directeur|agence|agences) de casting {x?}",
+      "casting (call|calls|couch|director|directors|resin|agency|agencies|crown|net|spell|spells|vote|votes|iron|metal|mold|chromecast) {x?}",
+      "{x?} (metal|resin|bronze|fly|spin|sand|plaster|concrete|iron|investment|aluminum|wax|screen|spell|open|call) casting"
+    ],
+    "a film called {title}": [
+      "(il y a|y a|tu connais|connais-tu|je cherche)? (un|le|une|la)? (film|série) (qui s'appelle|appelé|appelée|intitulé|intitulée|nommé|qui a pour titre) {title}",
+      "(tu connais|connais-tu|connaissez-vous) {kind} {title}", "de quoi parle {kind} {title}", "(ça parle de quoi|raconte moi) {kind} {title}",
+      "{kind} {title} (ça parle de quoi|histoire|synopsis|résumé|de quoi ça parle)", "(synopsis|résumé|histoire) (du|de|de la)? {kind} {title}"
+    ],
+    "new movies": [
+      "{lists} (de|d'|sur|pour|avec|en)? {genre}", "{genre} (films|séries)", "{lists} (gratuit|gratuits|en streaming|à voir|du moment|au cinéma|récents)", "{lists} {number}",
+      "(film|série) (de|d'|en|pour|à) {genre}", "(quel|un|bon|meilleur|nouveau|quelle|bonne|nouvelle) (film|série) {x?}", "(film|série) (netflix|gratuit|streaming|ce soir)"
+    ],
+    "{title} cast": [
+      "{cast} (de|du|d'|dans)? {kind?} {title}", "{kind?} {title} {cast}", "qui joue dans {kind?} {title}",
+      "qui (est|sont) (l'acteur|l'actrice|les acteurs|le réalisateur) (de|du|dans) {kind?} {title}", "qui a joué dans {kind?} {title}", "qui a réalisé {kind?} {title}",
+      "(la)? distribution (de|du|d'|des) {kind?} {title}", "{kind} {title} distribution", "{title} acteurs et actrices", "{cast} (de|du|d'|dans)? {kind?} {title} {kind}",
+      "{who} (joue|jouait|jouent|a joué|tourne|a tourné) dans {kind?} {title}", "(mais|et)? (qui est|qui sont|c'est qui|qui était|qui étaient) {cast} (de|du|d'|dans|des) {kind?} {title}",
+      "qui (a fait|a tourné|réalise) {kind} {title}", "qui (joue|fait) (le rôle de|le personnage de) {y} dans {kind?} {title}"
+    ],
+    "{title} trailer": ["(bande annonce|bandes annonces|trailer) (de|du|d')? {kind?} {title} (vf|vostfr|français)?", "{kind?} {title} (bande annonce|ba|trailer) (vf|vostfr|français)?"],
+    "{person} movies": [
+      "(tous les|les)? (meilleurs)? (films|séries) (de|d'|avec|réalisés par)? {person}", "dans quels films (joue|a joué) {person}", "filmographie (de|d')? {person}",
+      "{person} (filmographie|films|ses films)", "(film|série) avec {person}"
+    ],
+    "{title} streaming": [
+      "où (regarder|voir) {kind?} {title}", "regarder {kind?} {title} (en streaming|en ligne|gratuitement)?",
+      "{kind?} {title} (streaming|en streaming|streaming vf|streaming vostfr|sur netflix|netflix|où regarder)", "sur quelle plateforme (regarder|voir) {kind?} {title}"
+    ],
+    "{title} series": [
+      "{series} {title}", "{title} {series}", "{title} (saison|saisons) {number?}", "(saison|saisons) {number} (de|d')? {title}", "combien de saisons (de|d'|pour|a|dans)? {title}",
+      "{title} (épisodes|nouvelle saison|dernière saison)", "quand sort la saison {number} de {title}", "combien (d'épisodes|de saisons) (dans|a|compte) {kind?} {title}"
+    ],
+    "{title} movie": ["{movie} {title}", "{title} {movie}", "{title} (film synopsis|allociné)"],
+    "why": ["(pourquoi|quand est|où est|où se trouve|où acheter|comment) {x}"]
+  },
+  "not": ["festival", "ligue 1", "en direct", "film plastique", "étirable", "alimentaire", "hydrogel", "protecteur", "film électrique", "distribution électrique", "distribution d'électricité", "distribution d'eau", "agence de casting", "porno", "xxx", "prospectus", "pièce de théâtre", "bmw", "série a", "série limitée"]
+}

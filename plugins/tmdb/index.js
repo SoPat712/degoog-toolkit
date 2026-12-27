@@ -1,3 +1,7 @@
+import { readSearchPhrases } from "./search-phrases.js";
+import { nameCandidates } from "./nominative.mjs";
+import { filmSiteLanguage, isSlip, mediaTerm, termCandidates, titleAndName, withoutEnglish } from "./other-languages.mjs";
+
 // ── State ─────────────────────────────────────────────────────────────────────
 let tmdbApiKey = "";
 let omdbApiKey = "";
@@ -11,6 +15,7 @@ let youtubeBaseUrl = "https://www.youtube.com";
 let template = "";
 let pluginRuntimeContext = null;
 let localeBanks = {};
+let readings = () => [];
 
 // Caching State & Helpers
 let tmdbCache = null;
@@ -240,6 +245,8 @@ const _titleSimilarity = (query, title) => {
   const tWords = _titleWords(title);
   if (!qWords.length || !tWords.length) return 0;
   if (qWords.join(" ") === tWords.join(" ")) return 1;
+  // "汤姆汉克斯" is typed without the dot of "汤姆·汉克斯".
+  if (/^\p{Script=Han}+$/u.test(qWords.join("")) && qWords.join("") === tWords.join("")) return 1;
   // A whole-word prefix only counts when the leftover words are a release year
   // ("inception 2010") or the shorter side still covers most of the longer
   // one ("the truman" ~ "The Truman Show"); "apple" is not "Apple Cider Vinegar".
@@ -261,7 +268,7 @@ const _isConfidentMatch = (terms, result, mediaIntent, isList = false) => {
   if (!result) return false;
   // The original title counts too: with a TMDB language override, "le bureau
   // des légendes" comes back titled "The Bureau".
-  const titles = [result.title || result.name, result.original_title || result.original_name].filter(Boolean);
+  const titles = [result.title || result.name, result.original_title || result.original_name, ...(result.other_names || [])].filter(Boolean);
   const sim = Math.max(
     0,
     ...(Array.isArray(terms) ? terms : [terms]).flatMap((term) =>
@@ -786,12 +793,13 @@ const _detectFromResults = (results) => {
 // advice. They are a title when a film site's page with exactly that name is among the first results.
 const TITLE_PAGE_PATTERNS = [TMDB_PATTERN, IMDB_TITLE_PATTERN, ALLOCINE_FILM_PATTERN, ALLOCINE_SERIES_PATTERN];
 const _titleKey = (value) => _titleWords(value).join(" ").replace(/^(?:the|an?) (?=.)/, "");
-const _findPageNamed = (query, results) => {
+const _isTitlePage = (url) => TITLE_PAGE_PATTERNS.some((pattern) => pattern.test(url));
+const _findPageNamed = (query, results, isPage = _isTitlePage) => {
   const wanted = _titleKey(query);
   if (!wanted || !Array.isArray(results)) return null;
   return results.slice(0, 5).find(
     (result) =>
-      TITLE_PAGE_PATTERNS.some((pattern) => pattern.test(result?.url || "")) &&
+      isPage(result?.url || "") &&
       // "Green Book (2018) - IMDb", "Green Book (2018) ⭐ 8.2 | Biography"
       _titleKey(String(result.title || "").split(/\s*[(|⭐]|\s[-–—]\s/u)[0]) === wanted,
   ) || null;
@@ -959,6 +967,80 @@ const _pickFromSearch = (multi, intent, matchTerms, mediaIntent, isList) => {
   } catch {
     return null;
   }
+};
+
+// TMDB finds "der pate" and "том хэнкс" in any language, but answers with the name in the page's language only.
+// Adds the names a film or series has in the search's own languages, and a person's in another script.
+const _withOtherNames = async (item, langs, ctx) => {
+  if (!item) return null;
+  const { media_type: type, id } = item;
+  const details = await _tmdb(type === "person" ? `person/${id}` : `${type}/${id}/translations`, ctx);
+  const other_names = type === "person"
+    ? (details?.also_known_as || []).filter((name) => !/\p{Script=Latin}/u.test(name))
+    : (details?.translations || []).filter(({ iso_639_1 }) => langs.includes(iso_639_1)).map(({ data }) => data?.title || data?.name).filter(Boolean);
+  return other_names.length ? { ...item, other_names } : null;
+};
+
+/** The entity a title or name stands for in one of `langs`. */
+const _resolveTerm = async (asked, ctx) => {
+  const { person, kind, isCast, langs = [asked.lang] } = asked;
+  const intent = isCast ? "cast" : "search";
+  for (const name of termCandidates(asked)) {
+    const all = ((await _tmdb(`search/multi?query=${encodeURIComponent(name)}`, ctx))?.results || [])
+      .filter((item) => (asked.how === "with" ? item?.media_type === "person" : item));
+    const pick = (results) => _pickFromSearch({ results }, intent, [name], true, person);
+    // "serie fargo" is the series before it is the film.
+    const ofKind = kind ? all.filter((item) => item.media_type === kind) : [];
+    const found = pick(ofKind) || pick(all);
+    if (found) return found;
+    const known = await Promise.all(
+      [...new Set([all.find((item) => item.media_type === "person"), ofKind[0], all.find((item) => /^(?:movie|tv)$/.test(item.media_type))])]
+        .map((item) => _withOtherNames(item, langs, ctx)),
+    );
+    const named = pick(known.filter(Boolean));
+    if (named) return named;
+    // TMDB found it in spite of a slip.
+    const [first] = ofKind.length ? ofKind : all;
+    if (first && Number(first.popularity) >= 5 && [first.title || first.name, first.original_title || first.original_name].some((title) => isSlip(name, title))) {
+      return { type: first.media_type, id: first.id };
+    }
+  }
+  return null;
+};
+
+// "filme a origem christopher nolan": the title alone counts when that person made it or plays in it.
+const _resolveTitleAndName = async (asked, ctx) => {
+  for (const [title, name] of titleAndName(asked.term, asked.lang)) {
+    const found = await _resolveTerm({ ...asked, term: title }, ctx);
+    if (!found || found.type === "person") continue;
+    const credits = await _tmdb(`${found.type}/${found.id}/credits`, ctx);
+    const people = [...(credits?.crew || []), ...(credits?.cast || [])];
+    const wanted = _titleWords(name);
+    if (people.some((one) => {
+      const theirs = _titleWords(one.name);
+      return wanted.length > 1 ? wanted.every((word) => theirs.includes(word)) : theirs.length > 1 && theirs.at(-1) === wanted[0];
+    })) return found;
+    if (!/\p{Script=Cyrillic}/u.test(name)) continue;
+    for (const candidate of nameCandidates(name, asked.lang).slice(0, 2)) {
+      const known = (await _tmdb(`search/person?query=${encodeURIComponent(candidate)}`, ctx))?.results || [];
+      if (known.slice(0, 5).some(({ id }) => people.some((one) => one.id === id))) return found;
+    }
+  }
+  return null;
+};
+
+// Several languages may read the same search ("serie dark"). The one that leaves the shortest title understood
+// the most of it.
+const _resolveFromReadings = async (asked, ctx) => {
+  const terms = asked.map(mediaTerm).filter(Boolean).sort((a, b) => a.term.length - b.term.length);
+  const distinct = terms.filter((one, index) => terms.findIndex(({ term }) => term === one.term) === index)
+    .map((one) => ({ ...one, langs: terms.filter(({ term }) => term === one.term).map(({ lang }) => lang) }));
+  for (const one of distinct.slice(0, 2)) {
+    const found = await _resolveTerm(one, ctx);
+    if (found) return found;
+  }
+  const title = terms.find(({ person }) => !person);
+  return title ? _resolveTitleAndName(title, ctx) : null;
 };
 
 // ── Jellyfin ──────────────────────────────────────────────────────────────────
@@ -2939,6 +3021,7 @@ export const slot = {
 
   async init(ctx) {
     pluginRuntimeContext = ctx || null;
+    readings = () => [];
     _setPluginRouteBase(ctx);
     tmdbCache = createExtensionCache(ctx, "ext-tmdb", CACHE_TTL_24H);
     // Support both ctx.template (set by host) and manual readFile
@@ -2970,6 +3053,7 @@ export const slot = {
       );
       localeBanks = Object.fromEntries(loadedBanks);
     }
+    readings = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -2995,7 +3079,13 @@ export const slot = {
     if (!tmdbApiKey) return { html: "" };
     if (NEVER_A_TITLE_PATTERN.test(q)) return { html: "" };
     let results = ctx?.results;
-    if (_isClearlyNonMediaQuery(q)) {
+    // "der pate buch", "filme auf netflix": another kind of search, or one that names no title.
+    const asked = OTHER_MEANING_PATTERN.test(q) ? [] : withoutEnglish(readings(q), q, _localeTag(ctx).split("-")[0].toLowerCase());
+    // "un film intitolato quasi amici" is a title in Italian, whatever another language makes of "un film".
+    const namesNothing = asked.some((reading) => !mediaTerm(reading)) && !asked.some(({ search }) => search.startsWith("a film called "));
+    // English puts the kind first ("horror film"), so "film horror" isn't English.
+    const hasEnglishIntent = _hasMediaIntent(q) && !(namesNothing && /^films?\s/i.test(q));
+    if (_isClearlyNonMediaQuery(q) || (namesNothing && !hasEnglishIntent)) {
       const page = _findPageNamed(q, results);
       if (!page) return { html: "" };
       results = [page];
@@ -3009,8 +3099,15 @@ export const slot = {
         entity = await _resolveEntity(detected, q, ctx);
       }
 
-      if (!entity && _hasMediaIntent(q)) {
+      if (!entity && hasEnglishIntent) {
         entity = await _resolveFromQuery(q, ctx);
+      }
+      if (!entity && !namesNothing) {
+        entity = await _resolveFromReadings(asked, ctx);
+      }
+      if (!entity && !detected) {
+        const page = _findPageNamed(q, results, filmSiteLanguage);
+        if (page) entity = await _resolveTerm({ term: q, lang: filmSiteLanguage(page.url) }, ctx);
       }
 
       // 2) Strict mode: only render when result URLs contain a supported

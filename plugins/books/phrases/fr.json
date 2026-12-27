@@ -1,0 +1,39 @@
+{
+  "groups": {
+    "books": ["livres", "les livres", "tous les livres", "meilleurs livres", "les meilleurs livres", "romans", "les romans", "œuvres", "les œuvres", "oeuvres", "bibliographie", "poèmes", "bd"],
+    "genre": [
+      "amour", "cuisine", "recettes", "recette", "poche", "histoire", "enfants", "enfant", "coloriage", "science fiction", "fantasy", "psychologie", "philosophie", "développement personnel",
+      "maths", "mathématiques", "français", "anglais", "messe", "comptes", "paie", "police", "caisse", "la bible", "horreur", "chevet", "gare", "lecture", "photos", "bord", "prières",
+      "sorts", "magie", "la vie", "ma vie"
+    ],
+    "book": ["livre", "le livre", "un livre", "ce livre", "du livre", "le roman", "ce roman", "du roman"],
+    "story": ["conte", "le conte", "nouvelle", "la nouvelle", "récit", "pièce de théâtre", "bande dessinée"]
+  },
+  "asks": {
+    "new books": [
+      "{x?} (conseil|conseils|conseiller) {y?}", "(quel|quels) (livre|livres|roman|romans) (lire|me conseilles-tu|conseillez-vous|tu me conseilles) {x?}",
+      "(conseille|conseillez|recommande|recommandez) moi (un|des) (livre|livres|roman|romans) {x?}", "(tu me)? (conseilles|recommandes) (un|des) (livre|livres|roman|romans)",
+      "{books} (de|d'|sur|pour|du|des) {genre}", "(un|mon|ton|ce|bon|un bon|meilleur|nouveau|le meilleur|beau|grand|gros|audio) (livre|livres|roman|romans)", "{genre} (livre|livres)",
+      "livre (d'or|d'occasion|occasion|audio|photo|numérique|ouvert|ancien|neuf|pop up|sterling|turquoise|scolaire|jeunesse)", "(livre|roman) (de|d'|sur|pour|du|des) {genre}",
+      "(le|un|ce|quel|mon) (bouquin|livre|roman) (là)?"
+    ],
+    "book called {title} by {author}": ["{title} (le|ce)? bouquin (de|d') {author:4}"],
+    "book called {title}": [
+      "(le|un|ce) bouquin (là)? (de|qui s'appelle|appelé|intitulé)? {title}", "(le|un|ce) (livre|roman) (là)? (qui s'appelle|appelé|intitulé) {title}",
+      "{title} (le|ce) (bouquin|livre|roman) (là)?", "bouquin {title}", "{title} bouquin", "de quoi (parle|traite) {book} {title}",
+      "qui (a écrit|écrit|est l'auteur de|est l'autrice de) {book} {title}", "(c'est qui|qui est|quel est)? (l'auteur|l'autrice|auteur) (de|du|d')? {book} {title}",
+      "(je veux|je voudrais|j'aimerais|je vais) lire {book} {title}", "(tu me|vous me|tu)? (conseilles|recommandes|conseillez|recommandez|conseillerais) {book} {title}",
+      "(tu connais|connais-tu|as-tu lu|tu as lu) {book} {title}", "ce livre {title}", "{book} (qui s'appelle|appelé|intitulé) {title}",
+      "{title} (ce livre|ce roman|livre auteur|roman auteur)", "(ça parle de quoi|c'est quoi) {book} {title}",
+      "(le)? (livre|roman) {title} (c'est de qui|de qui|ça parle de quoi|parle de quoi)"
+    ],
+    "who wrote {title}": ["qui a écrit {title}", "(c'est qui|qui est) (l'auteur|l'autrice|l'écrivain) (de|du|d') {title}"],
+    "books by {author}": ["{books} (de|d'|écrit par|écrits par|de l'auteur|par) {author}", "(quels|quel) (livres|romans|livre) a (écrit|écrits) {author}", "qu'a écrit {author}"],
+    "book by {author}": ["(le)? (livre|roman) (de|d'|écrit par|écrits par|de l'auteur|par) {author}"],
+    "book {title}": ["(le|un)? livre (intitulé|qui s'appelle)? {title}", "{title} (le)? (livre|livre de poche)"],
+    "novel {title}": ["(le)? roman {title}", "{title} (le)? roman"],
+    "story {title}": ["{story} {title}", "{title} {story}"],
+    "book {title} by {author}": ["{title} (livre|roman) (de|d') {author:4}", "{author:3} (livre|roman) {title}"]
+  },
+  "not": ["acheter", "vendre", "vente", "gratuit", "gratuits", "pdf", "epub", "télécharger", "écrire", "librairie*", "fnac", "amazon", "résumé", "film", "série", "netflix", "sterling", "euro", "euros", "conversion", "dollar", "cp", "ce1", "ce2", "cm1", "cm2", "6eme", "5eme", "4eme", "3eme", "polanski", "reigns", "livraison"]
+}

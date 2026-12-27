@@ -1,0 +1,76 @@
+{
+  "groups": {
+    "news": [
+      "actualités", "actualité", "actu", "actus", "infos", "les infos", "dernières nouvelles", "nouvelles du jour", "nouvelles du monde", "flash info", "info en direct", "infos en direct",
+      "infos en continu", "gros titres", "les titres", "à la une", "la une", "communiqué de presse", "journal télévisé", "dernière heure", "info dernière minute", "dernières infos",
+      "derniers événements"
+    ],
+    "other": [
+      "recette", "recettes", "météo", "paroles de", "paroles chanson", "paroles et", "traducteur", "antonyme", "contraire de", "livre", "livres", "acheter", "télécharger", "installer",
+      "itinéraire", "horaire", "horaires", "photos", "images", "fond d'écran", "dessin", "dessins", "coloriage", "coloriages", "quelle heure", "heure à", "décalage horaire",
+      "quelle température", "combien de calories", "calories dans", "calories d'un", "calories d'une", "pas cher", "d'occasion", "chanson", "chansons", "accords guitare", "accords piano",
+      "séries à regarder", "exemple de", "exemples de", "modèle de", "modèles de", "modèle gratuit", "mode d'emploi", "blagues", "citation sur", "citations sur", "citations de", "idées",
+      "conseils", "calculatrice", "convertir", "en anglais", "en français", "en espagnol", "près de moi", "prix du", "prix d'un", "prix d'une", "avis sur", "capitale de", "dictionnaire",
+      "prononciation", "conjugaison", "sudoku", "mots croisés", "plan de", "carte de", "se connecter", "mon compte"
+    ],
+    "lead": [
+      "comment va", "comment est", "comment se", "comment sont", "pourquoi", "quand", "où est", "où sont", "où en est", "où se", "qui est", "qui sont", "qui a", "qui va", "quel", "quelle",
+      "quels", "quelles", "est-ce que", "combien", "que", "qu'est-ce que", "qu'est-ce qui", "est-il", "y a-t-il", "peut-on", "faut-il"
+    ],
+    "screen": ["film", "films", "cinéma", "série", "séries", "netflix", "télé", "musique", "people"],
+    "anynews": [
+      "nouvelles", "nouvelle", "infos", "info", "actualités", "actualité", "actu", "actus", "les infos", "dernières nouvelles", "nouvelles du jour", "nouvelles du monde", "flash info",
+      "info en direct", "infos en direct", "infos en continu", "gros titres", "les titres", "à la une", "la une", "communiqué de presse", "journal télévisé", "dernière heure",
+      "info dernière minute", "dernières infos", "derniers événements"
+    ],
+    "always": [
+      "paroles", "intrigue", "synopsis", "recueil", "littéraire", "littéraires", "fantastique", "fantastiques", "maupassant", "auteur", "traduction", "traduire", "signification",
+      "définition", "synonyme", "synonymes", "étymologie", "orthographe", "salaire", "emploi", "offre d'emploi", "offres d'emploi", "recrutement", "stage", "métier", "exemple", "exemples",
+      "modèle"
+    ],
+    "action": [
+      "supprimer", "désactiver", "enlever", "masquer", "bloquer", "désinstaller", "retirer", "cacher", "couper", "arrêter", "résilier", "se désabonner", "se désinscrire", "supprimer compte",
+      "supprimer le compte", "supprimer mon compte", "fermer compte"
+    ],
+    "kind": ["film", "série", "livre", "roman", "saison", "casting", "acteurs", "bande annonce", "documentaire", "netflix", "pdf", "téléfilm", "tome", "bd"],
+    "music": ["chanson", "chansons", "partition", "karaoké"],
+    "good": ["bonnes", "mauvaises", "bonne", "mauvaise", "fausses"],
+    "newest": ["dernières", "dernière", "nouvelles"],
+    "time": ["aujourd'hui", "du jour", "france", "hier", "en direct"],
+    "called": ["intitulé", "intitulée", "appelé", "appelée", "qui s'appelle"],
+    "language": ["en anglais", "en espagnol", "en allemand", "en italien", "en russe", "en latin"],
+    "about": ["sur"],
+    "loan": ["news", "headlines"],
+    "strong": ["supprimer", "désactiver", "enlever", "bloquer", "désinstaller", "signification", "salaire", "bande annonce", "chanson", "livre"]
+  },
+  "asks": {
+    "not news": [
+      "{x?} {anynews} {y?} {always} {z?}", "{x?} {always} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {action} {z?}", "{x?} {action} {y?} {anynews} {z?}", "{anynews} {language}",
+      "comment (écrire|rédiger|faire|dire|dit-on|on dit|se débarrasser|ne plus) {x?} {anynews} {y?}",
+      "(que veut dire|que signifie|qu'est-ce qu'une|c'est quoi une|c'est quoi) {anynews} {y?}", "(les)? nouvelles (de|d') {x}", "droit à l'information {x?}",
+      "{x?} actualité (juridique définition|définition) {y?}", "(présentateur|présentatrice|journaliste) {x?} salaire {y?}", "{x?} {loan} {y?} {strong} {z?}",
+      "{x?} {strong} {y?} {loan} {z?}", "(infos|info|informations) (sur|pratiques|pratique|trafic|route|routière|voyageurs|légales|de contact|personnelles|à propos) {x?}",
+      "{x?} (infos|info) (pratiques|pratique|trafic|route|routière|voyageurs) {y?}", "(écrire|rédiger|modèle|exemple) (de|d'un|un)? communiqué de presse {x?}"
+    ],
+    "news about a film": [
+      "{screen} {news} {time?}", "{newest} {news} {y?}", "{news} {about} {y}", "(nouvelles|infos|actualités|actualité) {y?} (nouveau|dernier|prochain) (film|téléfilm) {z?}",
+      "(nouvelles|infos|actualités|actualité) {y} (film|téléfilm) (de|du|sur) {z}"
+    ],
+    "a film called news": [
+      "{kind} {anynews}", "{x} {anynews} {y?} {kind} {z:2}", "{x} {anynews} {y?} {kind}", "{anynews} {y} {kind}", "{good} {anynews} {kind?}", "{kind} {good} {anynews} {y?}",
+      "{kind} {anynews} {y}", "{kind} {called} {x?} {anynews} {y?}", "{x?} {music} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {music} {z?}",
+      "(nouvelles|infos|actualités|actualité) (du|de la|des|de) {y:3} (film|téléfilm) (avec)? {z:3}", "{x:3} (film|téléfilm) (nouvelles|infos|actualités|actualité) (du|de la|des|de) {y:3}"
+    ],
+    "news": [
+      "{x?} {news} {y?}", "nouvelles (du jour|du front|du monde|fraîches) {x?}", "que (se passe-t-il|s'est-il passé) (en|à|au|aux|dans|avec|chez|aujourd'hui|hier|dans le|dans la) {x?}",
+      "qu'est-ce qui (se passe|s'est passé) (en|à|au|aux|dans|avec|chez|aujourd'hui|hier) {x?}", "(il s'est passé|il se passe) quoi {x}", "qui a (gagné|remporté) {x}",
+      "quoi de neuf (à|en|sur|dans|au|aux|avec) {x}", "{x} en direct aujourd'hui"
+    ],
+    "another card": [
+      "{x?} {always} {y?}", "{x?} {other} {y?}", "(c'est quoi|qu'est-ce que c'est|qu'est-ce qu'un|qu'est-ce qu'une|qu'est-ce que|que veut dire|que signifie) (un|une|le|la|les|l')? {x:2}",
+      "comment (faire|cuisiner|dire|écrire|installer|télécharger|savoir|fonctionne|enlever|nettoyer|s'appelle|on fait|appelle-t-on) {x}", "combien (coûte|de|y a-t-il|pèse|mesure|font) {x}",
+      "(supprimer|fermer|désactiver) {x?} compte {y?}"
+    ],
+    "question": ["{lead} {x}"]
+  }
+}

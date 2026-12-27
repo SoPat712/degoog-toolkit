@@ -75,7 +75,7 @@ test("trigger asks only for short topic searches", () => {
   for (const query of ["is microsoft 365 down still", "did scott colom win", "what is the capital of france"]) {
     assert.deepEqual(parseNewsQuery(query), { query, explicit: false, question: true }, query);
   }
-  for (const query of ["nasa news", "latest on mars", "breaking", "who won the world series", "nachrichten berlin", "乌克兰新闻"]) {
+  for (const query of ["nasa news", "latest on mars", "breaking", "who won the world series"]) {
     assert.equal(parseNewsQuery(query)?.explicit, true, query);
   }
   for (const query of [
