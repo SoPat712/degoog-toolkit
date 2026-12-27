@@ -2252,6 +2252,18 @@ html[dir="rtl"] #image-filters-bar.open {
     inset: 0;
     z-index: 290;
     background: var(--overlay-bg);
+    animation: lg-scrim-in 200ms ease-out;
+    transition: opacity 200ms ease-in, display 200ms allow-discrete;
+}
+
+.lg-sheet-scrim[hidden] {
+    opacity: 0;
+}
+
+@keyframes lg-scrim-in {
+    from {
+        opacity: 0;
+    }
 }
 
 .lg-tabs-more-menu,
@@ -2286,6 +2298,13 @@ html[dir="rtl"] #image-filters-bar.open {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
     animation: lg-sheet-in 220ms ease-out;
+    /* On the way out. A browser that can't delay `display` closes it at once. */
+    transition: transform 200ms ease-in, display 200ms allow-discrete;
+}
+
+.lg-image-sources-panel.lg-sheet[hidden],
+#results-list .lg-result-about-panel.lg-sheet[hidden] {
+    transform: translateY(100%);
 }
 
 .lg-image-sources-panel.lg-sheet::before,
@@ -2307,9 +2326,11 @@ html[dir="rtl"] #image-filters-bar.open {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .lg-sheet-scrim,
     .lg-image-sources-panel.lg-sheet,
     #results-list .lg-result-about-panel.lg-sheet {
         animation: none;
+        transition: none;
     }
 }
 

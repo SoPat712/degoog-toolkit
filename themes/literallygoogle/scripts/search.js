@@ -472,12 +472,13 @@ function readCorePrefs(keys) {
 
 const PHONE_SHEET_QUERY = window.matchMedia("(max-width: 767px)");
 
-// Phone bottom sheets share one scrim. It takes the outside tap, so closing a
-// sheet never also follows the link underneath it.
-function setSheetScrim(owner, on) {
+// Phone bottom sheets share one scrim. It closes the sheet once the outside tap
+// is over: closing on the first touch would hand the rest of that tap to the
+// link or button underneath.
+function setSheetScrim(owner, on, close) {
     let scrim = document.getElementById("lg-sheet-scrim");
     if (!on) {
-        if (scrim?.dataset.owner === owner) scrim.remove();
+        if (scrim?.dataset.owner === owner) scrim.hidden = true;
         return;
     }
     if (!scrim) {
@@ -488,6 +489,8 @@ function setSheetScrim(owner, on) {
         document.body.appendChild(scrim);
     }
     scrim.dataset.owner = owner;
+    scrim.onclick = close;
+    scrim.hidden = false;
 }
 
 function placeBelowAnchor(panel, anchor, alignEnd, gap = 8) {
@@ -3819,7 +3822,7 @@ onReady(() => {
         if (!panel || panel.hidden || !pill) return;
         const sheet = PHONE_SHEET_QUERY.matches;
         panel.classList.toggle("lg-sheet", sheet);
-        setSheetScrim("sources", sheet);
+        setSheetScrim("sources", sheet, () => closeSourcesPanel(false));
         if (sheet) {
             panel.style.removeProperty("top");
             panel.style.removeProperty("left");
@@ -3908,7 +3911,7 @@ onReady(() => {
     function onSourcesOutsidePointer(event) {
         const panel = document.getElementById(SOURCES_PANEL_ID);
         if (!panel || panel.hidden) return;
-        if (panel.contains(event.target) || event.target?.closest?.(`#${SOURCES_PILL_ID}`)) return;
+        if (panel.contains(event.target) || event.target?.closest?.(`#${SOURCES_PILL_ID}, #lg-sheet-scrim`)) return;
         closeSourcesPanel(false);
     }
 

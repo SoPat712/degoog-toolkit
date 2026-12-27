@@ -23,10 +23,11 @@ function getLgTranslation(key) {
     return document.getElementById("results-page")?.getAttribute(attrName) || LG_LANG_DICT.en[key] || key;
 }
 
-function setSheetScrim(owner, on) {
+// search.js has the same function and says why the scrim closes on a click.
+function setSheetScrim(owner, on, close) {
     let scrim = document.getElementById("lg-sheet-scrim");
     if (!on) {
-        if (scrim?.dataset.owner === owner) scrim.remove();
+        if (scrim?.dataset.owner === owner) scrim.hidden = true;
         return;
     }
     if (!scrim) {
@@ -37,6 +38,8 @@ function setSheetScrim(owner, on) {
         document.body.appendChild(scrim);
     }
     scrim.dataset.owner = owner;
+    scrim.onclick = close;
+    scrim.hidden = false;
 }
 
 (() => {
@@ -263,6 +266,14 @@ function setSheetScrim(owner, on) {
         return content;
     }
 
+    // Without its open class the result clips the sheet, so that waits until the
+    // sheet has slid out.
+    function afterSheetLeft(panel, done) {
+        const moves = panel.classList.contains("lg-sheet") ? panel.getAnimations?.() || [] : [];
+        if (moves.length) Promise.allSettled(moves.map(move => move.finished)).then(done);
+        else done();
+    }
+
     function syncPanel(panel) {
         const item = panel.closest(".result-item");
         const open = !panel.hidden;
@@ -272,7 +283,8 @@ function setSheetScrim(owner, on) {
         const wrap = panel.closest(".lg-result-about");
         const toggle = wrap?.querySelector(".lg-result-about-toggle");
         if (!item || !toggle) return;
-        item.classList.toggle(OPEN_CLASS, open);
+        if (open) item.classList.add(OPEN_CLASS);
+        else afterSheetLeft(panel, () => panel.hidden && item.classList.remove(OPEN_CLASS));
         toggle.setAttribute("aria-expanded", String(open));
         if (!open) {
             panel.classList.remove("lg-result-about-panel--above", "lg-result-about-panel--end");
@@ -287,7 +299,7 @@ function setSheetScrim(owner, on) {
         closeOthers(panel);
         const sheet = PHONE_SHEET_QUERY.matches;
         panel.classList.toggle("lg-sheet", sheet);
-        setSheetScrim("about", sheet);
+        setSheetScrim("about", sheet, () => closeOthers(null));
         panel.focus({ preventScroll: true });
         if (sheet) return;
         // Open from the ⋮ towards the line end; flip when that runs off screen.
@@ -352,6 +364,7 @@ function setSheetScrim(owner, on) {
     }
 
     function onPointerDown(event) {
+        if (event.target?.id === "lg-sheet-scrim") return;
         document.querySelectorAll(`#results-list ${PANEL_SELECTOR}:not([hidden])`).forEach(panel => {
             if (!panel.closest(".lg-result-about")?.contains(event.target)) closePanel(panel);
         });
