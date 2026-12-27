@@ -2751,6 +2751,15 @@ label.lg-image-sources-row:hover {
     }
 }
 
+/* The narrowest phones have no room to spare in this row. */
+@media (max-width: 374px) {
+    #results-page #results-tabs .lg-image-sources-pill {
+        gap: 0.375rem;
+        padding-inline: 0.625rem 0.5rem;
+        font-size: 0.8125rem;
+    }
+}
+
 /* Result header: bold site, then a breadcrumb that ends on a whole segment
    (later segments wrap onto a clipped second line). */
 #results-list .lg-result-site {
