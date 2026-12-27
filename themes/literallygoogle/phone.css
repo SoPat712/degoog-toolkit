@@ -540,7 +540,7 @@
     z-index: -1;
     inset: 4px -8px;
     border-radius: var(--theme-radius-sm, 8px);
-    transition: background-color 0.12s ease;
+    transition: background-color var(--lg-motion-state);
 }
 
 #results-page.lg-compact :is(.lg-row, [data-lg-kind="row"] > .sidebar-accordion-toggle, [data-lg-kind="engines"] > .sidebar-accordion-toggle):active::before {
@@ -580,7 +580,7 @@
 }
 
 #results-page.lg-compact .lg-row-chevron {
-    transition: transform 0.15s ease;
+    transition: transform var(--lg-motion-state);
 }
 
 #results-page.lg-compact .lg-row[aria-expanded="true"] > .lg-row-chevron {

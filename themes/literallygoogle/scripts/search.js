@@ -504,7 +504,13 @@ function readCorePrefs(keys) {
     });
 }
 
+// Bottom sheets: Sources and About this result on phones, the image preview on
+// tablets as well. result-about.js uses them through window.LgSheets.
 const PHONE_SHEET_QUERY = window.matchMedia("(max-width: 767px)");
+const PREVIEW_SHEET_QUERY = window.matchMedia("(max-width: 999px)");
+const SWIPE_CLOSE_PX = 120;
+const SWIPE_FLICK_PX = 32;
+const SWIPE_FLICK_SPEED = 0.6;
 
 // Phone bottom sheets share one scrim. It closes the sheet once the outside tap
 // is over: closing on the first touch would hand the rest of that tap to the
@@ -526,6 +532,60 @@ function setSheetScrim(owner, on, close) {
     scrim.onclick = close;
     scrim.hidden = false;
 }
+
+// Dragging a sheet down from the top of its content closes it, as native
+// sheets do; a short drag springs back.
+function wireSheetSwipe(panel, query, close) {
+    let start = null;
+    let dragging = false;
+    const isScrolled = target => {
+        for (let el = target; el; el = el === panel ? null : el.parentElement) {
+            if (el.scrollTop > 0) return true;
+        }
+        return false;
+    };
+    const stop = () => {
+        panel.style.removeProperty("transform");
+        panel.style.removeProperty("transition");
+        start = null;
+        dragging = false;
+    };
+    panel.addEventListener("touchstart", event => {
+        const ready = query.matches && event.touches.length === 1 && !isScrolled(event.target);
+        start = ready ? { y: event.touches[0].clientY, time: event.timeStamp } : null;
+    }, { passive: true });
+    panel.addEventListener("touchmove", event => {
+        if (!start) return;
+        const dy = event.touches[0].clientY - start.y;
+        if (!dragging && dy < 8) {
+            // Moving up scrolls the sheet's content instead.
+            if (dy < 0) start = null;
+            return;
+        }
+        dragging = true;
+        event.preventDefault();
+        panel.style.transition = "none";
+        panel.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    }, { passive: false });
+    panel.addEventListener("touchend", event => {
+        if (!dragging) {
+            start = null;
+            return;
+        }
+        const dy = event.changedTouches[0].clientY - start.y;
+        const speed = dy / Math.max(1, event.timeStamp - start.time);
+        // Closed before it is let go, the sheet slides on from the finger
+        // instead of jumping back up first. Chrome only slides it when the
+        // transition was already back, which reading the layout makes sure of.
+        panel.style.removeProperty("transition");
+        panel.getBoundingClientRect();
+        if (dy > SWIPE_CLOSE_PX || (dy > SWIPE_FLICK_PX && speed > SWIPE_FLICK_SPEED)) close();
+        stop();
+    });
+    panel.addEventListener("touchcancel", stop);
+}
+
+window.LgSheets = { setScrim: setSheetScrim, wireSwipe: wireSheetSwipe };
 
 function placeBelowAnchor(panel, anchor, alignEnd, gap = 8) {
     // Document coordinates, so the open panel scrolls with its anchor.
@@ -3385,148 +3445,55 @@ document.addEventListener("click", event => {
 
 (() => {
     const PREVIEW_CLOSING_CLASS = "lg-preview-closing";
-    const PREVIEW_OPENING_CLASS = "lg-preview-opening";
     const PREVIEW_EXIT_MS = 320;
     let previewExitTimeout = 0;
-    let previewOpenFrame = 0;
     let lastOpenPreviewRect = null;
 
+    // The docked panel gives its column back to the grid at once and fades out
+    // where it last was. As a sheet it only slides, which needs no script.
     function captureOpenPreviewRect(panel) {
-        if (!panel?.classList.contains("open")) return;
+        if (PREVIEW_SHEET_QUERY.matches || !panel.classList.contains("open")) return;
         const rect = panel.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        lastOpenPreviewRect = {
-            top: rect.top,
-            left: rect.left,
-            width: rect.width,
-            height: rect.height,
-        };
-        panel.style.setProperty("--lg-preview-exit-top", `${rect.top}px`);
-        panel.style.setProperty("--lg-preview-exit-left", `${rect.left}px`);
-        panel.style.setProperty("--lg-preview-exit-width", `${rect.width}px`);
-        panel.style.setProperty("--lg-preview-exit-height", `${rect.height}px`);
+        if (rect.width > 0 && rect.height > 0) lastOpenPreviewRect = rect;
     }
 
     function cancelPreviewExit(panel) {
         window.clearTimeout(previewExitTimeout);
         previewExitTimeout = 0;
-        panel?.classList.remove(PREVIEW_CLOSING_CLASS);
-    }
-
-    function cancelPreviewOpenBypass(panel) {
-        if (previewOpenFrame) {
-            cancelAnimationFrame(previewOpenFrame);
-            previewOpenFrame = 0;
-        }
-        panel?.classList.remove(PREVIEW_OPENING_CLASS);
+        panel.classList.remove(PREVIEW_CLOSING_CLASS);
     }
 
     function startPreviewExit(panel) {
-        if (!panel) return;
         cancelPreviewExit(panel);
-        cancelPreviewOpenBypass(panel);
-        if (lastOpenPreviewRect) {
-            panel.style.setProperty("--lg-preview-exit-top", `${lastOpenPreviewRect.top}px`);
-            panel.style.setProperty("--lg-preview-exit-left", `${lastOpenPreviewRect.left}px`);
-            panel.style.setProperty("--lg-preview-exit-width", `${lastOpenPreviewRect.width}px`);
-            panel.style.setProperty("--lg-preview-exit-height", `${lastOpenPreviewRect.height}px`);
+        if (PREVIEW_SHEET_QUERY.matches || !lastOpenPreviewRect) return;
+        for (const side of ["top", "left", "width", "height"]) {
+            panel.style.setProperty(`--lg-preview-exit-${side}`, `${lastOpenPreviewRect[side]}px`);
         }
         panel.classList.add(PREVIEW_CLOSING_CLASS);
-        previewExitTimeout = window.setTimeout(() => {
-            panel.classList.remove(PREVIEW_CLOSING_CLASS);
-            previewExitTimeout = 0;
-        }, PREVIEW_EXIT_MS);
-    }
-
-    function startPreviewOpen(panel) {
-        if (!panel) return;
-        cancelPreviewExit(panel);
-        cancelPreviewOpenBypass(panel);
-        panel.classList.add(PREVIEW_OPENING_CLASS);
-        previewOpenFrame = requestAnimationFrame(() => {
-            previewOpenFrame = requestAnimationFrame(() => {
-                panel.classList.remove(PREVIEW_OPENING_CLASS);
-                previewOpenFrame = 0;
-            });
-        });
-    }
-
-    // Below 1000px the preview is a bottom sheet. Dragging it down from the
-    // top of its content closes it, as native sheets do; a short drag springs
-    // back. Closing goes through the close button so history stays in step.
-    const SHEET_QUERY = window.matchMedia("(max-width: 999px)");
-    const SWIPE_CLOSE_PX = 120;
-    const SWIPE_FLICK_PX = 32;
-    const SWIPE_FLICK_SPEED = 0.6;
-
-    function wireSheetSwipe(panel) {
-        let start = null;
-        let dragging = false;
-        const release = () => {
-            panel.style.removeProperty("transform");
-            panel.style.removeProperty("transition");
-            start = null;
-            dragging = false;
-        };
-        panel.addEventListener("touchstart", event => {
-            const ready = SHEET_QUERY.matches && event.touches.length === 1 && panel.scrollTop <= 0;
-            start = ready ? { y: event.touches[0].clientY, time: event.timeStamp } : null;
-        }, { passive: true });
-        panel.addEventListener("touchmove", event => {
-            if (!start) return;
-            const dy = event.touches[0].clientY - start.y;
-            if (!dragging && dy < 8) {
-                // Moving up scrolls the sheet's content instead.
-                if (dy < 0) start = null;
-                return;
-            }
-            dragging = true;
-            event.preventDefault();
-            panel.style.transition = "none";
-            panel.style.transform = `translateY(${Math.max(0, dy)}px)`;
-        }, { passive: false });
-        panel.addEventListener("touchend", event => {
-            if (!dragging) {
-                start = null;
-                return;
-            }
-            const dy = event.changedTouches[0].clientY - start.y;
-            const speed = dy / Math.max(1, event.timeStamp - start.time);
-            release();
-            if (dy > SWIPE_CLOSE_PX || (dy > SWIPE_FLICK_PX && speed > SWIPE_FLICK_SPEED)) {
-                document.getElementById("media-preview-close")?.click();
-            }
-        });
-        panel.addEventListener("touchcancel", release);
+        previewExitTimeout = window.setTimeout(() => cancelPreviewExit(panel), PREVIEW_EXIT_MS);
     }
 
     function init() {
         const panel = getMediaPreviewPanel();
         if (!panel) return;
-        wireSheetSwipe(panel);
+        // Through the close button, so the browser's history stays in step.
+        wireSheetSwipe(panel, PREVIEW_SHEET_QUERY, () => document.getElementById("media-preview-close")?.click());
 
         let wasOpen = panel.classList.contains("open");
-        if (wasOpen) captureOpenPreviewRect(panel);
+        captureOpenPreviewRect(panel);
         new MutationObserver(() => {
             const isOpen = panel.classList.contains("open");
             if (isOpen === wasOpen) return;
-
+            wasOpen = isOpen;
             if (isOpen) {
-                startPreviewOpen(panel);
+                cancelPreviewExit(panel);
                 requestAnimationFrame(() => captureOpenPreviewRect(panel));
             } else {
                 startPreviewExit(panel);
             }
-            wasOpen = isOpen;
         }).observe(panel, { attributes: true, attributeFilter: ["class"] });
 
-        window.addEventListener(
-            "scroll",
-            () => {
-                if (panel.classList.contains("open")) captureOpenPreviewRect(panel);
-            },
-            { passive: true },
-        );
+        window.addEventListener("scroll", () => captureOpenPreviewRect(panel), { passive: true });
         window.addEventListener("resize", () => captureOpenPreviewRect(panel));
     }
 
@@ -3889,6 +3856,7 @@ onReady(() => {
         panel.addEventListener("click", onSourcesPanelClick);
         panel.addEventListener("change", onSourcesPanelChange);
         panel.addEventListener("keydown", onSourcesPanelKeydown);
+        wireSheetSwipe(panel, PHONE_SHEET_QUERY, () => closeSourcesPanel(false));
         document.body.appendChild(panel);
         return panel;
     }

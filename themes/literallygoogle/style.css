@@ -394,6 +394,12 @@ var {
     --literallygoogle-image-preview-order: 3;
     --lg-image-selection-ring: 0.375rem;
     --lg-fab-size: 3.5rem;
+    /* One speed for hover and other small state changes, one for things that
+       appear, and one pair for the sheets that slide in and out. */
+    --lg-motion-state: 120ms ease;
+    --lg-motion-appear: 180ms ease;
+    --lg-sheet-in: 220ms ease-out;
+    --lg-sheet-out: 200ms ease-in;
     --lg-drawer-duration: 400ms;
     --lg-drawer-morph-duration: 320ms;
     --lg-drawer-ease-open: cubic-bezier(0.16, 1, 0.3, 1);
@@ -669,7 +675,7 @@ html[data-image-mode-desktop-layout="fab-right"] {
     background: transparent;
     color: var(--search-bar-icon);
     cursor: pointer;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color var(--lg-motion-state), background-color var(--lg-motion-state);
 }
 
 :is(.results-search-bar, #search-bar-home):has(.search-input:placeholder-shown) :is(#results-search-clear-btn, #home-search-clear-btn).lg-search-clear-btn {
@@ -727,9 +733,9 @@ html[data-image-mode-desktop-layout="fab-right"] {
     border-radius: var(--theme-radius-search);
     box-shadow: var(--lg-search-shadow);
     transition:
-        box-shadow 0.16s ease,
-        border-color 0.16s ease,
-        border-radius 0.16s ease;
+        box-shadow var(--lg-motion-state),
+        border-color var(--lg-motion-state),
+        border-radius var(--lg-motion-state);
 }
 
 [data-theme="light"] .results-search-bar:hover,
@@ -1250,9 +1256,9 @@ html[dir="rtl"] #image-filters-bar.open {
     opacity: 0;
     pointer-events: none;
     transition:
-        opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
-        backdrop-filter 400ms cubic-bezier(0.4, 0, 0.2, 1),
-        -webkit-backdrop-filter 400ms cubic-bezier(0.4, 0, 0.2, 1);
+        opacity var(--lg-drawer-duration) var(--lg-drawer-ease-close),
+        backdrop-filter var(--lg-drawer-duration) var(--lg-drawer-ease-close),
+        -webkit-backdrop-filter var(--lg-drawer-duration) var(--lg-drawer-ease-close);
 }
 
 .degoog-img-sidebar-overlay.open {
@@ -1261,9 +1267,9 @@ html[dir="rtl"] #image-filters-bar.open {
     backdrop-filter: blur(14px) saturate(110%);
     -webkit-backdrop-filter: blur(14px) saturate(110%);
     transition:
-        opacity 400ms cubic-bezier(0.16, 1, 0.3, 1),
-        backdrop-filter 400ms cubic-bezier(0.16, 1, 0.3, 1),
-        -webkit-backdrop-filter 400ms cubic-bezier(0.16, 1, 0.3, 1);
+        opacity var(--lg-drawer-duration) var(--lg-drawer-ease-open),
+        backdrop-filter var(--lg-drawer-duration) var(--lg-drawer-ease-open),
+        -webkit-backdrop-filter var(--lg-drawer-duration) var(--lg-drawer-ease-open);
 }
 
 
@@ -1670,9 +1676,9 @@ html[dir="rtl"] #image-filters-bar.open {
 :is(#results-sidebar, #image-engine-panel) .engine-stat-row {
     cursor: pointer;
     transition:
-        background-color 0.15s ease,
-        color 0.15s ease,
-        box-shadow 0.15s ease;
+        background-color var(--lg-motion-state),
+        color var(--lg-motion-state),
+        box-shadow var(--lg-motion-state);
 }
 
 :is(#results-sidebar, #image-engine-panel) .engine-stat-row:hover:not(.lg-engine-stat-row--active) {
@@ -2142,7 +2148,7 @@ html[dir="rtl"] #image-filters-bar.open {
     font-size: 0.875rem;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color var(--lg-motion-state), border-color var(--lg-motion-state);
 }
 
 #results-page .lg-image-related-chip--pending {
@@ -2221,7 +2227,7 @@ html[dir="rtl"] #image-filters-bar.open {
     }
 }
 
-/* Popovers and phone sheets: More tabs, Sources, About this result. */
+/* Popovers and phone sheets: More tabs, Sources, About this result, a picture's menu. */
 :root,
 [data-theme="dark"] {
     --lg-popover-bg: var(--bg-light);
@@ -2257,8 +2263,8 @@ html[dir="rtl"] #image-filters-bar.open {
     inset: 0;
     z-index: 290;
     background: var(--overlay-bg);
-    animation: lg-scrim-in 200ms ease-out;
-    transition: opacity 200ms ease-in, display 200ms allow-discrete;
+    animation: lg-scrim-in var(--lg-sheet-in);
+    transition: opacity var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
 }
 
 .lg-sheet-scrim[hidden] {
@@ -2273,6 +2279,7 @@ html[dir="rtl"] #image-filters-bar.open {
 
 .lg-tabs-more-menu,
 .lg-image-sources-panel,
+.mp2-dropdown,
 #results-list .lg-result-about-panel {
     box-sizing: border-box;
     border: 0;
@@ -2302,9 +2309,9 @@ html[dir="rtl"] #image-filters-bar.open {
     overscroll-behavior: contain;
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
-    animation: lg-sheet-in 220ms ease-out;
+    animation: lg-sheet-in var(--lg-sheet-in);
     /* On the way out. A browser that can't delay `display` closes it at once. */
-    transition: transform 200ms ease-in, display 200ms allow-discrete;
+    transition: transform var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
 }
 
 .lg-image-sources-panel.lg-sheet[hidden],
@@ -2410,7 +2417,7 @@ html[dir="rtl"] #image-filters-bar.open {
 #results-page #results-tabs .lg-tabs-more svg,
 #results-page #results-tabs .lg-image-sources-pill svg {
     flex: none;
-    transition: transform 120ms ease;
+    transition: transform var(--lg-motion-state);
 }
 
 #results-page #results-tabs :is(.lg-tabs-more, .lg-image-sources-pill)[aria-expanded="true"] svg {
@@ -2469,7 +2476,7 @@ html[dir="rtl"] #image-filters-bar.open {
     font-size: 0.875rem;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color var(--lg-motion-state), border-color var(--lg-motion-state);
 }
 
 #results-page #results-tabs .lg-image-sources-pill:hover {
@@ -2516,11 +2523,17 @@ html[dir="rtl"] #image-filters-bar.open {
     border-radius: var(--theme-radius-lg);
 }
 
-.lg-image-sources-head {
+.lg-image-sources-head,
+#results-list .lg-result-about-head {
     display: flex;
     align-items: flex-start;
+    justify-content: space-between;
     gap: 0.5rem;
-    padding: 0 0.5rem 0.625rem 1.25rem;
+    padding: 0 0.75rem 0 1.25rem;
+}
+
+.lg-image-sources-head {
+    padding-bottom: 0.625rem;
 }
 
 .lg-image-sources-heading {
@@ -2531,9 +2544,10 @@ html[dir="rtl"] #image-filters-bar.open {
     min-width: 0;
 }
 
-.lg-image-sources-title {
+.lg-image-sources-title,
+#results-list .lg-result-about-title {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.125rem;
     font-weight: 500;
 }
 
@@ -2555,9 +2569,9 @@ html[dir="rtl"] #image-filters-bar.open {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    margin-top: -0.375rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-block: -0.5rem;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -2702,7 +2716,7 @@ label.lg-image-sources-row:hover {
 
 .lg-image-sources-empty-toggle svg {
     flex: none;
-    transition: transform 120ms ease;
+    transition: transform var(--lg-motion-state);
 }
 
 .lg-image-sources-empty-toggle[aria-expanded="true"] svg {
@@ -2884,8 +2898,8 @@ label.lg-image-sources-row:hover {
     max-height: calc(100vh - 6rem);
     min-width: 0;
     overflow-y: auto;
-    padding: 1.25rem 0 0.5rem;
-    border-radius: var(--theme-radius-xl);
+    padding: 1rem 0 0.75rem;
+    border-radius: var(--theme-radius-lg);
 }
 
 #results-list .lg-result-about-panel.lg-result-about-panel--end {
@@ -2898,30 +2912,11 @@ label.lg-image-sources-row:hover {
     bottom: calc(100% + 0.25rem);
 }
 
-#results-list .lg-result-about-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0.75rem 0 1.5rem;
-}
-
-#results-list .lg-result-about-close {
-    width: 2.5rem;
-    height: 2.5rem;
-    margin: 0;
-}
-
-#results-list .lg-result-about-title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 500;
-}
-
 #results-list .lg-result-about-site {
     display: flex;
     align-items: center;
     gap: 0.875rem;
-    padding: 0.875rem 1.5rem 1rem;
+    padding: 0.875rem 1.25rem 1rem;
 }
 
 #results-list .lg-result-about-favicon {
@@ -2969,7 +2964,7 @@ label.lg-image-sources-row:hover {
     gap: 0.625rem 1rem;
     align-items: center;
     margin: 0;
-    padding: 0 1.5rem 0.875rem;
+    padding: 0 1.25rem 0.875rem;
 }
 
 #results-list .lg-result-about-facts dt {
@@ -3021,7 +3016,7 @@ label.lg-image-sources-row:hover {
     width: 100%;
     box-sizing: border-box;
     min-height: 0;
-    padding: 0.6875rem 1.5rem;
+    padding: 0.6875rem 1.25rem;
     border: 0;
     border-radius: 0;
     background: none;
@@ -3040,10 +3035,6 @@ label.lg-image-sources-row:hover {
 #results-list .lg-result-about-panel :is(.lg-result-about-link, .lg-result-about-action) svg {
     flex: none;
     color: var(--text-secondary);
-}
-
-#results-list .lg-result-about-group {
-    padding-inline: 1.5rem;
 }
 
 /*
@@ -3109,9 +3100,9 @@ label.lg-image-sources-row:hover {
     opacity: 0;
     pointer-events: none;
     transition:
-        opacity 0.18s ease,
-        background-color 0.15s ease,
-        color 0.15s ease;
+        opacity var(--lg-motion-appear),
+        background-color var(--lg-motion-state),
+        color var(--lg-motion-state);
     transform: translateY(-50%);
 }
 
@@ -4004,7 +3995,7 @@ label.lg-image-sources-row:hover {
         opacity: var(--lg-drawer-content-opacity, 0);
         transform: none;
         pointer-events: none;
-        transition: opacity 160ms ease;
+        transition: opacity var(--lg-motion-state);
     }
 
 
@@ -4924,7 +4915,7 @@ label.lg-image-sources-row:hover {
     border-inline-end: 2px solid currentColor;
     border-block-end: 2px solid currentColor;
     transform: rotate(45deg) translateY(-1px);
-    transition: transform 120ms ease;
+    transition: transform var(--lg-motion-state);
 }
 
 #results-tabs .tools-toggle.is-open::after {
@@ -4944,10 +4935,11 @@ label.lg-image-sources-row:hover {
     max-width: min(18rem, calc(100vw - 2rem));
     margin: 0;
     padding: 0.35rem;
-    background: var(--lg-sidebar-row-surface);
-    border: 1px solid var(--border-light);
+    --lg-sidebar-row-surface: var(--lg-popover-bg);
+    background: var(--lg-popover-bg);
+    border: 0;
     border-radius: var(--theme-radius-lg);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    box-shadow: var(--lg-popover-shadow);
 }
 
 #results-page > .tools-panel.lg-filters-dropdown .tools-field {
@@ -5038,10 +5030,10 @@ label.lg-image-sources-row:hover {
     overflow-y: auto;
     scrollbar-width: thin;
     padding: 0.35rem;
-    background: var(--lg-sidebar-row-surface);
-    border: 1px solid var(--border-light);
+    background: var(--lg-popover-bg);
+    border: 0;
     border-radius: var(--theme-radius-lg);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    box-shadow: var(--lg-popover-shadow);
 }
 
 #results-page > .tools-panel.lg-filters-dropdown[data-lg-submenu-side="left"] .tools-field-menu {
@@ -5067,7 +5059,7 @@ label.lg-image-sources-row:hover {
     border-radius: var(--theme-radius-xs);
     text-align: start;
     cursor: pointer;
-    transition: background 120ms ease, box-shadow 120ms ease, color 120ms ease;
+    transition: background var(--lg-motion-state), box-shadow var(--lg-motion-state), color var(--lg-motion-state);
 }
 
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu > .tools-option:first-child,
@@ -5175,7 +5167,7 @@ label.lg-image-sources-row:hover {
     border: 0;
     border-radius: calc(var(--theme-radius-lg) - 0.35rem);
     box-shadow: none;
-    transition: background 120ms ease, box-shadow 120ms ease;
+    transition: background var(--lg-motion-state), box-shadow var(--lg-motion-state);
 }
 
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-filter::placeholder {
@@ -5403,7 +5395,7 @@ label.lg-image-sources-row:hover {
     border-radius: var(--theme-radius-xs);
     text-align: start;
     cursor: pointer;
-    transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    transition: background var(--lg-motion-state), color var(--lg-motion-state), box-shadow var(--lg-motion-state);
 }
 
 .degoog-img-filter-option:last-child:not(:only-child) {
@@ -7553,7 +7545,7 @@ select.settings-server-preset-select:hover,
     min-width: 2.5rem;
     min-height: 2.5rem;
     border-radius: var(--theme-radius-pill);
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color var(--lg-motion-state), color var(--lg-motion-state);
 }
 
 .ext-modal .ext-modal-close:hover {
@@ -7822,56 +7814,26 @@ select.settings-server-preset-select:hover,
     display: flex;
 }
 
-@keyframes lg-preview-panel-fade-out {
-    from {
-        opacity: 1;
-        visibility: visible;
-    }
-
-    to {
-        opacity: 0;
-        visibility: visible;
-    }
-}
-
-@keyframes lg-preview-content-fade-out {
-    from {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
-    to {
-        opacity: 0;
-        transform: translateY(0.5rem) scale(0.99);
-    }
-}
-
+/* A bottom sheet that slides in and out like the other sheets, until it is
+   docked beside the grid from 1000px. */
 #results-page:has(#results-layout.media-mode) #media-preview-panel {
     display: flex;
+    /* Over the image Filter button. */
+    z-index: 230;
     width: 100%;
     max-height: min(78vh, 48rem);
-    pointer-events: none;
-    transform: translateY(calc(100% + 1rem)) scale(0.985);
-    transform-origin: center bottom;
-    transition: transform 120ms ease, opacity 80ms ease;
-}
-
-#results-page:has(#results-layout.media-mode)
-    #media-preview-panel:not(.open):not(.lg-preview-closing) {
-    opacity: 0;
+    box-shadow: var(--lg-popover-shadow);
     visibility: hidden;
+    pointer-events: none;
+    transform: translateY(100%);
+    transition: transform var(--lg-sheet-out), visibility var(--lg-sheet-out);
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
-    opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(0) scale(1);
-    transition-delay: 0s;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open.lg-preview-opening {
-    transition: none;
+    transform: none;
+    transition: transform var(--lg-sheet-in);
 }
 
 /* Below 1000px a docked preview would leave the grid a few narrow columns, so
@@ -7883,19 +7845,12 @@ select.settings-server-preset-select:hover,
         --mp2-panel-width: 100vw;
         position: fixed;
         inset: auto 0 0;
-        z-index: 200;
         width: 100%;
         min-width: 0;
         max-width: none;
         height: auto;
         margin: 0;
         border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
-        transform: translateY(calc(100% + 1rem)) scale(0.985);
-        transform-origin: center bottom;
-    }
-
-    #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
-        transform: translateY(0) scale(1);
     }
 
     #results-page:has(#results-layout.media-mode) #results-layout #results-main {
@@ -7935,21 +7890,16 @@ select.settings-server-preset-select:hover,
                 )
         );
         position: sticky;
+        z-index: auto;
         flex: 0 0 0;
         width: 0;
         min-width: 0;
         max-width: 0;
         margin-inline: 0;
         border-radius: var(--theme-radius-xl);
-        transform: translateX(1.6rem) scale(0.975);
-        transform-origin: right center;
-        box-shadow: none;
-        transition: transform 120ms ease, opacity 80ms ease;
-    }
-
-    html[dir="rtl"] #results-page:has(#results-layout.media-mode) #media-preview-panel {
-        transform: translateX(-1.6rem) scale(0.975);
-        transform-origin: left center;
+        box-shadow: var(--mp2-panel-shadow);
+        transform: none;
+        transition: none;
     }
 
     #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
@@ -7958,11 +7908,6 @@ select.settings-server-preset-select:hover,
         min-width: 0;
         max-width: var(--mp2-panel-width);
         border-top: 1px solid var(--mp2-panel-border);
-        box-shadow: var(--mp2-panel-shadow);
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-        transform: translateX(0) scale(1);
         overflow: hidden;
     }
 
@@ -8000,89 +7945,37 @@ select.settings-server-preset-select:hover,
         border-start-end-radius: var(--theme-radius-xl);
     }
 
+    /* Out of the layout at once, so the grid takes the column back, while it
+       fades out where it was. */
     #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing {
         position: fixed;
-        top: var(--lg-preview-exit-top, 0px);
-        left: var(--lg-preview-exit-left, 0px);
-        right: auto;
-        bottom: auto;
-        width: var(--lg-preview-exit-width, var(--mp2-panel-width));
-        min-width: 0;
-        max-width: var(--lg-preview-exit-width, var(--mp2-panel-width));
-        height: var(--lg-preview-exit-height, auto);
-        max-height: var(--lg-preview-exit-height, auto);
+        top: var(--lg-preview-exit-top);
+        left: var(--lg-preview-exit-left);
+        width: var(--lg-preview-exit-width);
+        max-width: none;
+        height: var(--lg-preview-exit-height);
+        max-height: none;
         flex-basis: auto;
-        margin: 0;
         z-index: 30;
-        pointer-events: none;
-        opacity: 1;
         visibility: visible;
-        animation: lg-preview-panel-fade-out-desktop 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        animation: lg-preview-leave 280ms ease forwards;
     }
 
-    #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing .mp2-bar,
-    #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing .mp2-body {
-        animation: lg-preview-content-fade-out-desktop 240ms ease forwards;
+    html[dir="rtl"] #media-preview-panel {
+        --lg-preview-leave-x: -1.6rem;
     }
 
-    html[dir="rtl"] #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing {
-        animation: lg-preview-panel-fade-out-desktop-rtl 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-
-    @keyframes lg-preview-panel-fade-out-desktop {
-        from {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-            visibility: visible;
-        }
+    @keyframes lg-preview-leave {
         to {
             opacity: 0;
-            transform: translateX(4rem) scale(0.95);
-            visibility: visible;
+            transform: translateX(var(--lg-preview-leave-x, 1.6rem)) scale(0.975);
         }
     }
 
-    @keyframes lg-preview-panel-fade-out-desktop-rtl {
-        from {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-            visibility: visible;
-        }
-        to {
-            opacity: 0;
-            transform: translateX(-4rem) scale(0.95);
-            visibility: visible;
-        }
-    }
-
-    @keyframes lg-preview-content-fade-out-desktop {
-        from {
-            opacity: 1;
-        }
-        to {
-            opacity: 0;
-        }
-    }
-
-    #results-page:has(#results-layout.media-mode)
-        #media-preview-panel:not(.open) {
-        border-color: transparent;
-        box-shadow: none;
-    }
-
-    /* Closed docked preview must leave the flex row entirely — width:0 still
-       consumes --literallygoogle-media-row-gap and nudges the grid inward. */
-    #results-page:has(#results-layout.media-mode)
-        #media-preview-panel:not(.open):not(.lg-preview-closing) {
+    /* Closed, it leaves the flex row entirely: at width 0 it would still take
+       the row's gap and nudge the grid inward. */
+    #results-page:has(#results-layout.media-mode) #media-preview-panel:not(.open):not(.lg-preview-closing) {
         display: none;
-        flex: 0 0 0;
-        width: 0;
-        min-width: 0;
-        max-width: 0;
-        margin: 0;
-        padding: 0;
-        border-width: 0;
-        overflow: hidden;
     }
 }
 
@@ -8098,6 +7991,19 @@ select.settings-server-preset-select:hover,
     padding: 0.65rem 0.55rem 0.55rem 0.7rem;
     border-bottom: 1px solid var(--mp2-panel-border);
     min-height: 2.65rem;
+}
+
+/* The grab handle of the other sheets. */
+@media (max-width: 999px) {
+    .mp2-bar::before {
+        content: "";
+        position: absolute;
+        top: 0.3rem;
+        inset-inline: calc(50% - 1rem);
+        height: 0.25rem;
+        border-radius: var(--theme-radius-pill);
+        background: var(--border);
+    }
 }
 
 .mp2-body {
@@ -8194,10 +8100,10 @@ select.settings-server-preset-select:hover,
     padding: 0;
     flex-shrink: 0;
     transition:
-        background 120ms ease,
-        color 120ms ease,
-        border-color 120ms ease,
-        transform 120ms ease;
+        background var(--lg-motion-state),
+        color var(--lg-motion-state),
+        border-color var(--lg-motion-state),
+        transform var(--lg-motion-state);
 }
 
 .mp2-btn:hover {
@@ -8221,31 +8127,26 @@ select.settings-server-preset-select:hover,
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    min-width: 9.5rem;
-    background: var(--mp2-panel-chrome);
-    border: 1px solid var(--mp2-panel-border);
-    border-radius: var(--theme-radius-md);
-    padding: 0.3rem;
-    box-shadow: 0 10px 26px color-mix(in srgb, var(--text-primary) 14%, transparent);
     z-index: 30;
+    min-width: 9.5rem;
+    padding: 0.5rem 0;
+    border-radius: var(--theme-radius-md);
 }
 
 .mp2-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
     width: 100%;
-    padding: 0.5rem 0.7rem;
-    border: none;
-    border-radius: var(--theme-radius-pill);
-    background: transparent;
+    padding: 0.625rem 1.125rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
     color: var(--text-primary);
-    font-size: 0.88rem;
-    font-family: inherit;
-    cursor: pointer;
-    text-align: left;
+    font: inherit;
+    text-align: start;
     white-space: nowrap;
-    transition: background 100ms ease;
+    cursor: pointer;
 }
 
 /* Author `display: flex` beats UA `[hidden]`; keep menu items actually hidden. */
@@ -8253,8 +8154,9 @@ button.mp2-item[hidden] {
     display: none;
 }
 
-.mp2-item:hover {
-    background: color-mix(in srgb, var(--bg-hover) 75%, transparent);
+.mp2-item:is(:hover, :focus-visible) {
+    background: var(--bg-hover);
+    outline: none;
 }
 
 /* RTL: flip the prev/next chevrons so ‹ › become › ‹ */
@@ -8332,7 +8234,7 @@ button.mp2-item[hidden] {
     justify-content: center;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 180ms ease;
+    transition: opacity var(--lg-motion-appear);
 }
 
 #img-lightbox.open {
@@ -8387,7 +8289,7 @@ button.mp2-item[hidden] {
     user-select: none;
     -webkit-user-drag: none;
     transform-origin: 50% 50%;
-    transition: transform 180ms ease;
+    transition: transform var(--lg-motion-appear);
     will-change: transform, transform-origin;
 }
 
@@ -8415,10 +8317,10 @@ button.mp2-item[hidden] {
     backdrop-filter: blur(14px) saturate(130%);
     -webkit-backdrop-filter: blur(14px) saturate(130%);
     transition:
-        transform 120ms ease,
-        background 120ms ease,
-        border-color 120ms ease,
-        box-shadow 120ms ease;
+        transform var(--lg-motion-state),
+        background var(--lg-motion-state),
+        border-color var(--lg-motion-state),
+        box-shadow var(--lg-motion-state);
 }
 
 .lg-lightbox-close:hover,
@@ -8530,9 +8432,9 @@ button.mp2-item[hidden] {
     border-radius: var(--theme-radius-md);
     cursor: pointer;
     transition:
-        border-color 120ms ease,
-        opacity 120ms ease,
-        transform 120ms ease;
+        border-color var(--lg-motion-state),
+        opacity var(--lg-motion-state),
+        transform var(--lg-motion-state);
 }
 
 .media-preview-more-item:hover {
@@ -8581,49 +8483,19 @@ button.mp2-item[hidden] {
     color: var(--text-primary);
 }
 
-#results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-bar,
-#results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-body {
-    opacity: 0;
-    transform: translateY(0.7rem) scale(0.985);
-    transition: none;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar,
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-body {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar {
-    transition-delay: 0s;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-body {
-    transition-delay: 0s;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing {
-    animation: lg-preview-panel-fade-out 280ms ease forwards;
-    visibility: visible;
-    pointer-events: none;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing .mp2-bar,
-#results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing .mp2-body {
-    animation: lg-preview-content-fade-out 240ms ease forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
     #img-lightbox,
     .lg-lightbox-close,
     #results-page:has(#results-layout.media-mode) #media-preview-panel,
-    #results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-bar,
-    #results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-body,
     .mp2-btn,
     .mp2-item {
         transition: none !important;
         transform: none !important;
         animation: none !important;
+    }
+
+    #media-preview-panel.lg-preview-closing {
+        visibility: hidden !important;
     }
 
     .lg-lightbox-img {
@@ -8648,8 +8520,8 @@ button.mp2-item[hidden] {
     white-space: nowrap;
     z-index: 9999;
     transition:
-        opacity 180ms ease,
-        transform 180ms ease;
+        opacity var(--lg-motion-appear),
+        transform var(--lg-motion-appear);
 }
 
 .mp2-toast.mp2-toast--visible {
@@ -8862,7 +8734,7 @@ button.mp2-item[hidden] {
     background: transparent;
     color: inherit;
     cursor: pointer;
-    transition: transform 120ms ease;
+    transition: transform var(--lg-motion-state);
 }
 
 .lg-error-art--static {

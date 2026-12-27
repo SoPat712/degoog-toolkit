@@ -339,7 +339,7 @@ Theme JS (`scripts/search.js`) hoists the notice into `#results-meta` **only on 
 
 - `#results-header`: `position: sticky; top: 0` from 768px (it scrolls with the page on phones), `z-index: 120`, `background: var(--bg)`; `.scrolled` adds the bottom border.
 - Image filter control: one fixed surface expands from a 56px circle to its content height in 320ms. See **FAB (image filters)** below.
-- Media preview panel: docked beside the grid only from 1000px. Below that it is a bottom sheet (`position: fixed`, full width, `--mp2-panel-width: 100vw`), as on phones; core docks from 768px, so the 768–999px band puts its sheet geometry back. A docked panel there left the grid three ~80px columns. The image Filter button hides while the sheet is open.
+- Media preview panel: docked beside the grid only from 1000px. Below that it is a bottom sheet (`position: fixed`, full width, `--mp2-panel-width: 100vw`), as on phones; core docks from 768px, so the 768–999px band puts its sheet geometry back. A docked panel there left the grid three ~80px columns. The sheet slides over the image Filter button.
 - Media preview panel (desktop docked, ≥1000px): `position: sticky`; outer shell `overflow: hidden` with full `border-radius`; scroll on `.mp2-body` so the scrollbar stays inside the rounded card. Panel width stays at CSS `--mp2-panel-width: min(30rem, calc(100vw - 2rem))` — do not shrink it dynamically to the grid gap.
 - LiterallyApple media preview: the header stays a bordered pill, but its inline padding is `calc(1rem - 1px)` so the favicon and the close button sit on `.mp2-body`'s `1rem` content edge (the image card, title, actions). The related grid drops core's inline padding (`clamp(1rem, 4vw, 1.25rem)`) and uses the same edge, so docked and sheet panels have one left and one right edge.
 
@@ -435,11 +435,17 @@ Slow or failed images must not hide result text or collapse its reserved space.
 
 | Duration | Easing | Use |
 | --- | --- | --- |
-| `120ms` | ease | Hover, toggle, pill state |
-| `180ms` | ease | Toasts |
-| `220–250ms` | ease / custom cubic | Drawer open |
+| `--lg-motion-state` (`120ms`) | ease | Hover, toggle, chevron, pill state |
+| `--lg-motion-appear` (`180ms`) | ease | Toasts, lightbox |
+| `--lg-sheet-in` (`220ms`) | ease-out | Bottom sheets and their scrim, opening |
+| `--lg-sheet-out` (`200ms`) | ease-in | Bottom sheets and their scrim, closing |
+| `280ms` | ease | Docked image preview, closing |
 | `320ms` | cubic-bezier(.2, .8, .2, 1) | Single image-filter surface width/height |
 | `140–240ms` | ease | Filter content opacity/translation |
+
+New rules use these variables instead of their own times. LiterallyApple uses `--la-duration` and `--la-ease` for the first two and has the same sheet variables.
+
+**Bottom sheets:** Sources and About this result (phones) and the image preview (below 1000px) are the same kind of sheet: a grab handle, a slide up and down with no fade, and a drag down from the top of their content that closes them. `search.js` owns this (`setSheetScrim`, `wireSheetSwipe`) and shares it with `result-about.js` through `window.LgSheets`. A long drag slides on from the finger; a short one springs back. The image preview has no scrim, so the grid behind it stays usable.
 
 Philosophy: quick feedback on controls; slower only for spatial hierarchy (drawers, FAB morph). Motion should support hierarchy, not call attention to itself.
 
@@ -459,7 +465,7 @@ cannot move the glyph during rotation. Reduced-motion preferences skip the spin.
 
 ## Menus, drawers, and sidebars
 
-- Desktop filter menus: Google-like popovers — compact, rounded, light shadow, tight row spacing.
+- Menus and popovers (More tabs, Sources, About this result, web filters, the image preview's ⋮ menu): one look, `--lg-popover-bg` and `--lg-popover-shadow` without a border.
 - Mobile image filters: content-sized expanding button; physical left/right placement follows the selected setting (auto follows language/direction).
 - Drawer headers: title, close control, bottom border — no extra decoration.
 - Engine performance, related searches, and knowledge cards share the same card shell language.

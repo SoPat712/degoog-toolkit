@@ -1,6 +1,6 @@
 // Result header (site line + breadcrumb) and the About this result panel.
-// degoog wraps each theme script in its own function, so the few helpers
-// shared with search.js are repeated here.
+// degoog wraps each theme script in its own function: small helpers shared with
+// search.js are repeated here, and its bottom sheets come from window.LgSheets.
 const LA_LANG_DICT = {
     en: {
         close: "Close",
@@ -21,25 +21,6 @@ const PHONE_SHEET_QUERY = window.matchMedia("(max-width: 767px)");
 function getLaTranslation(key) {
     const attrName = `data-t-${key.replace(/([A-Z])/g, "-$1").toLowerCase()}`;
     return document.getElementById("results-page")?.getAttribute(attrName) || LA_LANG_DICT.en[key] || key;
-}
-
-// search.js has the same function and says why the scrim closes on a click.
-function setSheetScrim(owner, on, close) {
-    let scrim = document.getElementById("lg-sheet-scrim");
-    if (!on) {
-        if (scrim?.dataset.owner === owner) scrim.hidden = true;
-        return;
-    }
-    if (!scrim) {
-        scrim = document.createElement("div");
-        scrim.id = "lg-sheet-scrim";
-        scrim.className = "lg-sheet-scrim";
-        scrim.setAttribute("aria-hidden", "true");
-        document.body.appendChild(scrim);
-    }
-    scrim.dataset.owner = owner;
-    scrim.onclick = close;
-    scrim.hidden = false;
 }
 
 (() => {
@@ -304,18 +285,19 @@ function setSheetScrim(owner, on, close) {
         toggle.setAttribute("aria-expanded", String(open));
         if (!open) {
             panel.classList.remove("lg-result-about-panel--above", "lg-result-about-panel--end");
-            if (!document.querySelector(`#results-list ${PANEL_SELECTOR}:not([hidden])`)) setSheetScrim("about", false);
+            if (!document.querySelector(`#results-list ${PANEL_SELECTOR}:not([hidden])`)) window.LgSheets?.setScrim("about", false);
             if (panel.contains(document.activeElement)) toggle.focus({ preventScroll: true });
             return;
         }
         const url = parseResultUrl(item.querySelector("a.result-title")?.href || "");
         if (url && !panel.querySelector(".lg-result-about-content")) {
             panel.prepend(buildContent(item, url));
+            window.LgSheets?.wireSwipe(panel, PHONE_SHEET_QUERY, () => closePanel(panel));
         }
         closeOthers(panel);
         const sheet = PHONE_SHEET_QUERY.matches;
         panel.classList.toggle("lg-sheet", sheet);
-        setSheetScrim("about", sheet, () => closeOthers(null));
+        window.LgSheets?.setScrim("about", sheet, () => closeOthers(null));
         panel.focus({ preventScroll: true });
         if (sheet) return;
         // Open from the ⋮ towards the line end; flip when that runs off screen.
