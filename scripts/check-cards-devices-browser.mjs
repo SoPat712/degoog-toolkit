@@ -19,6 +19,7 @@ const CARDS = [
   ["periodic-table", "periodic table"], ["periodic-table", "gold element"], ["until", "days until july 4"],
   ["unit-slot", "5 miles to km"], ["color-translator", "coral hex code"], ["speedtest", "speed test"],
   ["translate-slot", "translate hello to spanish"], ["translate-slot", "translate"],
+  ["translate-slot", "comment dit-on bonjour en espagnol"],
 ];
 const answers = async (address) => /translate/.test(String(address))
   ? Response.json([[["Hola", "hello", null, null, 10]], null, "en"])

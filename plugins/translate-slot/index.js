@@ -1,4 +1,7 @@
+import { compilePhrases, matchPhrase, PHRASE_LANGUAGES } from "./phrases.js";
+
 let template = "";
+let phrases = null;
 let externalFetch = (...args) => fetch(...args);
 let cache = null;
 function t(key) {
@@ -272,11 +275,22 @@ async function initPlugin(ctx) {
   if (typeof ctx?.fetch === "function") {
     externalFetch = (...args) => ctx.fetch(...args);
   }
+  phrases = await readPhrases(ctx);
   cache = createExtensionCache(
     ctx,
     "ext:translate-slot:translations",
     TRANSLATION_CACHE_TTL_MS,
   );
+}
+
+async function readPhrases(ctx) {
+  if (typeof ctx?.readFile !== "function") return null;
+  const skip = (lang, error) => console.warn(`[translate-slot] phrases/${lang}.json was skipped: ${error?.message || error}`);
+  const files = {};
+  await Promise.all(PHRASE_LANGUAGES.map(async (lang) => {
+    try { files[lang] = JSON.parse(await ctx.readFile(`phrases/${lang}.json`)); } catch (error) { skip(lang, error); }
+  }));
+  return compilePhrases(files, { codes: TARGET_LANGUAGE_CODES, searchWords: [...IMPLICIT_SEARCH_WORDS], reportSkipped: skip });
 }
 
 function configurePlugin(saved) {
@@ -346,8 +360,7 @@ export const slot = {
       const inLanguage = said.match(/\S\s+(?:in|into)\s+(.+)$/i)?.[1];
       return Boolean(inLanguage && resolveLanguage(inLanguage)) || Boolean(parseTranslationQuery(said).text);
     }
-    const parsed = parseTranslationQuery(q, { forceIntent: false });
-    return parsed.hasIntent && Boolean(parsed.text || parsed.languagesOnly);
+    return Boolean(readQuery(q));
   },
 
   async execute(query, context) {
@@ -359,12 +372,9 @@ export const slot = {
     if (TRANSLATOR_LAUNCHER_RE.test(cleaned)) {
       return renderExecution(emptyParsed(true), context, { allowEmpty: true });
     }
-    // Parse the way trigger() did first, so a query matched on a full language
+    // Read it the way trigger() did first, so a query matched on a full language
     // name is not reinterpreted with the looser bare-code rules.
-    const natural = parseTranslationQuery(cleaned, { forceIntent: false });
-    const parsed = natural.hasIntent && (natural.text || natural.languagesOnly)
-      ? natural
-      : parseTranslationQuery(cleaned, { forceIntent: true });
+    const parsed = readQuery(cleaned) || parseTranslationQuery(cleaned, { forceIntent: true });
     return renderExecution(parsed, context, { allowEmpty: true });
   },
 };
@@ -395,39 +405,7 @@ async function renderExecution(parsed, context, options = {}) {
     target: parsed.target || settings.defaultTarget,
   };
 
-  let translation = null;
-  if (base.text) {
-    translation = await translateWithFallback(base, settings.preferredProvider, {
-      fallback: true,
-    });
-    // "translate good morning" names no language, and the default target may be
-    // the one it is already in. Try another before reporting a failure.
-    const isUnchanged = (outcome) => outcome.ok &&
-      outcome.result.translatedText.trim().toLowerCase() === base.text.trim().toLowerCase();
-    let unchanged = isUnchanged(translation);
-    // A borrowed word is often detected as the target language, so "merci" comes
-    // back as "merci". Ask again as if it were from the languages English borrows from.
-    if (unchanged && base.source === "auto" && base.text.split(/\s+/).length <= 2) {
-      const guesses = ["fr", "es", "it", "de"].filter((code) => code !== base.target);
-      const outcomes = await Promise.all(guesses.map((source) =>
-        translateWithFallback({ ...base, source }, settings.preferredProvider, { fallback: false })
-          .catch(() => ({ ok: false }))));
-      const found = outcomes.findIndex((outcome) => outcome.ok && !isUnchanged(outcome));
-      if (found >= 0) {
-        translation = outcomes[found];
-        base.source = guesses[found];
-        unchanged = false;
-      }
-    }
-    if ((!translation.ok || unchanged) && !parsed.explicitTarget) {
-      const other = { ...base, target: base.target === "en" ? "es" : "en" };
-      const retry = await translateWithFallback(other, settings.preferredProvider, { fallback: true });
-      if (retry.ok) {
-        base.target = other.target;
-        translation = retry;
-      }
-    }
-  }
+  const translation = base.text ? await findTranslation(base, parsed) : null;
 
   const html = renderCard({
     text: base.text,
@@ -452,6 +430,71 @@ async function renderExecution(parsed, context, options = {}) {
   }, context);
 
   return { title: "", html };
+}
+
+const homeScript = (home) => ({ ru: /\p{Script=Cyrillic}/u, uk: /\p{Script=Cyrillic}/u, "zh-CN": /\p{Script=Han}/u })[home] ||
+  /\p{Script=Latin}/u;
+
+// Asks for the translation, and asks again when the answer is only the same words back. `base` ends up holding the
+// languages that gave the answer.
+async function findTranslation(base, parsed) {
+  const ask = (changes, options) => translateWithFallback({ ...base, ...changes }, settings.preferredProvider, options)
+    .catch(() => ({ ok: false }));
+  const isUnchanged = (outcome) => outcome.ok &&
+    outcome.result.translatedText.trim().toLowerCase() === base.text.trim().toLowerCase();
+  const isAnswer = (outcome) => outcome.ok && !isUnchanged(outcome);
+
+  const likelySources = parsed.likelySources || [];
+  // Between two likely languages, the detected one decides.
+  const detected = likelySources.length > 1 ? await ask({}, { fallback: true }) : null;
+  if (detected && isAnswer(detected) && likelySources.includes(detected.result.detectedSource)) return detected;
+  for (const source of likelySources) {
+    const likely = await ask({ source }, { fallback: true });
+    if (isAnswer(likely)) {
+      base.source = source;
+      return likely;
+    }
+  }
+
+  const translation = await ask({}, { fallback: true });
+  if (isAnswer(translation)) return translation;
+
+  // "traduis bonjour", "que veut dire en anglais below" and "谢谢 перевод с китайского" are already in the language
+  // asked for, so the other one is wanted. A word like "table" is the same in both, and stays.
+  const isForeign = parsed.home && (base.text.trim().split(/\s+/).length > 2 || !homeScript(parsed.home).test(base.text));
+  if (parsed.home && isUnchanged(translation) && (parsed.asksMeaning || !parsed.explicitTarget || isForeign)) {
+    const other = base.target !== parsed.home
+      ? { source: base.source, target: parsed.home }
+      : { source: parsed.home, target: settings.defaultTarget !== parsed.home ? settings.defaultTarget : "en" };
+    const answer = await ask(other, { fallback: true });
+    if (isAnswer(answer)) {
+      Object.assign(base, other);
+      return answer;
+    }
+  }
+
+  // A borrowed word is often detected as the target language, so "merci" comes
+  // back as "merci". Ask again as if it were from the languages English borrows from.
+  if (translation.ok && base.source === "auto" && base.text.split(/\s+/).length <= 2) {
+    const guesses = ["fr", "es", "it", "de"].filter((code) => code !== base.target && !likelySources.includes(code));
+    const outcomes = await Promise.all(guesses.map((source) => ask({ source }, { fallback: false })));
+    const found = outcomes.findIndex(isAnswer);
+    if (found >= 0) {
+      base.source = guesses[found];
+      return outcomes[found];
+    }
+  }
+  // "translate good morning" names no language, and the default target may be
+  // the one it is already in. Try another before reporting a failure.
+  if (!parsed.explicitTarget) {
+    const target = base.target === "en" ? "es" : "en";
+    const other = await ask({ target }, { fallback: true });
+    if (other.ok) {
+      base.target = target;
+      return other;
+    }
+  }
+  return translation;
 }
 
 async function handleTranslateRoute(request) {
@@ -778,6 +821,29 @@ async function fetchWithTimeout(url, init) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+// The phrase files know whole sentences, so they go before the English parser's "<words> in <language>", which
+// also accepts names like "italiano" and would take "cosa significa ciao in italiano" for text.
+function readQuery(query) {
+  const english = parseTranslationQuery(query, { forceIntent: false });
+  const found = matchPhrase(query, phrases);
+  const saysTranslate = stripLeadingIntent(query).hasIntent;
+  if (found && !found.isSearch && (!saysTranslate || found.kind === "translator")) return parsedPhrase(found);
+  if (found?.isSearch && !saysTranslate) return null;
+  return english.hasIntent && (english.text || english.languagesOnly) ? english : null;
+}
+
+function parsedPhrase(found) {
+  return {
+    // "traduire hello" names no language: whoever types it most likely wants French.
+    ...parsedResult(found.text, found.source, found.target || found.home, true),
+    explicitTarget: Boolean(found.target),
+    home: found.home,
+    likelySources: found.likelySources,
+    // "que veut dire en anglais below" quotes the English word, so its French meaning is the answer.
+    asksMeaning: found.kind === "meaning",
+  };
 }
 
 function parseTranslationQuery(input, options = {}) {

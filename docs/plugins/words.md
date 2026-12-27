@@ -34,6 +34,7 @@ Translates words and whole sentences, shows how to pronounce other scripts, and 
 - `translate good morning to french`
 - `how do you say thank you in japanese`
 - `translate bonjour` goes to your default language
+- `comment dit-on merci en japonais` or `wie sagt man danke auf spanisch`: you can ask in English, German, Spanish, French, Italian, Portuguese, Russian, Ukrainian or Chinese
 
 | Setting | What it does | Default |
 | --- | --- | --- |

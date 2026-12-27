@@ -84,7 +84,16 @@ test("the searches and settings in the guides exist in the plugins", async () =>
     const parts = [...new Set(Object.values(module))].filter((part) => part && typeof part === "object" && !Array.isArray(part));
     const slots = parts.filter((part) => typeof part.trigger === "function");
     const commands = parts.filter((part) => typeof part.trigger === "string");
-    for (const slot of slots) await slot.configure?.(settings);
+    const folder = new URL(`../${plugin.path}/`, import.meta.url);
+    for (const slot of slots) {
+      // Translate reads the ways to ask in other languages from its own folder.
+      await slot.init?.({
+        template: "", readFile: async (file) => readFileSync(new URL(file, folder), "utf8"),
+        fetch: async () => new Response("", { status: 503 }), routeUrl: (route) => `/${route}`, apiBase: "",
+        useCache: () => ({ get: async () => null, set: async () => {}, delete: async () => {}, clear: async () => {} }),
+      });
+      await slot.configure?.(settings);
+    }
 
     const $ = load("");
     const searches = section.filter("ul.searches").find("li > code:first-child").map((_, code) => $(code).text()).get();
