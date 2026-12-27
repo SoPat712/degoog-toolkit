@@ -161,7 +161,7 @@
       "path": "plugins/until",
       "name": "Until",
       "description": "Countdowns and elapsed time for worldwide holidays: 'when is Christmas', 'when was Ganesh Chaturthi', or 'how long ago was Easter'. Free offline regional calendars; no holiday API needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.7.2",
+      "version": "1.8.0",
       "type": "slot",
       "minDegoogVersion": "0.24.0"
     },
@@ -284,7 +284,7 @@
       "path": "plugins/nutrition",
       "name": "Nutrition",
       "description": "Nutrition facts with servings, daily values, vitamins and minerals from USDA FoodData Central. Try 'calories in a banana' or 'protein in eggs'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     }

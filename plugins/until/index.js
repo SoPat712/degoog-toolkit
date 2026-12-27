@@ -1,9 +1,11 @@
 import chronoEn from "./vendor/chrono-node/dist/cjs/locales/en/index.js";
 import { calendarId, isOfficialHolidayName, matchHoliday, resolveHoliday } from "./holidays.mjs";
 import { normalizeHolidayName } from "./holiday-names.mjs";
+import { readLocalSearches } from "./local-searches.mjs";
 import { parseSeasonTarget } from "./seasons.mjs";
 
 let template = "";
+let localSearches = () => [];
 
 const chrono = chronoEn?.casual ? chronoEn : chronoEn.default || chronoEn;
 const untilChrono = chrono.casual?.clone ? chrono.casual.clone() : chrono.casual;
@@ -214,22 +216,23 @@ export const slot = {
     description: "Preferred country/region (US, IN, GB, CA, US.NE, etc.). You can also search 'Thanksgiving in Canada'. The chosen calendar is shown on the card. Some regional festivals have limited year coverage.",
   }],
 
-  init(ctx) {
+  async init(ctx) {
     template = ctx.template || FALLBACK_TEMPLATE;
+    localSearches = await readLocalSearches(ctx);
   },
 
   configure: configureSettings,
 
   trigger(query) {
     if (isCommandQuery(query)) return true;
-    return Boolean(parseUntilQuery(query, { allowTargetOnly: false }));
+    return Boolean(readQuery(query, { allowTargetOnly: false }));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
     const isCommand = isCommandQuery(query);
     const now = new Date();
-    const parsed = parseUntilQuery(query, { allowTargetOnly: isCommand, now });
+    const parsed = readQuery(query, { allowTargetOnly: isCommand, now });
     if (!parsed) {
       return isCommand
         ? { title: "", html: USAGE_HTML }
@@ -244,6 +247,20 @@ export const slot = {
 
 export const slotPlugin = slot;
 export default slot;
+
+// "Wie viele tage bis weihnachten" is answered as "days until christmas", with the calendar that fits the language.
+function readQuery(query, options) {
+  const own = parseUntilQuery(query, options);
+  // The calendars know many foreign names, but "tag der arbeit countdown" isn't about the US Labor Day.
+  if (own && !own.target.foreignName) return own;
+  for (const { search, calendar } of localSearches(stripCommandPrefix(String(query || "").trim()), settings.holidayCalendar, { dayAlone: options.allowTargetOnly })) {
+    const parsed = parseUntilQuery(search, { ...options, calendar });
+    // "Countdown 2019" is a film.
+    const isOver = /\bcountdown\b/i.test(query) && parsed?.target.date < (options.now || new Date());
+    if (parsed && !isOver) return parsed;
+  }
+  return own;
+}
 
 export function parseUntilQuery(input, options = {}) {
   const original = String(input || "").trim();
@@ -925,7 +942,7 @@ function viewerDayTargets(query, parsed, now, allowTargetOnly) {
     const asOf = parsed.direction === "past"
       ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999)
       : day;
-    const target = parseUntilQuery(query, { allowTargetOnly, now: asOf })?.target;
+    const target = readQuery(query, { allowTargetOnly, now: asOf })?.target;
     if (!target?.date || target.unavailable || target.instant || target.anchor) continue;
     const wall = wallTime(target.date);
     differs ||= wall !== serverWall;

@@ -89,7 +89,7 @@ const NON_FOOD_WORDS = new Set([
   "cat", "child", "clinical", "community", "count", "day", "dog", "elderly", "empty", "enteral", "extra",
   "fat", "functional", "generator", "global", "gram", "guideline", "high", "holistic", "hour", "human",
   "infant", "kg", "kid", "kilo", "kilogram", "km", "label", "lb", "life", "low", "maintenance", "maker", "man",
-  "mile", "minute", "month", "negative", "net", "optimum", "panel", "parenteral", "pdf", "person", "pet",
+  "mile", "minute", "month", "muscle", "negative", "net", "optimum", "panel", "parenteral", "pdf", "person", "pet",
   "plant", "pound", "precision", "pregnancy", "prenatal", "printable", "protein", "public", "resting", "run",
   "running", "school", "senior", "sex", "sheet", "sleep", "sport", "step", "student", "template", "total",
   "ultimate", "walk", "walking", "week", "woman", "workout", "year", "zero",
@@ -102,6 +102,10 @@ const PORTION_HINTS = new Set([
   "small", "stick", "tablespoon", "tbsp", "teaspoon", "tsp",
 ]);
 const PORTION_ALIASES = { tablespoon: "tbsp", teaspoon: "tsp" };
+// "500 ml of milk", "1.5 kg potatoes": grams, or millilitres that the food's own cup or fluid ounce turns into grams.
+const AMOUNT_RE = /^(\d+(?:\.\d+)?)\s*(?:(g|grams?)|(kg|kilos?|kilogram(?:me)?s?)|(ml|millilit(?:er|re)s?)|(cl|centilit(?:er|re)s?)|(l|lit(?:er|re)s?))\s+(?:of\s+)?/i;
+const WRITTEN_AMOUNT_RE = /^(half(?: an?)?|an?|one)\s+(?=(?:kilo(?:gram(?:me)?)?|lit(?:er|re))\s)/i;
+const MAX_AMOUNT = 2000;
 
 // Words a description may carry beyond the requested food without changing it.
 export const DESCRIPTORS = new Set([
@@ -131,17 +135,25 @@ function cleanFood(value) {
   let grams = null;
   let count = null;
   let hint = "";
-  const gramMatch = food.match(/^(\d+(?:\.\d+)?)\s*(?:g|grams?)\s+(?:of\s+)?/i);
-  if (gramMatch) {
-    grams = Number(gramMatch[1]);
-    food = food.slice(gramMatch[0].length);
+  let volume = null;
+  food = food.replace(WRITTEN_AMOUNT_RE, (written) => (/^half/i.test(written) ? "0.5 " : "1 "));
+  const amount = food.match(AMOUNT_RE);
+  if (amount) {
+    const [whole, typed, isGrams, isKilos, isMillilitres, isCentilitres] = amount;
+    const number = Number(typed);
+    if (isGrams || isKilos) grams = Math.round(number * (isKilos ? 1000 : 1) * 10) / 10;
+    else if (isMillilitres) volume = { ml: number, label: `${number} ml` };
+    else if (isCentilitres) volume = { ml: number * 10, label: `${number} cl` };
+    else volume = { ml: number * 1000, label: `${number} l` };
+    food = food.slice(whole.length);
   } else {
     const countMatch = food.match(/^(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+/i);
     if (countMatch) {
       count = COUNT_WORDS[countMatch[1].toLowerCase()] ?? Number(countMatch[1]);
       food = food.slice(countMatch[0].length);
     }
-    const hintMatch = food.match(/^([a-z]+?)s?\s+(?:of\s+)?(?=\S)/i);
+    // "Glass noodles" are a food, so a glass needs its "of".
+    const hintMatch = food.match(/^(glass)(?:es)?\s+of\s+(?=\S)/i) || food.match(/^([a-z]+?)s?\s+(?:of\s+)?(?=\S)/i);
     if (hintMatch && PORTION_HINTS.has(hintMatch[1].toLowerCase())) {
       const word = hintMatch[1].toLowerCase();
       hint = PORTION_ALIASES[word] || word;
@@ -149,14 +161,14 @@ function cleanFood(value) {
     }
   }
   food = food.replace(/^(?:the|some|per)\s+/i, "").trim();
-  return { food, grams, count, hint };
+  return { food, grams, volume, count, hint };
 }
 
 /**
  * Parse explicit nutrition intent: "calories in a banana", "banana nutrition",
  * "protein in eggs", "vit c in oranges", "nutrition facts avocado". Returns
- * { food, words, focus, grams, count, hint } or null; `focus` is the card key
- * of the nutrient the query names, or "calories".
+ * { food, words, focus, grams, volume, count, hint } or null; `focus` is the card
+ * key of the nutrient the query names, or "calories".
  */
 export function parseNutritionQuery(value) {
   const raw = String(value || "").trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "");
@@ -167,13 +179,14 @@ export function parseNutritionQuery(value) {
     const match = raw.match(pattern);
     if (!match) continue;
     const focus = nutrientKey(match.groups.nutrient) || "calories";
-    const { food, grams, count, hint } = cleanFood(match.groups.food);
+    const { food, grams, volume, count, hint } = cleanFood(match.groups.food);
     const words = foodWords(food).filter((word) => !STOP_WORDS.has(word));
     const core = words.filter((word) => !DESCRIPTORS.has(word));
     if (!core.length || words.length > 5 || food.length < 2 || food.length > 50) return null;
     if (/\d/.test(food) || QUESTION_LEAD.test(food) || core.some((word) => NON_FOOD_WORDS.has(word))) return null;
-    if (grams !== null && !(grams > 0 && grams <= 2000)) return null;
-    return { food, words, focus, grams, count, hint };
+    const amount = grams ?? volume?.ml ?? null;
+    if (amount !== null && !(amount > 0 && amount <= MAX_AMOUNT)) return null;
+    return { food, words, focus, grams, volume, count, hint };
   }
   return null;
 }
