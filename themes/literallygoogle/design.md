@@ -486,7 +486,7 @@ cannot move the glyph during rotation. Reduced-motion preferences skip the spin.
 
 ## FAB (image filters)
 
-The shared `scripts/image-filters.js` controller and `image-filters.css` are loaded before `scripts/search.js` in both themes.
+The shared `scripts/image-filters.js` controller and `image-filters.css` run before `scripts/search.js` in both themes. Pages load one compact file each for styles and scripts (`style.min.css`, `scripts/page.min.js`), built from these sources by `npm run build:themes`.
 
 - One persistent `#lg-image-filter-control` surface contains the native `#image-filters-bar` and the same `#lg-image-tools-fab` button in both states. Do not nest interactive controls inside a button.
 - The bottom edge and filter icon stay anchored. The surface expands from 3.5rem to at most 23.5rem wide and the measured content height; it never reserves 44rem of empty space.

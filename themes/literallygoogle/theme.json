@@ -2,7 +2,7 @@
   "name": "LiterallyGoogle",
   "author": "SoPat712",
   "description": "A Google-like theme with a sticky header and full-width plugin slots.",
-  "css": "style.css",
+  "css": "style.min.css",
   "settingsSchema": [
     {
       "key": "phoneLayout",

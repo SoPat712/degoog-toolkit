@@ -2,7 +2,7 @@
   "name": "LiterallyApple",
   "author": "SoPat712",
   "description": "Apple-inspired liquid glass theme with translucent materials, capsule controls, and full-width plugin slots.",
-  "css": "style.css",
+  "css": "style.min.css",
   "settingsSchema": [
     {
       "key": "sidebarPanelsMobile",

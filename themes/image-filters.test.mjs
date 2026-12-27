@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
+import { THEMES } from '../scripts/build-themes.mjs';
 
 const read = (theme, file) => readFile(new URL(`./${theme}/${file}`, import.meta.url), 'utf8');
 
@@ -10,10 +11,10 @@ test('both themes load the same expanding-control assets before search initializ
         assert.equal(await read('literallygoogle', file), await read('literallyapple', file));
     }
     for (const theme of ['literallygoogle', 'literallyapple']) {
-        const template = await read(theme, 'search.html');
-        assert.ok(template.indexOf('/scripts/image-filters.js') < template.indexOf('/scripts/search.js'));
-        assert.match(template, /__THEME_PATH__\/image-filters.css/);
-        assert.match(template, /__THEME_PATH__\/scripts\/image-filters.js/);
+        const scripts = THEMES[theme]['scripts/page.min.js'];
+        assert.ok(scripts.includes('scripts/image-filters.js'));
+        assert.ok(scripts.indexOf('scripts/image-filters.js') < scripts.indexOf('scripts/search.js'));
+        assert.ok(THEMES[theme]['style.min.css'].includes('image-filters.css'));
         const context = vm.createContext({ window: {} });
         new vm.Script(await read(theme, 'scripts/image-filters.js')).runInContext(context);
         assert.equal(typeof context.window.LgImageFilterControl, 'function');

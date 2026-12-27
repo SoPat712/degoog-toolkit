@@ -12,8 +12,8 @@ working notes and takes precedence over this file. The folder isn't part of the 
 ## What this repository is
 
 A degoog Store repository, not a degoog app. An instance adds this repository's Git URL in Settings → Store, reads
-the root `package.json` and offers only the items listed there. Item folders ship exactly as they are; there is no
-build step.
+the root `package.json` and offers only the items listed there. Item folders ship exactly as they are. The one build
+step is for the themes' compact files, which are committed (see "Build and test").
 
 - `main` is the stable channel and `develop` the beta channel (instances run with `DEGOOG_BETA_STORE=1`). A push
   to `develop` reaches beta users the next time they update, so treat every push as a release.
@@ -22,8 +22,8 @@ build step.
 
 ## Build and test
 
-- A current Node (the suite runs on Node 24) or Bun. Run `npm install` once; the only dependency is cheerio, for
-  HTML assertions in tests.
+- A current Node (the suite runs on Node 24) or Bun. Run `npm install` once; it brings cheerio, for HTML
+  assertions in tests, and esbuild, for the themes' compact files.
 - `npm test` runs `scripts/verify-repository.mjs`: it syntax-checks every engine, plugin and theme script, then
   runs every `*.test.mjs`. `npm run test:bun` runs the tests under Bun, which degoog itself uses.
 - One item: `node --test plugins/<folder>/*.test.mjs`. Run the smallest set that proves a change, then the full
@@ -36,6 +36,9 @@ build step.
 - A new card that needs no outside service belongs in the list in `scripts/check-cards-devices-browser.mjs`.
 - GitHub runs `npm test` and the browser checks in all three engines on every push to `main` or `develop` and on
   every pull request (`.github/workflows/test.yml`).
+- `npm run build:themes` rebuilds the files the themes ship to browsers (`style.min.css`, `phone.min.css` and
+  `scripts/page.min.js`) from the readable ones. Run it after changing a theme's styles or scripts and commit both;
+  `npm test` fails while they differ. Never edit the compact files.
 - `scripts/build-holiday-vendor.mjs` rebuilds Until's vendored holiday data; its header lists the exact steps.
 
 ## Layout

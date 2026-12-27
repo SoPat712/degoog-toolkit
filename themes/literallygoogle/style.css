@@ -757,6 +757,28 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
     z-index: 102;
 }
 
+/* Icons nobody sees: the drop target's without a drag, and two that search.js
+   replaces or hides right after core draws them. They made every first visit
+   fetch core's icon font ahead of the results. */
+body:not(.degoog-search-image-dragging) .degoog-search-image-dropzone-icon,
+#tools-toggle > .fa-swatchbook,
+#image-filters-bar .degoog-img-sidebar-close > .fa-xmark {
+    display: none;
+}
+
+/* The same for core's pager, which search.js replaces: a plain arrow until then. */
+#pagination .pagination-nav > :is(.fa-chevron-left, .fa-chevron-right) {
+    font-family: inherit;
+}
+
+#pagination .pagination-nav > .fa-chevron-left::before {
+    content: "‹";
+}
+
+#pagination .pagination-nav > .fa-chevron-right::before {
+    content: "›";
+}
+
 :is(#search-bar-home, #results-search-bar) .degoog-search-image-dropzone {
     border-radius: var(--theme-radius-search);
 }
@@ -765,7 +787,7 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
    block/flex/grid). Do not key off `.ac-open` alone — core adds that class on
    focus even when the dropdown is empty/hidden on first load. search.js marks
    the bar with `.lg-ac-open`; the home page doesn't load that script, so
-   home.css matches the open pane's own inline display there.
+   index.html matches the open pane's own inline display there.
    Keep [style] out of :has() in this file: with it, every card that moves by
    inline style makes the browser restyle the whole results page each frame.
    The class is repeated to outrank the bar's resting styles. */

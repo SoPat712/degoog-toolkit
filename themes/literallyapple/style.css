@@ -474,7 +474,7 @@ body {
 }
 
 /* Merged bar + dropdown while an AC pane is visibly open. search.js marks the bar
-   with .lg-ac-open; the home page doesn't load it, so home.css matches the pane's
+   with .lg-ac-open; the home page doesn't load it, so index.html matches the pane's
    own inline display there. Keep [style] out of :has() in this file: with it,
    every card that moves by inline style makes the browser restyle the whole
    results page each frame. The class is repeated to outrank the resting styles. */
@@ -6213,4 +6213,26 @@ button.mp2-item[hidden] {
 #results-page #results-sidebar .theme-plugin-panel.open > .sidebar-accordion-body {
     border-start-start-radius: var(--theme-radius-xs) !important;
     border-start-end-radius: var(--theme-radius-xs) !important;
+}
+
+/* Icons nobody sees: the drop target's without a drag, and two that search.js
+   replaces or hides right after core draws them. They made every first visit
+   fetch core's icon font ahead of the results. */
+body:not(.degoog-search-image-dragging) .degoog-search-image-dropzone-icon,
+#tools-toggle > .fa-swatchbook,
+#image-filters-bar .degoog-img-sidebar-close > .fa-xmark {
+    display: none;
+}
+
+/* The same for core's pager, which search.js replaces: a plain arrow until then. */
+#pagination .pagination-nav > :is(.fa-chevron-left, .fa-chevron-right) {
+    font-family: inherit;
+}
+
+#pagination .pagination-nav > .fa-chevron-left::before {
+    content: "‹";
+}
+
+#pagination .pagination-nav > .fa-chevron-right::before {
+    content: "›";
 }

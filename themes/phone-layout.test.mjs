@@ -2,16 +2,18 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { gzipSync } from "node:zlib";
+import { THEMES } from "../scripts/build-themes.mjs";
 
 const theme = new URL("./literallygoogle/", import.meta.url);
 const read = (path) => readFile(new URL(path, theme), "utf8");
 
 test("the phone layout only loads its styles below 768px", async () => {
   const [html, script] = await Promise.all([read("search.html"), read("scripts/phone-layout.js")]);
-  assert.match(html, /phone\.css\?v=__APP_VERSION__" media="\(max-width: 767px\)"/);
+  assert.match(html, /phone\.min\.css\?v=__APP_VERSION__" media="\(max-width: 767px\)"/);
   assert.match(script, /matchMedia\("\(max-width: 767px\)"\)/);
   // It reads what search.js set up, so it runs after it.
-  assert.ok(html.indexOf("scripts/search.js") < html.indexOf("scripts/phone-layout.js"));
+  const scripts = THEMES.literallygoogle["scripts/page.min.js"];
+  assert.ok(scripts.indexOf("scripts/search.js") < scripts.indexOf("scripts/phone-layout.js"));
 });
 
 test("Classic is one setting away", async () => {

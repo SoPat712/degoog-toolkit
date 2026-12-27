@@ -33,6 +33,21 @@
         }
       })();
     </script>
+    <!-- Files the browser would otherwise only find at the end of the page. -->
+    <script>
+      (function () {
+        function preload(href, as) {
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.as = as;
+          link.href = href;
+          document.head.appendChild(link);
+        }
+        if (/\/search\/?$/.test(location.pathname)) {
+          preload("__THEME_PATH__/scripts/page.min.js?v=__APP_VERSION__", "script");
+        }
+      })();
+    </script>
     <link rel="modulepreload" href="/public/app.js?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/public/themes/degoog-theme/style.css?v=__APP_VERSION__" />
     __THEME_CSS__
@@ -66,6 +81,19 @@
             sheet.addEventListener("load", ready);
             sheet.addEventListener("error", ready);
           });
+          // Results and pictures go first where they share a slow link.
+          assets.querySelectorAll("script").forEach(function (script) {
+            script.fetchPriority = "low";
+          });
+          // Pictures and videos rarely share the page with a card, so the cards'
+          // styles, the largest file here, wait for the first of them.
+          if (/[?&]type=(images|videos)\b/.test(location.search) && document.getElementById("results-list")) {
+            var waiting = document.createDocumentFragment();
+            sheets.forEach(function (sheet) { waiting.appendChild(sheet); });
+            var style = function () { document.head.appendChild(waiting); };
+            window.addEventListener("degoog-results-ready", style, { once: true });
+            setTimeout(style, 4000);
+          }
           holder.replaceWith(assets);
         }
         document.addEventListener(

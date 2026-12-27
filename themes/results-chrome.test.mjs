@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { load } from "cheerio";
+import { THEMES as THEME_FILES } from "../scripts/build-themes.mjs";
 
 // Tabs + More menu, the image Sources pill, the result header breadcrumb and
 // About this result panel (both themes share these scripts by name).
@@ -406,7 +407,8 @@ for (const theme of THEMES) {
       for (const key of ["sources", "sourcesFailed", "sourcesEmpty"]) assert.match(bank[key], /\{count\}/, `${locale}: ${key}`);
       assert.match(bank.moreFromSite, /\{site\}/);
     }
-    assert.ok(html.indexOf("/scripts/search.js") < html.indexOf("/scripts/result-about.js"));
+    const scripts = THEME_FILES[theme]["scripts/page.min.js"];
+    assert.ok(scripts.indexOf("scripts/search.js") < scripts.indexOf("scripts/result-about.js"));
   });
 }
 

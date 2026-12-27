@@ -762,7 +762,7 @@ test("LiterallyApple hides the core filter toggle only while its image FAB owns 
 test("theme pages load their scripts through __THEME_PATH__", async () => {
   for (const theme of THEMES) {
     const html = await readTheme(theme, "search.html");
-    assert.match(html, /<script src="__THEME_PATH__\/scripts\/search\.js\?v=__APP_VERSION__"><\/script>/);
+    assert.match(html, /<script src="__THEME_PATH__\/scripts\/page\.min\.js\?v=__APP_VERSION__"><\/script>/);
     assert.doesNotMatch(html, /\/themes\/literally/);
   }
 });

@@ -33,25 +33,34 @@
         }
       })();
     </script>
-    <!-- Nothing paints until app.js has run, and text already shows in the
-         fallback font (font-display: swap), so the fonts must not take
-         bandwidth from the page scripts on slow links. -->
-    <link
-      rel="preload"
-      href="__THEME_PATH__/fonts/google-sans/static/GoogleSans-Regular.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-      fetchpriority="low"
-    />
-    <link
-      rel="preload"
-      href="__THEME_PATH__/fonts/google-sans/static/GoogleSans-Medium.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-      fetchpriority="low"
-    />
+    <!-- Files the browser would otherwise only find at the end of the page. -->
+    <script>
+      (function () {
+        function preload(href, as) {
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.as = as;
+          link.href = href;
+          if (as === "font") {
+            link.type = "font/woff2";
+            link.crossOrigin = "";
+            link.fetchPriority = "low";
+          }
+          document.head.appendChild(link);
+        }
+        if (/\/search\/?$/.test(location.pathname)) {
+          preload("__THEME_PATH__/scripts/page.min.js?v=__APP_VERSION__", "script");
+        }
+        // Nothing paints until app.js has run, and text shows in the fallback
+        // font until then (font-display: swap). On a slow link the fonts would
+        // take bandwidth from the page itself, so they wait for the first text.
+        var visit = performance.getEntriesByType("navigation")[0];
+        if (visit && visit.responseStart - visit.requestStart < 150) {
+          preload("__THEME_PATH__/fonts/google-sans/static/GoogleSans-Regular.woff2", "font");
+          preload("__THEME_PATH__/fonts/google-sans/static/GoogleSans-Medium.woff2", "font");
+        }
+      })();
+    </script>
     <link rel="modulepreload" href="/public/app.js?v=__APP_VERSION__" />
     <link rel="stylesheet" href="/public/themes/degoog-theme/style.css?v=__APP_VERSION__" />
     __THEME_CSS__
@@ -85,6 +94,19 @@
             sheet.addEventListener("load", ready);
             sheet.addEventListener("error", ready);
           });
+          // Results and pictures go first where they share a slow link.
+          assets.querySelectorAll("script").forEach(function (script) {
+            script.fetchPriority = "low";
+          });
+          // Pictures and videos rarely share the page with a card, so the cards'
+          // styles, the largest file here, wait for the first of them.
+          if (/[?&]type=(images|videos)\b/.test(location.search) && document.getElementById("results-list")) {
+            var waiting = document.createDocumentFragment();
+            sheets.forEach(function (sheet) { waiting.appendChild(sheet); });
+            var style = function () { document.head.appendChild(waiting); };
+            window.addEventListener("degoog-results-ready", style, { once: true });
+            setTimeout(style, 4000);
+          }
           holder.replaceWith(assets);
         }
         document.addEventListener(
