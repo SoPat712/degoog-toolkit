@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createProviderJsonCache } from "./provider-cache.mjs";
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+import { NEEDS_SCORE_WORD, NEEDS_SOCCER_WORD, SOCCER_LEAGUE_CLUBS } from "./soccer-clubs.mjs";
 import {
   WORLD_CUP_2026,
   WORLD_CUP_TEAM_ENTITIES,
@@ -157,6 +159,13 @@ const CHAMPIONSHIP_QUERY_PATTERN =
 // next to it, or a matchup, before it can stand for a team.
 // ESPN answers a date range with an error, and a whole year with every match.
 const WORLD_CUP_DATES = "2026";
+// Leagues that share a name with a covered one and that the card has no tables for.
+const OTHER_LEAGUE_PATTERN = new RegExp([
+  "(?:3|dritte|frauen|womens?|handball|basketball|eishockey|austrian) bundesliga",
+  "(?:indian|scottish|ukrainian|egyptian|saudi|welsh|bangladesh|caribbean|lanka|womens?|darts) premier league",
+  "premier league (?:2|darts|cricket)", "(?:la ?liga|ligue) ?2", "serie [bcd]",
+  "(?:womens?|handball|asian|african|afc|caf) champions league",
+].map((names) => `\\b${names}\\b`).join("|"));
 // Team nicknames that mean the team when searched on their own. Full names
 // ("los angeles lakers", "real madrid") do too; every other nickname is also an
 // animal, a place or an ordinary word and needs a sports word next to it.
@@ -165,8 +174,13 @@ const DISTINCTIVE_TEAM_NAMES = new Set([
   "lakers", "celtics", "knicks", "cavs", "mavs", "sixers", "76ers", "timberwolves", "pacers",
   "steelers", "seahawks", "49ers", "niners", "packers",
   "yankees", "dodgers", "phillies", "astros", "mets", "canucks", "oilers",
+  "benfica", "feyenoord", "fenerbahce", "flamengo", "fluminense", "galatasaray", "palmeiras", "trabzonspor",
 ]);
-const AMBIGUOUS_TEAM_NAMES = new Set(["athletic club", "blue jackets", "blue jays", "red wings", "golden knights", "trail blazers"]);
+const AMBIGUOUS_TEAM_NAMES = new Set([
+  "athletic club", "blue jackets", "blue jays", "red wings", "golden knights", "trail blazers",
+  "crystal palace", "rosario central", "cruz azul",
+]);
+const SCORE_WORD_PATTERN = /\b(?:scores?|fixtures?|standings?|(?:next|last) (?:game|match)|who won)\b|\bdid\b.+\b(?:win|lose)\b/;
 const DISTINCTIVE_SHORT_ALIASES = new Set(["psg", "bvb", "lfc", "usa"]);
 // Words that may surround a single-word team, city or country name without
 // changing what the query is about ("did the lakers win", "celtics last night").
@@ -239,6 +253,54 @@ const SOCCER_COMPETITIONS = [
     name: "Champions League",
     sport: "soccer",
     aliases: ["champions league", "ucl", "uefa champions league"],
+  },
+  {
+    code: "BL2",
+    name: "2. Bundesliga",
+    sport: "soccer",
+    aliases: ["2 bundesliga", "2nd bundesliga", "second bundesliga", "zweite bundesliga", "bundesliga 2"],
+  },
+  {
+    code: "BSA",
+    name: "Brasileirão Série A",
+    sport: "soccer",
+    aliases: ["brasileirao", "brasileirao serie a", "campeonato brasileiro", "brazilian serie a", "brazil serie a", "brazilian league"],
+  },
+  {
+    code: "PPL",
+    name: "Primeira Liga",
+    sport: "soccer",
+    aliases: ["primeira liga", "liga portugal", "portuguese league", "portuguese primeira liga"],
+  },
+  {
+    code: "DED",
+    name: "Eredivisie",
+    sport: "soccer",
+    aliases: ["eredivisie", "dutch league", "dutch eredivisie"],
+  },
+  {
+    code: "TUR",
+    name: "Süper Lig",
+    sport: "soccer",
+    aliases: ["super lig", "turkish super lig", "turkish league"],
+  },
+  {
+    code: "RPL",
+    name: "Russian Premier League",
+    sport: "soccer",
+    aliases: ["russian premier league", "russian league"],
+  },
+  {
+    code: "MX",
+    name: "Liga MX",
+    sport: "soccer",
+    aliases: ["liga mx", "liga bbva mx", "mexican league"],
+  },
+  {
+    code: "ARG",
+    name: "Liga Profesional Argentina",
+    sport: "soccer",
+    aliases: ["liga profesional argentina", "liga profesional", "liga argentina", "argentine league", "argentine primera division"],
   },
 ];
 
@@ -808,170 +870,9 @@ const MLB_TEAMS = [
   },
 ];
 
-const SOCCER_CLUBS = [
-  {
-    sport: "soccer",
-    canonicalName: "Arsenal",
-    competitionCode: "PL",
-    aliases: ["arsenal", "ars", "arsenal fc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Chelsea",
-    competitionCode: "PL",
-    aliases: ["chelsea", "che", "chelsea fc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Liverpool",
-    competitionCode: "PL",
-    aliases: ["liverpool", "liv", "lfc", "liverpool fc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Manchester City",
-    competitionCode: "PL",
-    aliases: ["manchester city", "man city", "mci", "mcfc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Manchester United",
-    competitionCode: "PL",
-    aliases: ["manchester united", "man united", "man utd", "mun", "mufc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Tottenham",
-    competitionCode: "PL",
-    aliases: ["tottenham", "spurs", "tot", "tottenham hotspur"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Newcastle",
-    competitionCode: "PL",
-    aliases: ["newcastle", "newcastle united", "new"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Aston Villa",
-    competitionCode: "PL",
-    aliases: ["aston villa", "villa", "avfc"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Barcelona",
-    competitionCode: "PD",
-    aliases: ["barcelona", "barca", "fcb", "bar"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Real Madrid",
-    competitionCode: "PD",
-    aliases: ["real madrid", "madrid", "rma", "rm"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Atletico Madrid",
-    competitionCode: "PD",
-    aliases: ["atletico madrid", "atleti", "atm"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Sevilla",
-    competitionCode: "PD",
-    aliases: ["sevilla", "sev"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Valencia",
-    competitionCode: "PD",
-    aliases: ["valencia", "val"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Athletic Club",
-    competitionCode: "PD",
-    aliases: ["athletic club", "athletic bilbao", "bilbao"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Bayern Munich",
-    competitionCode: "BL1",
-    aliases: ["bayern", "bayern munich", "fcbayern", "fcb"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Borussia Dortmund",
-    competitionCode: "BL1",
-    aliases: ["dortmund", "borussia dortmund", "bvb"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Bayer Leverkusen",
-    competitionCode: "BL1",
-    aliases: ["leverkusen", "bayer leverkusen", "b04"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "RB Leipzig",
-    competitionCode: "BL1",
-    aliases: ["rb leipzig", "leipzig", "rbl"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Juventus",
-    competitionCode: "SA",
-    aliases: ["juventus", "juve", "juv"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Inter",
-    competitionCode: "SA",
-    aliases: ["inter", "inter milan", "internazionale"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "AC Milan",
-    competitionCode: "SA",
-    aliases: ["ac milan", "milan"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Napoli",
-    competitionCode: "SA",
-    aliases: ["napoli", "nap"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Roma",
-    competitionCode: "SA",
-    aliases: ["roma", "as roma"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Paris Saint-Germain",
-    competitionCode: "FL1",
-    aliases: ["psg", "paris saint germain", "paris sg"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Marseille",
-    competitionCode: "FL1",
-    aliases: ["marseille", "om", "olympique marseille"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Monaco",
-    competitionCode: "FL1",
-    aliases: ["monaco", "asm", "as monaco"],
-  },
-  {
-    sport: "soccer",
-    canonicalName: "Lyon",
-    competitionCode: "FL1",
-    aliases: ["lyon", "ol", "olympique lyonnais"],
-  },
-];
+const SOCCER_CLUBS = Object.entries(SOCCER_LEAGUE_CLUBS).flatMap(([competitionCode, clubs]) =>
+  Object.entries(clubs).map(([canonicalName, aliases]) => ({ sport: "soccer", canonicalName, competitionCode, aliases })),
+);
 
 const HOCKEY_TEAMS = [
   {
@@ -1177,6 +1078,54 @@ const KNOWN_ENTITIES = [
   ...SOCCER_CLUBS,
 ];
 
+// The 2026 teams by country code. England and Scotland have none of their own, so the phrase files name them.
+const NATION_REGIONS = {
+  MEX: "MX", RSA: "ZA", KOR: "KR", CZE: "CZ", CAN: "CA", BIH: "BA", QAT: "QA", SUI: "CH", BRA: "BR", MAR: "MA",
+  HAI: "HT", USA: "US", PAR: "PY", AUS: "AU", TUR: "TR", GER: "DE", CUW: "CW", CIV: "CI", ECU: "EC", NED: "NL",
+  JPN: "JP", SWE: "SE", TUN: "TN", BEL: "BE", EGY: "EG", IRN: "IR", NZL: "NZ", ESP: "ES", CPV: "CV", KSA: "SA",
+  URU: "UY", FRA: "FR", SEN: "SN", IRQ: "IQ", NOR: "NO", ARG: "AR", ALG: "DZ", AUT: "AT", JOR: "JO", POR: "PT",
+  COD: "CD", UZB: "UZ", COL: "CO", CRO: "HR", GHA: "GH", PAN: "PA",
+};
+
+const needsMoreWords = (alias) => NEEDS_SCORE_WORD.has(alias) || NEEDS_SOCCER_WORD.has(alias);
+const meansOnlyTheTeam = (alias) =>
+  DISTINCTIVE_TEAM_NAMES.has(alias) || (alias.includes(" ") && !AMBIGUOUS_TEAM_NAMES.has(alias) && !needsMoreWords(alias));
+
+// Word lists for the phrase files:
+// - "club": the soccer clubs, and every other team's full name, for wording that can only be about a match
+// - "nick": the nicknames that are also ordinary words ("Magic", "Jazz"), which need a score or a day next to them
+// - "sure": the names that mean nothing but the team, for words like "Spielplan" or "calendario"
+// - "nation": the countries.
+// Two- and three-letter codes are left out: "den", "bar" and "col" are words in these languages. So are the names
+// that need more words beside them; a file lists the ones that are clear enough in its language.
+function teamWords(lang) {
+  const lists = { club: {}, nick: {}, sure: {}, nation: {} };
+  const add = (list, name, aliases) => {
+    if (aliases.length) lists[list][name] = [...(lists[list][name] || []), ...aliases];
+  };
+  const countries = (lang === "zh" ? ["zh-Hans", "zh-Hant"] : [lang])
+    .map((locale) => new Intl.DisplayNames([locale], { type: "region" }));
+  for (const entity of KNOWN_ENTITIES) {
+    // What the English search calls it, so it has to be a name that needs nothing else.
+    const name = isClub(entity) && needsMoreWords(aliasText(entity.canonicalName))
+      ? entity.aliases.find((alias) => !needsMoreWords(alias))
+      : entity.canonicalName;
+    if (isWorldCupEntity(entity)) {
+      const region = NATION_REGIONS[entity.abbreviation];
+      if (region) add("nation", name, countries.map((names) => names.of(region)));
+      continue;
+    }
+    const aliases = entity.aliases.map(aliasText)
+      .filter((alias) => (alias.length > 3 || DISTINCTIVE_SHORT_ALIASES.has(alias)) && !(isClub(entity) && needsMoreWords(alias)));
+    const isNickname = (alias) => entity.sport !== "soccer" && !alias.includes(" ") && !meansOnlyTheTeam(alias);
+    add("club", name, aliases.filter((alias) => !isNickname(alias)));
+    add("nick", name, aliases.filter(isNickname));
+    add("sure", name, aliases.filter(meansOnlyTheTeam));
+  }
+  return lists;
+}
+
+let inOtherLanguages = () => [];
 let useEspnApi = true;
 let footballDataApiKey = "";
 let balldontlieApiKey = "";
@@ -1285,7 +1234,8 @@ function initRuntime(ctx) {
   });
 
   if (typeof ctx?.readFile === "function") {
-    return Promise.all(
+    const phrases = readSearchPhrases(ctx, { words: teamWords }).then((read) => { inOtherLanguages = read; });
+    const strings = Promise.all(
       ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"].map(async (lang) => {
         try {
           const raw = await ctx.readFile(`locales/${lang}.json`);
@@ -1299,6 +1249,7 @@ function initRuntime(ctx) {
       localeBanks = Object.fromEntries(loaded);
       localeBanks.en = { ...FALLBACK_STRINGS, ...(localeBanks.en || {}) };
     });
+    return Promise.all([phrases, strings]);
   }
 }
 
@@ -1973,46 +1924,69 @@ function resolveCompetition(queryText) {
     }
   }
 
-  return best;
+  return OTHER_LEAGUE_PATTERN.test(normalized) ? null : best;
 }
+
+// Every team by each of its names, so that a search looks up its own words instead of meeting a thousand names.
+const entitiesByName = new Map();
+let longestName = 0;
+for (const entity of KNOWN_ENTITIES) {
+  for (const alias of entity.aliases) {
+    const name = normalizeText(alias);
+    const others = entitiesByName.get(name);
+    if (!others) entitiesByName.set(name, [entity]);
+    else if (!others.includes(entity)) others.push(entity);
+    longestName = Math.max(longestName, name.split(" ").length);
+  }
+}
+const isClub = (entity) => entity?.sport === "soccer" && !isWorldCupEntity(entity);
+// Teams that go by a part of a longer name ("golden state"). Clubs list the short names they really have.
+const TEAMS_BY_PART = KNOWN_ENTITIES.filter((entity) => !isClub(entity));
 
 function resolveEntity(queryText, preferredSport) {
   const normalized = normalizeText(queryText);
   if (!normalized) return null;
 
   let best = null;
-  const reverseMatches = new Set();
+  const words = normalized.split(" ");
+  for (let from = 0; from < words.length; from += 1) {
+    for (let to = Math.min(words.length, from + longestName); to > from; to -= 1) {
+      const name = words.slice(from, to).join(" ");
+      const entity = entitiesByName.get(name)?.find(({ sport }) => !preferredSport || sport === preferredSport);
+      if (!entity) continue;
+      const exact = name === normalized;
+      const score = (exact ? 220 : 140) + name.length;
+      const isFirst = score === best?.score && KNOWN_ENTITIES.indexOf(entity) < KNOWN_ENTITIES.indexOf(best.entity);
+      if (!best || score > best.score || isFirst) {
+        best = { entity, score, matchedAlias: name, matchType: exact ? "exact" : "contains" };
+      }
+    }
+  }
+  if (best) {
+    const { entity, ...match } = best;
+    return { ...entity, ...match };
+  }
 
-  for (const entity of KNOWN_ENTITIES) {
+  const reverseMatches = new Set();
+  for (const entity of TEAMS_BY_PART) {
     if (preferredSport && entity.sport !== preferredSport) continue;
 
     for (const alias of entity.aliases) {
       const normalizedAlias = aliasText(alias);
-      const exact = normalized === normalizedAlias;
-      const contains = ` ${normalized} `.includes(` ${normalizedAlias} `);
-      const reverseContains = ` ${normalizedAlias} `.includes(
-        ` ${normalized} `,
-      );
-
-      if (!exact && !contains && !reverseContains) continue;
-
-      const matchType = exact ? "exact" : contains ? "contains" : "reverse";
-      if (matchType === "reverse") {
-        reverseMatches.add(`${entity.sport}:${entity.canonicalName}`);
-      }
-      const base = exact ? 220 : contains ? 140 : 90;
-      const score = base + normalizedAlias.length;
+      if (!` ${normalizedAlias} `.includes(` ${normalized} `)) continue;
+      reverseMatches.add(`${entity.sport}:${entity.canonicalName}`);
+      const score = 90 + normalizedAlias.length;
       if (!best || score > best.score) {
-        best = { ...entity, score, matchedAlias: normalizedAlias, matchType };
+        best = { ...entity, score, matchedAlias: normalizedAlias, matchType: "reverse" };
       }
     }
   }
-
-  if (best?.matchType === "reverse") {
-    best.ambiguous = reverseMatches.size > 1;
-  }
+  if (best) best.ambiguous = reverseMatches.size > 1;
   return best;
 }
+
+// "Everton FC" is Everton.
+const CLUB_MARKS = new Set(["fc", "cf", "afc"]);
 
 function getEntityLeftoverWords(entityText, entity) {
   const aliasWords = new Set(String(entity?.matchedAlias ?? "").split(" "));
@@ -2023,6 +1997,7 @@ function getEntityLeftoverWords(entityText, entity) {
         word &&
         !aliasWords.has(word) &&
         !ENTITY_FILLER_WORDS.has(word) &&
+        !(isClub(entity) && CLUB_MARKS.has(word)) &&
         !/^\d+$/.test(word),
     );
 }
@@ -2034,10 +2009,14 @@ function getEntityLeftoverWords(entityText, entity) {
 function isConfidentEntityMatch(
   entity,
   entityText,
-  { sportCue = false, strongCue = false, matchup = false } = {},
+  { sportCue = false, strongCue = false, scoreCue = false, matchup = false } = {},
 ) {
   if (!entity) return false;
   const alias = entity.matchedAlias || "";
+  if (isClub(entity) && needsMoreWords(alias)) {
+    if (getEntityLeftoverWords(entityText, entity).length) return false;
+    return matchup || sportCue || (scoreCue && !NEEDS_SOCCER_WORD.has(alias));
+  }
   if (entity.matchType === "reverse") {
     // Partial names ("golden state") must be multi-word and unambiguous;
     // "of" or "new york" alone name no single team.
@@ -2127,6 +2106,7 @@ function parseQuery(rawQuery) {
     /\bfootball\b/.test(normalized) && !worldCupMentioned ? "nfl" : null;
   const sportCue = Boolean(sportHint || fallbackFootballHint);
   const strongCue = STRONG_QUERY_CUE_PATTERN.test(normalized);
+  const scoreCue = SCORE_WORD_PATTERN.test(normalized);
   // "matchup" only applies to the two-team kinds returned below.
   const detectedIntent = detectIntent(normalized);
   const intent = detectedIntent === "matchup" ? "score" : detectedIntent;
@@ -2178,6 +2158,7 @@ function parseQuery(rawQuery) {
           SOCCER_COMPETITIONS.find(
             (item) => item.code === left.competitionCode,
           ),
+        wantsNext: detectedIntent === "schedule",
         query,
       };
     }
@@ -2207,13 +2188,17 @@ function parseQuery(rawQuery) {
     entity?.matchType === "exact" &&
     entity.matchedAlias === normalized &&
     !isWorldCupEntity(entity) &&
-    (DISTINCTIVE_TEAM_NAMES.has(normalized) ||
-      (normalized.includes(" ") && !AMBIGUOUS_TEAM_NAMES.has(normalized)));
+    meansOnlyTheTeam(normalized);
+  const namesClubAlone =
+    isClub(entity) &&
+    entity.matchedAlias.length > 3 &&
+    entity.matchedAlias !== normalized &&
+    entity.matchedAlias === normalized.split(" ").filter((word) => !CLUB_MARKS.has(word)).join(" ");
   if (
     entity &&
-    (namesTeamAlone ||
+    (namesTeamAlone || namesClubAlone ||
       ((cues || sportHint) &&
-        isConfidentEntityMatch(entity, entityText, { sportCue, strongCue })))
+        isConfidentEntityMatch(entity, entityText, { sportCue, strongCue, scoreCue })))
   ) {
     if (isWorldCupEntity(entity)) {
       return {
@@ -2302,8 +2287,8 @@ function parseRosterQuery(rawQuery, now = new Date()) {
 
   const { team: name, word } = match.groups;
   const sportHint = detectSportHint(normalized);
-  // "Football" is two sports, so it proves a team is meant but not which.
-  const sportNamed = Boolean(sportHint) || /\bfootball\b/.test(normalized);
+  // "Football" is two sports, so it proves a team is meant but not which. "FC Porto" isn't the city either.
+  const sportNamed = Boolean(sportHint) || /\b(?:football|fc)\b/.test(normalized);
   // "Squad" is the soccer word: "spurs squad" is Tottenham's.
   const team =
     (word === "squad" && !sportHint && exactTeam(name, "soccer")) || exactTeam(name, sportHint);
@@ -2311,6 +2296,7 @@ function parseRosterQuery(rawQuery, now = new Date()) {
 
   const alias = team.matchedAlias;
   if (!sportNamed) {
+    if (isClub(team) && (NEEDS_SOCCER_WORD.has(alias) || (word !== "squad" && needsMoreWords(alias)))) return null;
     if (alias.length <= 3 && !DISTINCTIVE_SHORT_ALIASES.has(alias)) return null;
     if (isWorldCupEntity(team)) return null; // countries have a squad in every sport
     if (alias === "utah") return null; // the university's teams
@@ -2322,6 +2308,20 @@ function parseRosterQuery(rawQuery, now = new Date()) {
     ) return null;
   }
   return { kind: "team", sport: team.sport, intent: "roster", team, query: String(rawQuery).trim() };
+}
+
+// Without the Cyrillic or Chinese in it, "NBA 商店" would read as "NBA".
+const OTHER_SCRIPT_PATTERN = /[\p{Script=Cyrillic}\p{Script=Han}]/u;
+const understandsSearch = (query) => !OTHER_SCRIPT_PATTERN.test(query) &&
+  Boolean(parseQuery(query) || (useEspnApi && parseRosterQuery(query)));
+
+// "bayern ergebnis" is answered as "bayern munich score". "Match" and "live" are words in several languages, so
+// "prochain match real madrid" passes as an English search for the score; a reading that asks for more is better.
+function readQuery(query) {
+  const asked = pickSearch(query, inOtherLanguages, understandsSearch);
+  if (!asked || asked.lang || /\bscores?\b/i.test(query) || parseQuery(query)?.intent !== "score") return asked;
+  return inOtherLanguages(query)
+    .find(({ search }) => parseQuery(search)?.intent !== "score" && understandsSearch(search)) || asked;
 }
 
 function exactTeam(name, sport) {
@@ -5855,6 +5855,14 @@ const ESPN_SOCCER_LEAGUES = {
   SA: "ita.1",
   FL1: "fra.1",
   CL: "uefa.champions",
+  BL2: "ger.2",
+  BSA: "bra.1",
+  PPL: "por.1",
+  DED: "ned.1",
+  TUR: "tur.1",
+  RPL: "rus.1",
+  MX: "mex.1",
+  ARG: "arg.1",
 };
 
 function getEspnSportAndLeague(parsed) {
@@ -5885,9 +5893,30 @@ async function fetchEspnStandings(sport, league) {
   return fetchJson(url);
 }
 
+const espnTeamScheduleUrl = (sport, league, teamId) =>
+  `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/schedule`;
+
 async function fetchEspnTeamSchedule(sport, league, teamId) {
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/schedule`;
-  return fetchJson(url);
+  return fetchJson(espnTeamScheduleUrl(sport, league, teamId));
+}
+
+// ESPN lists a soccer team's played matches in one place, and the running and coming ones in another, which has all
+// competitions under "all". Every other sport has the whole season in one list.
+async function fetchEspnTeamEvents(parsed, sport, league, teamId) {
+  const wantsNext = parsed.intent === "schedule" || parsed.wantsNext;
+  const hasRunning = parsed.intent === "score" && isClub(parsed.team);
+  const fetchPlayed = async () => (await fetchEspnTeamSchedule(sport, league, teamId))?.events || [];
+  if (sport !== "soccer" || !(wantsNext || hasRunning) || isWorldCupQuery(normalizeText(parsed.query))) return fetchPlayed();
+
+  const fetchComing = async () => (await fetchJson(`${espnTeamScheduleUrl(sport, "all", teamId)}?fixture=true`))?.events || [];
+  if (wantsNext) return fetchComing();
+  const [played, coming] = await Promise.all([fetchPlayed(), fetchComing().catch(() => [])]);
+  const typeOf = (event) => event.competitions?.[0]?.status?.type || {};
+  // The match moves to the played list when it ends, so an older copy of that list would bring the previous one back.
+  if (coming.some((event) => typeOf(event).state === "in")) await providerJsonCache.forget(espnTeamScheduleUrl(sport, league, teamId));
+  const isPlayed = new Set(played.map((event) => event.id));
+  const started = coming.filter((event) => (typeOf(event).state === "in" || typeOf(event).completed) && !isPlayed.has(event.id));
+  return started.length || played.length ? [...started, ...played] : coming;
 }
 
 async function fetchEspnTeamRoster(sport, league, teamId) {
@@ -7598,42 +7627,28 @@ function normalizeEspnStandings(standingsData, sport) {
   });
 }
 
+// By name first: two clubs of one league can share an abbreviation.
 function findEspnTeamId(parsed, standings) {
-  const targetName = parsed.team.canonicalName.toLowerCase();
-  const targetAbbr = parsed.team.abbreviation?.toLowerCase();
-  const targetAliases = (parsed.team.aliases || []).map(a => a.toLowerCase());
-
-  for (const child of standings) {
-    for (const row of child.rows) {
-      const teamName = row.team.toLowerCase();
-      const teamAbbr = row.abbreviation.toLowerCase();
-      if (
-        (targetAbbr && teamAbbr === targetAbbr) ||
-        teamName === targetName ||
-        targetAliases.includes(teamName) ||
-        targetAliases.includes(teamAbbr)
-      ) {
-        return row.teamId;
-      }
-    }
-  }
-  return null;
+  const rows = standings.flatMap((table) => table.rows);
+  const names = teamNames(parsed.team);
+  const codes = [parsed.team.abbreviation, ...(parsed.team.aliases || [])].filter(Boolean).map((code) => code.toLowerCase());
+  const row = rows.find(({ team }) => names.has(normalizeText(team))) ||
+    rows.find(({ abbreviation }) => codes.includes(abbreviation.toLowerCase()));
+  return row?.teamId || null;
 }
 
-function findMatchInEvents(events, leftName, rightName) {
-  const leftClean = normalizeSoccerName(leftName);
-  const rightClean = normalizeSoccerName(rightName);
+const teamNames = (team) => new Set([team.canonicalName, ...(team.aliases || [])].map(normalizeText));
 
-  const matching = events.filter(e => {
-    const comp = e.competitions?.[0];
-    if (!comp?.competitors) return false;
-    const team1 = normalizeSoccerName(comp.competitors[0]?.team?.displayName || comp.competitors[0]?.team?.name || "");
-    const team2 = normalizeSoccerName(comp.competitors[1]?.team?.displayName || comp.competitors[1]?.team?.name || "");
-    return (
-      (team1 === leftClean && team2 === rightClean) ||
-      (team1 === rightClean && team2 === leftClean)
-    );
+function findMatchInEvents(events, left, right) {
+  const [leftNames, rightNames] = [left, right].map(teamNames);
+  const leftClean = normalizeSoccerName(left.canonicalName);
+  const rightClean = normalizeSoccerName(right.canonicalName);
+  const isMatch = (event, names, clean) => (event.competitions?.[0]?.competitors || []).some(({ team }) => {
+    const name = team?.displayName || team?.name || "";
+    return names.has(normalizeText(name)) || normalizeSoccerName(name) === clean;
   });
+
+  const matching = events.filter((event) => isMatch(event, leftNames, leftClean) && isMatch(event, rightNames, rightClean));
   const live = matching.find((item) => item.competitions?.[0]?.status?.type?.state === "in");
   if (live) return live;
   const latest = matching.filter((item) => item.competitions?.[0]?.status?.type?.state === "post")
@@ -8183,15 +8198,15 @@ async function handleEspnQuery(parsed, context) {
     }
 
     const events = scoreboardData?.events || [];
-    let matchEvent = findMatchInEvents(events, parsed.left.canonicalName, parsed.right.canonicalName);
+    let matchEvent = findMatchInEvents(events, parsed.left, parsed.right);
 
     if (!matchEvent) {
       try {
         const standings = await standingsPromise;
         const leftId = findEspnTeamId({ team: parsed.left }, standings);
         if (leftId) {
-          const scheduleData = await fetchEspnTeamSchedule(sport, league, leftId);
-          matchEvent = findMatchInEvents(scheduleData?.events || [], parsed.left.canonicalName, parsed.right.canonicalName);
+          const events = await fetchEspnTeamEvents(parsed, sport, league, leftId);
+          matchEvent = findMatchInEvents(events, parsed.left, parsed.right);
         }
       } catch (error) {
         lookupError = error;
@@ -8273,13 +8288,13 @@ async function handleEspnQuery(parsed, context) {
       return renderEmptyCard(parsed.sport, parsed.team.canonicalName, t("teamNotFound"));
     }
 
-    const scheduleData = await fetchEspnTeamSchedule(sport, league, teamId)
+    const teamEvents = await fetchEspnTeamEvents(parsed, sport, league, teamId)
       .catch((error) => {
-        if (parsed.intent === "standings" && allStandings.length) return { events: [] };
+        if (parsed.intent === "standings" && allStandings.length) return [];
         throw error;
       });
 
-    const events = (scheduleData?.events || []).map((event) =>
+    const events = teamEvents.map((event) =>
       normalizeEspnEvent(event, parsed.sport),
     );
     const browse = getSportsBrowseOptions(context);
@@ -8695,12 +8710,13 @@ export const slot = {
     // entirely", which duplicates the plugin-enable toggle degoog
     // already ships — so no toggle is declared in settingsSchema and
     // no gating runs here.
-    return Boolean(parseQuery(query) || (useEspnApi && parseRosterQuery(query)));
+    return Boolean(readQuery(query));
   },
   async execute(query, context) {
     return localeContext.run(contextLocale(context), async () => {
     try {
-      return await executeSportsQuery(query, context);
+      const asked = readQuery(query);
+      return asked ? await executeSportsQuery(asked.search, context) : { html: "" };
     } catch (error) {
       // A failed provider is not something a searcher can act on, so the
       // slot stays out of the way unless debug mode asks for the reason.
@@ -8749,6 +8765,7 @@ export const sportsDataTestHelpers = {
   normalizeEspnEvent,
   parseQuery,
   parseRosterQuery,
+  readQuery,
   pickEspnAutoFocusGame,
   getLogoUrlForTeam,
   configureSharedSettings,

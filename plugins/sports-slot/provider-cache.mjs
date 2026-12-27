@@ -80,5 +80,8 @@ export function createProviderJsonCache({ cache, load }) {
       }
       return structuredClone(await inFlight.get(key));
     },
+    async forget(address, options = {}) {
+      try { await cache?.delete?.(requestKey(address, options)); } catch {}
+    },
   };
 }

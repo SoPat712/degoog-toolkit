@@ -1,0 +1,432 @@
+{
+  "groups": {
+    "until": ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "24", "25", "26", "27", "28", "29", "30"],
+    "team": ["seleção"],
+    "the": ["o", "a", "os", "as", "do", "da", "dos", "das", "de", "no", "na", "nos", "nas", "ao", "para"],
+    "when": ["hoje", "hoje ao vivo", "ontem", "ontem à noite", "agora", "ao vivo", "ao vivo hoje", "hoje à noite", "esta noite", "essa noite", "em direto", "em tempo real", "de hoje", "de ontem", "neste fim de semana", "sábado", "domingo", "atualmente", "neste momento", "nesse momento", "no momento"],
+    "score": ["resultado", "resultados", "placar", "placares", "resultado final", "placar final", "placar do jogo", "resultado jogo", "último resultado", "últimos resultados", "resultado dos jogos", "resultados dos jogos", "resultados dos últimos jogos", "resultado do jogo"],
+    "game": ["jogo", "jogos", "partida", "partidas", "último jogo", "últimos jogos", "jogo de futebol"],
+    "next": ["próximo jogo", "próximos jogos", "próxima partida", "próximas partidas", "próximo adversário", "jogo amanhã", "joga amanhã", "próximo confronto"],
+    "versus": ["contra", "vs", "versus", "v", "x"],
+    "table": ["tabela", "classificação", "tabela classificação", "colocação", "posição", "classificações"],
+    "squad": ["plantel", "jogadores", "lista de jogadores", "elenco atual", "elenco completo", "elenco de jogadores", "convocados", "convocação", "todos os jogadores"],
+    "cup": ["copa do mundo", "copa 2026", "copa do mundo fifa", "copa do mundo de futebol", "mundial 2026", "mundial de futebol", "campeonato do mundo", "campeonato do mundo de futebol"]
+  },
+  "words": {
+    "club": {
+      "sc internacional": ["Inter", "Internacional", "Inter de Porto Alegre", "SC Internacional"],
+      "Inter": ["Inter de Milão", "Inter Milan", "Inter Milão", "Internazionale"],
+      "ac milan": ["Milan", "AC Milan", "Milão"],
+      "juventus": ["Juve", "Juventus de Turim"],
+      "bayern munich": ["Bayern", "Bayern de Munique", "Bayern Munique"],
+      "borussia dortmund": ["Borussia", "Borussia de Dortmund"],
+      "barcelona": ["Barça", "FC Barcelona"],
+      "real madrid": ["Real Madri"],
+      "atletico madrid": ["Atlético de Madrid", "Atlético Madrid", "Atlético de Madri"],
+      "sevilla": ["Sevilha"],
+      "valencia": ["Valência"],
+      "napoli": ["Nápoles"],
+      "monaco": ["Mônaco", "Mónaco"],
+      "marseille": ["Olympique de Marselha", "Marselha", "Olympique de Marseille"],
+      "psg": ["Paris Saint-Germain", "Paris SG"],
+      "sc corinthians": ["Corinthians", "Corintians"],
+      "sao paulo fc": ["São Paulo", "São Paulo FC"],
+      "santos fc": ["Santos"],
+      "cr vasco da gama": ["Vasco", "Vasco da Gama"],
+      "ec bahia": ["Bahia"],
+      "athletico paranaense": ["Athletico", "Athletico-PR"],
+      "chapecoense": ["Chape"],
+      "bragantino": ["RB Bragantino"],
+      "fluminense": ["Flu"],
+      "fc porto": ["Porto", "FCP"],
+      "sporting cp": ["Sporting", "Sporting Clube de Portugal"],
+      "sc braga": ["Braga", "Sporting de Braga"],
+      "vitoria guimaraes": ["Vitória SC", "Guimarães"],
+      "casa pia ac": ["Casa Pia"],
+      "gil vicente fc": ["Gil Vicente"],
+      "rio ave fc": ["Rio Ave"],
+      "cd nacional": ["Nacional da Madeira"],
+      "cd santa clara": ["Santa Clara"],
+      "estoril praia": ["Estoril"],
+      "academico de viseu": ["Académico"],
+      "boca juniors": ["Boca"],
+      "river plate": ["River"],
+      "racing club": ["Racing"],
+      "club america": ["América do México"],
+      "eintracht frankfurt": ["Frankfurt"],
+      "fc koln": ["Colônia", "Colónia"],
+      "hamburger sv": ["Hamburgo"],
+      "union berlin": ["União Berlim", "Union Berlim"],
+      "vfb stuttgart": ["Stuttgart", "Estugarda"],
+      "schalke 04": ["Schalke"],
+      "ogc nice": ["Nice"],
+      "toulouse fc": ["Toulouse"],
+      "torino fc": ["Torino"],
+      "genoa cfc": ["Genoa"],
+      "bologna fc": ["Bologna", "Bolonha"],
+      "parma calcio": ["Parma"],
+      "venezia fc": ["Venezia"],
+      "psv eindhoven": ["PSV"],
+      "zenit st petersburg": ["Zenit", "Zenit de São Petersburgo"],
+      "spartak moscow": ["Spartak de Moscou", "Spartak Moscou", "Spartak de Moscovo", "Spartak Moscovo"],
+      "cska moscow": ["CSKA de Moscou", "CSKA Moscou", "CSKA Moscovo", "CSKA de Moscovo"],
+      "dynamo moscow": ["Dínamo de Moscou", "Dínamo Moscou", "Dínamo de Moscovo", "Dínamo Moscovo"],
+      "lokomotiv moscow": ["Lokomotiv de Moscou", "Lokomotiv Moscou", "Lokomotiv de Moscovo", "Lokomotiv Moscovo"],
+      "malaga cf": ["Málaga"],
+      "celta vigo": ["Celta"],
+      "levante ud": ["Levante"]
+    },
+    "sure": {
+      "Inter": ["Inter de Milão", "Inter Milan"],
+      "ac milan": ["AC Milan", "Milan"],
+      "juventus": ["Juve"],
+      "bayern munich": ["Bayern", "Bayern de Munique"],
+      "borussia dortmund": ["Borussia Dortmund", "Borussia"],
+      "barcelona": ["Barcelona", "Barça", "FC Barcelona"],
+      "atletico madrid": ["Atlético de Madrid"],
+      "marseille": ["Olympique de Marselha", "Olympique de Marseille"],
+      "chelsea": ["Chelsea"],
+      "liverpool": ["Liverpool"],
+      "tottenham": ["Tottenham"],
+      "sc internacional": ["Inter de Porto Alegre", "SC Internacional"],
+      "sc corinthians": ["Corinthians"],
+      "sao paulo fc": ["São Paulo FC"],
+      "cr vasco da gama": ["Vasco", "Vasco da Gama"],
+      "athletico paranaense": ["Athletico", "Athletico-PR"],
+      "bragantino": ["RB Bragantino"],
+      "sporting cp": ["Sporting", "Sporting Clube de Portugal"],
+      "sc braga": ["Sporting de Braga"],
+      "vitoria guimaraes": ["Vitória SC"],
+      "cd nacional": ["Nacional da Madeira"],
+      "boca juniors": ["Boca"],
+      "club america": ["América do México"],
+      "union berlin": ["União Berlim", "Union Berlim"],
+      "schalke 04": ["Schalke"],
+      "psv eindhoven": ["PSV"],
+      "zenit st petersburg": ["Zenit de São Petersburgo"],
+      "spartak moscow": ["Spartak de Moscou", "Spartak Moscou", "Spartak de Moscovo", "Spartak Moscovo"],
+      "cska moscow": ["CSKA de Moscou", "CSKA Moscou", "CSKA Moscovo", "CSKA de Moscovo"],
+      "dynamo moscow": ["Dínamo de Moscou", "Dínamo Moscou", "Dínamo de Moscovo", "Dínamo Moscovo"],
+      "lokomotiv moscow": ["Lokomotiv de Moscou", "Lokomotiv Moscou", "Lokomotiv de Moscovo", "Lokomotiv Moscovo"]
+    },
+    "name": {
+      "bayern munich": ["Bayern de Munique"],
+      "atletico madrid": ["Atlético de Madrid"],
+      "inter milan": ["Inter de Milão"],
+      "champions league": ["Liga dos Campeões", "Liga dos Campeões da UEFA"],
+      "sc internacional": ["Inter de Porto Alegre"],
+      "sao paulo fc": ["São Paulo FC"],
+      "sporting cp": ["Sporting Clube de Portugal"],
+      "club america": ["América do México"],
+      "union berlin": ["União Berlim", "Union Berlim"],
+      "zenit st petersburg": ["Zenit de São Petersburgo"],
+      "spartak moscow": ["Spartak de Moscou", "Spartak Moscou", "Spartak de Moscovo", "Spartak Moscovo"],
+      "cska moscow": ["CSKA de Moscou", "CSKA Moscou", "CSKA Moscovo", "CSKA de Moscovo"],
+      "dynamo moscow": ["Dínamo de Moscou", "Dínamo Moscou", "Dínamo de Moscovo", "Dínamo Moscovo"],
+      "lokomotiv moscow": ["Lokomotiv de Moscou", "Lokomotiv Moscou", "Lokomotiv de Moscovo", "Lokomotiv Moscovo"]
+    },
+    "nation": {
+      "england": ["Inglaterra"],
+      "scotland": ["Escócia"],
+      "united states": ["EUA", "Estados Unidos"],
+      "netherlands": ["Holanda", "Países Baixos"],
+      "south korea": ["Coreia do Sul", "Coreia"],
+      "ivory coast": ["Costa do Marfim"],
+      "czech republic": ["República Tcheca", "República Checa", "Tchéquia", "Chéquia"],
+      "iran": ["Irã", "Irão"],
+      "qatar": ["Catar", "Qatar"],
+      "norway": ["Noruega"],
+      "croatia": ["Croácia"],
+      "jordan": ["Jordânia"],
+      "uzbekistan": ["Usbequistão", "Uzbequistão"],
+      "dr congo": ["RD Congo", "Congo"],
+      "bosnia and herzegovina": ["Bósnia"]
+    },
+    "nteam": {
+      "brazil": ["seleção brasileira", "a seleção brasileira", "seleção", "a seleção", "seleção brasileira de futebol"],
+      "portugal": ["seleção portuguesa", "a seleção portuguesa", "seleção nacional", "a seleção nacional", "seleção das quinas"],
+      "argentina": ["seleção argentina"],
+      "france": ["seleção francesa"],
+      "germany": ["seleção alemã"],
+      "spain": ["seleção espanhola"]
+    },
+    "word": {
+      "ec vitoria": ["Vitória"],
+      "clube do remo": ["Remo"],
+      "cd nacional": ["Nacional"]
+    },
+    "league": {
+      "nba": ["NBA"],
+      "nfl": ["NFL"],
+      "mlb": ["MLB"],
+      "nhl": ["NHL"],
+      "premier league": ["Premier League", "Premier", "campeonato inglês", "liga inglesa"],
+      "la liga": ["La Liga", "LaLiga", "campeonato espanhol", "liga espanhola"],
+      "bundesliga": ["Bundesliga", "campeonato alemão", "liga alemã"],
+      "serie a": ["Série A italiana", "campeonato italiano", "liga italiana", "Série A da Itália", "Serie A TIM"],
+      "ligue 1": ["Ligue 1", "campeonato francês", "liga francesa"],
+      "champions league": ["Champions League", "Champions", "Liga dos Campeões", "UEFA Champions League", "Liga dos Campeões da UEFA", "UCL"],
+      "brasileirao": ["Brasileirão", "brasileiro", "campeonato brasileiro", "Série A", "Brasileirão Série A", "campeonato brasileiro Série A", "Série A do Brasileirão", "Série A do campeonato brasileiro", "Brasileirão Betano", "Brasil Série A"],
+      "liga portugal": ["Liga Portugal", "liga portuguesa", "campeonato português", "Primeira Liga", "Liga Portugal Betclic", "Liga Betclic", "1ª liga", "primeira liga portuguesa"],
+      "eredivisie": ["Eredivisie", "campeonato holandês", "liga holandesa"],
+      "super lig": ["Süper Lig", "campeonato turco", "liga turca"],
+      "argentine league": ["campeonato argentino", "liga argentina"],
+      "liga mx": ["Liga MX", "campeonato mexicano", "liga mexicana"],
+      "russian premier league": ["campeonato russo", "liga russa"],
+      "2 bundesliga": ["2. Bundesliga", "Bundesliga 2", "segunda divisão alemã", "segunda Bundesliga"]
+    },
+    "letter": {
+      "a": ["grupo a"],
+      "b": ["grupo b"],
+      "c": ["grupo c"],
+      "d": ["grupo d"],
+      "e": ["grupo e"],
+      "f": ["grupo f"],
+      "g": ["grupo g"],
+      "h": ["grupo h"],
+      "i": ["grupo i"],
+      "j": ["grupo j"],
+      "k": ["grupo k"],
+      "l": ["grupo l"]
+    }
+  },
+  "extra": [
+    "me diz", "me diga", "diz aí", "diz-me", "aí", "então", "por favor", "pfv", "quero saber", "queria saber",
+    "quero ver", "quero", "me mostra", "mostra", "mostre", "sabe", "sabes", "alguém sabe", "pode me dizer",
+    "procuro", "qual é o", "qual é a", "qual é", "qual o", "qual a", "qual foi o", "qual foi", "quais são",
+    "quais os", "por enquanto", "afinal", "e aí", "né", "tá", "qual", "quais", "que", "tem", "atual", "atuais",
+    "atualizada", "atualizado", "completa", "completo", "hoje", "hoje ao vivo", "ontem", "ontem à noite", "agora",
+    "ao vivo", "ao vivo hoje", "hoje à noite", "esta noite", "essa noite", "em direto", "em tempo real", "de hoje",
+    "de ontem", "neste fim de semana", "sábado", "domingo", "atualmente", "neste momento", "nesse momento",
+    "no momento", "o", "a", "os", "as", "do", "da", "dos", "das", "de", "2026", "fc", "e", "entre"
+  ],
+  "asks": {
+    "world cup group {letter} standings": [
+      "{table?} {letter} {the?} {cup}",
+      "{cup} {table?} {letter} {table?}"
+    ],
+    "world cup standings": [
+      "(tabela|classificação|grupos|tabela dos grupos|tabela de grupos|fase de grupos) {the?} {cup}",
+      "{cup} (tabela|classificação|grupos|tabela dos grupos|fase de grupos)"
+    ],
+    "world cup bracket": [
+      "(chaveamento|chave|chaves|oitavas|oitavas de final|quartas de final|oitavos|oitavos de final|quartos de final|semifinais|final|mata-mata|eliminatórias) {the?} {cup}",
+      "{cup} (chaveamento|chaves|oitavas de final|quartas de final|oitavos de final|quartos de final|semifinais|final|mata-mata)"
+    ],
+    "world cup schedule": [
+      "(calendário|jogos|tabela de jogos|tabela dos jogos|agenda|datas) {the?} {cup}",
+      "{next} {the?} {cup}",
+      "{cup} (calendário|jogos|tabela de jogos|agenda|datas)",
+      "quando (começa|é)? {cup}"
+    ],
+    "world cup score": [
+      "{score} {the?} {cup}",
+      "{cup} {score}",
+      "{game} {the?} {cup} {when}",
+      "{game} {when} {the?} {cup}",
+      "{cup} {game} {when}",
+      "quem ganhou {cup}"
+    ],
+    "world cup 2026": [
+      "(copa do mundo|copa do mundo de futebol|copa do mundo fifa|copa|mundial|campeonato do mundo|mundial de futebol) 2026"
+    ],
+    "{nation} world cup group standings": [
+      "grupo {team?} {nation} {the?} {cup}",
+      "em (que|qual) grupo (está|joga|ficou) {team?} {nation} {the?} {cup}"
+    ],
+    "{nation} world cup schedule": [
+      "(jogos|calendário|próximos jogos) {team?} {nation} {the?} {cup}",
+      "{nation} {the?} {cup} (jogos|calendário)"
+    ],
+    "{nation} world cup": [
+      "{nation} {the?} {cup}",
+      "{cup} {nation}"
+    ],
+    "{club} schedule": [
+      "(quando|que horas|que dia|em que dia|contra quem|onde) (joga|jogam|é que joga|vai jogar) {club} (amanhã)?",
+      "(quando|que horas) {club} (joga|vai jogar)",
+      "(quando|que horas|que dia) (é|são|será)? {next} {club}",
+      "(quando|que horas|que dia) (é o jogo) {club}",
+      "{next} {club}",
+      "{club} {next}",
+      "(horário|hora) jogo {club}",
+      "(quando é|quando vai ser) {next} {club}"
+    ],
+    "{nick} schedule": [
+      "(quando|que horas|contra quem) (joga|jogam) {nick}",
+      "{next} {nick}",
+      "{nick} {next}"
+    ],
+    "{sure} schedule": [
+      "(calendário|calendário de jogos|agenda|agenda de jogos|tabela de jogos) {sure}",
+      "{sure} (calendário|calendário de jogos|agenda de jogos)"
+    ],
+    "{club} standings": [
+      "{table} {the?} {club}",
+      "{club} {table}",
+      "(em que|qual a|em qual) (posição|lugar|colocação) (está|do)? {the?} {club}"
+    ],
+    "{club} roster {number}": [
+      "{squad} {the?} {club} {number}",
+      "{club} {squad} {number}"
+    ],
+    "{club} roster": [
+      "{squad} {the?} {club}",
+      "{club} {squad}",
+      "quem joga no {club}"
+    ],
+    "{sure} roster {number}": [
+      "elenco {the?} {sure} {number}",
+      "{sure} elenco {number}"
+    ],
+    "{sure} roster": [
+      "elenco {sure}",
+      "{sure} elenco"
+    ],
+    "{club} score": [
+      "({score}|{game}) {club}",
+      "{club} ({score}|{game})",
+      "(quanto está|quanto tá|quanto foi|como está|como tá|como foi|quanto ficou|como ficou|quanto terminou) {game?} {club}",
+      "(ganhou|venceu|perdeu) {club}",
+      "{club} (ganhou|venceu|perdeu|está ganhando|jogou)",
+      "(joga|jogam) {club}",
+      "{club} (joga|jogam)"
+    ],
+    "{nick} score": [
+      "{score} {nick}",
+      "{nick} {score}",
+      "{game} {the?} {nick} {when}",
+      "{nick} {game} {when}",
+      "{nick} (ganhou|venceu|perdeu|ganharam)"
+    ],
+    "{sure} score": ["{sure} {when}"],
+    "{name}": ["{name}"],
+    "{nation} schedule": [
+      "(quando|que horas|que dia|contra quem|onde) (joga|vai jogar|é que joga) {team?} {nation} (amanhã)?",
+      "(quando|que horas) {nation} (joga|vai jogar)",
+      "(quando|que horas|que dia) (é|são|será)? {next} {team?} {nation}",
+      "(quando|que horas|que dia) (é o jogo) {team?} {nation}",
+      "{next} {team?} {nation}",
+      "{team?} {nation} {next}",
+      "horário jogo {team?} {nation}"
+    ],
+    "{nteam} schedule": [
+      "(quando|que horas|que dia|contra quem|onde) (joga|vai jogar|é que joga) {nteam} (amanhã)?",
+      "(quando|que horas) {nteam} (joga|vai jogar)",
+      "(quando|que horas) (é)? {next} {nteam}",
+      "(quando|que horas) (é o jogo) {nteam}",
+      "{next} {nteam}",
+      "{nteam} {next}",
+      "(calendário|jogos|agenda) {nteam}"
+    ],
+    "{nation} score": [
+      "(resultado|placar|jogo|último jogo|resultado jogo|placar do jogo) {team?} {nation}",
+      "{nation} (jogo|resultado|placar|futebol)",
+      "(quanto está|quanto tá|quanto foi|como está|quanto ficou) o jogo {team?} {nation} {when?}",
+      "(ganhou|venceu|perdeu) {team?} {nation}",
+      "{team?} {nation} (ganhou|perdeu)",
+      "{nation} joga",
+      "joga {nation}"
+    ],
+    "{nteam} score": [
+      "({score}|{game}) {nteam}",
+      "{nteam} ({score}|{game})",
+      "{nteam} (ganhou|perdeu|venceu)",
+      "{nteam} joga"
+    ],
+    "{nteam} soccer roster": [
+      "({squad}|elenco|lista) {nteam}",
+      "{nteam} ({squad}|elenco|lista)"
+    ],
+    "{nation} soccer roster": [
+      "(convocados|convocação|lista de convocados|jogadores|elenco) {team?} {nation} {the?} {cup}",
+      "(convocados|lista de convocados|plantel) {team?} {nation}",
+      "(jogadores|elenco|plantel) {team} {nation}"
+    ],
+    "{word} schedule": [
+      "(quando|que horas|contra quem) joga o {word} {when?}",
+      "{next} {the} {word}"
+    ],
+    "{word} score": [
+      "(jogo|placar|resultado|resultado do jogo) do {word} {when?}",
+      "(quanto está|quanto foi|como está) o jogo do {word}"
+    ],
+    "{word1} vs {word2}": ["({score}|{game})? {word1} {versus} {word2}"],
+    "{club1} vs {word2}": ["({score}|{game})? {club1} {versus} {word2}"],
+    "{word1} vs {club2}": ["({score}|{game})? {word1} {versus} {club2}"],
+    "{club1} vs {club2} schedule": [
+      "(quando|que horas) (é|joga)? {game?} {club1} {versus?} {club2}",
+      "{next} {club1} {versus?} {club2}",
+      "(quando|que horas) (joga|jogam) {club1} e {club2}"
+    ],
+    "{club1} vs {club2}": [
+      "({score}|{game}) {club1} {versus?} {club2} ({score}|{game})?",
+      "{club1} {versus} {club2}",
+      "{club1} {versus?} {club2} ({score}|{game})",
+      "{game} {club1} e {club2} {score?}",
+      "{score} {club1} e {club2}",
+      "(quem ganhou|quem venceu|quanto está|quanto tá|quanto foi|como ficou) {game?} {club1} {versus?} {club2}",
+      "quem (ganhou|venceu) {club1} e {club2}",
+      "quem (ganhou|venceu) {club1} ou {club2}"
+    ],
+    "{sure1} vs {club2}": ["{sure1} {club2}"],
+    "{club1} vs {sure2}": ["{club1} {sure2}"],
+    "{nick1} vs {nick2}": [
+      "({score}|{game})? {nick1} (contra|versus) {nick2} ({score}|{game})?",
+      "{nick1} {nick2} {score}",
+      "{score} {nick1} {nick2}"
+    ],
+    "{nick1} vs {club2}": [
+      "({score}|{game})? {nick1} (contra|versus) {club2} ({score}|{game})?",
+      "{nick1} {club2} {score}",
+      "{score} {nick1} {club2}"
+    ],
+    "{club1} vs {nick2}": [
+      "({score}|{game})? {club1} (contra|versus) {nick2} ({score}|{game})?",
+      "{club1} {nick2} {score}",
+      "{score} {club1} {nick2}"
+    ],
+    "{nation1} vs {nation2}": [
+      "({score}|{game}|amistoso|amigável) {team?} {nation1} {versus?} {nation2} ({score}|{game})?",
+      "{nation1} {versus} {nation2}",
+      "{nation1} {versus?} {nation2} ({score}|{game}|amistoso|amigável|futebol)",
+      "(quem ganhou|quanto está|quanto foi) {game?} {team?} {nation1} {versus?} {nation2}"
+    ],
+    "{league} standings": [
+      "{table} {the?} {league}",
+      "{league} {table}",
+      "quem (é|está)? (líder|em primeiro|liderando) {the?} {league}"
+    ],
+    "{league} standings {number1}": [
+      "{table} {the?} {league} {number1} (/)? {until?}",
+      "{league} {table} {number1} (/)? {until?}"
+    ],
+    "{league} bracket": [
+      "(chaveamento|chaves|mata-mata) {the?} {league}",
+      "{league} (chaveamento|mata-mata)"
+    ],
+    "{league} schedule": [
+      "(calendário|agenda|próxima rodada|próxima jornada|rodada|jornada|jogos de amanhã|tabela de jogos) {the?} {league}",
+      "{next} {the?} {league}",
+      "{league} (calendário|agenda|próxima rodada|próximos jogos|amanhã|jogos amanhã)"
+    ],
+    "{league} score": [
+      "({score}|{game}) {the?} {league}",
+      "{league} ({score}|{game})",
+      "{league} {when}",
+      "quem joga {the?} {league}"
+    ],
+    "nfl score": [
+      "{score} futebol americano",
+      "futebol americano {score}"
+    ],
+    "soccer score": [
+      "{score} futebol",
+      "futebol {score}",
+      "jogos de futebol {when}",
+      "jogos {when} futebol",
+      "futebol {when}"
+    ]
+  },
+  "not": ["feminin*", "sub 15", "sub 17", "sub 20", "sub 21", "sub 23", "clubes", "basquete", "basquetebol", "vôlei", "voleibol", "handebol", "andebol", "futsal", "rugby", "tênis", "ingresso*", "bilhete*", "camisa*", "camisola*", "hotel*", "passagem", "passagens", "voo*", "aposta*", "palpite*", "eleição", "eleições", "guerra", "eua contra", "estados unidos contra", "contra eua", "contra os eua", "contra os estados unidos", "irã contra", "contra o irã", "ps5", "ps4", "praia", "série b", "série c", "série d", "maratona"]
+}
