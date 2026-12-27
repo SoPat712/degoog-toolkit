@@ -1,5 +1,7 @@
 import { readdir, readFile } from "fs/promises";
 import { join, basename } from "path";
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+import { readTypedTimes } from "./typed-times.js";
 
 let template = "";
 
@@ -14,6 +16,8 @@ let enabled = true;
 let stopwatchCycleSeconds = DEFAULT_STOPWATCH_CYCLE_SECONDS;
 let pluginDir = "";
 let pluginRouteBase = "";
+let inOtherLanguages = () => [];
+let typedTimes = () => [];
 
 // Links stay on this instance when degoog is served under a sub-path.
 function basePath() {
@@ -74,6 +78,9 @@ const BARE_NUMBER_RX = /\b(\d{1,4})\b/;
 // Nor are the bare names of the 555 chip and a film: "555 timer", "countdown 2019".
 const BARE_TIMER_RX =
   /^(?:(?:start|set|run|iniciar|lancer|régler|regler|establecer)\s+)?(?:(?:a|un|une)\s+)?(?:timer|countdown|count\s+down|minuteur|compte\s+à\s+rebours|temporizador)\s+(?:(?:for|de|pour)\s+)?(?!(?:19|20)\d\d\b)\d{1,4}[.!?]*$|^(?!55[56]\s)\d{1,4}\s+(?:timer|countdown|minuteur|temporizador)[.!?]*$/i;
+
+// The number right behind the last unit counts the next smaller one: "1 hour 30", "5 min 30".
+const REST_RX = /^\s*(?:(?:and|y|e|et)\s+)?([0-5]?\d)(?![\d.,:/])/;
 
 const settingsSchema = [
   {
@@ -216,7 +223,8 @@ function stripCommandPrefix(value) {
 }
 
 function parseDuration(value, options = {}) {
-  const q = normalizeQuery(value).toLowerCase();
+  // "1,5 horas" is one and a half, not five.
+  const q = normalizeQuery(value).toLowerCase().replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.");
   if (!q) return null;
 
   const clock = CLOCK_RX.exec(q);
@@ -229,13 +237,19 @@ function parseDuration(value, options = {}) {
 
   let total = 0;
   let matched = false;
+  let lastUnit = 0;
+  let rest = "";
   for (const match of q.matchAll(UNIT_TOKEN_RX)) {
     const amount = Number(match[1]);
     const unit = match[2].toLowerCase();
     if (!Number.isFinite(amount) || !UNIT_SECONDS[unit]) continue;
     total += amount * UNIT_SECONDS[unit];
     matched = true;
+    lastUnit = Number.isInteger(amount) ? UNIT_SECONDS[unit] : 0;
+    rest = q.slice(match.index + match[0].length);
   }
+  const uncounted = lastUnit >= 60 && REST_RX.exec(rest);
+  if (uncounted) total += Number(uncounted[1]) * (lastUnit / 60);
   if (matched) return clampDuration(total);
 
   if (options.allowBareNumber) {
@@ -275,7 +289,8 @@ function plainTimerName(value) {
 }
 
 function parseRequest(input) {
-  const original = plainTimerName(normalizeQuery(input));
+  // "1h30" and "5min30" are typed as one word.
+  const original = plainTimerName(normalizeQuery(input)).replace(/(\d)(h|min)(?=\d)/gi, "$1$2 ");
   if (!original || original.length > 160) return null;
 
   const commandMatch = COMMAND_PREFIX_RX.exec(original);
@@ -326,6 +341,31 @@ function parseRequest(input) {
   return null;
 }
 
+// Words that English spells the same: "workout timer 10 min" is an English search, which the parser above has turned down.
+const ALSO_ENGLISH_RX = new RegExp(`^(?:ch?rono|(?:(?:\\d+|${[
+  "timers?|countdown|alarm|start|in|an?|the|me|do|as|hours?|minutes?|mins?|seconds?|secs?|online|google|app|pro|ai|os",
+  "workout|training|fitness|gym|sport|yoga|pilates|plank|hiit|tabata|sprint|jogging|running|bike|stretching|meditation|sauna",
+  "pasta|pizza|steak|pan|pour|four|cuisine|pause|course|lecture|presentation|revision|concentration|active|programmer|define",
+].join("|")})(?:\\s+|$))+)$`, "i");
+
+// An alarm "auf 7:30" or "7 h" is a time of day, one "in 20 Minuten" or "20 Minuten" a timer.
+const isTimeOfDay = (search, { seconds, isClock }) => search.startsWith("alarm") && (isClock || seconds >= 3600);
+
+// "eieruhr 7 minuten" is answered as "timer 420 seconds".
+function readRequest(query) {
+  const readings = (typed) => {
+    if (ALSO_ENGLISH_RX.test(typed.trim())) return [];
+    const times = typedTimes(typed);
+    // The Ukrainian "засікти час" has the Russian word for an hour in it, so words come before a time without digits.
+    const untimed = times.length && /\d/.test(typed) ? [] : inOtherLanguages(typed).filter(({ search }) => !search.includes("TIME"));
+    if (untimed.length) return untimed;
+    return times.flatMap((time) => inOtherLanguages(time.text)
+      .filter(({ lang, search }) => time.langs.includes(lang) && search.includes("TIME") && !isTimeOfDay(search, time))
+      .map((reading) => ({ ...reading, search: `timer ${time.seconds} seconds` })));
+  };
+  return parseRequest(pickSearch(query, readings, parseRequest)?.search);
+}
+
 function configureSettings(settings) {
   enabled = settings?.enabled !== false && settings?.enabled !== "false";
   const nextCycle = String(settings?.stopwatchCycle || DEFAULT_STOPWATCH_CYCLE_SECONDS);
@@ -368,6 +408,8 @@ export const slot = {
       alarmSounds = await scanAlarmSounds(pluginDir);
       syncDefaultAlarmTone();
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
+    typedTimes = await readTypedTimes(ctx);
   },
 
   configure(settings) {
@@ -376,12 +418,12 @@ export const slot = {
 
   trigger(query) {
     if (!enabled) return false;
-    return Boolean(parseRequest(query));
+    return Boolean(readRequest(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    const request = parseRequest(query);
+    const request = readRequest(query);
     if (!request) return { title: "", html: "" };
 
     return {

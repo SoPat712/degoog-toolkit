@@ -1,0 +1,72 @@
+{
+  "groups": {
+    "news": [
+      "notícias", "notícia", "últimas notícias", "manchetes hoje", "manchetes de hoje", "manchetes do dia", "principais manchetes", "últimas manchetes", "manchetes dos jornais",
+      "manchetes sobre", "manchetes do brasil", "última hora", "noticiário", "atualidade", "atualidades", "comunicado de imprensa", "telejornal", "últimos acontecimentos",
+      "plantão de notícias", "giro de notícias", "notícias de hoje"
+    ],
+    "other": [
+      "receita de", "receitas", "receita fácil", "receita simples", "letra de", "letra da música", "letra música", "tradutor", "sinónimos", "antônimo", "antónimo", "preço", "preços",
+      "comprar", "barato", "baratos", "usado", "usados", "livro", "livros", "filme", "filmes", "elenco", "séries para assistir", "horário", "horários", "como chegar", "mapa", "imagens",
+      "fotos", "desenho", "desenhos", "música de", "músicas de", "músicas para", "clima em", "previsão do tempo", "tempo em", "temperatura em", "que horas são", "hora em", "horas em",
+      "fuso horário", "calorias de", "calorias do", "baixar", "descarregar", "instalar", "fazer login", "manual", "modelo de", "modelos de", "piadas", "frases", "ideias", "dicas",
+      "calculadora", "converter para", "converter em de", "em inglês", "em português", "em espanhol", "perto de mim", "grátis", "vagas de emprego", "salário de", "avaliações", "capital de",
+      "capital do", "capital da", "dicionário", "pronúncia", "sudoku", "modelo de currículo"
+    ],
+    "lead": [
+      "como está", "como estão", "como é", "como se", "como fica", "o que", "que", "por que", "porque", "quando é", "quando vai", "quando será", "quando começa", "quando sai",
+      "quando termina", "quando foi", "quando chega", "onde fica", "onde está", "onde estão", "quem", "qual", "quais", "quanto", "quantos", "quantas", "é verdade que", "pode", "tem"
+    ],
+    "screen": ["filme", "filmes", "cinema", "série", "séries", "netflix", "música", "famosos"],
+    "anynews": [
+      "notícias", "notícia", "últimas notícias", "manchetes hoje", "manchetes de hoje", "manchetes do dia", "principais manchetes", "últimas manchetes", "manchetes dos jornais",
+      "manchetes sobre", "manchetes do brasil", "última hora", "noticiário", "atualidade", "atualidades", "comunicado de imprensa", "telejornal", "últimos acontecimentos",
+      "plantão de notícias", "giro de notícias", "notícias de hoje"
+    ],
+    "always": [
+      "letra", "letras", "cifra", "enredo", "sinopse", "conto", "contos", "crônica", "tradução", "traduzir", "significado", "definição", "sinônimo", "sinónimo", "sinônimos", "etimologia",
+      "salário", "vaga de", "vagas de", "vagas para", "emprego de", "estágio", "exemplo", "exemplos", "modelo", "estrutura"
+    ],
+    "action": [
+      "remover", "excluir", "eliminar", "apagar", "desativar", "desactivar", "ocultar", "bloquear", "desinstalar", "cancelar", "tirar", "silenciar", "desabilitar", "excluir conta",
+      "apagar conta", "eliminar conta", "cancelar assinatura", "desligar"
+    ],
+    "kind": ["filme", "série", "livro", "romance", "novela", "temporada", "elenco", "trailer", "documentário", "netflix", "pdf", "autor", "resumo do livro", "personagens"],
+    "music": ["música", "músicas", "canção", "partitura", "karaokê"],
+    "good": ["boas", "más", "ruins", "boa", "má", "falsas", "tristes"],
+    "newest": ["últimas", "novas"],
+    "time": ["hoje", "de hoje", "ontem", "brasil", "portugal", "agora"],
+    "called": ["chamado", "chamada", "intitulado", "intitulada", "que se chama"],
+    "language": ["em inglês", "em francês", "em espanhol", "em alemão", "em italiano", "em latim"],
+    "about": ["sobre"],
+    "loan": ["news", "headlines"],
+    "strong": ["desativar", "excluir", "bloquear", "desinstalar", "letra da", "tradução", "significado", "salário", "livro", "filme"]
+  },
+  "asks": {
+    "not news": [
+      "{x?} {anynews} {y?} {always} {z?}", "{x?} {always} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {action} {z?}", "{x?} {action} {y?} {anynews} {z?}", "{anynews} {language}",
+      "como (escrever|se escreve|se diz|fazer|faço) {x?} {anynews} {y?}", "(o que é|o que significa) (uma|a)? {anynews} {y?}", "(notícia|notitia) (de fato|crime|criminis|do crime) {x?}",
+      "{x?} titulares (de dados|de direitos|da conta|dos dados) {y?}", "(jornalista|apresentador|apresentadora|repórter) {x?} (salário|ganha) {y?}", "{x?} {loan} {y?} {strong} {z?}",
+      "{x?} {strong} {y?} {loan} {z?}", "(escrever|como fazer|como escrever|estrutura de|exemplo de|exemplos de|o que é) (uma|um)? (notícia|comunicado de imprensa) {x?}",
+      "{x?} (notícia|notícias) (falsa|para crianças|para tarefa|infantil) {y?}",
+      "notícias populares jornal {x?}"
+    ],
+    "news about a film": ["{screen} {news} {time?}", "{newest} {news} {y?}", "{news} {about} {y}", "(notícias|notícia) {y?} (novo|último|próximo) (filme) {z?}", "(notícias|notícia) {y} (filme) (de|do|da|sobre) {z}"],
+    "a film called news": [
+      "{kind} {anynews}", "{x} {anynews} {y?} {kind} {z:2}", "{x} {anynews} {y?} {kind}", "{anynews} {y} {kind}", "{good} {anynews} {kind?}", "{kind} {good} {anynews} {y?}",
+      "{kind} {anynews} {y}", "{kind} {called} {x?} {anynews} {y?}", "{x?} {music} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {music} {z?}",
+      "(notícias|notícia) (do|da|de|dos) {y:3} (filme) (com)? {z:3}", "{x:3} (filme) (notícias|notícia) (do|da|de|dos) {y:3}"
+    ],
+    "news": [
+      "{x?} {news} {y?}", "o que (aconteceu|está acontecendo|está a acontecer|houve|acontece|se passa|se passou) (hoje|ontem)? (em|no|na|com|com o|com a|nos|nas|ao|à) {x}",
+      "o que (aconteceu|está acontecendo|está a acontecer) (hoje|ontem) {x?}", "quem (ganhou|venceu) {x}", "(as)? últimas (sobre|da|do|de) {x}",
+      "{x} (minuto a minuto|agora ao vivo notícias)"
+    ],
+    "another card": [
+      "{x?} {always} {y?}", "{x?} {other} {y?}", "o que (é|são|significa|quer dizer) (um|uma|o|a|os|as)? {x:2}",
+      "como (fazer|se faz|cozinhar|se diz|dizer|escrever|se escreve|se chama|funciona|instalar|baixar|tirar|limpar|saber) {x}", "quanto (é|custa|vale|pesa|mede|são) {x}",
+      "(quantos|quantas) {x} (há|tem|são|existem) {y?}", "(excluir|apagar|eliminar|desativar|encerrar) {x?} (conta|perfil) {y?}"
+    ],
+    "question": ["{lead} {x}"]
+  }
+}

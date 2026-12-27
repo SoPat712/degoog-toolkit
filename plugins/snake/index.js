@@ -1,7 +1,10 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let template = "";
 let enabled = true;
 let initialSpeed = "Normal";
 let boardSize = "Standard";
+let inOtherLanguages = () => [];
 
 
 /** Classic Google-style board dimensions (cols × rows). */
@@ -72,6 +75,11 @@ function parseSnakeQuery(query) {
   );
 }
 
+// Without a word of another language it is an English search, which the parser above has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:snakes?|sneak|cobra|serpent|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
+const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+const isSnakeSearch = (query) => Boolean(pickSearch(query, readings, parseSnakeQuery));
+
 function renderSnakeCard(_context) {
   // Slightly slower defaults for better control, especially on touch devices.
   const speedMsMap = { "Easy": 215, "Normal": 145, "Hard": 88 };
@@ -139,6 +147,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -147,12 +156,12 @@ export const slot = {
 
   trigger(query) {
     if (!enabled) return false;
-    return parseSnakeQuery(query);
+    return isSnakeSearch(query);
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    if (!parseSnakeQuery(query)) return { title: "", html: "" };
+    if (!isSnakeSearch(query)) return { title: "", html: "" };
 
     return {
       title: "",

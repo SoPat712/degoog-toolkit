@@ -23,6 +23,18 @@ Start with two or three. Every engine you add is asked for every search, and the
 
 Put a command in front of a search to ask one engine only: `!marg sourdough`. If you turn an engine off under **Settings**, **Engines** but leave its command on, it stays out of normal searches and answers when you call it. That suits NeoSearch and OpenAlex well.
 
+### Searching with a picture
+
+These three take a picture instead of words. As soon as one is on, a camera button appears in the search box; you can also paste a picture or drop one there. The results are on the Images tab.
+
+| Engine | Good for | Key |
+| --- | --- | --- |
+| [Google Lens](#google-lens) | Nearly everything: products, places, plants, artworks | Needs a free one |
+| [Pinterest Visual Search](#pinterest-visual-search) | Clothes, furniture, crafts and art that look alike | None |
+| [SauceNAO](#saucenao) | Who drew it, or where it's from: art, anime and manga | Optional |
+
+Pinterest and SauceNAO work as soon as they're installed. Google Lens needs its key first. Whoever runs the engine gets your picture, so choose which ones you trust with it.
+
 ## Setting up an engine
 
 Go to **Settings**, **Engines** and press **Configure**.
@@ -109,6 +121,30 @@ Paste a paper's DOI after the command to find exactly that paper: `!openalex 10.
 ### selfh.st Icons
 
 There is nothing to set.
+
+### Google Lens
+
+Google offers no way in for programs, so this engine asks a paid service, SerpApi, to look the picture up. Its free plan has 250 searches a month.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| SerpApi key | Nothing is searched until you enter one. See [Keys](keys.md#serpapi-for-google-lens) | Empty |
+| Results | Similar pictures, pages with the same picture, or both. Both uses two searches each time | Similar pictures |
+
+### Pinterest Visual Search
+
+Pinterest's terms don't allow automated use without its permission. It can block your server or change this at any time.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| Results open | The website a picture came from, or its pin on Pinterest | The website |
+
+### SauceNAO
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| API key (optional) | Without one, the engine reads SauceNAO's search page. SauceNAO asks programs not to, so it can block your server. See [Keys](keys.md#saucenao) | Empty |
+| Adult pictures | Which ones to hide | Hide known and suspected ones |
 
 ## When an engine is blocked or empty
 

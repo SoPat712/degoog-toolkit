@@ -24,7 +24,7 @@ const INFIX_OPERATOR_RX = /[\d%)]\s*[+\-*/\u00d7\u00f7^]\s*[\d($.]/;
 // Without the word "tip", a percentage only means one when everything else is a
 // bill or a split: "20% on 50", "$80 18% 4 people". "2% milk 1 gallon",
 // "401k 6% match 50000" and "hsl(120, 50%, 50%)" are other searches.
-const TIP_WORDS_RX = /\b(?:tips?|gratuity|gratuities|split|bill|check|tab|total|meal|dinner|lunch)\b/i;
+const TIP_WORDS_RX = /\b(?:tips?|gratuity|gratuities|split|bill|check|tab|total|meal|dinner|lunch|how much (?:to|do i|should i) leave)\b/i;
 const BILL_SENTENCE_RX =
   /^(?:[\d\s.,$%?]|\b(?:on|for|at|a|and|with|between|among|by|ways?|people|persons|pax|percent|pct|dollars?|bucks|usd|is|what|whats)\b)+$/i;
 
@@ -40,7 +40,7 @@ function isPercentCalculation(q) {
 // "tip for 45 dollars" names a bill; "tips for 45 year olds" does not, so
 // "for" needs a money amount after it.
 const TIP_FOR_AMOUNT_RX =
-  /\btips?\s+for\s+(?:a\s+)?(?:\$\s*\d|\d+(?:\.\d+)?\s*(?:\$|dollars?\b|bucks\b|usd\b))/i;
+  /\btips?\s+for\s+(?:a\s+)?(?:[$€£]\s*\d|\d+(?:\.\d+)?\s*(?:[$€£]|(?:dollars?|bucks|usd|euros?|eur|gbp|quid)\b))/i;
 
 function isTipAdviceArticle(q) {
   if (/\b(?:tips?\s+on\s+[\d$]|[\d$]\d.*\b(?:tips?|gratuity)\b)/i.test(q)) return false;
@@ -199,6 +199,30 @@ function extractBill(q, split, tipPercent) {
   return sorted.find((token) => token.val > 100) || sorted[0];
 }
 
+// "45,50" is a decimal and "1,250.50" one amount.
+const plainAmounts = (q) => q
+  .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?!,?\d)/g, (number) => number.replace(/,/g, ""))
+  .replace(/(?<![\d.,])(\d+),(\d{1,2})(?![\d%]|[.,]\d)/g, "$1.$2");
+
+const CURRENCY_SIGNS = [
+  ["€", /€|\b(?:euros?|eur)\b/i],
+  ["£", /£|\b(?:pounds?|quid|gbp|sterling)\b/i],
+  ["¥", /[¥￥]|\b(?:yen|jpy|yuan|cny|rmb)\b/i],
+  ["₹", /₹|\b(?:rupees?|inr|rs)\b/i],
+  ["CHF", /\b(?:chf|(?:swiss )?francs?)\b/i],
+  ["R$", /R\$|\b(?:brl|reais)\b/i],
+  ["kr", /\b(?:kr|sek|nok|dkk|kron(?:er|or|a|e))\b/i],
+  ["zł", /zł|\b(?:pln|zloty)\b/i],
+  ["Kč", /kč|\b(?:czk|koruna)\b/i],
+  ["₺", /₺|\b(?:turkish )?lira\b/i],
+  ["₩", /₩|\b(?:krw|korean won)\b/i],
+  ["₽", /₽|\b(?:rub|rubles?|roubles?)\b/i],
+  ["₴", /₴|\b(?:uah|hryvnias?)\b/i],
+];
+
+// The sign for the money a search names. Dollars and pesos of every country are "$", and so is a search without one.
+export const currencySign = (query) => CURRENCY_SIGNS.find(([, typed]) => typed.test(query))?.[0] || "$";
+
 export function parseTipQuery(query) {
   let q = String(query || "").trim();
   if (!q) return null;
@@ -212,7 +236,7 @@ export function parseTipQuery(query) {
   }
   if (/%[0-9a-f]{2}/i.test(q)) return null;
   if (/^(?:[a-z][a-z0-9+.-]*:|www\.)/i.test(q)) return null;
-  q = q.toLowerCase();
+  q = plainAmounts(q.toLowerCase());
 
   if (!hasTipIntent(q)) return null;
   if (isTipAdviceArticle(q)) return null;

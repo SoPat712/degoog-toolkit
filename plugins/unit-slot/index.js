@@ -3,6 +3,9 @@ function t(key) {
   return `{{ t:plugin-unit-slot.${key} }}`;
 }
 import convert, { UNITS } from "./convert-units.js";
+import { readSearchPhrases } from "./search-phrases.js";
+import { amountLast, amountOf, pickWhole, readForeignWords } from "./search-wording.js";
+import { groupsWithPoint, withoutPointGroups, withPlainNumbers, withPointDecimals } from "./typed-numbers.js";
 
 // The card converts with the table it was rendered with, in a single-quoted attribute.
 const UNITS_ATTRIBUTE = JSON.stringify(UNITS).replace(/&/g, "&amp;").replace(/'/g, "&#39;");
@@ -464,6 +467,37 @@ function compactUnit(value, preserveCase = false) {
   return preserveCase ? normalized : normalized.toLowerCase();
 }
 
+// Written the same in every language, so the phrase files only hold the names of the units.
+const SYMBOLS = {
+  unit: {
+    km: ["km"], m: ["m"], cm: ["cm"], mm: ["mm"], mi: ["mi"], yd: ["yd"], ft: ["ft"], inch: ["inch"],
+    kg: ["kg"], g: ["g"], mg: ["mg"], ug: ["µg"], t: ["t"], lb: ["lb", "lbs"], oz: ["oz"],
+    l: ["l"], ml: ["ml"], cl: ["cl"], dl: ["dl"], gal: ["gal"], "fl oz": ["fl oz"],
+    m3: ["m³", "m3"], cm3: ["cm³", "cm3"], ft3: ["ft³", "ft3"],
+    mm2: ["mm²", "mm2"], cm2: ["cm²", "cm2"], m2: ["m²", "m2"], km2: ["km²", "km2"], ft2: ["ft²", "ft2", "sqft", "sq ft"], ha: ["ha"],
+    c: ["°c", "c"], f: ["°f", "f"], k: ["k"],
+    "km/h": ["km/h", "kmh"], mph: ["mph"], "m/s": ["m/s"], "ft/s": ["ft/s"], knot: ["kn"],
+    KB: ["kb"], MB: ["mb"], GB: ["gb"], TB: ["tb"], Mb: ["mbit"], Gb: ["gbit"], "MB/s": ["mb/s"], "Mb/s": ["mbit/s", "mbps"], "Gb/s": ["gbit/s", "gbps"],
+    pa: ["pa"], hpa: ["hpa", "mbar"], kpa: ["kpa"], bar: ["bar"], atm: ["atm"], psi: ["psi"], mmhg: ["mmhg"],
+    w: ["w"], kw: ["kw"], wh: ["wh"], kwh: ["kwh"], j: ["j"], kj: ["kj"], kcal: ["kcal"],
+  },
+  time: { s: ["s"], min: ["min"], h: ["h"] },
+};
+
+// Amounts the phrases can't hold: "1/2 cup", "1m80", 5'10" and "minus 10".
+function plainAmounts(query) {
+  return query.replace(/º/g, "°")
+    .replace(/(?<![\d.,/])(?:(\d+)\s+)?(\d+)\/([1-9]\d*)(?=\s*\p{L})/gu, (typed, whole, part, of) => String(Number(whole || 0) + part / of))
+    .replace(/(\d+)\s*['’′]\s*(\d+(?:\.\d+)?)\s*(?:"|”|″|'')?(?=\s|$)/g, (typed, feet, inches) => `${feet * 12 + Number(inches)} inch`)
+    .replace(/(?<![\d.,])(\d)\s?m\s?(\d\d)(?!\d)/gi, "$1.$2 m")
+    .replace(/(?<!\p{L})(?:minus|menos|moins|meno|минус|мінус)\s+(?=\d)/giu, "-");
+}
+
+let inOtherLanguages = () => [];
+let isForeign = () => false;
+// Every word the English parser reads.
+const isEnglish = (word) => CONNECTOR_WORDS.has(word) || FILLER_WORDS.has(word) || word in NUMBER_WORDS || Boolean(resolveUnitWord(word));
+
 function isTranslation(q) {
   return /\b(translate|translation|say|говорить|mean|meaning)\b/i.test(q) ||
          /how (do|would|can) you say\b/i.test(q);
@@ -472,6 +506,23 @@ function isTranslation(q) {
 // Nobody asks for a conversion in this many characters, and matching a page of pasted text
 // is slow.
 const MAX_QUERY_LENGTH = 400;
+
+function isConversion(query) {
+  const q = query.trim();
+  if (q.length < 3) return false;
+  if (COMMAND_PREFIX_RE.test(q)) return true;
+  return !isTranslation(q) && parseQuery(q) !== null;
+}
+
+// "1.500 km en m" and "1.500 meter in km" are conversions in English too, but there they start from one and a half.
+const OTHER_LANGUAGE_RE = /\s(?:en|em|à|a|zu|nach|para)\s|\d\s*\p{L}*(?:meter|liter|gramm|watt|joule|byte|yard)\s/iu;
+
+// "10 meilen in km" is answered as "10 miles to kilometers".
+function readQuery(query, lang) {
+  const typed = String(query || "");
+  const plain = groupsWithPoint(lang) || OTHER_LANGUAGE_RE.test(typed) ? withoutPointGroups(typed) : typed;
+  return pickWhole(typed, withPointDecimals(plain, lang), inOtherLanguages, isForeign, isConversion);
+}
 
 export const slot = {
   id: "unit-slot",
@@ -487,24 +538,22 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    const phrases = await readSearchPhrases(ctx, { words: () => SYMBOLS });
+    const readings = withPlainNumbers((query) => phrases(query).map(amountOf(query, phrases)).filter(Boolean).map(amountLast(query, phrases)), { decimals: true });
+    isForeign = await readForeignWords(ctx, { words: () => SYMBOLS, isKnown: isEnglish });
+    inOtherLanguages = (query) => readings(plainAmounts(query));
   },
 
   trigger(query) {
     if (String(query || "").length > MAX_QUERY_LENGTH) return false;
-    const q = query.trim();
-    if (q.length < 3) return false;
-    if (COMMAND_PREFIX_RE.test(q)) return true;
-
-    if (isTranslation(q)) return false;
-
-    const parsed = parseQuery(q);
-    return parsed !== null;
+    return Boolean(readQuery(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const parsed = parseQuery(query);
+    const asked = readQuery(query, context?.locale || context?.lang);
+    const parsed = asked && parseQuery(asked.search);
     if (!parsed) return { html: "" };
 
     const { amount, from, to, measure } = parsed;

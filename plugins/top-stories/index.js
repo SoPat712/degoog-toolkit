@@ -4,8 +4,11 @@
 // same-origin /api/search once the web results are on screen, so the block
 // never holds back results.
 
+import { readSearchPhrases } from "./search-phrases.js";
+
 let template = '<section class="tstories" data-slot-bare data-tstories-query="{{QUERY}}" hidden></section>';
 let searchTypes = null;
+let readings = () => [];
 let typesCache = { at: 0, types: null };
 const settings = { freshHours: 48, triggerMode: "auto" };
 
@@ -23,11 +26,27 @@ const CODE_PAIR_RX = /^[a-z]{3} (?:to|in|into) [a-z]{3}$/i;
 // Explicit news wording. These queries skip the fresh-share check.
 const NEWS_INTENT_RX =
   /\b(?:news|headlines?|breaking|latest|live updates?|press releases?)\b|^(?:what happened (?:to|with|in|at)|who won)\b/i;
-// The same intent in the toolkit's other UI languages (JS \b is ASCII-only).
-const NEWS_WORDS = new Set([
-  "nachrichten", "schlagzeilen", "noticias", "titulares", "actualités", "actualites",
-  "notizie", "notícias", "новости", "новини", "新闻", "新聞",
-]);
+// The same words with another purpose: the text, meaning or translation of something called news, jobs in it, and
+// getting rid of it on a phone or in a browser.
+const NEWS = "(?:news|headlines?|breaking|latest|press releases?|live updates?)";
+const FILM_OR_BOOK = "(?:movies?|films?|series|tv show|books?|novels?|songs?|albums?|soundtrack|trailer|cast|episodes?|sitcom|documentary)";
+const OTHER_PURPOSE_RX = new RegExp([
+  "^(?:how (?:to|do|can|does)\\b|how much (?:do|does)\\b|who (?:wrote|sings|sang|sung|directed|plays|played|starred)\\b|(?:lyrics|cast|plot|meaning|definition|synonyms?|translation|translate|define)\\b)",
+  "\\b(?:lyrics?|chords|karaoke|sheet music|synopsis|ending explained|short stor(?:y|ies)|meaning|definition|synonyms?|antonyms?|translat(?:e|ion)|etymology|pronunciation|spelling|salary|salaries|internships?|careers?|vacanc(?:y|ies)|templates?|examples?|pdf|word for news|(?:movie|film|book|novel|story|series) (?:plot|summary|review))\\b",
+  `\\b${NEWS}(?: \\S+){0,3} (?:jobs?|plot|summary|imdb|goodreads|netflix)$`,
+  // "good news movie", but not "dune movie news" or "latest news on the dune movie".
+  `\\b(?<!latest )(?:news|headlines)(?! (?:about|on|from|for|regarding|today)\\b)(?: \\S+){0,6}(?<! new) ${FILM_OR_BOOK}(?: (?:19|20)\\d\\d| online| netflix| review)*$`,
+  `\\blatest (?!news|headlines)(?:\\S+ ){0,3}${FILM_OR_BOOK}$`,
+  `^what happened (?:to|with|in|at) .*(?:${FILM_OR_BOOK}|season \\d+)\\b`,
+  `^what (?:does|do) .*${NEWS}.* mean$`,
+  `\\b${FILM_OR_BOOK} (?:called|named|titled)\\b`,
+  "\\b(?:turn(?:ing)? (?:off|on)|switch(?:ing)? off|disabl(?:e|ing)|remov(?:e|ing)|hid(?:e|ing)|get(?:ting)? rid of|uninstall|unsubscribe(?: from)?|delete|deactivate|mute|stop|block)(?: (?:the|my|all|google|apple|microsoft|msn|bing|edge|yahoo|samsung|fox|cnn|bbc|facebook))* (?:news|breaking|headlines)\\b",
+  "\\bnews\\b(?: \\S+)* (?:widget|feed|notifications?|alerts?|app|account|subscription|membership|bar|tab|icon)(?: \\S+){0,3}(?: (?:off|remove|disable|delete|hide|uninstall|cancel))\\b",
+  "\\b(?:delete|cancel|close|deactivate|remove)\\b.*\\b(?:accounts?|subscription|membership|app|widget|feed|notifications?|taskbar|start menu|home ?screen|lock ?screen|browser|chrome|firefox|safari|iphone|android|windows 1[01])\\b",
+  "\\bbreaking and entering\\b",
+].join("|"), "i");
+// The show, the band and the verb.
+const BREAKING_RX = /\bbreaking (?:bad|dawn|benjamin|point|through|up|down|into|out|free|away|the|a|an|my|your|habits?|bread)\b/gi;
 // Questions still look for news; card.js holds them to a stricter test.
 const QUESTION_LEAD_RX =
   /^(?:how|what|whats|what's|why|when|where|which|who|whom|whose|is|are|was|were|can|could|should|would|will|do|does|did)\b/i;
@@ -62,7 +81,7 @@ const OFF_TOPIC_RX = new RegExp(
     "pick a number", "roll a", "flip coin", "tap tempo", "bpm", "(?:internet|wi-?fi) speed(?: (?:test|check))?$",
     "bandwidth test", "another word for", "opposite of", "boiling point", "melting point",
     "electron configuration", "symbol for", "sun(?:rise|set) in", "set an? alarm",
-    "square root", "cube root", "sqrt",
+    "square root", "cube root", "sqrt", "cast$", "(?:delete|deactivate|cancel) (?:\\S+ ){0,3}accounts?",
   ].join("|")})\\b`,
   "i",
 );
@@ -88,7 +107,8 @@ const escapeHtml = (value) =>
 // share check and a question has to show that its own news is fresh.
 export function parseNewsQuery(query, mode = settings.triggerMode) {
   const text = String(query || "").replace(/\s+/g, " ").trim();
-  if (text.length < 3 || text.length > 100) return null;
+  // "新闻" is a whole word.
+  if (text.length < (/\p{Script=Han}/u.test(text) ? 2 : 3) || text.length > 100) return null;
   const words = text.split(" ");
   if (words.length > 8) return null;
   if (BANG_RX.test(text) || URLISH_RX.test(text) || CODE_OR_MATH_RX.test(text)) return null;
@@ -98,14 +118,19 @@ export function parseNewsQuery(query, mode = settings.triggerMode) {
   const numbers = words.filter((word) => NUMBER_RX.test(word) && !YEAR_RX.test(word));
   if (numbers.length >= 2 || (numbers.length && words[0] === numbers[0])) return null;
 
-  const explicit = NEWS_INTENT_RX.test(text) ||
-    words.some((word) => NEWS_WORDS.has(word.toLowerCase())) ||
-    /新闻|新聞/.test(text);
-  if (explicit) return { query: text, explicit: true, question: false };
-  if (mode === "explicit") return null;
+  // The search keeps its own words for the news engines; the readings only say what kind of search it is.
+  const kinds = new Set(readings(text).map(({ search }) => search));
+  // The English patterns can't match other scripts, and the first try on one compiles them all again.
+  const isLatin = /[a-z]/i.test(text);
+  const hasNewsWord = isLatin && NEWS_INTENT_RX.test(text.replace(BREAKING_RX, " "));
+  if (kinds.has("not news") || kinds.has("a film called news") || (hasNewsWord && OTHER_PURPOSE_RX.test(text))) return null;
+  if (hasNewsWord || kinds.has("news") || kinds.has("news about a film")) return { query: text, explicit: true, question: false };
+  if (mode === "explicit" || kinds.has("another card")) return null;
+  if (words.some((word) => CODE_RX.test(word))) return null;
+  if (!isLatin) return { query: text, explicit: false, question: kinds.has("question") };
   if (TOOL_LEAD_RX.test(text) || OFF_TOPIC_RX.test(text)) return null;
-  if (UNIT_PAIR_RX.test(text) || TRANSLATION_RX.test(text) || words.some((word) => CODE_RX.test(word))) return null;
-  return { query: text, explicit: false, question: QUESTION_LEAD_RX.test(text) };
+  if (UNIT_PAIR_RX.test(text) || TRANSLATION_RX.test(text)) return null;
+  return { query: text, explicit: false, question: QUESTION_LEAD_RX.test(text) || kinds.has("question") };
 }
 
 // Installed search types, so the block never asks a news tab with no engines.
@@ -171,10 +196,12 @@ export const slot = {
     settings.triggerMode = values.triggerMode === "explicit" ? "explicit" : "auto";
   },
 
-  init(ctx) {
+  async init(ctx) {
     if (ctx?.template) template = ctx.template;
     searchTypes = typeof ctx?.searchTypes === "function" ? () => ctx.searchTypes() : null;
     typesCache = { at: 0, types: null };
+    readings = () => [];
+    readings = await readSearchPhrases(ctx);
   },
 
   trigger(query) {

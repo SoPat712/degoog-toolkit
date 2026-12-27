@@ -1,0 +1,151 @@
+{
+  "asks": {
+    "timer TIME": [
+      "{start?} ({timer}|{countdown}|{watch}|{counter}) {in?} TIME {start?}",
+      "{start?} TIME ({timer}|{countdown}|{watch}|{counter}) {start?}",
+      "{alarm} {in} TIME",
+      "{wake} {in} TIME {again?}",
+      "{in} TIME {wake}",
+      "{wake} {in} TIME {about} {text}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {lasting?} TIME {for} {text:4}",
+      "{set?} {a?} TIME ({timer}|{countdown}|{watch}|{counter}) {for} {text:4}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {for} {text:4} {lasting?} TIME",
+      "{tell} {in} TIME {word}"
+    ],
+    "alarm TIME": ["{alarm} TIME", "TIME {alarm}"],
+    "timer {number}": ["({timer}|{countdown}) {number}", "{number} ({timer}|{countdown})"],
+    "pomodoro timer": ["{pomodoro}"],
+    "countdown": ["{countdown}"],
+    "start stopwatch": ["{start} {watch}", "{watch} {start}", "{measure}"],
+    "stopwatch": ["{watch}", "{measure} (online|kostenlos)"],
+    "start timer": ["{start} {timer}", "{timer} {start}"],
+    "timer": ["{timer}"]
+  },
+  "groups": {
+    "timer": [
+      "Timer", "Kurzzeittimer", "Kurzzeitwecker", "Kurzzeitmesser", "Zeitmesser", "Zeituhr", "Zeitschaltuhr online",
+      "Wecker Timer", "Wecker mit Countdown", "Uhr mit Countdown",
+      "Eieruhr", "Eier Uhr", "Eiertimer", "Eierwecker", "Teetimer", "Küchentimer", "Küchenwecker", "Kochtimer",
+      "Backtimer", "Trainingstimer", "Lerntimer"
+    ],
+    "countdown": ["Countdown", "Countdown Timer", "Countdowntimer", "Countdown Uhr", "Countdownuhr"],
+    "pomodoro": ["Pomodoro Uhr", "Pomodoro Wecker", "Pomodoro Technik Timer"],
+    "counter": ["Pomodoro Timer", "Pomodoro Uhr", "Pomodoro Wecker"],
+    "watch": [
+      "Stoppuhr", "Stopp Uhr", "Stop Uhr", "Stopuhr", "Stoppuhr Timer", "digitale Stoppuhr", "Sekundenzähler",
+      "Stoppuhr mit Zwischenzeit", "Stoppuhr mit Runden", "Zeitnahme online", "Zeitnahme starten", "Zeitnahme Uhr",
+      "Zeitnehmer Uhr", "Zeitnehmer online",
+      "Stoppur", "Stopur", "Stoppurh"
+    ],
+    "measure": ["Zeit stoppen", "stoppe die Zeit", "stopp die Zeit", "Zeit nehmen"],
+    "start": ["starten", "starte", "start", "starte mir", "los"],
+    "alarm": ["Wecker", "Alarm", "Küchenuhr"],
+    "in": ["in"],
+    "wake": [
+      "weck mich", "wecke mich", "weck mich auf", "wecken",
+      "erinnere mich", "erinner mich", "erinnerung", "benachrichtige mich", "alarmiere mich", "melde dich",
+      "sag bescheid", "sag mir bescheid", "gib bescheid", "gib mir bescheid", "bescheid sagen", "piep", "klingel",
+      "klingeln"
+    ],
+    "again": ["bescheid", "wecken", "erinnern", "daran", "nochmal", "wieder", "auf"],
+    "tell": ["sag", "sag mir", "sage mir", "gib mir", "kannst du mich", "könntest du mich"],
+    "word": ["bescheid", "wecken", "erinnern"],
+    "about": ["an", "daran", "dass", "wegen"],
+    "set": ["stelle", "stell", "stell mir", "stelle mir", "mach", "mach mir", "starte", "ich brauche"],
+    "a": ["einen", "eine", "die", "den"],
+    "lasting": ["auf", "für", "von", "über", "mit"],
+    "for": ["für", "fürs", "zum", "zur", "beim"]
+  },
+  "words": {
+    "unit": {
+      "hours": ["Stunde", "Stunden", "Std", "h", "stündiger", "Stunden lang", "Stundn", "Studen"],
+      "minutes": [
+        "Minute", "Minuten", "Min", "m", "Mins", "Minütchen", "minütiger", "minütigen", "Minuten lang", "Minuen",
+        "Mintuen", "Miuten", "Minutn", "Minutten"
+      ],
+      "seconds": ["Sekunde", "Sekunden", "Sek", "s", "Sec", "sekündiger", "Sekunen", "Sekundn", "Sekuden", "Secunden", "Sekunten"]
+    },
+    "count": {
+      "1": ["ein", "eine", "einer", "einen", "eins"],
+      "2": ["zwei"],
+      "3": ["drei"],
+      "4": ["vier"],
+      "5": ["fünf"],
+      "6": ["sechs"],
+      "7": ["sieben"],
+      "8": ["acht"],
+      "9": ["neun"],
+      "10": ["zehn"],
+      "11": ["elf"],
+      "12": ["zwölf"],
+      "13": ["dreizehn"],
+      "14": ["vierzehn"],
+      "15": ["fünfzehn"],
+      "16": ["sechzehn"],
+      "17": ["siebzehn"],
+      "18": ["achtzehn"],
+      "19": ["neunzehn"],
+      "20": ["zwanzig"],
+      "25": ["fünfundzwanzig"],
+      "30": ["dreißig", "dreissig"],
+      "35": ["fünfunddreißig"],
+      "40": ["vierzig"],
+      "45": ["fünfundvierzig"],
+      "50": ["fünfzig"],
+      "55": ["fünfundfünfzig"],
+      "60": ["sechzig"],
+      "90": ["neunzig"],
+      "100": ["hundert"],
+      "120": ["hundertzwanzig"]
+    },
+    "length": {
+      "30 minutes": ["halbe Stunde", "eine halbe Stunde", "einer halben Stunde", "1/2 Stunde", "halbstündiger"],
+      "15 minutes": ["Viertelstunde", "eine Viertelstunde", "viertel Stunde", "eine viertel Stunde", "einer Viertelstunde"],
+      "45 minutes": [
+        "Dreiviertelstunde", "eine Dreiviertelstunde", "dreiviertel Stunde", "eine dreiviertel Stunde",
+        "drei viertel Stunde", "drei viertel Stunden"
+      ],
+      "75 minutes": ["eineinviertel Stunden", "fünfviertel Stunden"],
+      "90 minutes": ["anderthalb Stunden", "eineinhalb Stunden", "einundhalb Stunden", "ein einhalb Stunden", "1 1/2 Stunden"],
+      "150 minutes": ["zweieinhalb Stunden", "zwei einhalb Stunden"],
+      "210 minutes": ["dreieinhalb Stunden"],
+      "30 seconds": ["halbe Minute", "eine halbe Minute"],
+      "90 seconds": ["anderthalb Minuten", "eineinhalb Minuten"],
+      "150 seconds": ["zweieinhalb Minuten"],
+      "210 seconds": ["dreieinhalb Minuten"],
+      "270 seconds": ["viereinhalb Minuten"],
+      "24 hours": ["einen Tag"]
+    },
+    "and": {
+      "and": ["und"]
+    },
+    "rest": {
+      "30": ["und eine halbe"]
+    }
+  },
+  "extra": [
+    "ich brauche", "ich brauch", "ich möchte", "ich will", "ich hätte gern", "brauche", "gib mir", "zeig mir",
+    "zeige mir", "kannst du", "kannst du mir", "könntest du", "könntest du mir", "können Sie", "stellst du mir",
+    "wo ist", "wo finde ich",
+    "stellen", "stelle", "stell", "stelle mir", "stell mir", "einstellen", "setzen", "setze", "setz", "aktivieren",
+    "aktiviere", "machen", "mach", "mach mir", "öffnen", "öffne", "anzeigen", "zeige", "an", "lauf", "läuft",
+    "laufen lassen",
+    "bitte", "mal", "schnell", "kurz", "jetzt", "ein", "eine", "einen", "ne", "nen", "den", "die", "das", "der",
+    "auf", "für", "von", "über", "mit", "zum", "zur", "beim", "fürs",
+    "online", "kostenlos", "google", "digital",
+    "kochen", "Eierkochen", "Eier", "Ei", "Frühstücksei", "weiche", "harte", "hartgekochte", "Tee", "Kaffee",
+    "Nudeln", "Pasta", "Pizza", "Reis", "Kuchen", "Brot", "Steak", "backen", "Backofen", "Ofen", "Küche",
+    "Sport", "Workout", "Training", "Krafttraining", "Intervalltraining", "Intervall", "Intervalle", "HIIT",
+    "Tabata", "Plank", "Yoga", "Fitness", "Gym", "Übungen", "aufwärmen", "dehnen", "laufen", "joggen", "rennen",
+    "schwimmen", "radfahren", "boxen", "Seilspringen", "spazieren", "Wettkampf", "Sprint",
+    "lernen", "Hausaufgaben", "Schularbeiten", "Schule", "Unterricht", "Klausur", "Prüfung", "Präsentation",
+    "Vortrag", "lesen", "Arbeit", "arbeiten", "Fokus", "Konzentration", "Pause",
+    "Meditation", "meditieren", "Sauna", "Mittagsschlaf", "schlafen", "Zähneputzen", "Zähne putzen", "duschen",
+    "Haarfarbe", "für die Wäsche", "Kinder", "Spiel", "Spieleabend"
+  ],
+  "not": [
+    "powerpoint", "power point", "ppt", "obs", "youtube", "video", "videos", "canva", "excel", "python",
+    "javascript", "java", "arduino", "html", "css", "react", "android studio", "notion", "zoom", "twitch", "mp4",
+    "gif"
+  ]
+}

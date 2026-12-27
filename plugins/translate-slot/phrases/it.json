@@ -1,0 +1,224 @@
+{
+  "groups": {
+    "translate": [
+      "tradurre", "traduci", "traduca", "traducete", "traducimi", "tradurmi", "traduzca", "puoi tradurre", "puoi tradurmi",
+      "mi puoi tradurre", "potresti tradurre", "potresti tradurmi", "mi traduci", "vorrei tradurre", "voglio tradurre", "devo tradurre",
+      "traduci la parola", "tradurre la parola", "traduci la frase", "tradurre la frase", "me lo traduci", "traducilo",
+      "me lo puoi tradurre", "mi traduci questo",
+      "(puoi|potresti|potete|può|mi puoi|mi potresti|qualcuno può|devo|vorrei|voglio|mi serve|ho bisogno di|mi aiuti a|aiutami a|aiuto per) (tradurre|tradurmi|tradurlo|tradurmelo)",
+      "da tradurre"
+    ],
+    "translation": ["{ask?} traduzione {ofword?}", "traduzione", "traduzzione", "traduzone", "tradusione"],
+    "translator": ["traduttore", "traduzione", "tradurre", "translate", "translator", "traduzzione", "traduttrice", "traduci", "traduttre", "tradutore"],
+    "to": ["in", "all'", "al", "verso l'", "a", "nell'"],
+    "of": ["dall'", "dal", "da", "di"],
+    "say": [
+      "come {who?} {says} {word?}", "si (dice|traduce) come", "(devo|voglio|vorrei) dire", "come si dice", "come dire", "come dico",
+      "come dite", "come dicono", "come si direbbe", "come posso dire", "come si dice la parola", "come si traduce", "come tradurre",
+      "come si chiama", "come si chiamano", "come sarebbe", "si dice", "come è", "com'è che si dice", "come lo dico", "come si dice questo",
+      "come lo si dice", "come faccio a dire"
+    ],
+    "means": [
+      "cosa significa", "che significa", "cosa vuol dire", "che vuol dire", "che cosa significa", "che cosa vuol dire",
+      "cosa significa la parola", "significato di", "significato della parola", "il significato di", "vuol dire", "significato",
+      "cosa vorrebbe dire", "significa cosa", "cosa vogliono dire", "cosa vorrà dire", "qual è il significato di"
+    ],
+    "write": ["come si scrive", "come scrivere", "come scrivo", "come si pronuncia", "come pronunciare", "scrivere", "pronuncia di"],
+    "word": ["la parola", "parola", "la frase", "l'espressione", "questa parola", "questa frase"],
+    "this": [
+      "questo", "questo testo", "questa frase", "questa parola", "questa pagina", "un testo", "una frase", "una parola", "il testo",
+      "la frase", "testo", "testi", "frasi", "parole", "ciò", "un messaggio", "il messaggio", "messaggi", "una lettera", "una mail",
+      "un'email", "un documento", "documenti", "un pdf", "una pagina", "un'immagine", "qualcosa", "il seguente testo", "la seguente frase"
+    ],
+    "after": [
+      "traduzione", "traduttore", "tradurre", "pronuncia", "e pronuncia", "come si dice", "come si scrive", "come si pronuncia",
+      "significato", "scritto", "google", "translate", "google traduttore"
+    ],
+    "tool": [
+      "google", "deepl", "reverso", "bing", "yandex", "gratis", "gratuito", "online", "on line", "istantaneo", "simultaneo", "automatico",
+      "vocale", "con voce", "audio", "foto", "da foto", "con foto", "immagini", "da immagini", "pdf", "testo", "testi", "di testo",
+      "di testi", "documenti", "frasi", "di frasi", "parole", "app", "migliore", "con pronuncia", "pronuncia", "traduttore", "tradurre",
+      "traduzione", "translate", "di google", "veloce", "in tempo reale", "ho bisogno di un", "mi serve un", "cerco un", "automatica",
+      "strumento per", "sito per", "programma per", "app per", "frase da", "testo da", "testi da", "miglior", "il miglior", "un buon",
+      "apri", "aprire"
+    ],
+    "nottext": [
+      "che", "cosa", "che cosa", "si dice", "la parola", "la frase", "questa frase", "questa parola", "una parola", "quanto segue", "testo",
+      "frase", "di", "qualcosa", "il seguente testo", "la seguente frase", "un testo", "una frase"
+    ],
+    "please": ["per favore", "per piacere", "perfavore"],
+    "who": ["si", "lo", "si può", "si potrebbe", "posso", "potrei", "devo", "si deve", "faccio a", "si fa a", "tu"],
+    "says": [
+      "dice", "dicono", "dico", "dire", "direbbe", "diresti", "dici", "traduce", "traducono", "traduco", "tradurre", "traduci", "chiama",
+      "chiede"
+    ],
+    "tell": ["come dire", "come dico", "come posso dire", "come si dice"],
+    "someone": ["(a un|a una|al mio|alla mia|al signor|ai miei) {any}"],
+    "ask": ["la", "una", "dammi la", "mi serve la", "cerco la", "qual è la", "mi dai la"],
+    "ofword": ["di", "del", "della", "dei", "della parola", "della frase", "per"]
+  },
+  "translator": [
+    "{tool*} {translator} {tool*}",
+    "{tool*} {translator} {tool*} {of?} {from} {to?} {language} {tool*}",
+    "{tool*} {translator} {tool*} {shortfrom} {to?} {short} {tool*}",
+    "{from} {language} {tool*}",
+    "{from} {to} {language} {tool*}",
+    "{of} {from} {to} {language} {tool*}",
+    "{translate} {please?} {this?} {of} {from} {to} {language} {this?} {tool*}",
+    "{translate} {please?} {this?} {to} {language} {tool*}",
+    "{tool*} {translator} {to?} {language} {tool*}",
+    "{say} in {language} {after?}",
+    "{translate} {please?} {this?} {of?} {from} {to?} {language} {tool*}",
+    "{translate} {please?} {this?} {of} {from}",
+    "{translate} {please?} {this} in {from} {to} {language} {tool*}",
+    "{tool*} {translator} {tool*} {of} {language} {tool*}",
+    "{translate} {this?} {please?}",
+    "(convertire|convertire testo|passare) {this} {of?} {from} {to} {language}",
+    "{shortfrom} {short} {tool*} {translator} {tool*}",
+    "in {language} {say}"
+  ],
+  "clear": [
+    "{tell} {someone} {text} in {language}",
+    "{tell} {someone} in {language} {text}",
+    "{translate} {please?} {word?} {text} {of} {from} {to} {language}",
+    "{translate} {please?} {of} {from} {to} {language} {text}",
+    "{translate} {please?} {this?} {to} {language} {please?} {word?} {text}",
+    "{translate} {please?} {word?} {text} {to} {language} {after?}",
+    "{translate} {please?} {this?} {of} {from} {text}",
+    "{say} {word?} {text} in {language} {after?}",
+    "{say} in {language} {word?} {text}",
+    "{text} {say} in {language}",
+    "in {language} {say} {text}",
+    "{text} in {language} {say}",
+    "{text} {translate} {of} {from} {to} {language}",
+    "{text} {translate} {to} {language}",
+    "in {language} {text} {say}",
+    "{language} {say} {text}",
+    "{text} (tradotto|tradotta|tradotti|da tradurre) {to} {language}",
+    "(tradotto|tradotta|tradotti|da tradurre) {to} {language} {text}",
+    "{said} {to} {language} {after?}",
+    "{to} {language} {said}",
+    "{text} in {language} (per dire|per dirlo|per scrivere|termine|termine di) {any:5}",
+    "in {language} (cos'è|com'è|come sarebbe|come viene|cosa sarebbe|come si scrive) {text}"
+  ],
+  "meaning": [
+    "{means} {word?} {text} in {language} {after?}",
+    "{means} in {language} {word?} {text}",
+    "{text} {means} in {language}",
+    "{text} in {language} {means}",
+    "in {language} {means} {text}",
+    "{means} {word?} {foreign}",
+    "{foreign} {means}",
+    "in {language} {text} {means}",
+    "{means} {word} {from} {text}",
+    "(le|el|il|o)? significato in {language} (de|di|du mot|de la palabra|della parola|da palavra)? {text}",
+    "in {language} significa {text}",
+    "{text} significa in {language}"
+  ],
+  "unsure": [
+    "{shortfrom} {to?} {short} {translation} {text}",
+    "{text} {translation} {of} {from} {to} {language}",
+    "{translation} {word?} {text} {of} {from} {to} {language}",
+    "{translation} {of?} {from} {to?} {language} (di)? {text}",
+    "{translation} {to?} {language} (di|per)? {word?} {text}",
+    "{translation} {word?} {text} {to?} {language}",
+    "{text} {translation} {of?} {from} {to?} {language}",
+    "{text} {translation} {to?} {language}",
+    "(cos'è|qual è|com'è) {word?} {text} in {language}",
+    "{write} {word?} {text} in {language}",
+    "{write} in {language} {text}",
+    "{text} in {language} {after?}",
+    "(qual è)? (la)? parola (in)? {language} per {text}",
+    "in {language} {text:4}",
+    "traduzione (di|del|della parola) {text:4}",
+    "{translate} {please?} {word?} {text}",
+    "{translation} {word?} {text} {of} {from}",
+    "{of} {from} {to} {language} {text}",
+    "{language} {translation} {text}",
+    "{translation} {foreign}",
+    "{foreign} {translation}",
+    "{text:1} (traduzione|tradurre|traduzzione)",
+    "{text} (tradurre|traduci)",
+    "{text} in {language} (cos'è|com'è|come sarebbe|come viene|cosa sarebbe|come si scrive)",
+    "{from} {to?} {language} {foreign}",
+    "{from} {to} {language} {translate?} {text:6}",
+    "{text} {to?} {language} {translation}",
+    "{ask} traduzione {ofword} {text:3}"
+  ],
+  "searchWords": [
+    "film*", "serie*", "episod*", "puntat*", "stagion*", "canzon*", "musica*", "testo canzone", "testi", "testo", "karaoke", "album*",
+    "libr*", "romanz*", "fumett*", "poesi*", "citazion*", "proverbi*", "fiab*", "favol*", "filastrocc*", "storia*", "storie", "barzellett*",
+    "giornal*", "notizi*", "rivist*", "radio*", "podcast*", "video*", "programm*", "documentar*", "cartoni", "cartone", "cartoni animati",
+    "gioco", "giochi", "sito", "siti", "pagina", "pagine", "canale", "canali", "versione*", "sottotitol*", "doppiat*", "doppiaggio",
+    "lingua originale", "streaming", "netflix", "youtube", "corso", "corsi", "lezion*", "esercizi*", "compit*", "esam*", "test", "quiz",
+    "verific*", "certificat*", "certificazion*", "invalsi", "voto", "voti", "livell*", "principiant*", "scuol*", "liceo", "universita*",
+    "laurea*", "master", "prof", "professor*", "insegnant*", "maestr*", "tutor*", "ripetizion*", "lavoro", "lavori", "offert*", "stipendi*",
+    "traduttor*", "traduttric*", "interpret*", "agenzi*", "servizi*", "prezz*", "tariff*", "preventiv*", "costo", "costi", "quanto costa",
+    "giurat*", "asseverat*", "ufficial*", "legal*", "giuridic*", "tecnic*", "letterari*", "medic*", "professional*", "dizionari*",
+    "vocabolari*", "grammatic*", "coniug*", "verb*", "avverb*", "aggettiv*", "pronom*", "preposizion*", "present simple", "present perfect",
+    "past simple", "il futuro", "passato", "vocaboli", "frase", "frasi", "espression*", "lettera", "lettere", "alfabeto", "numer*",
+    "colori", "animali", "cv", "curriculum*", "mail", "email", "saggio", "dialog*", "presentazion*", "presentarsi", "discorso", "modell*",
+    "esempi*", "articol*", "riassunt*", "recension*", "tastier*", "accent*", "font", "imparare", "impara", "studi*", "migliorar*",
+    "ripassare", "bilingu*", "parlare", "contare", "leggere", "bibbia*", "corano", "vangel*", "torah", "preghier*", "padre nostro",
+    "ave maria", "salmo*", "tatuagg*", "nomi", "menu*", "ricett*", "ristorant*", "manual*", "istruzion*", "guida", "guide", "mettere",
+    "impostare", "cambiare", "scaricare", "guardare *", "vedere *", "ascoltare *", "trovare", "comprare", "giocare *", "windows", "iphone",
+    "android", "whatsapp", "document*", "contratt*", "diplom*", "atto", "atti", "patente", "file", "come *are", "come *ere", "come *ire",
+    "come *arsi", "come *ersi", "come fare", "come si fa", "che cos e", "cos e un*", "differenz*", "quali sono", "qual e la differenza",
+    "chi e", "cruciverb*", "lettere", "lingua dei segni", "dna", "rna", "proteic*", "codice", "error*", "google", "deepl", "viagg*",
+    "sogni", "opposto", "voli", "volo", "i giorni", "giorni della settimana", "i mesi", "mesi dell anno", "parole", "c e *", "tema d*",
+    "temi", "detto *", "detta *", "si legge *", "e detto *"
+  ],
+  "otherMeanings": [
+    "si traduce in", "tradursi in", "quando si usa", "quando usare", "come si usa", "come usare", "ho preso *", "tradurre in pratica",
+    "tradurre i sogni", "traduzione in carcere", "traduzione detenut*", "tradotto in carcere", "chi ha tradotto", "tradotto da", "sinonim*",
+    "coniug*", "contrari* di"
+  ],
+  "nameEndings": {
+    "co": ["ca"],
+    "lo": ["la"],
+    "so": ["sa"],
+    "no": ["na"],
+    "bo": ["ba"],
+    "to": ["ta"]
+  },
+  "names": {
+    "en": ["inglese", "inglesi", "inglese americano", "inglese britannico"],
+    "it": ["italiano", "italiana"],
+    "es": ["spagnolo", "spagnola", "castigliano"],
+    "pt": ["portoghese", "brasiliano", "portoghese brasiliano"],
+    "zh-CN": ["cinese", "mandarino", "cinese mandarino", "cinese semplificato"],
+    "zh-TW": ["cinese tradizionale"],
+    "nl": ["olandese", "nederlandese", "fiammingo"],
+    "fa": ["persiano", "farsi"],
+    "ro": ["rumeno", "romeno"],
+    "tl": ["filippino", "tagalog"],
+    "sq": ["albanese"],
+    "ga": ["irlandese", "gaelico", "gaelico irlandese"],
+    "sr": ["serbo"],
+    "hr": ["croato"],
+    "ja": ["giapponese"]
+  },
+  "shortNames": {
+    "it": "it", "ita": "it", "en": "en", "eng": "en", "ing": "en", "ingl": "en", "es": "es", "spa": "es", "esp": "es", "fr": "fr",
+    "fra": "fr", "de": "de", "ted": "de"
+  },
+  "polite": [
+    "per favore", "per piacere", "ok google", "mi puoi dire", "puoi dirmi", "potresti dirmi", "dimmi", "mi dici", "vorrei sapere",
+    "qualcuno sa", "scusa", "sai", "sapete", "scusate", "aiuto", "una domanda", "mi sai dire", "sai dirmi", "sapresti dirmi",
+    "mi sapete dire", "qualcuno mi dice"
+  ],
+  "commonWords": [
+    "io", "tu", "lui", "lei", "noi", "voi", "loro", "il", "lo", "la", "gli", "le", "un", "una", "uno", "e", "è", "sono", "sei", "non",
+    "che", "chi", "mi", "ti", "si", "ci", "mio", "mia", "tuo", "tua", "di", "del", "della", "in", "con", "su", "per", "ma", "o", "ciao",
+    "grazie", "molto", "bene", "più", "sto", "stai", "come", "dove", "questo", "questa", "a", "da", "al", "ho", "ha", "hai", "se", "i"
+  ],
+  "before": ["dire", "la parola", "parola", "parola per", "la frase", "frase", "scrivi", "scrivere", "espressione", "l'espressione"],
+  "behind": ["si dice come", "come si dice", "si traduce come", "da tradurre"],
+  "saying": [
+    "siamo", "ho", "abbiamo", "mi", "ti", "posso", "potrei avere", "dov'è", "dove si trova", "non mangio", "non capisco", "congratulazioni",
+    "auguri", "buon", "buona", "grazie per", "il mio", "la mia", "sto", "io sono", "sono un", "sono una", "sono in", "sono stanco",
+    "sono italiano", "sono allergico", "sono allergica"
+  ],
+  "beforeColon": ["{to} {language} {please?}", "{word?} {language}", "(scrivi|metti|passa|passami) {this?} {to} {language}"],
+  "foreignWords": ["*ally", "*tely", "*ntly", "*ably", "*ough*", "*ght*", "*ness", "*eful", "*rful"]
+}

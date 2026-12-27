@@ -24,7 +24,7 @@ const OWNED_QUERY_RE = /\b(?:scores?|standings|study\s+on|research\s+paper)\b/i;
 const PRODUCT_QUERY_RE =
   /\b(ketchup|mustard|mayo|mayonnaise|sauce|soda|amazon|ebay|buy|order|shipping|coupon|deals?|cheap|prices?|iphone|android|laptop|tablet|gpu|cpu|ram|ssd|shirt|shoes|sneakers|hoodie|dress|pants|jeans)\b/i;
 const CATEGORY_RE =
-  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|book\s*stores?|breakfast|brunch|things\s+to\s+do|(?:tourist\s+)?attractions?|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?)\b/i;
+  /\b(restaurants?|taverns?|bars?|grills?|cafes?|caf\u00e9s?|coffee(?:\s+shops?)?|pizza|pizzerias?|burgers?|bagels?|do(?:ugh)?nuts?|ice\s+cream|diners?|baker(?:y|ies)|brewer(?:y|ies)|pubs?|tacos?|taquerias?|burritos?|mexican|sushi|ramen|chinese|thai|indian|bbq|barbecue|wings?|seafood|steakhouses?|delis?|pharmac(?:y|ies)|drug\s*stores?|grocer(?:y|ies)|supermarkets?|markets?|banks?|hotels?|motels?|gas\s+stations?|fuel|petrol|stores?|shops?|salons?|gyms?|fitness|doctors?|physicians?|clinics?|dentists?|dental|hospitals?|urgent\s+care|book\s*stores?|breakfast|brunch|things\s+to\s+do|(?:tourist\s+)?attractions?|vets?|veterinar(?:y|ian|ians)|libraries?|museums?|airports?|parks?|auto|car\s+washes?|(?:currency\s+exchanges?|exchange\s+offices?)(?!\s+rates?))\b/i;
 // Match the entire dining category, not names such as "Chinese Kitchen".
 const FOOD_CATEGORY_RE =
   /^(?:(?:best|top|cheap|local|vegan|vegetarian|halal|kosher|gluten[ -]free)\s+)*(?:(?:chinese|thai|(?:north |south )?indian|mexican|italian|japanese|korean|vietnamese|greek|turkish|lebanese|mediterranean|ethiopian|caribbean|french|spanish|american|sushi|ramen|seafood|bbq|barbecue|pizza)\s+)?(?:food|restaurants?|takeaways?|takeouts?)$/i;
@@ -39,6 +39,9 @@ const PHYSICAL_CHAIN_NAMES = new Set([
   "sainsburys", "waitrose", "publix", "kroger", "safeway", "sephora", "dunkin",
 ]);
 const TOPIC_TAIL_RE = /\b(?:benefits|disadvantages|effects|symptoms|statistics|facts|explained|explanation|examples|essay|tutorial|documentation|download|downloads|login|log\s+in|sign\s+in|source\s+code|stock\s+price|market\s+cap)\b/i;
+// "Hotel Transylvania 3" and "hotel rwanda film" are films. "Motel 6" is a chain.
+const SCREEN_TITLE_RE =
+  /^(?:(?:the|das|der|el|la|le|il|o)\s+)?(?:gran(?:de?)?\s+)?(?:hotels?|h[oô]tels?|motels?|hostels?|bars?|caf[eé]s?|restaurants?|banks?|museums?)\s+(?:\S+\s+)+?(?:[2-9]|(?:films?|filmes?|movies?|pel[ií]cula|trailer|stream(?:ing)?|soundtrack|dubbed|dublado|doblaje|doppiatori|(?:season|episode|staffel|saison|temporada|stagione)\s+\d{1,2})(?:\s.*)?)$/i;
 const NONPHYSICAL_DETAIL_RE = /\b(?:ip|email|e-mail|mac|memory|bitcoin|wallet|web)\s+address\b|\b(?:phone|laptop|software|app|movie|book)\s+reviews?\b/i;
 const NONPHYSICAL_QUESTION_RE = /^where\s+(?:does|did|do|should|would)\b|^where\s+(?:is|are)\b.*\s+(?:from|made|invented|stored|defined)\s*[?.!]*$/i;
 const WHERE_PREFIX_RE =
@@ -358,6 +361,7 @@ function blockedQuery(query, hasExplicitIntent, hasCategory, parsed) {
   if (!query || query.length < 3 || query.length > 100) return true;
   if (URL_OR_CODE_RE.test(query) || GAME_QUERY_RE.test(query)) return true;
   if (!hasExplicitIntent && OWNED_QUERY_RE.test(query)) return true;
+  if (!hasExplicitIntent && SCREEN_TITLE_RE.test(query)) return true;
   if (!EXPLICIT_LOCAL_RE.test(query) && isChemicalElementQuery(query)) return true;
   if (isUtilityPluginQuery(query) && !(hasExplicitIntent && hasCategory)) return true;
   if (PLACE_TOPIC_INFO_RE.test(query)) return true;
@@ -483,7 +487,9 @@ export function analyzePlaceIntent(rawQuery, options = {}) {
   // HERE takes "places" as part of a name.
   searchText = searchText.replace(/\b(pizza|sushi|taco|burger|ramen|coffee|breakfast|brunch|bbq|food)\s+(?:places?|spots?|joints?)$/i, "$1");
   if (!searchText && categoryMatch) searchText = categoryMatch[0];
-  if (!searchText || isHolidayName(searchText)) return null;
+  // "Bank" is short for bank holiday, but "bank near me" is not.
+  const isWholeCategory = hasExplicitIntent && categoryMatch?.[0].toLowerCase() === searchText?.toLowerCase();
+  if (!searchText || (isHolidayName(searchText) && !isWholeCategory)) return null;
 
   // "Things to do when bored" and "breakfast ideas" are not about a place.
   if (/\b(?:things\s+to\s+do|attractions?|breakfast|brunch)\b/i.test(searchText)

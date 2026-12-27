@@ -14,6 +14,14 @@ test("HTML tag names and ambiguous bare symbols do not open the table", () => {
   }
 });
 
+test("both spellings of element 13 open on it", async () => {
+  await slot.init({ template: "[{{default_element}}]" });
+  for (const query of ["aluminum", "aluminium", "atomic number of aluminum", "aluminum element", "ptable aluminum", "chemical symbol for aluminum"]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.equal((await slot.execute(query, {})).html, "[aluminium]", query);
+  }
+});
+
 test("things named after the periodic table are not the table", () => {
   for (const query of [
     "periodic table song", "periodic table blanket", "periodic table shower curtain", "periodic table mug",

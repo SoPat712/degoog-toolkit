@@ -1,0 +1,57 @@
+{
+  "groups": {
+    "kind": ["il film", "film", "la serie", "serie", "serie tv", "la serie tv", "fiction", "la fiction", "anime", "cartone", "del film", "questo film", "questa serie", "della serie"],
+    "movie": ["film", "il film", "film completo", "cartone animato", "questo film", "quel film"],
+    "series": ["serie", "la serie", "serie tv", "la serie tv", "serie netflix", "questa serie", "serie televisiva"],
+    "cast": [
+      "cast", "il cast", "attori", "gli attori", "attrici", "attrice", "attore", "attore protagonista", "protagonisti", "regista", "interpreti", "personaggi", "doppiatori", "cast completo",
+      "il protagonista", "la protagonista", "i protagonisti", "l'attore", "l'attrice", "il regista", "attori principali"
+    ],
+    "lists": ["i film", "i migliori film", "migliori film", "le migliori serie", "migliori serie", "serie tv", "film", "nuovi film", "nuove serie"],
+    "genre": [
+      "horror", "azione", "amore", "commedia", "commedie", "guerra", "natale", "bambini", "fantascienza", "avventura", "animazione", "disney", "netflix", "prime", "prime video",
+      "amazon prime", "disney plus", "romantici", "romantico", "thriller", "drammatici", "drammatico", "gratis", "streaming", "cinema", "al cinema", "stasera", "stasera in tv", "oggi",
+      "famiglia", "italiani", "italiano", "coreane", "turche", "da vedere", "western", "vampiri", "zombie", "storie vere", "storia vera", "mafia", "paura", "nuovi", "in uscita",
+      "divertenti", "belli"
+    ],
+    "who": ["chi", "ma chi", "e chi", "chi è che", "ma chi è che", "chi sono quelli che"]
+  },
+  "asks": {
+    "another search": [
+      "(meteo|ricetta|ricetta di|traduzione|testo|testo di|libro|il libro|romanzo|prezzo|significato di|canzone|album) {x}",
+      "{x} (meteo|ricetta|traduzione|testo|libro|romanzo|prezzo|dove comprare|significato|canzone|album)", "come (fare|cucinare|installare|riparare|scaricare|si fa) {x}",
+      "dove (vedere|guardare) {x?} (partita|partite|calcio|eclissi|luna|perseidi|serie a|champions|formula 1|motogp) {x2?}"
+    ],
+    "a film called {title}": [
+      "(c'è|esiste|conosci|cerco|hai visto)? (un|il|una|la)? (film|serie|serie tv) (che si chiama|chiamato|chiamata|intitolato|intitolata|dal titolo|che si intitola) {title}",
+      "(conosci|hai visto) {kind} {title}", "di (cosa|che cosa|che) (parla|tratta) {kind} {title}", "{kind} {title} (trama|di cosa parla|riassunto)",
+      "(trama|riassunto) (di|del|della)? {kind} {title}", "{title} (il film|questo film|quel film)"
+    ],
+    "new movies": [
+      "{lists} (di|da|per|su|sul|sulla|in|al)? {genre}", "{genre} film", "{lists} (gratis|streaming|in streaming|da vedere|in uscita|al cinema)", "{lists} {number}",
+      "(quale|un|bel|miglior|nuovo|quali) (film|serie) {x?}"
+    ],
+    "{title} cast": [
+      "{cast} (di|del|della|dei|degli)? {kind?} {title}", "{kind?} {title} {cast}", "chi (recita|c'è) (in|nel|nella)? {kind?} {title}", "{title} cast completo",
+      "chi (è|sono) (l'attore|l'attrice|gli attori|il protagonista|i protagonisti|il regista) (di|del|della) {kind?} {title}", "chi (recitava|ha recitato) in {kind?} {title}",
+      "chi ha diretto {kind?} {title}", "{cast} (di|del|della|dei|degli|de|in)? {kind?} {title} {kind}", "{cast} de {title}",
+      "{who} (recita|recitano|recitava|ha recitato|hanno recitato|c'è|lavora) (in|nel|nella|nei|ne|nell')? {kind?} {title}",
+      "(ma|e)? (chi è|chi sono|chi era) {cast} (di|del|della|de|dei|in|nel) {kind?} {title}", "chi (ha fatto|ha girato) {kind} {title}",
+      "chi c'è nel cast (di|del|della|de)? {kind?} {title}", "chi (interpreta|fa) {y} (in|nel|nella) {kind} {title}"
+    ],
+    "{title} trailer": ["trailer (di|del)? {kind?} {title} (ita|italiano)?", "{kind?} {title} trailer (ita|italiano)?"],
+    "{person} movies": ["(tutti i|i)? (migliori)? (film|serie) (di|con|diretti da) {person}", "in quali film (ha recitato|recita) {person}", "filmografia (di)? {person}", "{person} (filmografia|i film|film)"],
+    "{title} streaming": [
+      "dove (vedere|guardare|posso vedere|si può vedere) {kind?} {title} (in streaming)?", "guardare {kind} {title} (gratis|online)?",
+      "{kind?} {title} (streaming|streaming ita|in streaming|su netflix|netflix|dove vederlo|dove vederla)", "(su|in) quale piattaforma (vedere|guardare|è|si trova) {kind?} {title}"
+    ],
+    "{title} series": [
+      "{title} {number} stagione", "{series} {title}", "{title} {series}", "{title} (stagione|stagioni) {number?}", "stagione {number} (di)? {title}",
+      "quante stagioni (ha|ci sono di)? {title}", "{title} (episodi|puntate|nuova stagione|ultima stagione)", "quanti episodi ha {kind?} {title}",
+      "quando esce la stagione {number} di {title}"
+    ],
+    "{title} movie": ["{movie} {title}", "{title} {movie}", "{title} trama film"],
+    "why": ["(perché|quando è|dov'è|dove si trova|dove comprare|come si) {x}"]
+  },
+  "not": ["festival", "calcio", "serie a", "serie b", "serie c", "in diretta", "pellicola trasparente", "serie numerica", "serie geometrica", "serie armonica", "porno", "xxx", "spettacolo teatrale", "bmw", "xbox", "numero di serie"]
+}

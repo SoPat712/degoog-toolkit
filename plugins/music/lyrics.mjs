@@ -50,7 +50,7 @@ async function lrclib(fetcher, path, params) {
   }
 }
 
-async function cachedSearch(fetcher, cache, params) {
+export async function cachedSearch(fetcher, cache, params) {
   const key = `lrclib-search:${JSON.stringify(params)}`;
   const cached = cache ? await cache.get(key) : null;
   if (Array.isArray(cached?.records)) return cached.records;
@@ -130,8 +130,17 @@ export async function lyricsIdentity(term, fetcher, cache) {
   ].some((candidate) => normalizeMusicText(candidate) === wanted));
   if (combined) return { recordingTitle: combined.trackName, artist: combined.artistName };
 
-  const titled = (await cachedSearch(fetcher, cache, { track_name: term }))
-    .filter((record) => withLyrics(record) && normalizeMusicText(record.trackName) === wanted);
+  return dominantSong(await cachedSearch(fetcher, cache, { track_name: term }), term);
+}
+
+/** The song by the one artist who clearly has the most records with this exact title. */
+export function dominantSong(records, term) {
+  const wanted = normalizeMusicText(term);
+  const alike = records.filter((record) => record?.trackName && record?.artistName && lyricsLines(record).length && normalizeMusicText(record.trackName) === wanted);
+  // Accents someone took the trouble to type tell songs apart: "Evidências" is Portuguese, "Evidencias" Spanish.
+  const spelled = /\p{M}/u.test(term.normalize("NFD"))
+    ? alike.filter((record) => record.trackName.normalize("NFC").toLowerCase() === term.normalize("NFC").toLowerCase()) : [];
+  const titled = spelled.length ? spelled : alike;
   const counts = new Map();
   for (const record of titled) {
     const artistKey = normalizeMusicText(record.artistName);
@@ -142,6 +151,20 @@ export async function lyricsIdentity(term, fetcher, cache) {
   const [top, second] = [...counts.values()].sort((a, b) => b.count - a.count);
   if (!top || top.count < 3 || top.count < 3 * (second?.count || 0) || top.count * 2 < titled.length) return null;
   return { recordingTitle: top.record.trackName, artist: top.record.artistName };
+}
+
+/** The song a search spells out with its artist, the artist's surname at least: "кукушка цой". */
+export function songWithArtist(records, term) {
+  const wanted = normalizeMusicText(term);
+  const found = records.find((record) => {
+    const title = normalizeMusicText(record.trackName);
+    const names = normalizeMusicText(record.artistName).split(" ");
+    if (!title || !lyricsLines(record).length) return false;
+    const rest = wanted.startsWith(`${title} `) ? wanted.slice(title.length + 1)
+      : wanted.endsWith(` ${title}`) ? wanted.slice(0, -title.length - 1) : "";
+    return Boolean(rest) && rest.split(" ").every((word) => names.includes(word)) && names[names.length - 1] === rest.split(" ").pop();
+  });
+  return found ? { recordingTitle: found.trackName, artist: found.artistName } : null;
 }
 
 /** The lyrics block: a few lines with "Show more", or everything when `open`. */

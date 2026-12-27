@@ -1,0 +1,46 @@
+{
+  "groups": {
+    "in": ["en", "allá en", "allí en", "ahí en", "acá en", "por allá en", "por", "en la ciudad de", "en el país de"],
+    "of": ["de", "del"],
+    "now": ["ahora", "ahora mismo", "actualmente", "en este momento", "ahorita", "ya", "hoy", "ahora ahora", "justo ahora", "en estos momentos", "en este instante", "ahorita mismo", "orita", "exactamente", "exacta", "exacto", "entonces", "a esta hora", "hoy ahora", "actual"],
+    "what": ["qué hora es", "qué hora son", "qué horas son", "qué horas es", "qué hora", "qué horas", "qué hora será", "qué hora tienen", "qué horas tienen", "qué hora hay", "qué hora es ahora", "q hora es", "ke hora es", "k hora es", "qué ora es", "a qué hora están", "a qué hora estamos", "cuál es la hora", "cuál es la hora actual", "qué hora sería", "qué horas serían", "qué hora marca", "qué hora tenemos", "qué hora es la", "q horas son", "k horas son", "ke horas son", "ke ora es", "k ora es", "q ora es", "qué ora son", "qué oras son", "qué hora está", "qué hora están", "qué hora tiene", "qué hora se tiene", "qué hora llevan", "qué hs son", "qué hra es", "qué hora e", "es qué hora", "son qué horas", "cuál es la hora local", "cuál es la hora exacta", "cuál es la hora local actual", "cuál es la hora actual local", "cuál es la hora oficial"],
+    "clock": ["hora actual", "la hora actual", "hora local", "la hora local", "hora exacta", "la hora exacta", "hora oficial", "huso horario", "uso horario", "zona horaria", "hora local actual", "la hora local actual", "hora actual local", "hora local exacta", "hora exacta actual", "hora actual exacta", "hora oficial actual", "hora de ahora", "la hora de ahora", "hora y fecha", "fecha y hora", "fecha y hora actual", "hora y fecha actual", "hora mundial", "reloj", "reloj mundial", "hora en directo", "hora en tiempo real"],
+    "there": ["allá", "allí", "ahí", "por allá", "por allí", "por ahí", "allá ahora", "allí ahora"],
+    "tell": ["dame", "dame por favor", "me das", "me dices", "me puedes dar", "me podrías dar", "puedes darme", "podrías darme", "podrías decirme", "me podrías decir", "me sabes decir", "muéstrame", "muestra", "necesito", "necesito saber", "busco", "quiero", "a ver"]
+  },
+  "asks": {
+    "time in {place}": [
+      "{now} {in} {place:4} {there?} {what} {now?}",
+      "{what} {now?} {there?} {now?} {in} {place:5} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{tell} {what} {now?} {in} {place:5} {now?}",
+      "{tell} (la)? hora {now?} ({in}|de|del) {place:5} {now?} {there?}",
+      "{tell?} {clock} {now?} ({in}|de|del) {place:5} {now?} {there?}",
+      "{in} {place:4} {there?} {now?} {clock} {now?}",
+      "{tell?} {clock} {place:3} {now?}",
+      "{what} {now?} {in} {place:5} {now?}",
+      "{in} {place:4} {what} {now?}",
+      "{clock} {now?} {in} {place:5} {now?}",
+      "{clock} {of} {place:5} {now?}",
+      "(cuál es|qué es) (el huso horario|la zona horaria|la hora) ({of}|en) {place:5}",
+      "(qué huso horario|qué zona horaria) (hay|tiene|es|tienen)? {in?} {place:5}",
+      "(hora|la hora|las horas) {now?} {in} {place:4} {now?}",
+      "{clock} {place:3} {now?}",
+      "{place:3} {clock}"
+    ],
+    "time in {city}": [
+      "(hora|la hora) {of?} {city} {now?}",
+      "(hora|la hora) {now} {city}",
+      "{city} hora {now?}",
+      "{city} {what} {now?}",
+      "{what} {city} {now?}",
+      "{city} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{what} {now?} {there?} {now?} {city} {now?}",
+      "{city} {now} hora",
+      "hora {city} {now} {there?}"
+    ],
+    "what time is it": ["{what} {now?} (aquí)?", "(la hora|hora actual|la hora actual|hora exacta|hora local) {now?}", "(tienes|tiene|tienen|me das|me dices) (la)? hora"]
+  },
+  "extra": ["pues", "oye", "mira", "bueno", "por favor", "porfa", "exactamente", "más o menos", "aproximadamente", "realmente", "ahora mismo", "ahorita", "allá", "allí", "ahí", "ok", "hola", "gracias", "rápido", "a ver", "entonces", "en realidad", "actualmente", "en este momento"],
+  "not": ["película*", "libro", "diferencia*", "cambio", "cambiar", "partido", "vuelo*", "llegada", "salida", "tren", "trenes", "amanece*", "atardece*", "última", "misa", "verano", "invierno", "apertura", "cierre", "abre", "cierra", "trabajo", "punta", "pico", "feliz", "oración", "mapa", "calculadora", "convertir", "conversor", "canción", "letra", "novela", "inglés", "francés", "alemán"]
+}

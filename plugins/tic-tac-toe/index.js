@@ -1,4 +1,7 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let template = "";
+let inOtherLanguages = () => [];
 
 let defaultDifficulty = "impossible";
 let defaultSymbol = "X";
@@ -33,6 +36,31 @@ const settingsSchema = [
 // is slow.
 const MAX_QUERY_LENGTH = 400;
 
+function isTicTacToeQuery(query) {
+  const q = String(query || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[?!.,;:]+$/, "")
+    .replace(/^(?:google|free)\s+|\s+(?:online|game)$/g, "");
+  return (
+    q === "!tictactoe" ||
+    q === "!tic-tac-toe" ||
+    q === "tictactoe" ||
+    q === "tic-tac-toe" ||
+    q === "tic tac toe" ||
+    q === "play tictactoe" ||
+    q === "play tic-tac-toe" ||
+    q === "play tic tac toe" ||
+    q === "play a game of tictactoe" ||
+    q === "play a game of tic-tac-toe" ||
+    q === "play a game of tic tac toe" ||
+    q === "noughts and crosses"
+  );
+}
+
+// Without a word of another language it is an English search, which the check above has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:tic|tac|toe|tictactoe|x|o|xo|oxo|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
+
 export const slot = {
   id: "tic-tac-toe",
   name: "Tic-Tac-Toe",
@@ -48,6 +76,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -59,25 +88,8 @@ export const slot = {
 
   trigger(query) {
     if (String(query || "").length > MAX_QUERY_LENGTH) return false;
-    const q = String(query || "")
-      .trim()
-      .toLowerCase()
-      .replace(/[?!.,;:]+$/, "")
-      .replace(/^(?:google|free)\s+|\s+(?:online|game)$/g, "");
-    return (
-      q === "!tictactoe" ||
-      q === "!tic-tac-toe" ||
-      q === "tictactoe" ||
-      q === "tic-tac-toe" ||
-      q === "tic tac toe" ||
-      q === "play tictactoe" ||
-      q === "play tic-tac-toe" ||
-      q === "play tic tac toe" ||
-      q === "play a game of tictactoe" ||
-      q === "play a game of tic-tac-toe" ||
-      q === "play a game of tic tac toe" ||
-      q === "noughts and crosses"
-    );
+    const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+    return Boolean(pickSearch(query, readings, isTicTacToeQuery));
   },
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };

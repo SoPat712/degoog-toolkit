@@ -1,0 +1,52 @@
+{
+  "groups": {
+    "translator": ["translator", "translation", "translate"],
+    "tool": [
+      "google", "deepl", "bing", "yandex", "free", "online", "app", "voice", "audio", "photo", "text", "instant", "best", "translator",
+      "translate", "translation", "with pronunciation"
+    ]
+  },
+  "translator": [
+    "{tool*} {translator} {tool*}",
+    "{tool*} {translator} {tool*} (from)? {from} (to|into)? {language} {tool*}",
+    "{tool*} {from} (to|into)? {language} {translator} {tool*}",
+    "{tool*} {from} {translator} (to|into) {language} {tool*}",
+    "{tool*} {language} {translator} {tool*}",
+    "{tool*} {translator} (in|to|into) {language} {tool*}",
+    "(in|to|into) {language} {tool*} {translator} {tool*}"
+  ],
+  "clear": [
+    "what is the {language} (word|translation) (for|of) {text}",
+    "(the)? {language} (word|translation) (for|of) {text}"
+  ],
+  "unsure": [
+    "{text} translation (in|to|into) {language}",
+    "{text} in {language} (translation|translate|translated|pronunciation)",
+    "{text} {language} translation",
+    "{foreign} (translation|translate|meaning|in english|to english)"
+  ],
+  "searchWords": [
+    "movie*", "film*", "tv", "show*", "song*", "lyric*", "music", "book*", "bible", "quran", "certified", "official", "legal", "sworn",
+    "notarized", "document*", "service*", "agency", "agencies", "job*", "career*", "course*", "class", "classes", "lesson*", "learn*",
+    "degree*", "exam*", "test", "tests", "testing", "dictionary", "grammar", "keyboard", "font*", "subtitle*", "website*", "netflix",
+    "google", "deepl", "protein", "dna", "rna", "gene", "machine", "literary", "medical", "best", "free"
+  ],
+  "otherMeanings": ["lost in translation"],
+  "names": {
+    "zh-CN": ["chinese", "mandarin"],
+    "tl": ["tagalog", "filipino"],
+    "fa": ["farsi", "persian"],
+    "ga": ["irish", "irish gaelic"],
+    "nl": ["dutch"]
+  },
+  "commonWords": [
+    "the", "you", "your", "yours", "yourself", "my", "myself", "is", "are", "were", "was", "of", "and", "with", "how", "what", "where",
+    "when", "please", "help", "better", "never", "love", "hello", "thank", "thanks", "good", "this", "that", "don't", "doesn't", "didn't",
+    "can't", "it's", "i'm", "you're", "i've", "have", "has", "had", "been", "from", "they", "she", "he", "his", "her", "him", "why", "who",
+    "always", "because", "would", "should", "could", "which", "them", "their", "there", "then", "about", "break", "let's", "i'll", "every",
+    "some", "someone", "something", "nothing", "everything", "nevertheless", "get", "well", "soon", "want", "need", "know", "think", "make",
+    "take", "look", "feel", "happy", "birthday", "day", "today", "tomorrow", "time", "people", "world", "we", "us", "our", "not", "no",
+    "do", "does", "did", "will", "for", "all", "one", "here", "down", "over", "again", "back", "away", "right", "really", "sorry", "to",
+    "in", "on", "at", "be", "if", "or", "an", "up", "out", "go", "so", "me", "it", "as", "a", "break", "leg", "piece", "cake", "hit", "road"
+  ]
+}

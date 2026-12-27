@@ -1,6 +1,10 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
 
 let template = "";
+let inOtherLanguages = () => [];
+// Without a word of another language it is an English search, which the parser below has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:rolls?|flip|throw|balance|random|d\d*|w\d+|w|\d+|online|google|app)(?:[\s?!.,;:-]+|$))+$/i;
 const MAX_ABS_NUMBER = 1_000_000_000;
 
 const YES_MESSAGES = [
@@ -46,18 +50,19 @@ export const slot = {
   position: "above-results",
   slotPositions: ["above-results", "knowledge-panel"],
 
-  init(ctx) {
+  async init(ctx) {
     template = ctx.template || FALLBACK_TEMPLATE;
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   trigger(query) {
-    return parseQuery(query) !== null;
+    return readQuery(query) !== null;
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const parsed = parseQuery(query) || { mode: "coin" };
+    const parsed = readQuery(query) || { mode: "coin" };
     const { mode, dieType = "d6", min = 1, max = 100 } = parsed;
     const { min: numMin, max: numMax } = normalizeRange(min, max);
 
@@ -104,7 +109,8 @@ export default slot;
 
 function parseQuery(query) {
   const q = String(query || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.?!]+$/g, "")
-    .replace(/^(?:online|google|virtual)\s+|\s+online$/g, "");
+    .replace(/^(?:online|google|virtual)\s+|\s+online$/g, "")
+    .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (grouped) => grouped.replaceAll(",", ""));
   if (!q) return null;
 
   if (
@@ -136,6 +142,19 @@ function parseQuery(query) {
   }
 
   return null;
+}
+
+// "zufallszahl zwischen 1 und 50" is answered as "random number between 1 and 50".
+function readQuery(query) {
+  const readings = (typed) => {
+    if (ALSO_ENGLISH_RX.test(typed.trim())) return [];
+    // Chinese has no spaces to tell "随机数1-100" from a list, so the dash is read as the word for "to".
+    const ranged = /\p{Script=Han}/u.test(typed) ? typed.replace(/(\d)\s*[-–—~～]\s*(?=\d)/g, "$1到") : typed;
+    // The minus of "随机数-5到5" is lost behind a Chinese character, and the range would be a wrong one.
+    return inOtherLanguages(ranged).filter(({ values: { number1 = "", number2 } }) =>
+      !number2 || !/(?<!\d\s*)[-−]\d/.test(typed) || `${number1}${number2}`.includes("-"));
+  };
+  return parseQuery(pickSearch(query, readings, parseQuery)?.search);
 }
 
 function normalizeRange(min, max) {

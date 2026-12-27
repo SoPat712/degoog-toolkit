@@ -1,0 +1,52 @@
+{
+  "asks": {
+    "solitaire": [
+      "{play?} {play?} {name} {play?} {play?}",
+      "{name} {play} {play} {play} {play?}",
+      "{play} {play?} {everyday} {play?} {play?}",
+      "{everyday} {play} {play?} {play?}",
+      "{play?} {name} {play?} ({name}|{everyday}) {play?}",
+      "{play?} {everyday} {play?} {name} {play?}"
+    ]
+  },
+  "groups": {
+    "name": [
+      "Solitär", "Solitäre", "Solitair", "Soliter", "Solität", "Solitaire", "Klondike", "Solitär Kartenspiel",
+      "Patience legen", "Patiencen legen", "eine Patience", "Kartenspiel Patience"
+    ],
+    "everyday": ["Patience", "Patiencen", "Pasians", "Pasjans", "Patiance", "Pacience"],
+    "play": [
+      "spielen", "spiel", "spiele", "spielt", "gespielt", "spielchen", "zocken",
+      "runde", "runden", "partie",
+      "computerspiel", "handyspiel", "onlinespiel", "minispiel", "browserspiel",
+      "zwei spieler", "2 spieler", "gegen computer", "gegen den computer", "gegen pc", "gegen den pc",
+      "windows", "windows xp", "windows 7", "windows 10", "windows 11", "windows 95", "windows 98", "microsoft",
+      "nokia", "nokia 3310",
+      "online", "kostenlos", "gratis",
+      "kartenspiel", "karten spiel", "karten", "mit karten", "legen"
+    ]
+  },
+  "extra": [
+    "bitte",
+    "ich", "wir", "will", "wollen", "möchte", "möchten", "würde", "gern", "gerne", "lass uns", "lasst uns", "komm",
+    "sollen", "willst du", "magst du", "ich mag", "wer", "kann", "man", "können", "könnte", "könnten", "darf",
+    "lust auf", "bock auf", "hab", "habe", "hätte", "hast du", "habt ihr", "nichts gegen", "wie wäre es mit",
+    "wie wärs mit", "zeit für", "mir ist langweilig", "langeweile",
+    "wo", "gibt es", "gibts", "finde", "suche", "brauche", "zeig mir", "gib mir", "öffne", "öffnen", "starte",
+    "starten", "start",
+    "noch", "nochmal", "noch einmal", "wieder", "mal", "schnell", "schnelle", "schnelles", "kurz", "kurze",
+    "kleine", "kleines", "letzte", "neue", "neues", "weitere", "ein bisschen", "etwas", "jetzt", "heute", "gerade",
+    "direkt", "sofort", "hier", "zusammen", "gemeinsam",
+    "das", "die", "den", "der", "dem", "ein", "eine", "einen", "ne", "dieses", "so", "dabei", "ist", "war", "in",
+    "mit", "von", "vom", "zum", "bei", "auf", "aus", "wie", "für",
+    "klassisch", "klassische", "klassisches", "klassischen", "klassiker", "original", "einfach", "einfaches",
+    "retro", "mini", "digital", "virtuell", "alt", "alte", "altes", "alten", "gute", "früher", "damals",
+    "aus den 90ern",
+    "internet", "im netz", "browser", "google", "handy", "meinem", "smartphone", "am", "im", "tablet", "computer",
+    "pc", "laptop", "bildschirm", "vollbild", "deutsch",
+    "kostenlose", "kostenloses", "umsonst", "ohne anmeldung", "ohne registrierung", "ohne download",
+    "ohne herunterladen", "ohne installation", "ohne werbung",
+    "zwei", "zu zweit", "2 personen", "personen", "für 2", "freunden", "einem freund", "einer freundin", "freund",
+    "freundin", "gegen", "gegeneinander", "ki", "allein", "alleine"
+  ]
+}

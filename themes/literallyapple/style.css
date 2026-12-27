@@ -97,6 +97,8 @@ var {
     --la-shadow-md: 0 6px 24px rgba(0, 0, 0, 0.1);
     --la-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     --la-duration: 200ms;
+    --lg-sheet-in: 220ms ease-out;
+    --lg-sheet-out: 200ms ease-in;
 
     --literallyapple-results-content-inline-base: calc(
         1.25rem + 0.75rem + 1rem + 3.35 * clamp(1.875rem, 3rem - 2.5vw, 2.5rem)
@@ -343,8 +345,6 @@ body {
     display: flex;
     align-items: center;
     font-family: var(--la-font-system) !important;
-    font-weight: 400;
-    height: 50px;
 }
 
 .results-search-bar {
@@ -364,8 +364,6 @@ body {
     flex: 1;
     width: 100%;
     font-family: var(--la-font-system) !important;
-    font-weight: 400;
-    height: 50px;
     background: transparent;
     border: none;
     outline: none;
@@ -397,15 +395,9 @@ body {
     background: transparent;
     border: none;
     cursor: pointer;
-    padding: 0;
-    margin-inline: 4px 2px;
-    width: 2rem;
-    min-width: 0;
-    height: 2rem;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
 }
 
 /* iOS-style clear button. Core toggles an inline display on typing only, so
@@ -460,11 +452,6 @@ body {
     background: var(--search-bar-focused);
 }
 
-.results-search-bar:focus-within,
-.search-bar:focus-within {
-    background: var(--search-bar-focused);
-}
-
 [data-theme="light"] .results-search-bar,
 [data-theme="light"] .search-bar {
     background: var(--search-bar-bg);
@@ -477,7 +464,7 @@ body {
         box-shadow var(--la-duration) var(--la-ease),
         border-color var(--la-duration) var(--la-ease),
         background var(--la-duration) var(--la-ease),
-        border-radius 0.16s ease;
+        border-radius var(--la-duration) var(--la-ease);
 }
 
 [data-theme="light"] .results-search-bar:hover,
@@ -688,11 +675,6 @@ body {
     }
 }
 
-.search-btn {
-    border-radius: var(--theme-radius-sm);
-    font-weight: 500;
-}
-
 .lucky-btn {
     width: auto !important;
     min-width: 0 !important;
@@ -724,7 +706,7 @@ body {
     font-weight: 500;
     transition:
         background var(--la-duration) var(--la-ease),
-        transform 120ms var(--la-ease);
+        transform var(--la-duration) var(--la-ease);
 }
 
 .glance-link {
@@ -1153,10 +1135,6 @@ html[dir="rtl"] #image-filters-bar.open {
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
-}
-
-#results-page #results-sidebar .sidebar-accordion.lg-sidebar-knowledge {
-    gap: 0;
 }
 
 #results-page :is(#results-sidebar, #image-engine-panel) .sidebar-accordion:has(.engine-stat-row),
@@ -1709,7 +1687,7 @@ html[dir="rtl"] #image-filters-bar.open {
     }
 }
 
-/* Popovers and phone sheets: More tabs, Sources, About this result.
+/* Popovers and phone sheets: More tabs, Sources, About this result, a picture's menu.
    Glass surfaces, like the search suggestions. */
 :root {
     --lg-popover-bg: var(--la-surface-strong);
@@ -1725,10 +1703,23 @@ html[dir="rtl"] #image-filters-bar.open {
     inset: 0;
     z-index: 290;
     background: var(--overlay-bg);
+    animation: lg-scrim-in var(--lg-sheet-in);
+    transition: opacity var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+}
+
+.lg-sheet-scrim[hidden] {
+    opacity: 0;
+}
+
+@keyframes lg-scrim-in {
+    from {
+        opacity: 0;
+    }
 }
 
 .lg-tabs-more-menu,
 .lg-image-sources-panel,
+.mp2-dropdown,
 #results-list .lg-result-about-panel {
     box-sizing: border-box;
     border: 1px solid var(--la-separator);
@@ -1760,7 +1751,14 @@ html[dir="rtl"] #image-filters-bar.open {
     overscroll-behavior: contain;
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
-    animation: lg-sheet-in 220ms ease-out;
+    animation: lg-sheet-in var(--lg-sheet-in);
+    /* On the way out. A browser that can't delay `display` closes it at once. */
+    transition: transform var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+}
+
+.lg-image-sources-panel.lg-sheet[hidden],
+#results-list .lg-result-about-panel.lg-sheet[hidden] {
+    transform: translateY(100%);
 }
 
 .lg-image-sources-panel.lg-sheet::before,
@@ -1782,9 +1780,11 @@ html[dir="rtl"] #image-filters-bar.open {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .lg-sheet-scrim,
     .lg-image-sources-panel.lg-sheet,
     #results-list .lg-result-about-panel.lg-sheet {
         animation: none;
+        transition: none;
     }
 }
 
@@ -1855,7 +1855,7 @@ html[dir="rtl"] #image-filters-bar.open {
 #results-page #results-tabs .lg-tabs-more svg,
 #results-page #results-tabs .lg-image-sources-pill svg {
     flex: none;
-    transition: transform 120ms ease;
+    transition: transform var(--la-duration) var(--la-ease);
 }
 
 #results-page #results-tabs :is(.lg-tabs-more, .lg-image-sources-pill)[aria-expanded="true"] svg {
@@ -1962,11 +1962,17 @@ html[dir="rtl"] #image-filters-bar.open {
     border-radius: var(--theme-radius-xl);
 }
 
-.lg-image-sources-head {
+.lg-image-sources-head,
+#results-list .lg-result-about-head {
     display: flex;
     align-items: flex-start;
+    justify-content: space-between;
     gap: 0.5rem;
-    padding: 0 0.5rem 0.625rem 1.25rem;
+    padding: 0 0.75rem 0 1.25rem;
+}
+
+.lg-image-sources-head {
+    padding-bottom: 0.625rem;
 }
 
 .lg-image-sources-heading {
@@ -1977,9 +1983,10 @@ html[dir="rtl"] #image-filters-bar.open {
     min-width: 0;
 }
 
-.lg-image-sources-title {
+.lg-image-sources-title,
+#results-list .lg-result-about-title {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.125rem;
     font-weight: 600;
 }
 
@@ -2001,9 +2008,9 @@ html[dir="rtl"] #image-filters-bar.open {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    margin-top: -0.375rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-block: -0.5rem;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -2148,7 +2155,7 @@ label.lg-image-sources-row:hover {
 
 .lg-image-sources-empty-toggle svg {
     flex: none;
-    transition: transform 120ms ease;
+    transition: transform var(--la-duration) var(--la-ease);
 }
 
 .lg-image-sources-empty-toggle[aria-expanded="true"] svg {
@@ -2181,8 +2188,22 @@ label.lg-image-sources-row:hover {
 }
 
 @media (max-width: 767px) {
+    /* At the row's end, over the tabs where they need more room. Its red dot
+       says that something failed; the list behind it says what. */
     #results-page #results-tabs .lg-image-sources-pill {
-        margin-inline-start: 0.5rem;
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+        gap: 0.375rem;
+        margin-inline-start: auto;
+        padding-inline: 0.75rem 0.5rem;
+        font-size: 0.8125rem;
+        background: linear-gradient(var(--la-fill-tertiary), var(--la-fill-tertiary)) var(--bg);
+    }
+
+    .lg-image-sources-pill__failed {
+        gap: 0;
+        font-size: 0;
     }
 }
 
@@ -2238,7 +2259,13 @@ label.lg-image-sources-row:hover {
 }
 
 #results-list .lg-crumb {
+    color: inherit;
+    text-decoration: none;
     white-space: nowrap;
+}
+
+#results-list .lg-crumb:hover {
+    text-decoration: underline;
 }
 
 #results-list .lg-crumb--origin {
@@ -2249,6 +2276,8 @@ label.lg-image-sources-row:hover {
 }
 
 #results-list .lg-crumb + .lg-crumb::before {
+    /* Keeps the underline to the words. */
+    display: inline-block;
     content: "›";
     padding-inline: 0.3em;
 }
@@ -2308,7 +2337,7 @@ label.lg-image-sources-row:hover {
     max-height: calc(100vh - 6rem);
     min-width: 0;
     overflow-y: auto;
-    padding: 1.25rem 0 0.5rem;
+    padding: 1rem 0 0.75rem;
     border-radius: var(--theme-radius-xl);
 }
 
@@ -2322,30 +2351,11 @@ label.lg-image-sources-row:hover {
     bottom: calc(100% + 0.25rem);
 }
 
-#results-list .lg-result-about-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0.75rem 0 1.5rem;
-}
-
-#results-list .lg-result-about-close {
-    width: 2.5rem;
-    height: 2.5rem;
-    margin: 0;
-}
-
-#results-list .lg-result-about-title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 600;
-}
-
 #results-list .lg-result-about-site {
     display: flex;
     align-items: center;
     gap: 0.875rem;
-    padding: 0.875rem 1.5rem 1rem;
+    padding: 0.875rem 1.25rem 1rem;
 }
 
 #results-list .lg-result-about-favicon {
@@ -2393,7 +2403,7 @@ label.lg-image-sources-row:hover {
     gap: 0.625rem 1rem;
     align-items: center;
     margin: 0;
-    padding: 0 1.5rem 0.875rem;
+    padding: 0 1.25rem 0.875rem;
 }
 
 #results-list .lg-result-about-facts dt {
@@ -2443,7 +2453,7 @@ label.lg-image-sources-row:hover {
     width: 100%;
     box-sizing: border-box;
     min-height: 0;
-    padding: 0.625rem 1.125rem;
+    padding: 0.625rem 0.875rem;
     border: 0;
     border-radius: var(--theme-radius-sm);
     background: none;
@@ -2465,7 +2475,7 @@ label.lg-image-sources-row:hover {
 }
 
 #results-list .lg-result-about-group {
-    padding-inline: 1.125rem;
+    padding-inline: 0.875rem;
 }
 
 /*
@@ -2517,25 +2527,6 @@ label.lg-image-sources-row:hover {
     #results-layout {
     padding-inline-start: var(--theme-media-inline-gutter);
     padding-inline-end: var(--theme-media-inline-gutter);
-}
-
-#results-page:is(
-        :has(#results-tabs .results-tab[data-type="images"].active),
-        :has(
-            #results-tabs
-                .results-tab[data-type="images"][aria-selected="true"]
-        ),
-        :has(#results-list .image-card),
-        :has(#results-list .video-card)
-    )
-    #results-meta
-    .media-engine-bar {
-    flex: 1 1 auto;
-    flex-basis: auto;
-    justify-content: flex-start;
-    order: 1;
-    min-width: 0;
-    padding-top: 0;
 }
 
 #results-page:is(
@@ -3411,10 +3402,6 @@ label.lg-image-sources-row:hover {
     color: #ff9500;
 }
 
-.lg-pager-green {
-    color: var(--la-green);
-}
-
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-letter,
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-o {
     color: var(--text-primary) !important;
@@ -3740,7 +3727,6 @@ label.lg-image-sources-row:hover {
 .settings-nav-item.active {
     box-shadow: none;
     border: none;
-    font-weight: normal;
 }
 
 /* Core paints nav hover with var(--bg-light); use var(--bg-hover) so light tokens (#e8eaed) match the upstream example. */
@@ -4219,7 +4205,7 @@ label.lg-image-sources-row:hover {
     min-width: 2.5rem;
     min-height: 2.5rem;
     border-radius: var(--theme-radius-pill);
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color var(--la-duration) var(--la-ease), color var(--la-duration) var(--la-ease);
 }
 
 .ext-modal .ext-modal-close:hover {
@@ -4429,32 +4415,35 @@ label.lg-image-sources-row:hover {
     background-color: var(--mp2-panel-bg);
 }
 
-#media-preview-panel:not(.open) {
+#media-preview-panel:not(.open):not(.lg-preview-closing) {
     display: none;
 }
 
-#media-preview-panel.open {
+#media-preview-panel.open,
+#media-preview-panel.lg-preview-closing {
     display: flex;
 }
 
+/* A bottom sheet that slides in and out like the other sheets, until it is
+   docked beside the grid from 1000px. */
 #results-page:has(#results-layout.media-mode) #media-preview-panel {
     display: flex;
+    /* Over the image Filter button. */
+    z-index: 230;
     width: 100%;
     max-height: min(78vh, 48rem);
-    opacity: 0;
+    box-shadow: var(--lg-popover-shadow);
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(calc(100% + 1rem)) scale(0.985);
-    transform-origin: center bottom;
-    transition: transform 120ms ease, opacity 80ms ease;
+    transform: translateY(100%);
+    transition: transform var(--lg-sheet-out), visibility var(--lg-sheet-out);
 }
 
 #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
-    opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(0) scale(1);
-    transition-delay: 0s;
+    transform: none;
+    transition: transform var(--lg-sheet-in);
 }
 
 /* Below 1000px a docked preview would leave the grid a few narrow columns, so
@@ -4466,7 +4455,6 @@ label.lg-image-sources-row:hover {
         --mp2-panel-width: 100vw;
         position: fixed;
         inset: auto 0 0;
-        z-index: 200;
         width: 100%;
         min-width: 0;
         max-width: none;
@@ -4509,21 +4497,16 @@ label.lg-image-sources-row:hover {
                 )
         );
         position: sticky;
+        z-index: auto;
         flex: 0 0 0;
         width: 0;
         min-width: 0;
         max-width: 0;
         margin-inline: 0;
         border-radius: var(--theme-radius-xl);
-        transform: translateX(1rem) scale(0.975);
-        transform-origin: right center;
-        box-shadow: none;
-        transition: transform 120ms ease, opacity 80ms ease;
-    }
-
-    html[dir="rtl"] #results-page:has(#results-layout.media-mode) #media-preview-panel {
-        transform: translateX(-1rem) scale(0.975);
-        transform-origin: left center;
+        box-shadow: var(--mp2-panel-shadow);
+        transform: none;
+        transition: none;
     }
 
     #results-page:has(#results-layout.media-mode) #media-preview-panel.open {
@@ -4532,22 +4515,48 @@ label.lg-image-sources-row:hover {
         min-width: 0;
         max-width: var(--mp2-panel-width);
         border-top: 1px solid var(--mp2-panel-border);
-        box-shadow: var(--mp2-panel-shadow);
         /* Keep a gutter between the grid and the docked panel. */
         margin-inline-start: 0.75rem;
     }
 
-    #results-page:has(#results-layout.media-mode)
-        #media-preview-panel:not(.open) {
-        border-color: transparent;
-        box-shadow: none;
+    /* Out of the layout at once, so the grid takes the column back, while it
+       fades out where it was. */
+    #results-page:has(#results-layout.media-mode) #media-preview-panel.lg-preview-closing {
+        position: fixed;
+        top: var(--lg-preview-exit-top);
+        left: var(--lg-preview-exit-left);
+        width: var(--lg-preview-exit-width);
+        max-width: none;
+        height: var(--lg-preview-exit-height);
+        max-height: none;
+        flex-basis: auto;
+        z-index: 30;
+        visibility: visible;
+        animation: lg-preview-leave 280ms ease forwards;
+    }
+
+    html[dir="rtl"] #media-preview-panel {
+        --lg-preview-leave-x: -1.6rem;
+    }
+
+    @keyframes lg-preview-leave {
+        to {
+            opacity: 0;
+            transform: translateX(var(--lg-preview-leave-x, 1.6rem)) scale(0.975);
+        }
+    }
+
+    /* Closed, it leaves the flex row entirely: at width 0 it would still take
+       the row's gap and nudge the grid inward. */
+    #results-page:has(#results-layout.media-mode) #media-preview-panel:not(.open):not(.lg-preview-closing) {
+        display: none;
     }
 }
 
 .mp2-bar {
+    position: relative;
     flex-shrink: 0;
     z-index: 10;
-    background: var(--mp2-panel-chrome);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -4556,7 +4565,19 @@ label.lg-image-sources-row:hover {
     padding: 0.9rem calc(1rem - 1px) 0.75rem;
     border-bottom: 1px solid var(--mp2-panel-border);
     min-height: 3.1rem;
-    border-radius: var(--theme-radius-lg);
+}
+
+/* The grab handle of the other sheets. */
+@media (max-width: 999px) {
+    .mp2-bar::before {
+        content: "";
+        position: absolute;
+        top: 0.3rem;
+        inset-inline: calc(50% - 1rem);
+        height: 0.25rem;
+        border-radius: var(--theme-radius-pill);
+        background: var(--border);
+    }
 }
 
 .mp2-body {
@@ -4649,10 +4670,10 @@ label.lg-image-sources-row:hover {
     padding: 0;
     flex-shrink: 0;
     transition:
-        background 120ms ease,
-        color 120ms ease,
-        border-color 120ms ease,
-        transform 120ms ease;
+        background var(--la-duration) var(--la-ease),
+        color var(--la-duration) var(--la-ease),
+        border-color var(--la-duration) var(--la-ease),
+        transform var(--la-duration) var(--la-ease);
 }
 
 .mp2-btn:hover {
@@ -4676,31 +4697,26 @@ label.lg-image-sources-row:hover {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    min-width: 9.5rem;
-    background: var(--mp2-panel-chrome);
-    border: 1px solid var(--mp2-panel-border);
-    border-radius: var(--theme-radius-lg);
-    padding: 0.35rem;
-    box-shadow: var(--la-shadow-md);
     z-index: 30;
+    min-width: 9.5rem;
+    padding: 0.375rem;
+    border-radius: var(--theme-radius-lg);
 }
 
 .mp2-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
     width: 100%;
     padding: 0.5rem 0.75rem;
-    border: none;
-    border-radius: var(--theme-radius-pill);
-    background: transparent;
+    border: 0;
+    border-radius: var(--theme-radius-sm);
+    background: none;
     color: var(--text-primary);
-    font-size: 15px;
-    font-family: inherit;
-    cursor: pointer;
-    text-align: left;
+    font: inherit;
+    text-align: start;
     white-space: nowrap;
-    transition: background 100ms ease;
+    cursor: pointer;
 }
 
 /* Author `display: flex` beats UA `[hidden]`; keep menu items actually hidden. */
@@ -4708,8 +4724,9 @@ button.mp2-item[hidden] {
     display: none;
 }
 
-.mp2-item:hover {
-    background: var(--la-fill-tertiary);
+.mp2-item:is(:hover, :focus-visible) {
+    background: var(--la-fill-secondary);
+    outline: none;
 }
 
 /* RTL: flip the prev/next chevrons so ‹ › become › ‹ */
@@ -4748,16 +4765,31 @@ button.mp2-item[hidden] {
     }
     #results-list .image-card.selected { content-visibility: visible; }
 }
-/* Engines send no image sizes, so every thumbnail reserves a 4:3 box. A card
-   whose picture arrives while it is below the viewport switches to the
-   picture's own shape (`lg-thumb-natural`, set in scripts/search.js); on
-   screen or above it, it keeps the box, so cards in view never move. */
+/* Engines send no image sizes, so every thumbnail reserves a 4:3 box and
+   switches to the picture's own shape when that appears (`lg-thumb-natural`,
+   set in scripts/search.js). It keeps the box where the switch would push a
+   picture that is already showing. */
 #results-list .image-thumb {
     aspect-ratio: 4 / 3;
     object-fit: cover;
     object-position: 50% 30%;
 }
-#results-list .lg-thumb-natural .image-thumb { aspect-ratio: auto; }
+#results-list .lg-thumb-natural .image-thumb {
+    aspect-ratio: auto;
+    /* A very long or very flat picture is cropped to a sensible size. */
+    min-height: 45cqi;
+    max-height: 160cqi;
+}
+#results-list .image-thumb-wrap { position: relative; }
+#results-list .image-thumb-wrap:not(.loaded) .image-thumb { opacity: 0; }
+/* A faint tint gives pictures on white an edge against the page. */
+#results-list .image-thumb-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, black 3%, transparent);
+    pointer-events: none;
+}
 #results-list .image-thumb-wrap.lg-thumb-error {
     min-height: 6rem;
     display: flex;
@@ -4809,7 +4841,7 @@ button.mp2-item[hidden] {
     justify-content: center;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 180ms ease;
+    transition: opacity var(--la-duration) var(--la-ease);
 }
 
 #img-lightbox.open {
@@ -4825,17 +4857,6 @@ button.mp2-item[hidden] {
         rgba(0, 0, 0, 0.82);
     backdrop-filter: blur(18px) saturate(90%);
     -webkit-backdrop-filter: blur(18px) saturate(90%);
-}
-
-.lg-lightbox-shell {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: min(96vw, 120rem);
-    height: min(96vh, 72rem);
-    padding: clamp(0.75rem, 2vw, 1.5rem);
 }
 
 .lg-lightbox-stage {
@@ -4864,7 +4885,7 @@ button.mp2-item[hidden] {
     user-select: none;
     -webkit-user-drag: none;
     transform-origin: 50% 50%;
-    transition: transform 180ms ease;
+    transition: transform var(--la-duration) var(--la-ease);
     will-change: transform, transform-origin;
 }
 
@@ -4885,9 +4906,9 @@ button.mp2-item[hidden] {
     cursor: pointer;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     transition:
-        transform 120ms ease,
-        background 120ms ease,
-        border-color 120ms ease;
+        transform var(--la-duration) var(--la-ease),
+        background var(--la-duration) var(--la-ease),
+        border-color var(--la-duration) var(--la-ease);
 }
 
 .lg-lightbox-close:hover,
@@ -4995,10 +5016,10 @@ button.mp2-item[hidden] {
     border-radius: var(--theme-radius-md);
     cursor: pointer;
     transition:
-        background 120ms ease,
-        border-color 120ms ease,
-        opacity 120ms ease,
-        transform 120ms ease;
+        background var(--la-duration) var(--la-ease),
+        border-color var(--la-duration) var(--la-ease),
+        opacity var(--la-duration) var(--la-ease),
+        transform var(--la-duration) var(--la-ease);
 }
 
 .media-preview-more-item:hover {
@@ -5051,33 +5072,10 @@ button.mp2-item[hidden] {
     color: var(--text-primary);
 }
 
-#results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-bar,
-#results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-body {
-    opacity: 0;
-    transform: translateY(0.7rem) scale(0.985);
-    transition: none;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar,
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-body {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-bar {
-    transition-delay: 0s;
-}
-
-#results-page:has(#results-layout.media-mode) #media-preview-panel.open .mp2-body {
-    transition-delay: 0s;
-}
-
 @media (prefers-reduced-motion: reduce) {
     #img-lightbox,
     .lg-lightbox-close,
     #results-page:has(#results-layout.media-mode) #media-preview-panel,
-    #results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-bar,
-    #results-page:has(#results-layout.media-mode) #media-preview-panel .mp2-body,
     .mp2-btn,
     .mp2-item {
         transition: none !important;
@@ -5096,49 +5094,21 @@ button.mp2-item[hidden] {
     left: 50%;
     transform: translateX(-50%) translateY(0.6rem);
     padding: 0.55rem 1.15rem;
-    background: var(--bg-light);
     border: 1px solid var(--border);
-    border-radius: var(--theme-radius-pill);
     font-size: 0.85rem;
     color: var(--text-primary);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
     opacity: 0;
     pointer-events: none;
     white-space: nowrap;
     z-index: 9999;
     transition:
-        opacity 180ms ease,
-        transform 180ms ease;
+        opacity var(--la-duration) var(--la-ease),
+        transform var(--la-duration) var(--la-ease);
 }
 
 .mp2-toast.mp2-toast--visible {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   FOOTER
-   Centered link row at the bottom of the results page.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-.footer-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    max-width: var(--literallyapple-results-layout-max);
-    margin: 0 auto;
-    font-size: 14px;
-}
-
-.footer-content a {
-    color: var(--text-secondary);
-    text-decoration: none;
-}
-
-.footer-content a:hover {
-    text-decoration: underline;
 }
 
 .footer-sep {
@@ -5262,7 +5232,7 @@ button.mp2-item[hidden] {
     padding: 0 18px;
     box-shadow: none !important;
     transition:
-        transform 120ms var(--la-ease),
+        transform var(--la-duration) var(--la-ease),
         background var(--la-duration) var(--la-ease);
 }
 
@@ -5348,8 +5318,7 @@ button.mp2-item[hidden] {
     color: var(--danger);
 }
 
-#results-tabs .tools-bar,
-.results-tabs-inner {
+#results-tabs .tools-bar {
     gap: 4px;
 }
 
@@ -5369,7 +5338,6 @@ button.mp2-item[hidden] {
     font-size: 15px;
     font-weight: 400;
     line-height: 1.5;
-    color: var(--text-snippet);
 }
 
 .glance-snippet,
@@ -5503,7 +5471,6 @@ button.mp2-item[hidden] {
     box-shadow: var(--la-shadow-md);
 }
 
-.tools-dropdown .tools-item:hover,
 .tools-dropdown button:hover {
     background: var(--la-fill-tertiary);
 }
@@ -5786,11 +5753,16 @@ button.mp2-item[hidden] {
     object-fit: cover;
 }
 
-/* Phones fit three narrow image columns: one title line and no source row
-   keep each card mostly picture. */
+/* Two columns on a phone (scripts/search.js deals the cards). The text over a
+   picture is one title line. */
 @media (max-width: 479px) {
+    #results-list .image-grid > .image-column:nth-child(n + 3),
+    .skeleton-image-grid > .image-column:nth-child(n + 3) {
+        display: none;
+    }
+
     #results-list .image-card {
-        --lg-image-info-block: 1.75rem;
+        --lg-image-info-block: 0px;
     }
 
     #results-page #results-list .image-card .image-title {
@@ -5846,19 +5818,6 @@ button.mp2-item[hidden] {
     border: 0;
     margin-top: 0.75rem;
     padding: 0;
-}
-
-#results-page #results-tabs .theme-results-tabs-group {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-    max-width: 100%;
-    padding: 0.25rem;
-    background: var(--la-card);
-    border: 1px solid var(--border-light);
-    border-radius: var(--theme-radius-pill);
 }
 
 #results-page #results-tabs > #tools-bar {
@@ -6010,7 +5969,6 @@ button.mp2-item[hidden] {
         justify-self: end;
         z-index: 10;
     }
-
 }
 
 @media (min-width: 1024px) {
@@ -6066,45 +6024,6 @@ button.mp2-item[hidden] {
 
 #results-page #results-tabs #tools-bar[hidden] {
     display: none !important;
-}
-
-/* The core's expandable result control has used these class names across
-   versions. Treat it as a compact capsule rather than a full-width strip. */
-#results-page :is(
-    .read-more,
-    .read-more-btn,
-    .read-more-button,
-    .result-read-more,
-    .result-expand,
-    .result-expand-btn,
-    .snippet-expand
-) {
-    display: inline-flex;
-    align-items: center;
-    align-self: center;
-    justify-content: center;
-    width: auto !important;
-    inline-size: fit-content !important;
-    min-height: 2.25rem;
-    margin-inline: auto;
-    padding: 0.4rem 0.875rem;
-    background: var(--la-fill-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: var(--theme-radius-pill);
-    color: var(--text-secondary);
-}
-
-#results-page :is(
-    .read-more,
-    .read-more-btn,
-    .read-more-button,
-    .result-read-more,
-    .result-expand,
-    .result-expand-btn,
-    .snippet-expand
-):hover {
-    background: var(--la-fill-tertiary);
-    color: var(--text-primary);
 }
 
 @media (min-width: 768px) {
@@ -6187,42 +6106,6 @@ button.mp2-item[hidden] {
     flex: 1 1 auto;
     width: 100%;
     text-align: center;
-}
-
-#results-page #results-list summary.theme-read-more-control {
-    list-style: none;
-}
-
-#results-page #results-list summary.theme-read-more-control::-webkit-details-marker {
-    display: none;
-}
-
-#results-page .theme-read-more-control {
-    display: flex !important;
-    align-items: center !important;
-    align-self: center;
-    justify-content: center !important;
-    width: fit-content !important;
-    inline-size: fit-content !important;
-    min-width: 0 !important;
-    min-height: 2.25rem !important;
-    margin-inline: auto !important;
-    padding: 0.4rem 0.875rem !important;
-    background: var(--la-fill-secondary) !important;
-    border: 1px solid var(--border-light) !important;
-    border-radius: var(--theme-radius-pill) !important;
-    color: var(--text-secondary) !important;
-}
-
-#results-page .theme-read-more-control:hover {
-    background: var(--la-fill-tertiary) !important;
-    color: var(--text-primary) !important;
-}
-
-/* The AI Summary extension hides this control after expanding. Preserve that
-   state even though the theme's visible pill declaration uses !important. */
-#results-page .theme-read-more-control[hidden] {
-    display: none !important;
 }
 
 /* The colored frame around the focused question box takes the box's shape. */

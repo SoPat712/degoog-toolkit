@@ -1,0 +1,48 @@
+{
+  "asks": {
+    "minesweeper": [
+      "{play?} {play?} {name} {play?} {play?}",
+      "{name} {play} {play} {play} {play?}",
+      "{play} {play?} {everyday} {play?} {play?}",
+      "{everyday} {play} {play?} {play?}",
+      "{play?} {name} {play?} ({name}|{everyday}) {play?}",
+      "{play?} {everyday} {play?} {name} {play?}"
+    ]
+  },
+  "groups": {
+    "name": ["buscaminas", "busca minas", "busca mina", "buscamina", "minesweeper"],
+    "everyday": ["campo minado", "campo de minas", "dragaminas", "minas", "buscar minas", "encontrar minas"],
+    "play": [
+      "jugar", "jugar a", "jugar al", "juega", "jugamos", "juguemos", "jugaremos", "juego", "el juego", "un juego",
+      "juego de", "juego del", "juegos", "jueguito", "minijuego",
+      "partida", "partidita", "ronda",
+      "dos jugadores", "2 jugadores", "para dos jugadores", "de dos jugadores", "para 2 jugadores",
+      "contra la computadora", "contra la compu", "contra el ordenador", "contra la máquina",
+      "windows", "windows xp", "windows 7", "windows 10", "windows 11", "windows 95", "windows 98", "microsoft",
+      "nokia", "nokia 3310"
+    ]
+  },
+  "extra": [
+    "por favor", "porfa",
+    "quiero", "quisiera", "me gustaría", "no me importaría", "no me vendría mal", "queremos", "tengo ganas de",
+    "me apetece", "te apetece", "se me antoja", "vamos a", "vamos", "echemos", "echar", "echarme", "echarnos",
+    "qué tal", "si", "por qué no", "puedo", "se puede", "podemos", "quién quiere", "quieres", "estoy aburrido",
+    "estoy aburrida", "me aburro",
+    "dónde", "en dónde", "hay", "algún", "encuentro", "tienes", "tienen", "busco", "necesito", "abrir", "abre",
+    "iniciar", "empezar", "pon", "ponme",
+    "otra", "otra vez", "de nuevo", "rápido", "rápida", "última", "nuevo", "un rato", "un poco", "ahora", "ya",
+    "aquí", "hoy", "juntos",
+    "el", "la", "los", "las", "un", "una", "a", "al", "a la", "a los", "de", "del", "de la", "de los", "en", "para",
+    "como", "ese", "aquel", "estaba", "que viene con", "que venía con", "que venía en", "que estaba en",
+    "clásico", "clásica", "viejo", "viejos", "antiguo", "antigua", "original", "de siempre", "típico", "simple",
+    "sencillo", "retro", "mini", "virtual", "digital", "de antes", "como antes", "de los 90",
+    "online", "en línea", "internet", "por internet", "en el navegador", "desde el navegador", "google", "móvil",
+    "móviles", "celular", "celulares", "teléfonos", "mi celular", "mi móvil", "desde", "teléfono", "compu",
+    "computadora", "mi computadora", "ordenador", "pc", "tablet", "pantalla completa", "en español",
+    "gratis", "gratuito", "sin descargar", "sin descarga", "sin instalar", "sin registro", "sin registrarse",
+    "sin anuncios", "sin publicidad",
+    "para dos", "de dos", "entre dos", "de a dos", "para 2", "dos personas", "2 personas", "contra", "la ia",
+    "con amigos", "amigos", "con un amigo", "un amigo", "con una amiga", "con mi novia", "con alguien",
+    "para niños", "para adultos"
+  ]
+}

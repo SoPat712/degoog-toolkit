@@ -18,6 +18,8 @@ const ZONES = {
   ZA: "Africa/Johannesburg", RU: "Europe/Moscow", MX: "America/Mexico_City",
 };
 const SOUTHERN = new Set(["AU", "NZ", "ZA", "AR", "CL", "UY", "PY", "BR", "BO", "PE", "MZ", "ZW", "NA", "BW", "MG", "MU", "LS", "SZ"]);
+// Seasons there begin on the first of a month, not at an equinox or solstice.
+const MONTHLY = new Set(["RU", "UA"]);
 
 // Jean Meeus, Astronomical Algorithms, chapter 27: accurate to about a minute
 // for the years 2000 to 3000. Order: March, June, September, December.
@@ -109,6 +111,8 @@ export function parseSeasonTarget(raw, now, direction = "future", calendar = "US
     day.setDate(day.getDate() + shift);
     return [day];
   };
+  const monthly = MONTHLY.has(country);
+  const seasonDay = (index, shift = 0) => (monthly ? (y) => [new Date(y, index * 3 + 2, 1 + shift)] : skyDay(index, shift));
   const pick = (datesFor, name, label) => {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const step = direction === "past" ? -1 : 1;
@@ -129,7 +133,7 @@ export function parseSeasonTarget(raw, now, direction = "future", calendar = "US
     const ends = /^(?:last|end)/.test(season.lead || season.tail || "");
     const index = quarter(season.season);
     const name = `${ends ? "Last" : "First"} day of ${season.season}`;
-    return pick(ends ? skyDay((index + 1) % 4, -1) : skyDay(index), () => name, hemisphere);
+    return pick(ends ? seasonDay((index + 1) % 4, -1) : seasonDay(index), () => name, monthly ? calendars[country] : hemisphere);
   }
 
   const event = text.match(EVENT_RX)?.groups;

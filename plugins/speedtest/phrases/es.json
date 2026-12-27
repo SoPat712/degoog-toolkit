@@ -1,0 +1,75 @@
+{
+  "asks": {
+    "speed test": [
+      "{speedtest} ({internet}|{line})?",
+      "({internet}|{line}) {speedtest}",
+      "({measure}|{test}) {speedtest} ({internet}|{line})?",
+      "{speedtest} ({measure}|{test})",
+      "{speed} {internet}",
+      "{internet} {speed}",
+      "({measure}|{test}) {speed} ({internet}|{line})",
+      "({measure}|{test}) ({internet}|{line}) {speed}",
+      "{speed} ({internet}|{line}) ({measure}|{test})",
+      "{speed} ({measure}|{test}) ({internet}|{line})",
+      "({internet}|{line}) {speed} ({measure}|{test})",
+      "({internet}|{line}) ({measure}|{test}) {speed}",
+      "{measure} {internet}",
+      "{internet} {measure}",
+      "{how} ({internet}|{line})",
+      "({internet}|{line}) {fast} {measure?}",
+      "{howmany} {megabits} ({internet}|{line})? {have} ({internet}|{line})?",
+      "{howmany} {megabits} {internet}",
+      "(es|va|está) ({internet}|{line}) (rápido|rápida|lento|lenta|bueno|buena)",
+      "(es|va|está) (rápido|rápida|lento|lenta) ({internet}|{line})"
+    ]
+  },
+  "groups": {
+    "speedtest": [
+      "speedtest", "speed test", "test de velocidad", "prueba de velocidad", "test velocidad", "prueba velocidad",
+      "test de internet", "test internet", "velocímetro de internet"
+    ],
+    "speed": ["velocidad", "rapidez", "velosidad", "belocidad", "megas"],
+    "internet": [
+      "internet", "conexión a internet", "conexión de internet", "conexión internet", "conexión wifi", "red wifi",
+      "mi conexión", "mi conexión a internet", "mi conexión de internet", "mi wifi", "mi red", "mi fibra",
+      "mi línea", "mi señal"
+    ],
+    "line": [
+      "conexión", "wifi", "red", "fibra", "fibra óptica", "línea", "ADSL", "LTE", "banda ancha", "datos",
+      "datos móviles", "señal", "descarga", "bajada", "subida", "carga", "módem", "router"
+    ],
+    "measure": [
+      "medir", "mide", "comprobar", "comprueba", "probar", "testear", "testar", "verificar", "verifica", "revisar",
+      "checar", "checa", "chequear", "calcular", "ver", "mirar", "averiguar", "saber", "conocer"
+    ],
+    "test": [
+      "test", "test de", "prueba", "prueba de", "testeo", "medidor", "medición", "medida", "comprobador",
+      "velocímetro", "cuál es", "qué", "cuánta", "cómo sé", "dónde veo"
+    ],
+    "how": [
+      "qué tan rápido es", "qué tan rápida es", "qué tan rápido va", "qué tan rápida va", "qué tan rápido está",
+      "qué tan rápida está", "qué tan rápido anda", "qué tan lento es", "qué tan lento está", "qué tan bueno es",
+      "qué tan buena es", "qué tan bien va", "qué tan estable es", "cómo de rápido es", "cómo de rápida es",
+      "cómo de rápido va", "cómo de rápida va", "cómo de bueno es", "cómo de buena es", "cuán rápido es",
+      "cuán rápida es", "qué tal va", "cómo va", "cómo está", "cómo anda", "a qué velocidad va",
+      "a qué velocidad anda", "a qué velocidad está", "qué velocidad tiene", "qué velocidad lleva",
+      "cuánta velocidad tiene", "cuántos megas tiene"
+    ],
+    "fast": [
+      "es rápido", "es rápida", "es lento", "es lenta", "es bueno", "es buena", "va rápido", "va rápida",
+      "va lento", "va lenta", "va mal", "está rápido", "está rápida", "está lento", "está lenta", "está bien",
+      "anda lento", "funciona bien"
+    ],
+    "howmany": ["cuántos", "cuánta", "qué"],
+    "megabits": ["megas", "mb", "mbps", "megabits", "megabytes", "velocidad"],
+    "have": ["tengo", "me llegan", "me están llegando", "recibo", "llegan a mi casa"]
+  },
+  "extra": [
+    "por favor", "porfa", "puedes", "me puedes", "de verdad",
+    "quiero", "puedo", "dime", "cómo", "dónde", "hacer", "realizar",
+    "el", "la", "mi", "tu", "nuestro", "nuestra", "un", "una", "de", "del", "de la", "en", "a", "para",
+    "ahora", "ahora mismo", "en este momento", "actual", "hoy", "aquí", "realmente", "muy", "suficientemente",
+    "casa", "en casa", "hotel", "móvil", "celular", "español",
+    "online", "gratis", "en línea", "google"
+  ]
+}

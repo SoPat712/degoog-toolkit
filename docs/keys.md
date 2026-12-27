@@ -7,11 +7,13 @@ A key is a long password that a service gives you, so it knows who is asking. Mo
 | [Places](plugins/places.md#places) | [HERE](#here-for-places) | Yes |
 | [TMDB](plugins/media.md#tmdb) | [TMDB](#tmdb-for-films-and-series) | Yes |
 | [Staan](engines.md#staan) | [Staan](#staan) | Yes |
+| [Google Lens](engines.md#google-lens) | [SerpApi](#serpapi-for-google-lens) | Yes |
 | [Nutrition](plugins/facts.md#nutrition) | [USDA](#usda-for-nutrition) | Works without, but soon runs out |
 | [Books / ISBN](plugins/media.md#books--isbn) | [Hardcover](#hardcover-for-books) | No, adds more |
 | Ratings on TMDB cards | [OMDb](#omdb-for-ratings) | No, adds more |
 | [Marginalia](engines.md#marginalia) | [Marginalia](#marginalia) | No, but the shared key is often busy |
 | [OpenAlex](engines.md#openalex) | [OpenAlex](#openalex) | No, allows more searches |
+| [SauceNAO](engines.md#saucenao) | [SauceNAO](#saucenao) | No, but a block is less likely with one |
 | [Sports](plugins/news.md#sports) | [football-data.org, BALLDONTLIE](#backups-for-sports) | No, only backups |
 
 ## Where a key goes
@@ -84,3 +86,15 @@ Keys for private, non-commercial use are free. Marginalia hands them out by emai
 1. Make an account at [openalex.org](https://openalex.org/).
 2. Copy the key under **Settings**, **API key**.
 3. Paste it in **API key (optional)** in the OpenAlex settings.
+
+## SerpApi, for Google Lens
+
+1. Make an account at [serpapi.com](https://serpapi.com/). The free plan has 250 searches a month.
+2. Copy the key under [Api Key](https://serpapi.com/manage-api-key).
+3. Paste it in **SerpApi key** in the Google Lens settings, save, and switch the engine on.
+
+## SauceNAO
+
+1. Make an account at [saucenao.com](https://saucenao.com/).
+2. Open **Account**, then the page about the API, and copy the key.
+3. Paste it in **API key (optional)** in the SauceNAO settings.

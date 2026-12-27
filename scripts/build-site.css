@@ -191,6 +191,19 @@ td code { overflow-wrap: anywhere; }
   border-radius: 10px;
 }
 
+/* A tip or a warning, set apart from the text around it. */
+blockquote {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--tape);
+  border-radius: 0 10px 10px 0;
+  background: var(--panel);
+}
+blockquote > :last-child { margin-bottom: 0; }
+
+.guide ol > li::marker { color: var(--link); font-weight: 700; }
+.guide li > ul, .guide li > ol { margin: 0.25rem 0 0.5rem; }
+
 .jump { margin: 1.5rem 0; }
 .jump ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0; margin: 0; list-style: none; }
 .jump li { margin: 0; }

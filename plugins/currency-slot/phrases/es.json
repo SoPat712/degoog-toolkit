@@ -1,0 +1,363 @@
+{
+  "groups": {
+    "howmany": [
+      "cuánto", "cuánta", "cuántos", "cuántas", "a cuánto", "a cuántos", "a cuántas", "kuanto", "kuantos", "quanto",
+      "cuanto", "cuantos", "cuant", "a cómo", "en cuánto", "en cuántos"
+    ],
+    "in": ["a", "en", "=", "-", "/", "vs", "y", "con", "frente al", "contra"],
+    "rate": [
+      "cambio", "cambio de", "tipo de cambio", "tasa de cambio", "tipo de cambio de", "tasa de cambio de", "el cambio",
+      "el cambio de", "cotización", "precio", "valor", "cuánto vale", "cuánto está", "a cuánto está", "a cómo está",
+      "conversión", "conversor", "cuánto cuesta"
+    ],
+    "now": ["hoy", "ahora", "actual", "en este momento", "hoy en día", "actualmente"],
+    "convert": [
+      "convertir", "convierte", "conversión", "conversión de", "conversor", "conversor de", "convertidor",
+      "convertidor de", "cambiar", "cambio", "pasar", "pasar de", "cuánto es", "cuánto son", "cuánto valen",
+      "cuánto cuestan", "cuánto equivale", "cuánto equivalen", "a cuánto equivale", "a cuánto equivalen",
+      "a cuánto están", "a cuánto sale", "qué son"
+    ]
+  },
+  "words": {
+    "currency": {
+      "USD": [
+        "dólar", "dólares", "dólar americano", "dólares americanos", "dólar estadounidense", "dólares estadounidenses",
+        "dolares usa", "dólar americanos", "dólares americano", "dolars americano", "dolars americanos",
+        "dólar estadounidenses", "dólares estadounidense", "dolars estadounidense", "dolars estadounidenses",
+        "dólar norteamericano", "dólar norteamericanos", "dólares norteamericano", "dólares norteamericanos",
+        "dolars norteamericano", "dolars norteamericanos", "dólar de estados unidos", "dólares de estados unidos",
+        "dolars de estados unidos", "dólar usa", "dólares usa", "dolars usa", "dólar us", "dólares us", "dolars us",
+        "dollar", "dollares"
+      ],
+      "EUR": ["euro", "euros", "eruos"],
+      "pounds": ["libra", "libras", "pounds", "pound", "punds", "pund"],
+      "GBP": [
+        "libra esterlina", "libras esterlinas", "libra británica", "libras británicas", "libra inglesa",
+        "libras inglesas", "libra esterlinas", "libras esterlina", "libra británicas", "libras británica",
+        "libra inglesas", "libras inglesa"
+      ],
+      "CHF": ["franco suizo", "francos suizos", "franco suizos", "francos suizo"],
+      "francs": ["franco", "francos"],
+      "JPY": ["yen", "yenes", "yen japonés", "yenes japoneses"],
+      "CNY": ["yuan", "yuanes", "yuan chino", "yuanes chinos", "renminbi", "yuan renminbi", "yuanes renminbi"],
+      "pesos": ["peso", "pesos"],
+      "MXN": [
+        "peso mexicano", "pesos mexicanos", "pesos mx", "pesos méxico", "peso mexicanos", "pesos mexicano",
+        "peso mejicano", "peso mejicanos", "pesos mejicano", "pesos mejicanos", "peso mx", "peso mex", "pesos mex",
+        "peso de méxico", "pesos de méxico"
+      ],
+      "COP": [
+        "peso colombiano", "pesos colombianos", "pesos cop", "peso colombianos", "pesos colombiano", "peso de colombia",
+        "pesos de colombia"
+      ],
+      "ARS": [
+        "peso argentino", "pesos argentinos", "peso argentinos", "pesos argentino", "peso de argentina",
+        "pesos de argentina"
+      ],
+      "CLP": ["peso chileno", "pesos chilenos", "peso chilenos", "pesos chileno", "peso de chile", "pesos de chile"],
+      "UYU": [
+        "peso uruguayo", "pesos uruguayos", "peso uruguayos", "pesos uruguayo", "peso de uruguay", "pesos de uruguay"
+      ],
+      "DOP": [
+        "peso dominicano", "pesos dominicanos", "peso dominicanos", "pesos dominicano", "peso de república dominicana",
+        "pesos de república dominicana"
+      ],
+      "CUP": ["peso cubano", "pesos cubanos", "peso cubanos", "pesos cubano", "peso de cuba", "pesos de cuba"],
+      "PHP": [
+        "peso filipino", "pesos filipinos", "peso filipinos", "pesos filipino", "peso de filipinas",
+        "pesos de filipinas"
+      ],
+      "PEN": ["soles", "sol peruano", "soles peruanos", "nuevos soles"],
+      "BOB": ["boliviano", "bolivianos"],
+      "VES": ["bolívares", "bolívar venezolano", "bolívares venezolanos", "bolivares venezolanos"],
+      "GTQ": ["quetzal guatemalteco", "quetzales", "quetzales guatemaltecos"],
+      "HNL": ["lempiras", "lempira hondureño", "lempiras hondureños"],
+      "PYG": ["guaraníes", "guaraní paraguayo", "guaraníes paraguayos"],
+      "CRC": ["colones costarricenses", "colón costarricense"],
+      "NIO": ["córdobas nicaragüenses", "córdoba nicaragüense", "córdoba oro", "córdobas oro"],
+      "BRL": ["real brasileño", "reales brasileños", "reales"],
+      "RUB": ["rublo", "rublos", "rublo ruso", "rublos rusos"],
+      "UAH": ["grivna", "grivnas", "grivna ucraniana", "grivnas ucranianas"],
+      "PLN": ["zloty", "zlotys", "eslotis", "zloty polaco", "esloti polaco", "eslotis polacos"],
+      "CZK": ["corona checa", "coronas checas", "corona checas", "coronas checa"],
+      "SEK": [
+        "corona sueca", "coronas suecas", "corona suecas", "coronas sueca", "corona de suecia", "coronas de suecia"
+      ],
+      "NOK": [
+        "corona noruega", "coronas noruegas", "corona noruegas", "coronas noruega", "corona de noruega",
+        "coronas de noruega"
+      ],
+      "DKK": [
+        "corona danesa", "coronas danesas", "corona danesas", "coronas danesa", "corona de dinamarca",
+        "coronas de dinamarca"
+      ],
+      "HUF": ["florín húngaro", "florines húngaros", "forintos", "forinto húngaro", "forintos húngaros"],
+      "TURKISH LIRA": ["lira turca", "liras turcas", "lira turcas", "liras turca"],
+      "lira": ["lira", "liras"],
+      "INR": ["rupia india", "rupias indias"],
+      "rupees": ["rupia", "rupias"],
+      "THB": ["baht", "bahts", "baht tailandés", "bat tailandés", "bats tailandeses", "bahts tailandeses"],
+      "CAD": [
+        "dólar canadiense", "dólares canadienses", "dólar canadienses", "dólares canadiense", "dolars canadiense",
+        "dolars canadienses", "dólar canadience", "dólar canadiences", "dólares canadience", "dólares canadiences",
+        "dolars canadience", "dolars canadiences", "dólar de canadá", "dólares de canadá", "dolars de canadá"
+      ],
+      "AUD": [
+        "dólar australiano", "dólares australianos", "dólar australianos", "dólares australiano", "dolars australiano",
+        "dolars australianos", "dólar de australia", "dólares de australia", "dolars de australia"
+      ],
+      "NZD": [
+        "dólar neozelandés", "dólares neozelandeses", "dólar neozelandeses", "dólares neozelandés",
+        "dolars neozelandés", "dolars neozelandeses", "dólar neocelandés", "dólar neocelandeses", "dólares neocelandés",
+        "dólares neocelandeses", "dolars neocelandés", "dolars neocelandeses", "dólar de nueva zelanda",
+        "dólares de nueva zelanda", "dolars de nueva zelanda"
+      ],
+      "HKD": [
+        "dólar de hong kong", "dólares de hong kong", "dólar hongkonés", "dólar hongkoneses", "dólares hongkonés",
+        "dólares hongkoneses", "dolars hongkonés", "dolars hongkoneses", "dolars de hong kong"
+      ],
+      "SGD": [
+        "dólar de singapur", "dólares de singapur", "dólar singapurense", "dólar singapurenses", "dólares singapurense",
+        "dólares singapurenses", "dolars singapurense", "dolars singapurenses", "dolars de singapur"
+      ],
+      "KRW": [
+        "won", "wones", "won surcoreano", "wones surcoreanos", "won coreano", "wones coreanos", "wons surcoreanos"
+      ],
+      "MAD": ["dirham marroquí", "dirhams marroquíes", "dirhams marroquís", "dírham marroquí", "dírhams marroquíes"],
+      "AED": [
+        "dirham de dubai", "dirhams de dubai", "dirhams de los emiratos", "dírham de los emiratos árabes unidos",
+        "dírhams de los emiratos árabes unidos"
+      ],
+      "BTC": ["bitcoin", "bitcoins"],
+      "ETH": ["ethereum", "ether"],
+      "TWD": [
+        "dólar taiwanés", "dólar taiwaneses", "dólares taiwanés", "dólares taiwaneses", "dolars taiwanés",
+        "dolars taiwaneses", "dólar de taiwán", "dólares de taiwán", "dolars de taiwán", "nuevo dólar taiwanés",
+        "nuevos dólares taiwaneses"
+      ],
+      "JMD": [
+        "dólar jamaicano", "dólar jamaicanos", "dólares jamaicano", "dólares jamaicanos", "dolars jamaicano",
+        "dolars jamaicanos", "dólar jamaiquino", "dólar jamaiquinos", "dólares jamaiquino", "dólares jamaiquinos",
+        "dolars jamaiquino", "dolars jamaiquinos", "dólar de jamaica", "dólares de jamaica", "dolars de jamaica"
+      ],
+      "XOF": ["franco cfa", "francos cfa", "franco cfa de áfrica occidental", "francos cfa de áfrica occidental"],
+      "CDF": ["franco congoleño", "franco congoleños", "francos congoleño", "francos congoleños"],
+      "ISK": ["corona islandesa", "corona islandesas", "coronas islandesa", "coronas islandesas"],
+      "EGP": [
+        "libra egipcia", "libra egipcias", "libras egipcia", "libras egipcias", "libra de egipto", "libras de egipto"
+      ],
+      "LBP": ["libra libanesa", "libra libanesas", "libras libanesa", "libras libanesas"],
+      "SYP": ["libra siria", "libra sirias", "libras siria", "libras sirias"],
+      "SDG": ["libra sudanesa", "libra sudanesas", "libras sudanesa", "libras sudanesas"],
+      "AFN": ["afgani afgano", "afganis afganos"],
+      "ALL": ["lek albanés", "leks albaneses"],
+      "AMD": ["dram armenio", "drams armenios"],
+      "ANG": [
+        "florín antillano", "florines antillanos", "florín de las antillas neerlandesas",
+        "florines de las antillas neerlandesas"
+      ],
+      "AOA": ["kuanza angoleño", "kuanzas angoleños"],
+      "AWG": ["florín arubeño", "florines arubeños"],
+      "AZN": ["manat azerbaiyano", "manats azerbaiyanos"],
+      "BAM": ["marco convertible de bosnia y herzegovina", "marcos convertibles de bosnia y herzegovina"],
+      "BBD": ["dólar barbadense", "dólares barbadenses"],
+      "BDT": ["taka bangladesí", "takas bangladesíes"],
+      "BHD": ["dinar bareiní", "dinares bareiníes"],
+      "BIF": ["franco burundés", "francos burundeses"],
+      "BMD": ["dólar bermudeño", "dólares bermudeños", "dólar de bermudas", "dólares de bermudas"],
+      "BND": ["dólar bruneano", "dólares bruneanos"],
+      "BSD": ["dólar bahameño", "dólares bahameños"],
+      "BTN": ["gultrum butanés", "gultrums butaneses", "ngultrum butanés", "ngultrums butaneses"],
+      "BWP": ["pula botsuano", "pulas botsuanos"],
+      "BYN": ["rublo bielorruso", "rublos bielorrusos"],
+      "BZD": ["dólar beliceño", "dólares beliceños"],
+      "CNH": ["yuan chino (extracontinental)", "yuanes chinos (extracontinentales)"],
+      "CVE": ["escudo de cabo verde", "escudos de cabo verde"],
+      "DJF": ["franco yibutiano", "francos yibutianos"],
+      "DZD": ["dinar argelino", "dinares argelinos"],
+      "ERN": ["nakfa eritreo", "nakfas eritreos"],
+      "ETB": ["bir etíope", "bires etíopes"],
+      "FJD": ["dólar fiyiano", "dólares fiyianos"],
+      "FKP": ["libra malvinense", "libras malvinenses"],
+      "GEL": ["lari georgiano", "laris georgianos"],
+      "GHS": ["cedi ghanés", "cedis ghaneses"],
+      "GIP": ["libra gibraltareña", "libras gibraltareñas"],
+      "GMD": ["dalasi gambiano", "dalasis gambianos"],
+      "GNF": ["franco guineano", "francos guineanos"],
+      "GYD": ["dólar guyanés", "dólares guyaneses"],
+      "HTG": ["gurde haitiano", "gurdes haitianos", "gourde haitiano", "gourdes haitianos"],
+      "IDR": ["rupia indonesia", "rupias indonesias"],
+      "ILS": ["nuevo séquel israelí", "nuevos séqueles israelíes"],
+      "IQD": ["dinar iraquí", "dinares iraquíes"],
+      "IRR": ["rial iraní", "riales iraníes"],
+      "JOD": ["dinar jordano", "dinares jordanos"],
+      "KES": ["chelín keniano", "chelines kenianos"],
+      "KGS": ["som kirguís", "soms kirguises"],
+      "KHR": ["riel camboyano", "rieles camboyanos"],
+      "KMF": ["franco comorense", "francos comorenses"],
+      "KWD": ["dinar kuwaití", "dinares kuwaitíes"],
+      "KYD": ["dólar de las islas caimán", "dólares de las islas caimán"],
+      "KZT": ["tengue kazajo", "tengues kazajos", "tenge kazajo"],
+      "LAK": ["kip laosiano", "kips laosianos"],
+      "LKR": ["rupia esrilanquesa", "rupias esrilanquesas"],
+      "LRD": ["dólar liberiano", "dólares liberianos"],
+      "LSL": ["loti lesotense", "lotis lesotenses"],
+      "LYD": ["dinar libio", "dinares libios"],
+      "MDL": ["leu moldavo", "leus moldavos"],
+      "MGA": ["ariari malgache", "ariaris malgaches"],
+      "MKD": ["dinar macedonio", "dinares macedonios"],
+      "MMK": ["kiat de myanmar", "kiats de myanmar"],
+      "MNT": ["tugrik mongol", "tugriks mongoles"],
+      "MOP": ["pataca macaense", "patacas macaenses"],
+      "MRU": ["uguiya mauritano", "uguiyas mauritanos"],
+      "MUR": ["rupia mauriciana", "rupias mauricianas"],
+      "MVR": ["rufiya maldiva", "rufiyas maldivas", "rupia de maldivas", "rupias de maldivas"],
+      "MWK": ["kuacha malauí", "kuachas malauíes", "kwacha malauí", "kwachas malauíes"],
+      "MYR": ["ringit malasio", "ringits malasios"],
+      "MZN": ["metical mozambiqueño", "meticales mozambiqueños"],
+      "NAD": ["dólar namibio", "dólares namibios"],
+      "NGN": ["naira nigeriano", "nairas nigerianos"],
+      "NPR": ["rupia nepalí", "rupias nepalíes"],
+      "OMR": ["rial omaní", "riales omaníes"],
+      "PAB": ["balboa panameño", "balboas panameños"],
+      "PGK": ["kina papú", "kinas papúes"],
+      "PKR": ["rupia pakistaní", "rupias pakistaníes"],
+      "QAR": ["rial catarí", "riales cataríes"],
+      "RON": ["leu rumano", "leus rumanos", "lei rumanos"],
+      "RSD": ["dinar serbio", "dinares serbios"],
+      "RWF": ["franco ruandés", "francos ruandeses"],
+      "SAR": ["rial saudí", "riales saudíes"],
+      "SBD": ["dólar salomonense", "dólares salomonenses"],
+      "SCR": ["rupia seychellense", "rupias seychellenses"],
+      "SHP": ["libra de santa elena", "libras de santa elena"],
+      "SLE": ["leona sierraleonesa", "leonas sierraleonesas", "leone", "leones"],
+      "SOS": ["chelín somalí", "chelines somalíes"],
+      "SRD": ["dólar surinamés", "dólares surinameses"],
+      "SSP": ["libra sursudanesa", "libras sursudanesas"],
+      "STN": ["dobra santotomense", "dobras santotomenses"],
+      "SVC": ["colón salvadoreño", "colones salvadoreños"],
+      "SZL": ["lilangeni esuatiní", "lilangenis esuatiníes"],
+      "TJS": ["somoni tayiko", "somonis tayikos"],
+      "TMT": ["manat turcomano", "manats turcomanos"],
+      "TND": ["dinar tunecino", "dinares tunecinos"],
+      "TOP": ["paanga tongano", "paangas tonganos"],
+      "TTD": ["dólar de trinidad y tobago", "dólares de trinidad y tobago"],
+      "TZS": ["chelín tanzano", "chelines tanzanos"],
+      "UGX": ["chelín ugandés", "chelines ugandeses"],
+      "UZS": ["sum uzbeko", "sums uzbekos", "som uzbeko", "soms uzbekos"],
+      "VND": ["dong vietnamita", "dongs vietnamitas"],
+      "VUV": ["vatu vanuatense", "vatus vanuatenses"],
+      "WST": ["tala samoano", "talas samoanos"],
+      "XAF": ["franco cfa de áfrica central", "francos cfa de áfrica central"],
+      "XAG": ["plata"],
+      "XAU": ["oro"],
+      "XCD": ["dólar del caribe oriental", "dólares del caribe oriental"],
+      "XCG": ["florín caribeño", "florines caribeños"],
+      "XDR": ["derechos especiales de giro"],
+      "XPD": ["paladio"],
+      "XPF": ["franco cfp", "francos cfp"],
+      "XPT": ["platino"],
+      "YER": ["rial yemení", "riales yemeníes"],
+      "ZAR": ["rand sudafricano", "rands sudafricanos"],
+      "ZMW": ["kuacha zambiano", "kuachas zambianos", "kwacha zambiano", "kwachas zambianos"],
+      "ZWG": ["oro zimbabuense"]
+    },
+    "country": {
+      "MXN": ["méxico", "mexico"],
+      "COP": ["colombia"],
+      "ARS": ["argentina"],
+      "CLP": ["chile"],
+      "PEN": ["perú"],
+      "USD": ["estados unidos", "eeuu", "ee uu", "usa"],
+      "GBP": ["inglaterra", "reino unido", "londres"],
+      "CHF": ["suiza"],
+      "JPY": ["japón"],
+      "TURKISH LIRA": ["turquía"],
+      "MAD": ["marruecos"],
+      "THB": ["tailandia"],
+      "CNY": ["china"],
+      "CAD": ["canadá"],
+      "AUD": ["australia"],
+      "BRL": ["brasil"],
+      "DOP": ["república dominicana"],
+      "CUP": ["cuba"],
+      "CZK": ["república checa"],
+      "PLN": ["polonia"],
+      "HUF": ["hungría"],
+      "INR": ["la india", "india"]
+    }
+  },
+  "extra": [
+    "cuál", "es", "son", "está", "están", "sería", "serían", "ser", "equivale", "equivalen", "equivaldría",
+    "equivaldrían", "equivalente", "vale", "valen", "valdría", "valdrían", "cuesta", "cuestan", "costaría", "hace",
+    "hacen", "haría", "da", "dan", "daría", "darían", "dame", "dime", "me", "te", "se", "le", "nos", "puedo", "quiero",
+    "quisiera", "necesito", "tengo", "tienes", "tenemos", "saber", "sabes", "sabe", "decir", "decirme", "podrías",
+    "puedes", "calcular", "calcula", "calcúlame", "calculando", "convertir", "convierte", "conviérteme", "convertidor",
+    "convertido", "convertidos", "convertida", "convertidas", "cambiar", "cambia", "cambiando", "cambiados", "cambiado",
+    "pasar", "pasa", "pásame", "pasado", "pasados", "pasando", "pasarlo", "transformar", "el", "los", "las", "lo",
+    "eso", "esto", "ese", "este", "hoy", "ahora", "actualmente", "actual", "mismo", "al día de hoy", "a día de hoy",
+    "aproximadamente", "aprox", "más o menos", "unos", "unas", "como", "oye", "hola", "por favor", "porfa", "gracias",
+    "dinero", "en total", "que", "qué son", "siendo", "si", "pues", "entonces", "exactamente", "exacto", "recibo",
+    "recibiría", "recibir", "obtengo", "obtendría", "obtener", "sale", "salen", "saldría", "saldrían", "viene",
+    "vienen", "van", "va", "ya", "ok", "bueno", "ayuda", "de", "del", "hay", "eh", "conversión de", "conversor de",
+    "convertidor de", "pasar de", "calculadora", "equivale a", "equivalen a", "es igual a", "la", "al", "un",
+    "en este momento", "hoy en día", "cuánto", "cuánta", "cuántos", "cuántas", "a cuánto", "a cuántos", "a cuántas",
+    "kuanto", "kuantos", "quanto", "cuant", "a cómo", "en cuánto", "en cuántos", "por", "conversión", "conversor",
+    "cambio", "cuánto es", "cuánto son", "cuánto valen", "cuánto cuestan", "cuánto equivale", "cuánto equivalen",
+    "a cuánto equivale", "a cuánto equivalen", "a cuánto están", "a cuánto sale"
+  ],
+  "not": ["billete*", "moneda*", "falsos", "comprar", "ganar", "trabajo"],
+  "asks": {
+    "{number} {currency1} to {currency2}": [
+      "{number} {currency1} {rate?} {in?} {currency2}",
+      "{in} {currency2} {in?} {number} {currency1}",
+      "{howmany} {currency2} {in?} {number} {currency1}",
+      "{number} {currency1} {in?} {currency2} {rate}",
+      "{rate} {number} {currency1} {in?} {currency2}",
+      "{currency1} {number} {in} {currency2}"
+    ],
+    "how many {currency2} for {number} {currency1}": [
+      "{currency2} {in?} {number} {currency1}"
+    ],
+    "how much": [
+      "{howmany}"
+    ],
+    "{number} {currency} to {country}": [
+      "{number} {currency} {in} {country}"
+    ],
+    "1 {currency} to {country}": [
+      "{rate} {currency} {in} {country}",
+      "{currency} {now} {in} {country}"
+    ],
+    "1 {currency1} to {currency2}": [
+      "{currency1} {in} {currency2}",
+      "{howmany} {currency2} {currency1}",
+      "{currency1} {howmany} {currency2}",
+      "{currency1} {in?} {currency2} {rate}",
+      "{rate} {currency1} {in?} {currency2}",
+      "{currency1} {currency2} {now}"
+    ],
+    "bitcoin price": [
+      "{rate} (un)? bitcoin",
+      "bitcoin {rate}",
+      "bitcoin {now}"
+    ],
+    "1 USD to {currency}": [
+      "dólar {currency}"
+    ],
+    "1 {currency} to USD": [
+      "{currency} dólar"
+    ],
+    "1 {currency}": [
+      "{rate} {currency}",
+      "{currency} {now}"
+    ],
+    "convert {number} {currency}": [
+      "{convert} {number} {currency}",
+      "{number} {currency} {convert}"
+    ],
+    "{number} {currency}": [
+      "{number} {currency}"
+    ]
+  }
+}

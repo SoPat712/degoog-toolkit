@@ -1,9 +1,12 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let templateHtml = "";
 let pluginFetch = (...args) => fetch(...args);
 let quoteCache = null;
 let sparklineSequence = 0;
 let liveUpdatesEnabled = true;
 let liveUpdateIntervalMs = 10_000;
+let inOtherLanguages = () => [];
 
 function t(key) {
   return `{{ t:plugin-stocks.${key} }}`;
@@ -55,9 +58,11 @@ async function cacheSet(cache, key, value, ttlMs) {
 const BANG_PREFIX_RX = /^!(stock|stocks|quote|ticker)\b\s*/i;
 const CASH_TAG_RX = /(?:^|\s)\$([A-Za-z][A-Za-z0-9.-]{0,11})(?=$|\s|[?!.,;:])/;
 const STOCK_WORD_RX = /\b(stock|stocks|share|shares|equity|equities|quote|ticker)\b/i;
+// Exchanges in Asia number their listings: "0700.HK", "600519.SS".
+const NUMBERED_SYMBOL_RX = /(?:^|\s)\$?(\d{4,6}\.(?:HK|SS|SZ|TWO?|T|KS|KQ))(?=$|\s)/i;
 const PRICE_WORD_RX = /\b(price|prices)\b/i;
-// Market share, goods on a shelf ("ps5 in stock") and an insurer's offer are not a company's shares.
-const OTHER_MEANING_RX = /\b(?:market\s+shares?|in\s+stock|insurance\s+quotes?)\b/i;
+// Market share, goods on a shelf ("ps5 in stock", "ps5 en stock") and an insurer's offer are not a company's shares.
+const OTHER_MEANING_RX = /\b(?:market\s+shares?|(?:in|en|rupture\s+de)\s+stock|insurance\s+quotes?)\b/i;
 
 const ACCEPTED_QUOTE_TYPES = new Set([
   "EQUITY",
@@ -259,6 +264,7 @@ const COMPANY_ALIASES = new Map([
   ["bank of america", "BAC"],
   ["best buy", "BBY"],
   ["bmw", "BMW.DE"],
+  ["byd", "1211.HK"],
   ["canadian solar", "CSIQ"],
   ["exxon", "XOM"],
   ["exxon mobil", "XOM"],
@@ -278,23 +284,76 @@ const COMPANY_ALIASES = new Map([
   ["ford", "F"],
   ["google", "GOOGL"],
   ["home depot", "HD"],
+  ["inditex", "ITX.MC"],
   ["intel", "INTC"],
   ["johnson and johnson", "JNJ"],
   ["jpmorgan", "JPM"],
+  ["leonardo", "LDO.MI"],
   ["mastercard", "MA"],
   ["meta", "META"],
   ["microsoft", "MSFT"],
+  ["munich re", "MUV2.DE"],
   ["netflix", "NFLX"],
   ["nvidia", "NVDA"],
   ["oracle", "ORCL"],
   ["paypal", "PYPL"],
   ["pepsi", "PEP"],
+  ["puma", "PUM.DE"],
   ["salesforce", "CRM"],
+  ["siemens", "SIE.DE"],
+  ["telefonica", "TEF.MC"],
   ["tesla", "TSLA"],
   ["us bank", "USB"],
   ["visa", "V"],
   ["walmart", "WMT"],
 ]);
+
+// Written in capitals this is still the company's name; the ticker is another company's and is asked for as "$BYD".
+const NAMES_LIKE_TICKERS = new Set(["BYD"]);
+
+// Names that mean the company in every language, so "tesla kurs" or "acciones nike" need no further wording.
+const COMPANY_NAMES = [
+  ...COMPANY_ALIASES.keys(), "aapl", "amzn", "googl", "msft", "nvda", "tsla", "3m", "airbnb", "airbus", "alibaba", "asml", "baidu", "biontech", "broadcom", "coinbase",
+  "gamestop", "general motors", "goldman sachs", "ibm", "micron", "moderna", "nestle", "nike", "nintendo", "nokia",
+  "novo nordisk", "palantir", "pfizer", "qualcomm", "rivian", "robinhood", "samsung", "shopify", "sony",
+  "spotify", "starbucks", "super micro", "toyota", "uber", "xiaomi",
+];
+
+// Companies whose first search hit is a foreign listing.
+const HOME_LISTINGS = {
+  "BBVA.MC": ["bbva"],
+  "ENI.MI": ["eni"],
+  "ORA.PA": ["orange"],
+  "RACE.MI": ["ferrari"],
+  "SAN.MC": ["santander", "banco santander"],
+  "SAN.PA": ["sanofi"],
+  "SAP.DE": ["sap"],
+  "STLAM.MI": ["stellantis"],
+  "TTE.PA": ["totalenergies"],
+};
+
+const companyWords = () => ({
+  known: { ...Object.fromEntries(COMPANY_NAMES.map((name) => [name, [name]])), ...HOME_LISTINGS },
+});
+
+// Phrases with a gap for any name would take the words around a known one along ("denn eine Apple" in "was kostet
+// denn eine Apple Aktie"), so they only count when no phrase for a listed company fits.
+async function readCompanyPhrases(ctx) {
+  if (typeof ctx?.readFile !== "function") return () => [];
+  const phrases = (hasGap, options) => readSearchPhrases({
+    pluginId: ctx.pluginId,
+    async readFile(name) {
+      const rules = JSON.parse(await ctx.readFile(name));
+      const asks = Object.entries(rules.asks).filter(([search]) => search.includes("{company}") === hasGap);
+      return JSON.stringify({ ...rules, words: hasGap ? {} : rules.words, asks: Object.fromEntries(asks) });
+    },
+  }, options);
+  const [listed, unlisted] = await Promise.all([phrases(false, { words: companyWords }), phrases(true)]);
+  return (query) => {
+    const found = listed(query);
+    return [...found, ...unlisted(query).filter(({ lang }) => !found.some((one) => one.lang === lang))];
+  };
+}
 
 const STOOQ_SUFFIX_META = {
   US: { currency: "USD", exchange: "US" },
@@ -385,20 +444,22 @@ export const slot = {
       "ext:stocks:quotes",
       CACHE_TTL_MS,
     );
+    inOtherLanguages = await readCompanyPhrases(ctx);
   },
 
   trigger(query) {
-    return parseStockQuery(query) !== null || shouldConsiderResultHints(query);
+    return readQuery(query) !== null || shouldConsiderResultHints(query);
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const parsedRequest = parseStockQuery(query);
+    const search = readQuery(query)?.search ?? query;
+    const parsedRequest = parseStockQuery(search);
     if (!parsedRequest && !shouldConsiderResultHints(query)) return { html: "" };
     const resultRequest = parseYahooResultRequest(
       context?.results,
-      query,
+      search,
       parsedRequest,
     );
     const request = resultRequest || parsedRequest;
@@ -550,7 +611,10 @@ function parseStockQuery(value) {
   const hasPriceWord = PRICE_WORD_RX.test(raw);
   if (!hasStockWord && !hasPriceWord) return null;
 
-  const explicitSymbol = extractExplicitSymbol(raw, hasPriceWord);
+  const explicitSymbol = normalizeSymbol(raw.match(NUMBERED_SYMBOL_RX)?.[1]) || extractExplicitSymbol(raw, hasPriceWord);
+  if (NAMES_LIKE_TICKERS.has(explicitSymbol)) {
+    return { kind: "company", target: explicitSymbol, explicit: false };
+  }
   if (explicitSymbol) {
     return { kind: "symbol", symbol: explicitSymbol, explicit: true };
   }
@@ -569,17 +633,22 @@ function parseStockQuery(value) {
   }
 
   const upperTarget = symbolFromSingleToken(target, { allowLowercase: false });
-  if (upperTarget) {
+  if (upperTarget && !NAMES_LIKE_TICKERS.has(upperTarget)) {
     return { kind: "symbol", symbol: upperTarget, explicit: true };
   }
 
   return { kind: "company", target, explicit: false };
 }
 
+// "aktienkurs tesla" is answered as "tesla stock".
+const readQuery = (query) => pickSearch(query, inOtherLanguages, (search) => parseStockQuery(search) !== null);
+
 function shouldConsiderResultHints(value) {
   const raw = String(value || "").trim();
   if (raw.length < 2 || raw.length > 160) return false;
   if (/^https?:\/\//i.test(raw) || OTHER_MEANING_RX.test(raw)) return false;
+  // Only Latin letters are compared below, so "apple 手机" would count as the company alone.
+  if (/[\p{Script=Cyrillic}\p{Script=Han}]/u.test(raw)) return false;
   const target = cleanupTarget(raw) || raw;
   if (/^[A-Z][a-z]$/.test(target)) return false;
   const normalized = normalizeWords(target);

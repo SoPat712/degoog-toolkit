@@ -1,0 +1,81 @@
+{
+  "asks": {
+    "speed test": [
+      "{speedtest} ({internet}|{line})?",
+      "({internet}|{line}) {speedtest}",
+      "({measure}|{test}) {speedtest} ({internet}|{line})?",
+      "{speedtest} ({measure}|{test})",
+      "{speed} {internet}",
+      "{internet} {speed}",
+      "({measure}|{test}) {speed} ({internet}|{line})",
+      "({measure}|{test}) ({internet}|{line}) {speed}",
+      "{speed} ({internet}|{line}) ({measure}|{test})",
+      "{speed} ({measure}|{test}) ({internet}|{line})",
+      "({internet}|{line}) {speed} ({measure}|{test})",
+      "({internet}|{line}) ({measure}|{test}) {speed}",
+      "{measure} {internet}",
+      "{internet} {measure}",
+      "{how} ({internet}|{line})",
+      "({internet}|{line}) {fast} {measure?}",
+      "{howmany} {megabits} ({internet}|{line})? {have} ({internet}|{line})?",
+      "{howmany} {megabits} {internet}",
+      "({measure}|{test}) {linespeed}",
+      "{linespeed} ({measure}|{test})",
+      "{how} {linespeed}",
+      "(ist|läuft) ({internet}|{line}) {fast}"
+    ]
+  },
+  "groups": {
+    "speedtest": [
+      "Speedtest", "Speed Test", "Speedcheck", "Speed Check", "Geschwindigkeitstest", "Internettest", "DSL Test",
+      "Internetgeschwindigkeit", "Internetspeed"
+    ],
+    "speed": ["Geschwindigkeit", "Geschwindikeit", "Geschwindigkeits", "Speed", "Tempo", "Schnelligkeit", "Bandbreite"],
+    "linespeed": [
+      "Verbindungsgeschwindigkeit", "Netzgeschwindigkeit", "Netzwerkgeschwindigkeit", "Leitungsgeschwindigkeit",
+      "Surfgeschwindigkeit", "Downloadgeschwindigkeit", "Uploadgeschwindigkeit", "WLANgeschwindigkeit"
+    ],
+    "internet": [
+      "Internet", "Internets", "Internetverbindung", "Internetleitung", "Internetanschluss", "Internet Verbindung",
+      "Internet Bandbreite", "Kabel Internet", "Telekom Internet", "Vodafone Internet", "DSL Verbindung",
+      "DSL Leitung", "WLAN Verbindung", "Bandbreite", "mein WLAN", "mein WiFi", "mein DSL", "mein Netz",
+      "mein Handynetz", "meine Verbindung", "meine Leitung", "unser WLAN", "das WLAN"
+    ],
+    "line": [
+      "WLAN", "W-Lan", "WLANs", "WLAN Signal", "WiFi", "DSL", "VDSL", "Glasfaser", "Glasfaserleitung", "Breitband",
+      "Verbindung", "Leitung", "Netz", "Heimnetz", "Netzwerk", "Heimnetzwerk", "Handynetz", "mobiles Netz",
+      "Mobilfunk", "Mobilfunknetz", "LTE", "Router", "Empfang", "Download", "Upload"
+    ],
+    "measure": [
+      "testen", "teste", "messen", "messe", "miss", "prüfen", "prüfe", "überprüfen", "überprüfe", "checken",
+      "checke", "kontrollieren", "ermitteln", "herausfinden", "rausfinden", "anzeigen", "ansehen"
+    ],
+    "test": [
+      "Test", "Messung", "Prüfung", "Check", "Tester", "Messer", "wie ist", "wie hoch ist", "was ist", "welche",
+      "was für eine"
+    ],
+    "how": [
+      "wie schnell ist", "wie langsam ist", "wie gut ist", "wie flott ist", "wie stark ist", "wie stabil ist",
+      "wie schnell läuft", "wie gut läuft"
+    ],
+    "fast": [
+      "schnell", "schnell genug", "langsam", "ist schnell", "ist langsam", "ist so langsam", "ist zu langsam",
+      "ist sehr langsam", "läuft langsam", "ist lahm", "lahmt", "stabil", "gut genug",
+      "wie schnell", "wie schnell ist", "wie langsam ist", "wie gut ist"
+    ],
+    "howmany": ["wie viel", "wie viele", "wieviel"],
+    "megabits": ["Mbit", "Mbits", "Mbit/s", "Mbps", "Megabit", "Speed"],
+    "have": ["habe ich", "hab ich", "kriege ich", "bekomme ich", "kommen an", "kommen bei mir an", "kommt an", "kommt bei mir an"]
+  },
+  "extra": [
+    "bitte", "kannst du", "kannst du mal", "ich will", "mal",
+    "ich", "will", "möchte", "muss", "wie", "wie kann ich", "wo kann ich", "wo", "kann",
+    "mein", "meine", "meiner", "meines", "meinem", "unser", "unsere", "unserem", "deine", "das", "die", "der",
+    "des", "vom", "von", "von der", "für", "fürs", "im", "eigenes", "hat",
+    "gerade", "jetzt", "aktuell", "im moment", "momentan", "eigentlich", "wirklich", "zurzeit", "zur zeit", "heute",
+    "hier", "zuhause", "zu hause",
+    "Handy", "am Handy", "am PC", "mobiles", "deutsch", "Deutschland",
+    "online", "kostenlos", "kostenloser", "google", "im browser", "starten", "machen", "durchführen", "lassen",
+    "grade", "grad"
+  ]
+}

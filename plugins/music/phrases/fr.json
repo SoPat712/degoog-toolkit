@@ -1,0 +1,39 @@
+{
+  "groups": {
+    "topic": [
+      "amour", "noël", "anniversaire", "enfants", "enfant", "mariage", "disney", "été", "messe", "soirée", "fête", "rap", "rock", "variété", "françaises", "française", "tristes", "triste",
+      "bébé", "dormir", "marins", "marin", "paillardes", "colonie", "tiktok", "films", "film", "années 80", "louange", "rugby", "supporter", "supporters"
+    ],
+    "songs": ["chansons", "les chansons", "toutes les chansons", "meilleures chansons", "les meilleures chansons", "chanson", "musique", "musiques", "titres", "tubes"],
+    "lyrics": [
+      "paroles", "parole", "les paroles", "paroles de", "paroles chanson", "paroles de la chanson", "les paroles de", "les paroles de la chanson", "texte de la chanson", "parole de",
+      "parole chanson", "les paroles du", "les paroles de la", "paroles du", "paroles et musique de", "paroles de la chanson de"
+    ]
+  },
+  "asks": {
+    "new songs": [
+      "qui chante (ce soir|demain|à|au|la marseillaise au|l'hymne) {x?}", "{songs} (de|d'|pour|sur|du|des) {topic}", "{topic} (chanson|chansons)", "chansons {topic}",
+      "paroles (en l'air|de sagesse|d'évangile|du jour|bibliques|de prévert)"
+    ],
+    "{title} lyrics": [
+      "(c'est quoi|quelles sont|comment font|quels sont|donne moi|je cherche) les (paroles|mots) (de|du|d') (chanson|la chanson)? {title}",
+      "(comment|quelles) (va|font|fait|est) (la chanson|les paroles de) {title}", "(quelles sont|c'est quoi) les paroles (chanson)? {title}", "(les)? paroles c'est quoi {title}",
+      "(la)? chanson {title} paroles", "{title} (les paroles c'est quoi|quelles sont les paroles)", "{lyrics} {title}", "{title} (paroles|parole|paroles chanson|les paroles|texte chanson)"
+    ],
+    "{artist} discography": [
+      "(la)? (discographie complète|toute la discographie|intégrale) (de|du|d'|des)? {artist}", "(la)? discographie (complète)? (de|d'|du|des)? {artist}",
+      "{artist} (discographie|discographie complète)"
+    ],
+    "{artist} albums": [
+      "(tous les|les|derniers)? (albums|album|disques) (de|d'|du) {artist}", "{artist} (albums|tous les albums|dernier album|nouvel album)", "combien d'albums a {artist}",
+      "{artist} (tous les|tous ses|ses|les) (albums|disques)", "(quels|combien d') (albums|disques) (a|ont) (sorti|sortis|fait|faits) {artist}", "tous les (albums|disques) {artist}"
+    ],
+    "{artist} songs": ["{songs} (de|d'|du|des|du groupe|du chanteur|de la chanteuse) {artist}", "{artist} (chansons|meilleures chansons|ses chansons)", "chansons {artist}"],
+    "album {title}": ["(l')? album {title}", "{title} (l'album)"],
+    "song {title}": [
+      "qui (chante|chantait|a chanté|interprète) (la chanson)? {title}", "(de qui est|c'est de qui) (la chanson|le titre)? {title}", "{title} (qui chante|c'est qui qui chante|de qui)",
+      "(la)? chanson {title}", "{title} (chanson|la chanson)"
+    ]
+  },
+  "not": ["traduction", "traduites", "traduire", "traduit", "en français", "en anglais", "signification", "accords", "tablature", "partition", "guitare", "karaoké", "télécharger", "mp3", "gratuit", "écrire", "photo", "photos", "panini", "timbres", "générateur", "roland", "prévert", "naissance", "famille", "instrumental", "concert", "comptine*", "berceuse*"]
+}

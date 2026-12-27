@@ -7,7 +7,10 @@ import {
   createNominatimGeocoder,
   NOMINATIM_DEFAULT_ENDPOINT,
 } from "./nominatim-geocoder.mjs";
+import { clearName, findPlace, isTown, placeLabel, townNames, withPlaceNames } from "./place-names.js";
+import { readSearchPhrases } from "./search-phrases.js";
 let _localeBanks = {};
+let _inOtherLanguages = () => [];
 
 function t(key, context) {
   if (context?.resolveTranslations) {
@@ -24,7 +27,7 @@ function t(key, context) {
 }
 
 const PLUGIN_NAME = "Places";
-const PLUGIN_VERSION = "4.16.0";
+const PLUGIN_VERSION = "4.17.0";
 const PLUGIN_DESCRIPTION =
   "Local place recognition — shows nearby businesses and POIs with address, hours, phone, directions, and interactive map.";
 
@@ -125,7 +128,7 @@ const HERE_CATEGORY_MAP = [
   { re: /\b(florists?|flower (?:shops?|stores?))\b/i, codes: "600-6900-0355" },
   { re: /\b((?:bike|bicycle) (?:shops?|stores?|repair(?: shops?)?))\b/i, codes: "600-6900-0246,700-7400-0281" },
   { re: /\b(ev charg(?:ing|ers?)(?: stations?)?)\b/i, codes: "700-7600-0322" },
-  { re: /\b(currency exchanges?)\b/i, codes: "700-7050-0110" },
+  { re: /\b(currency exchanges?|exchange offices?)\b/i, codes: "700-7050-0110" },
   { re: /\b((?:tire|tyre) (?:shops?|repair))\b/i, codes: "700-7850-0125" },
   { re: /\b(tailors?)\b/i, codes: "700-7400-0149" },
   { re: /\b(tattoo (?:shops?|parlou?rs?|studios?))\b/i, codes: "700-7400-0283" },
@@ -340,6 +343,7 @@ export const slot = {
       30 * 60 * 1000,
     );
     _resetNominatimGeocoder();
+    _inOtherLanguages = withPlaceNames(await readSearchPhrases(ctx, { words: townNames }));
     if (typeof ctx?.readFile === "function") {
       _localeBanks = Object.fromEntries(await Promise.all(
         ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"].map(async (language) => {
@@ -387,7 +391,7 @@ export const slot = {
       return { html: "" };
     }
 
-    let plan = _classifyPlaceQuery(query);
+    let plan = _classifyPlaceQuery(query, context?.locale || context?.lang);
     if (!plan) {
       plan = _classifyBareName(query, context?.results);
       if (!plan) return { html: "" };
@@ -414,7 +418,7 @@ export const slot = {
         osm: { configured: _settings.useOsmGeocoder, status: "unused", error: null, source: null, label: null },
       };
 
-      const resolved = await _resolveSearchLocation(plan, wrapFetch, apiStatus);
+      const resolved = await _resolveSearchLocation(plan, wrapFetch, apiStatus, context?.locale || context?.lang);
       if (!resolved) {
         return { html: "" };
       }
@@ -522,7 +526,8 @@ export const routes = [
         const wrapFetch = _makeWrapFetch(_fetch, " (refresh)");
 
         // Same classification gate as execute(): unclassified text never reaches HERE.
-        const plan = _classifyPlaceQuery(query);
+        const language = _requestLanguage(body.lang || request.headers?.get("accept-language"));
+        const plan = _classifyPlaceQuery(query, language);
         if (!plan) {
           return _jsonResponse({ error: "Not a place query", html: "" }, 400);
         }
@@ -561,10 +566,7 @@ export const routes = [
             source: null,
             label: null,
           };
-          const geo = await _geocodePlaceHint(plan.placeHint, wrapFetch, geoStatus, {
-            osmStatus,
-            preferNominatim: plan.validationRequired === true,
-          });
+          const geo = await _geocodePlan(plan, wrapFetch, geoStatus, osmStatus, language);
           if (geo) {
             latNum = geo.lat;
             lonNum = geo.lon;
@@ -624,8 +626,7 @@ export const routes = [
           radiusMiles,
         );
 
-        const { places, top } = await _findPlaces(plan, searchText, latNum, lonNum, radiusMeters, limit, wrapFetch, apiStatus,
-          body.lang || request.headers?.get("accept-language"));
+        const { places, top } = await _findPlaces(plan, searchText, latNum, lonNum, radiusMeters, limit, wrapFetch, apiStatus, language);
 
         if (places.length === 0) {
           _debugLog(`[Places Server] No places found for refresh query.`);
@@ -643,7 +644,7 @@ export const routes = [
 
         // JSON route responses do not pass through core's slot translation step.
         const html = _renderCard(top, query, locationLabel, false, apiStatus, {
-          lang: body.lang || request.headers?.get("accept-language") || "en",
+          lang: language,
           resolveTranslations: true,
         });
         return _jsonResponse({ html });
@@ -1109,7 +1110,7 @@ async function _discoverPlaceHintFallback(hint, doFetch, apiStatus) {
   }
 }
 
-async function _geocodeNominatim(hint, apiStatus) {
+async function _geocodeNominatim(hint, apiStatus, asked = null, language = "en") {
   if (!_settings.useOsmGeocoder) return null;
   if (!_nominatimGeocoder) {
     _nominatimGeocoder = createNominatimGeocoder({
@@ -1125,7 +1126,8 @@ async function _geocodeNominatim(hint, apiStatus) {
     const result = await _nominatimGeocoder.geocode(hint, {
       lat: Number.isFinite(lat) ? lat : undefined,
       lon: Number.isFinite(lon) ? lon : undefined,
-      language: "en",
+      language: asked ? _requestLanguage(language) : "en",
+      ...(asked ? { asked } : {}),
     });
     if (!result) {
       if (apiStatus) {
@@ -1139,6 +1141,7 @@ async function _geocodeNominatim(hint, apiStatus) {
       lon: result.lon,
       label: result.label || hint,
       source: "nominatim",
+      ...(asked ? { name: result.name, englishName: result.englishName, isFeature: result.isFeature } : {}),
     };
     if (apiStatus) {
       apiStatus.status = "success";
@@ -1188,17 +1191,29 @@ async function _geocodePlaceHint(hint, doFetch, apiStatus, options = {}) {
   }
 }
 
-async function _resolveSearchLocation(plan, doFetch, apiStatus) {
+// A place named in another language is looked up by each of its names until OpenStreetMap lists an area called that.
+async function _geocodePlan(plan, doFetch, geoStatus, osmStatus, language) {
+  const { asked } = plan;
+  if (!asked) {
+    return _geocodePlaceHint(plan.placeHint, doFetch, geoStatus, { osmStatus, preferNominatim: plan.validationRequired === true });
+  }
+  if (!_settings.useOsmGeocoder) return _geocodeHere(asked.isKnown ? plan.placeHint : asked.typed, doFetch, geoStatus);
+  for (const name of asked.names) {
+    const label = asked.isKnown ? placeLabel(name, language) : "";
+    const found = await _geocodeNominatim(asked.isKnown ? clearName(name) : name, osmStatus, { ...asked, names: [name, label] }, language);
+    if (found) return found;
+  }
+  return null;
+}
+
+async function _resolveSearchLocation(plan, doFetch, apiStatus, language) {
   let lat = parseFloat(_settings.defaultLat);
   let lon = parseFloat(_settings.defaultLon);
   let locationLabel = _settings.defaultLocationLabel || "Home";
 
   if (plan?.placeHint) {
     const geoStatus = apiStatus?.geocode || null;
-    const geo = await _geocodePlaceHint(plan.placeHint, doFetch, geoStatus, {
-      osmStatus: apiStatus?.osm || null,
-      preferNominatim: plan.validationRequired === true,
-    });
+    const geo = await _geocodePlan(plan, doFetch, geoStatus, apiStatus?.osm || null, language);
     if (geo) {
       lat = geo.lat;
       lon = geo.lon;
@@ -1937,9 +1952,92 @@ function _normalizeQuery(query) {
 //   - mode "local"  -> radius-bound /browse or /discover near the user.
 //   - mode "global" -> /discover with at-only (no radius) so landmarks resolve.
 //   - confidence "name" -> render only on a confident HERE name/brand match.
-function _classifyPlaceQuery(rawQuery) {
+function _classifyPlaceQuery(rawQuery, language) {
   const intent = analyzePlaceIntent(rawQuery);
-  return intent ? _planFromIntent(intent) : null;
+  const query = String(rawQuery || "").trim();
+  if (RECIPE_RE.test(query) || IN_A_LANGUAGE_RE.test(query)) return null;
+  for (const reading of /[{}[\]<>=`]/.test(query) ? [] : _inOtherLanguages(query, language)) {
+    if (!reading.place?.isKnown && BELONGING_RE[reading.lang]?.test(reading.values.place || "")) return null;
+    const plan = _planFromReading(query, reading, intent, language);
+    if (plan) return plan;
+  }
+  const plan = intent && _planFromIntent(intent);
+  if (plan?.mode === "global" && !plan.placeHint && !/^en\b/i.test(language || "en")) {
+    // On a German page the map calls Rome "Rom", so the answer is checked against every name of the place.
+    const place = findPlace(plan.text, "en");
+    if (place?.isKnown) plan.asked = { names: place.names, typed: plan.text, lang: "en", isKnown: true, isWhere: true };
+  }
+  return plan;
+}
+
+// "Rezept pizza" is no more a search for a place than "pizza recipe".
+const RECIPE_RE = /(?<!\p{L})(?:rezepte?|recetas?|recettes?|ricett[ae]|receitas?|рецепт\p{L}*)(?!\p{L})|食谱|食譜|菜谱|做法/iu;
+
+// "Farmacia en inglés" asks for the word.
+const IN_A_LANGUAGE_RE =
+  /(?<!\p{L})(?:en|in|em|auf|по|на)[\s-]+(?:ingl[eéê]s|inglese|anglais|englisch|espa[nñ]ol|espanhol|spagnolo|espagnol|spanisch|franc[eéê]s|francese|français|französisch|alem[aá]n|alemão|tedesco|allemand|deutsch|italiano|italien|italienisch|portugu[eéê]s|portoghese|portugais|portugiesisch|английск\p{L}*|английском|русском|украинском|немецком|испанском|французском|итальянском)(?!\p{L})|(?:англійською|українською|німецькою|іспанською|французькою|італійською)$|(?:英语|英語|英文|日语|日語|韩语|法语|德语)(?:怎么说|怎麼說)?$/iu;
+
+// Kinds of places that are other words in English: "medici", "pension", "backer" for "bäcker".
+const ENGLISH_WORD_RE =
+  /^(?:backer|bares|bistrots?|brasseries?|cafeterias?|cantinas?|discounter|dottore|hamburger|medic[io]s?|osterias?|palestra|patisseries?|pension|pizzas|restauration|restos?|spital|super|tascas?|trattorias?|urgences|veto)$/;
+
+// "Wo ist mein handy", "restaurant près de mon hôtel": no map knows whose. Nor where "here" or "you" is.
+const BELONGING_RE = {
+  de: /^(?:(?:mein|dein|sein|ihr|unser|euer|eure)\p{L}{0,2}\s|(?:hier|da|dort|das|es|er|sie|ich|du|ihr|wir|was|alle|(?:das |der )?(?:problem|fehler|haken|ausgang|eingang|klo))$)/iu,
+  es: /^(?:(?:mis?|tus?|sus?|nuestr[ao]s?)\s|(?:aquí|allí|eso|esto|est[aá]s?|yo|tú|él|ella|todos|(?:el |la )?(?:problema|error|salida|entrada|baño))$)/iu,
+  fr: /^(?:(?:mon|ma|mes|ton|ta|tes|son|ses|nos|notre|vos|votre|leurs?)\s|(?:ici|là|[cç]a|ce|c|tu|il|elle|on|vous|nous|tout le monde|(?:le |la |l['’])?(?:problème|erreur|sortie|entrée|toilettes))$)/iu,
+  it: /^(?:(?:(?:il|la|i|le)\s)?(?:mi[aeo]|miei|tu[aeo]|tuoi|su[aeo]|suoi|nostr[aeio]|vostr[aeio])\s|(?:qui|qua|lì|là|sei|siete|siamo|sono|io|tu|lui|lei|tutti|(?:il |l['’]|la )?(?:problema|errore|uscita|entrata|bagno))$)/iu,
+  pt: /^(?:(?:[oa]s?\s)?(?:meus?|minhas?|teus?|tuas?|seus?|suas?|nossos?|nossas?)\s|(?:aqui|ali|aí|isso|isto|est[aá]s?|eu|tu|você|ele|ela|todos|(?:o |a )?(?:problema|erro|saída|entrada|banheiro))$)/iu,
+  ru: /^(?:(?:мо[йяиеё]\p{L}{0,2}|тво[йяиеё]\p{L}{0,2}|сво[йяиеё]\p{L}{0,2}|наш\p{L}{0,3}|ваш\p{L}{0,3})\s|(?:тут|здесь|там|это|я|ты|вы|он|она|они|мы|все|вс[её]|кто|выход|вход|проблема|ошибка|туалет)$)/iu,
+  uk: /^(?:(?:мій|мо[яєї]\p{L}{0,2}|твій|тво[яєї]\p{L}{0,2}|сво[яєї]\p{L}{0,2}|наш\p{L}{0,3}|ваш\p{L}{0,3})\s|(?:тут|там|це|я|ти|ви|він|вона|вони|ми|всі|все|хто|вихід|вхід|проблема|помилка|туалет)$)/iu,
+  zh: /^(?:我|你|您|他|她)/u,
+};
+
+// 昆山市 names a town, county or district by its last letter. 大城市, 市区, 开发区 and 景区 are words.
+const CHINESE_TOWN_RE = /^(?!.*(?:城市|超市|[大小新老本全]市|[市城郊景小社山地园新老大各]区|(?:开发|工业|商业|住宅|度假|服务)区)$)\p{Script=Han}{1,5}\p{Script=Han}[市县縣区區镇鎮]$/u;
+
+/**
+ * The plan for a search in another language, or null when the English reading of it stands. Only a kind of place from
+ * the phrase files or a name in a "where is" question becomes a plan, so no other text can reach a map service.
+ */
+function _planFromReading(query, { search, lang, values, place }, intent, language) {
+  const kind = values.kind || values.errand || values.host || values.meal;
+  const plan = {
+    mode: "local", confidence: "any", text: kind, isFeature: false, placeHint: null,
+    wantsOpenNow: / open now\b/.test(search), validationRequired: true,
+    kind: "category", evidence: [`phrase:${lang}`], hasExplicitIntent: true, asked: null,
+  };
+  if (!kind) {
+    if (!place?.names.length) return null;
+    // "Der eiffelturm" is listed without its article. A question names the place in its dictionary form.
+    const names = place.isKnown ? place.names : [...new Set(/^(?:ru|uk)$/.test(lang) ? [values.place] : [place.names[0], values.place])];
+    const asked = { names, typed: values.place, lang, isKnown: place.isKnown, isWhere: true };
+    return { ...plan, mode: "global", confidence: "name", text: asked.names[0], kind: "landmark", asked };
+  }
+  const isPageLanguage = String(language || "en").toLowerCase().split(/[-_]/)[0] === lang;
+  if (!place) {
+    // The kind and nothing else opens a card where its English name does.
+    if (search !== kind) return plan;
+    if (!isPageLanguage && ENGLISH_WORD_RE.test(_nameKey(query))) return null;
+    return !intent && analyzePlaceIntent(kind)?.kind === "category" ? plan : null;
+  }
+  // "Музеи москвы" are in Moscow. Other pairs, "банк россии" for one, are names or no search for a place at all.
+  if (/ of /.test(search) && !(place.isKnown ? isTown(place.names[0]) : CHINESE_TOWN_RE.test(values.place))) return null;
+  // "Hotel Roma" is a hotel's name too, and "manchester barber" is English. On an Italian page the first asks for hotels
+  // in Rome. "Veganes restaurant hamburg" is neither.
+  if (values.town && !isPageLanguage) {
+    const typed = ` ${_nameKey(query)} `;
+    const rest = typed.replace(` ${_nameKey(place.names[0])} `, " ").trim();
+    const isWorded = rest !== typed.trim() && /\S \S/.test(rest.replace(/ d[eoa]$/, ""));
+    if (rest === kind || (intent && !isWorded) || analyzePlaceIntent(`${rest} near me`)?.kind === "category") return null;
+  }
+  // "Restaurants in boston" reads the same in English and German, and "pizza in march" is no search for a place.
+  const typed = values.place || "";
+  const ending = ` in ${typed}`.toLowerCase();
+  const lead = query.toLowerCase().replace(/[?!.\s]+$/, "");
+  const shared = place.names[0] === typed.toLowerCase() && lead.endsWith(ending) && lead.slice(0, -ending.length);
+  if (shared && analyzePlaceIntent(`${shared} near me`)?.kind === "category") return null;
+  return { ...plan, placeHint: place.names[0], asked: { names: place.names, typed: typed || place.names[0], lang, isKnown: place.isKnown } };
 }
 
 // Bare venue names carry no place wording, so the search results have to show
@@ -2022,6 +2120,7 @@ function _planFromIntent(intent) {
 // named place with no match nearby gets one wider search: "where is X" may be in
 // another town, and HERE often fills a local miss with unrelated venues.
 async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, apiStatus, lang) {
+  if (plan.asked?.isWhere) return _findNamedPlace(plan.asked, lat, lon, radiusMeters, limit, doFetch, apiStatus, lang);
   // HERE lists shops and restaurants called "Mount Everest", not the mountain.
   if (plan.isFeature) {
     const found = await _geocodeNominatim(text, apiStatus?.osm);
@@ -2052,6 +2151,34 @@ async function _findPlaces(plan, text, lat, lon, radiusMeters, limit, doFetch, a
   if (first.matched || isGlobal || plan.confidence !== "name" || !plan.hasExplicitIntent) return first;
   const wider = await search(true);
   return wider.matched ? wider : first;
+}
+
+const _nameKey = (value) => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+// "Wo liegt rom": HERE is asked for the English name and answers in the page's language, so the title may carry any of
+// the names. A name that isn't a well-known one goes to OpenStreetMap first, and to HERE only when a place has it.
+async function _findNamedPlace(asked, lat, lon, radiusMeters, limit, doFetch, apiStatus, lang) {
+  const locate = async () => {
+    for (const wanted of asked.names) {
+      const place = await _geocodeNominatim(asked.isKnown ? clearName(wanted) : wanted, apiStatus?.osm, { ...asked, names: [wanted, asked.isKnown ? placeLabel(wanted, lang) : ""] }, lang);
+      if (place) return place;
+    }
+    return null;
+  };
+  const only = (found) => {
+    const top = found ? [_placeFromGeocode(found, lat, lon)] : [];
+    return { places: top, matched: top.length > 0, top };
+  };
+  const found = asked.isKnown ? null : await locate();
+  if (!asked.isKnown && (!found || found.isFeature)) return only(found);
+
+  const [name] = asked.names;
+  const titles = [asked.typed, name, clearName(name), placeLabel(name, lang), found?.name, found?.englishName].map(_nameKey).filter(Boolean);
+  const places = await _searchHere(asked.isKnown ? clearName(name) : found.englishName, lat, lon, radiusMeters, limit * 2, doFetch, apiStatus, { global: true, lang });
+  // HERE leads a town's title with its name, and a Chinese one with the country.
+  const called = places.filter((place) => place.name.split(/[,，]/).some((part) => titles.includes(_nameKey(part))));
+  const top = _processHerePlaces(called, radiusMeters, limit, { noRadiusFilter: true });
+  return top.length ? { places, matched: true, top } : only(found || await locate());
 }
 
 function _placeFromGeocode({ lat, lon, label }, fromLat, fromLon) {

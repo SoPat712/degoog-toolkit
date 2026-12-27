@@ -73,7 +73,7 @@ var pluginText = typeof t === "function" ? t : (key) => key;
 
     const word = button.dataset.dslotLookup;
     if (!word) return;
-    navigateToSearch(`define ${word}`);
+    navigateToSearch(button.dataset.dslotSearch || `define ${word}`);
   }
 
   function navigateToSearch(query) {

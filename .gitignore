@@ -7,8 +7,10 @@ source
 /docs/*
 !/docs/plugin-translations.md
 !/docs/README.md
+!/docs/add-a-language.md
 !/docs/developers.md
 !/docs/engines.md
+!/docs/help-with-your-language.md
 !/docs/keys.md
 !/docs/plugins/
 !/docs/privacy.md

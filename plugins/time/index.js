@@ -1,4 +1,6 @@
 import { isHolidayName } from "./holiday-names.mjs";
+import { cityNames, findPlace, placeLabel, withPlaceNames } from "./place-names.js";
+import { readSearchPhrases } from "./search-phrases.js";
 
 let template = "";
 let translations = {};
@@ -16,6 +18,7 @@ const settings = {
 };
 
 let geoCache = null;
+let inOtherLanguages = () => [];
 
 const BANG_PREFIX_RX = /^!(?:time|tz|clock)\b\s*/i;
 
@@ -42,6 +45,22 @@ const NATURAL_LANGUAGE_PHRASES = [
 
 // Longest first, so "time zone in tokyo" strips "time zone in", not "time zone".
 const SORTED_PHRASES = [...NATURAL_LANGUAGE_PHRASES].sort((left, right) => right.length - left.length);
+
+// Known places the geocoder has no zone for (some countries), lists under another name or mistakes for a namesake.
+const KNOWN_ZONES = {
+  "asuncion": "America/Asuncion", "cádiz": "Europe/Madrid", "cape verde": "Atlantic/Cape_Verde",
+  "crimea": "Europe/Simferopol", "cyprus": "Asia/Nicosia", "democratic republic of the congo": "Africa/Kinshasa",
+  "ecuador": "America/Guayaquil", "gambia": "Africa/Banjul", "greenland": "America/Nuuk",
+  "kazakhstan": "Asia/Almaty", "las palmas": "Atlantic/Canary", "macau": "Asia/Macau", "mallorca": "Europe/Madrid",
+  "marrakech": "Africa/Casablanca", "mongolia": "Asia/Ulaanbaatar", "palestine": "Asia/Hebron",
+  "papua new guinea": "Pacific/Port_Moresby", "puebla": "America/Mexico_City", "saint petersburg": "Europe/Moscow",
+  "salamanca": "Europe/Madrid", "san jose costa rica": "America/Costa_Rica", "san sebastián": "Europe/Madrid",
+  "sardinia": "Europe/Rome", "sicily": "Europe/Rome", "the hague": "Europe/Amsterdam", "toledo": "Europe/Madrid",
+  "ukraine": "Europe/Kyiv", "uzbekistan": "Asia/Tashkent", "valencia": "Europe/Madrid",
+  "zaporizhzhia": "Europe/Kyiv",
+};
+// In English these are first of all the towns in the United States.
+const AMERICAN_NAMESAKES = new Set(["toledo"]);
 
 const TRAILING_TIME_RX = /^(.+?)\s+(?:time|clock|timezone|time\s*zone)\s*[?!.,]*$/i;
 
@@ -141,6 +160,9 @@ const TOWNS_THAT_ARE_WORDS = new Set([
   "time", "tool", "train", "trial", "trip", "wake", "wedding", "young",
 ]);
 
+// Holidays too, but "san juan time" asks about the town.
+const TOWNS_THAT_ARE_HOLIDAYS = new Set(["asuncion", "san jose", "san juan"]);
+
 const GEO_MISS_TTL_MS = 6 * 60 * 60 * 1000;
 const MIN_STRICT_POPULATION = 1000;
 
@@ -189,11 +211,10 @@ function zoneDisplayName(timeZone, context) {
 }
 
 // Ordinary searches only accept an exact, inhabited place; "!time" stays lenient.
-function isConfidentGeocode(row, query) {
+function isConfidentGeocode(row, wanted) {
   if (!row) return false;
-  const key = foldPlaceKey(String(query || "").split(",")[0]);
-  const names = [row.name, row.country].map(foldPlaceKey);
-  if (!names.includes(key)) return false;
+  const keys = wanted.map((name) => foldPlaceKey(String(name || "").split(",")[0]));
+  if (![row.name, row.country].some((name) => keys.includes(foldPlaceKey(name)))) return false;
   const featureCode = String(row.feature_code || "");
   return (
     /^(?:PCL|ADM[1-2]|PPLC|PPLA)/.test(featureCode) ||
@@ -223,10 +244,14 @@ function resolveAliasTimeZone(place) {
   return null;
 }
 
-function pickGeocodeResult(results, query) {
+const looseKey = (value) => foldPlaceKey(value).replace(/['’ʼ`]/g, "");
+
+function pickGeocodeResult(results, query, isLoose) {
   if (!Array.isArray(results) || !results.length) return null;
   const key = normalizePlaceKey(query);
-  const exactMatches = results.filter((row) => normalizePlaceKey(row.name) === key);
+  // A well-known "malaga" is Málaga in Spain, not Malaga in the Philippines, and Kazan is listed as "Kazan’".
+  const isNamed = isLoose ? (row) => looseKey(row.name) === looseKey(query) : (row) => normalizePlaceKey(row.name) === key;
+  const exactMatches = results.filter(isNamed);
   const pool = exactMatches.length ? exactMatches : results;
 
   const ranked = [...pool].sort((left, right) => {
@@ -234,7 +259,7 @@ function pickGeocodeResult(results, query) {
       let value = Number(row.population) || 0;
       if (row.feature_code === "PCLI") value += 1000000000;
       if (row.feature_code === "PPLC") value += 100000000;
-      if (normalizePlaceKey(row.name) === key) value += 10000000;
+      if (normalizePlaceKey(row.name) === key) value += isLoose ? 0 : 10000000;
       return value;
     };
     return score(right) - score(left);
@@ -248,6 +273,14 @@ function titleCasePlace(value) {
     const [first, ...rest] = word;
     return `${first.toUpperCase()}${rest.join("")}`;
   });
+}
+
+function countryLabel(geo, context) {
+  try {
+    return new Intl.DisplayNames([context?.locale || context?.lang || "en"], { type: "region" }).of(geo.country_code);
+  } catch {
+    return geo.country || "";
+  }
 }
 
 function buildDisplayPlace(query, geo) {
@@ -266,31 +299,44 @@ function buildDisplayPlace(query, geo) {
   return name;
 }
 
-async function resolveTimeZone(place, context, { strict = false } = {}) {
+// The parser takes "the hague" for "hague".
+function knownInEnglish(place) {
+  const known = [place, `the ${place}`].map((name) => findPlace(name, "en").names[0]).find((name) => placeLabel(name, "en")) || "";
+  return AMERICAN_NAMESAKES.has(known) ? "" : known;
+}
+
+// `asked` is the reading of the search. The geocoder finds a name only when it is asked in that name's language, so a
+// well-known place is looked up in English and shown in the language of the page.
+async function resolveTimeZone(place, context, { strict = false, asked = null } = {}) {
   const trimmed = String(place || "").trim();
   if (!trimmed) return null;
+  const pageLanguage = context?.locale || context?.lang || "en";
+  const known = asked?.lang ? normalizePlaceKey(trimmed) : knownInEnglish(trimmed);
+  const label = placeLabel(known, pageLanguage);
+  const name = label ? known : trimmed;
 
-  const aliasTz = resolveAliasTimeZone(trimmed);
+  const aliasTz = resolveAliasTimeZone(trimmed) || (label && (PLACE_ALIAS_MAP.get(known) || KNOWN_ZONES[known]));
   if (aliasTz) {
     const zoneName = ZONE_ALIAS_MAP.has(normalizePlaceKey(trimmed))
       ? zoneDisplayName(aliasTz, context)
       : "";
     return {
       timeZone: aliasTz,
-      displayPlace: zoneName || (UPPERCASE_PLACES.test(trimmed) ? trimmed.toUpperCase() : titleCasePlace(trimmed)),
+      displayPlace: zoneName || ((asked?.lang || KNOWN_ZONES[known]) && label) || (UPPERCASE_PLACES.test(trimmed) ? trimmed.toUpperCase() : titleCasePlace(trimmed)),
     };
   }
 
   const doFetch = typeof context?.fetch === "function" ? context.fetch : fetch;
-  const cacheKey = `geo:${(context?.locale || context?.lang || "en").toLowerCase()}:${normalizePlaceKey(trimmed)}`;
+  const language = label ? "en" : (asked?.place && asked.lang) || pageLanguage;
+  const cacheKey = `geo:${label ? "known:" : asked?.lang ? "named:" : ""}${language.toLowerCase()}:${normalizePlaceKey(name)}`;
   let geoRow = geoCache ? await geoCache.get(cacheKey) : null;
   if (geoRow?.miss) return null;
 
   if (!geoRow) {
     const url = "https://geocoding-api.open-meteo.com/v1/search?" + new URLSearchParams({
-      name: trimmed,
+      name,
       count: "8",
-      language: (context?.locale || context?.lang || "en").split("-")[0] || "en",
+      language: language.split("-")[0] || "en",
       format: "json",
     }).toString();
 
@@ -298,7 +344,7 @@ async function resolveTimeZone(place, context, { strict = false } = {}) {
       const response = await fetchWithTimeout(doFetch, url);
       if (!response.ok) return null;
       const payload = await response.json();
-      geoRow = pickGeocodeResult(payload?.results, trimmed);
+      geoRow = pickGeocodeResult(payload?.results, name, Boolean(asked?.lang || label));
       if (geoCache) {
         if (geoRow?.timezone) await geoCache.set(cacheKey, geoRow, GEO_CACHE_TTL_MS);
         else await geoCache.set(cacheKey, { miss: true }, GEO_MISS_TTL_MS);
@@ -309,11 +355,11 @@ async function resolveTimeZone(place, context, { strict = false } = {}) {
   }
 
   if (!geoRow?.timezone || !isValidTimeZone(geoRow.timezone)) return null;
-  if (strict && !isConfidentGeocode(geoRow, trimmed)) return null;
+  if (strict && !(label || isConfidentGeocode(geoRow, asked?.place?.names || [trimmed]))) return null;
 
   return {
     timeZone: geoRow.timezone,
-    displayPlace: buildDisplayPlace(trimmed, geoRow),
+    displayPlace: buildDisplayPlace(trimmed, label && (asked?.lang || !/^en\b/i.test(pageLanguage)) ? { ...geoRow, name: label, country: countryLabel(geoRow, context) } : geoRow),
   };
 }
 
@@ -448,12 +494,19 @@ function renderTimeCard(resolved, context) {
   return { title: "", html };
 }
 
-async function renderTimeQuery(rawInput, context) {
-  const place = parsePlaceFromQuery(rawInput) || settings.defaultPlace;
+async function renderTimeQuery(asked, context) {
+  const rawInput = asked.search;
+  // The parser below would take "the hague" for "hague".
+  const [known = ""] = asked.place?.names || [];
+  const named = placeLabel(known, "en") ? known : parsePlaceFromQuery(rawInput);
+  const place = named || settings.defaultPlace;
   if (!place) return renderUsageCard();
 
   const isBang = BANG_PREFIX_RX.test(String(rawInput || "").trim());
-  const resolved = await resolveTimeZone(place, context, { strict: !isBang });
+  let resolved = null;
+  for (const name of new Set([place, ...(asked.place?.names.slice(1) || [])])) {
+    resolved ||= await resolveTimeZone(name, context, { strict: !isBang && Boolean(named || !asked.lang), asked });
+  }
   if (!resolved) {
     // Only an explicit !time asks for feedback; ordinary searches stay quiet.
     if (!isBang) return { title: "", html: "" };
@@ -478,7 +531,7 @@ function hasLikelyPlaceToken(value) {
 
   const normalized = normalizePlaceKey(remainder);
   if (PLACE_ALIAS_MAP.has(normalized) || resolveAliasTimeZone(remainder)) return true;
-  if (isHolidayName(remainder)) return false;
+  if (isHolidayName(remainder) && !TOWNS_THAT_ARE_HOLIDAYS.has(foldPlaceKey(remainder))) return false;
   if (/^(?:[a-z][a-z0-9+.-]*:|www\.)|[%#{}[\]<>/=\\]|\+\+/i.test(remainder)) {
     return false;
   }
@@ -530,6 +583,13 @@ function isTimeQuery(query) {
   return TRAILING_TIME_RX.test(raw);
 }
 
+// "wie spät ist es in rom" is answered as "time in rome".
+function readQuery(query, language) {
+  if (isTimeQuery(query)) return { search: query, lang: "", values: {} };
+  // A known place is one even where its English name reads as something else ("asunción" is a holiday too).
+  return inOtherLanguages(query, language).find(({ search, place }) => place?.isKnown || isTimeQuery(search)) || null;
+}
+
 const settingsSchema = [
   {
     key: "timeFormat",
@@ -563,6 +623,7 @@ const slot = {
   settingsSchema,
 
   async init(ctx) {
+    inOtherLanguages = withPlaceNames(await readSearchPhrases(ctx, { words: cityNames }));
     if (ctx.readFile) {
       translations = Object.fromEntries(await Promise.all(
         ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"].map(async lang => {
@@ -579,13 +640,14 @@ const slot = {
 
   trigger(query) {
     if (String(query || "").length > MAX_QUERY_LENGTH) return false;
-    return isTimeQuery(query);
+    return Boolean(readQuery(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
-    if (!isTimeQuery(query)) return { title: "", html: "" };
-    return renderTimeQuery(query, context);
+    const asked = readQuery(query, context?.locale || context?.lang);
+    if (!asked) return { title: "", html: "" };
+    return renderTimeQuery(asked, context);
   },
 };
 

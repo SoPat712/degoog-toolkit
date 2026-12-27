@@ -81,3 +81,29 @@ for (const folder of manifest.completedPlugins) {
     }
   });
 }
+
+// Someone can add a language one card at a time: lines that are missing show in English. What is there has to fit.
+test("files for a language that isn't finished yet only hold lines that English has", async () => {
+  const items = [...store.plugins.map(({ path }) => [path, `plugin-${path.split("/")[1]}`]), ...store.themes.map(({ path }) => [path, `theme-${path.split("/")[1]}`])];
+  for (const [path, namespace] of items) {
+    const folder = new URL(`${path}/locales/`, root);
+    const read = async (file) => {
+      const text = await readFile(new URL(file, folder), "utf8");
+      try { return JSON.parse(text); } catch (error) { throw new Error(`${path}/locales/${file}: ${error.message}`); }
+    };
+    const english = flatten((await read("en.json"))[namespace]);
+    for (const file of await readdir(folder)) {
+      const language = file.replace(/\.json$/, "");
+      if (manifest.languages.includes(language) && path.startsWith("plugins/")) continue;
+      assert.equal(Intl.getCanonicalLocales(language)[0], language, `${path}/locales/${file}: name the file after the language's code`);
+      const catalog = await read(file);
+      assert.deepEqual(Object.keys(catalog), [namespace], `${path}/locales/${file}: the first name has to stay "${namespace}"`);
+      for (const [key, value] of Object.entries(flatten(catalog[namespace]))) {
+        const reference = english[key] ?? english[key.replace(PLURAL_FORM, "$1.other")];
+        assert.ok(reference, `${path}/locales/${file}: English has no "${key}"`);
+        assert.ok(value.trim(), `${path}/locales/${file}: "${key}" is empty`);
+        assert.deepEqual(placeholders(value), placeholders(reference), `${path}/locales/${file}: "${key}" needs the same words in braces`);
+      }
+    }
+  }
+});

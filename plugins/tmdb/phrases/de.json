@@ -1,0 +1,63 @@
+{
+  "groups": {
+    "kind": [
+      "film", "kinofilm", "spielfilm", "film namens", "serie", "tv serie", "netflix serie", "anime", "miniserie", "der film", "den film", "dem film", "die serie", "der serie",
+      "dem kinofilm", "der kinofilm", "der netflix serie"
+    ],
+    "movie": ["film", "der film", "den film", "kinofilm", "kinofilme", "spielfilm", "zeichentrickfilm", "verfilmung", "dieser film", "diesen film"],
+    "series": ["serie", "die serie", "tv serie", "fernsehserie", "netflix serie", "miniserie", "diese serie"],
+    "cast": [
+      "besetzung", "die besetzung", "schauspieler", "darsteller", "besetzungsliste", "hauptdarsteller", "schauspielerin", "schauspielerinnen", "synchronsprecher", "regisseur", "besetung",
+      "die schauspieler", "der schauspieler", "der hauptdarsteller", "die hauptdarsteller", "die darsteller"
+    ],
+    "lists": ["filme", "serien", "kinofilme", "spielfilme"],
+    "genre": [
+      "action", "horror", "komödie", "komödien", "liebe", "liebes", "kinder", "weihnachten", "weihnachts", "kriegs", "krimi", "science fiction", "fantasy", "thriller", "drama", "disney",
+      "netflix", "amazon prime", "prime", "disney plus", "deutsche", "alte", "neue", "neuen", "beste", "besten", "gute", "guter", "gutes", "aktuelle", "kommende", "lustige", "traurige",
+      "kostenlos", "kostenlose", "online", "heute", "heute abend", "dieses jahr", "familie", "wahre begebenheit", "doku", "dokus"
+    ],
+    "who": ["wer", "und wer", "aber wer", "wer alles", "wer sind", "wer ist", "wer war", "wer sind denn", "wer sind eigentlich", "wer waren"]
+  },
+  "asks": {
+    "another search": [
+      "(wetter|wettervorhersage|rezept|rezepte|übersetzung|songtext|liedtext|buch|hörbuch|preis|bedeutung|album|lied) {x}",
+      "{x} (wetter|rezept|rezepte|übersetzung|songtext|liedtext|buch|hörbuch|taschenbuch|kaufen|preis|bedeutung|lied|album|kostüm|zusammenfassung buch)",
+      "wie (macht|kocht|backt|repariert|installiert|schreibt) man {x}", "(wo läuft|wo kann man|wo kommt) {x?} (fußball|bundesliga|champions league|spiel|em|wm|formel 1|handball) {x2?}"
+    ],
+    "a film called {title}": [
+      "(es gibt|gibt es|kennst du|kennt jemand|ich suche)? (einen|den|der|ein|einen|eine|die)? (film|kinofilm|spielfilm|serie) (der|die|namens|mit dem namen|mit dem titel) (heißt|sich nennt)? {title}",
+      "(kennst du|kennt jemand|kennt ihr|wie heißt) {kind} {title}", "(worum|um was|wovon) (geht es|gehts|geht's|handelt) (in|bei)? {kind} {title}",
+      "{kind} {title} (handlung|inhalt|worum geht es|worum gehts)", "(handlung|inhalt) (von|vom|des|der)? (film|films|serie) {title}", "wie (gut)? ist {kind} {title}"
+    ],
+    "new movies": [
+      "{lists} (kostenlos|online|stream|streamen|schauen|gucken|ansehen|im kino|im tv|auf netflix|bei netflix|bei prime)", "{lists} {number}", "{genre} (film|filme|serie|serien)",
+      "{lists} (für|über|mit|zum|auf|bei|ab|nach|aus)? {genre}", "(film|serie|filme|serien) (tipps|empfehlungen|empfehlung|liste|abend)", "(film|serie|filme|serien) für {x}",
+      "(welcher|welche|welchen|guter|ein) (film|serie|filme|serien) {x?}", "(film|filme|serie|serien) {genre}"
+    ],
+    "{title} cast": [
+      "{cast} (von|vom|bei|in|des films|der serie|zu)? {kind?} {title}", "{kind?} {title} {kind?} {cast}", "wer (spielt|spielte) (in|bei) {kind?} {title} (mit)?", "(cast|cast von) {title}",
+      "wer hat (in|bei) {kind?} {title} (mitgespielt|gespielt)", "wer spielt die (hauptrolle|hauptrollen) in {kind?} {title}",
+      "wer ist der (schauspieler|hauptdarsteller) (von|in|aus) {kind?} {title}", "{cast} {kind?} {title} {kind}", "{who} {cast} (von|in|bei|aus|im|vom)? {kind?} {title}",
+      "{who} (spielt|spielte|spielt da|spielt denn|spielt eigentlich|spielt alles|spielt mit|spielt da mit|spielt alles mit|war) (in|bei) {kind?} {title} (mit|dabei|alles mit)?",
+      "wer hat {kind} {title} (gemacht|gedreht)", "von wem ist {kind} {title}", "{who} (führt|führte|hat) regie (bei|in)? {kind?} {title} (geführt)?",
+      "wer spielt (den|die|das|die rolle von|die rolle des|die rolle der) {y} in {kind?} {title}"
+    ],
+    "{title} trailer": ["(trailer|filmtrailer|kinotrailer) (zu|zum film|von|für)? {title} (deutsch|german)?", "{kind?} {title} (trailer|filmtrailer|kinotrailer) (deutsch|german|deutsch german)?"],
+    "{person} movies": [
+      "(alle|die besten)? (filme|serien) (mit|von|von und mit)? {person}", "in welchen (filmen|serien) (spielt|spielte) {person} (mit)?", "filmografie (von)? {person}",
+      "{person} (filmografie|filme|filme liste)"
+    ],
+    "{title} streaming": [
+      "{kind?} {title} (stream|streaming|streamen|online schauen|online anschauen|stream deutsch|netflix|disney plus|amazon prime)",
+      "wo (läuft|gibt es|kann ich|kann man) {kind?} {title} (sehen|streamen|schauen|gucken|anschauen|zu sehen|im stream)?", "wo läuft {kind?} {title}"
+    ],
+    "{title} series": [
+      "{series} {title}", "{title} {series}", "{title} (staffel|staffeln) {number?}", "{title} staffel {number} (folge|episode) {number2}", "wie viele (staffeln|folgen) hat {title}",
+      "{title} (folgen|episoden|neue staffel)", "{title} wann kommt staffel {number}", "wann kommt (die)? (neue staffel|staffel) {number?} (von)? {title}",
+      "wann kommt {title} staffel {number}"
+    ],
+    "{title} movie": ["{movie} {title}", "{title} {movie}", "{title} (filmkritik|film handlung|film bewertung)", "{title} fsk {number?}"],
+    "why": ["(warum|wieso|weshalb) {x}", "(wie|wann|wo) (kann|muss|soll|wird|ist|sind|bekomme|macht|finde) {x}"]
+  },
+  "not": ["film festival", "filmfestival*", "kamera*", "folie*", "riss", "filmmusik", "serie a", "serie b", "seriennummer", "bundesliga", "verschlüsselt", "filme schneiden", "film schneiden", "film drehen", "videos", "porno*", "kleinkunst", "praktikum", "krippenspiel", "orchester", "bmw", "xbox", "iphone", "samsung", "trailer mieten", "pkw", "boot"]
+}

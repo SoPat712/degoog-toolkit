@@ -1,7 +1,8 @@
-
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
 
 let template = "";
 let enabled = true;
+let inOtherLanguages = () => [];
 
 const settingsSchema = [
   {
@@ -12,6 +13,14 @@ const settingsSchema = [
     description: "Show the Minesweeper game card for matching queries.",
   },
 ];
+
+const isMinesweeperQuery = (query) =>
+  /^(?:!(?:minesweeper|ms|buscaminas|demineur|démineur)\b|(?:google\s+|(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:minesweeper|buscaminas|démineur|demineur)(?:\s+game)?(?:\s+online)?)[?!.,;:]*$/i.test(
+    String(query || "").trim(),
+  );
+
+// Without a word of another language it is an English search, which the check above has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:minesweeper|mines?|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
 
 export const slot = {
   id: "minesweeper",
@@ -27,6 +36,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -35,10 +45,8 @@ export const slot = {
 
   trigger(query) {
     if (!enabled) return false;
-    const q = String(query || "").trim();
-    return /^(?:!(?:minesweeper|ms|buscaminas|demineur|démineur)\b|(?:google\s+|(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:minesweeper|buscaminas|démineur|demineur)(?:\s+game)?(?:\s+online)?)[?!.,;:]*$/i.test(
-      q,
-    );
+    const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+    return Boolean(pickSearch(query, readings, isMinesweeperQuery));
   },
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };

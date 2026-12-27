@@ -1,0 +1,40 @@
+{
+  "groups": {
+    "topic": [
+      "amor", "desamor", "cuna", "navidad", "navideñas", "cumpleaños", "niños", "infantiles", "boda", "bodas", "disney", "verano", "iglesia", "misa", "alabanza", "adoración", "cristianas",
+      "dormir", "bailar", "fiesta", "karaoke", "rock", "reggaeton", "salsa", "cumbia", "bachata", "ranchera", "rancheras", "corridos", "despedida", "san valentín", "película", "películas",
+      "moda", "tiktok", "tik tok", "antes", "ayer", "protesta", "gimnasio", "estudiar", "relajante", "piano", "fondo"
+    ],
+    "songs": ["canciones", "las canciones", "todas las canciones", "mejores canciones", "las mejores canciones", "exitos", "los éxitos", "música", "temas"],
+    "lyrics": [
+      "letra", "letras", "la letra", "letra de", "la letra de", "letra de la canción", "la letra de la canción", "letra canción", "letra de la cancion de", "cuál es la letra de",
+      "las letras de", "letra de la cancion", "letra completa de", "la letra completa de"
+    ]
+  },
+  "asks": {
+    "new songs": [
+      "quién (canta|cantó|cantará) (hoy|mañana|el himno|en) {x?}", "(cómo|qué) (se canta|canta) (el gallo|un gallo|un pájaro|la rana|el búho) {x?}", "{songs} (de|para|sobre|en) {topic}",
+      "{topic} (canciones|canción|letra|música)", "canción (de|para) {topic}", "letra (cursiva|gótica|bonita|a|b|ñ|de cambio|de médico|chiquita|pequeña|capital|script|arial)",
+      "letras (góticas|cursivas|bonitas|para tatuajes|para copiar|para colorear|del tesoro|chinas|japonesas|griegas|mayúsculas)"
+    ],
+    "{title} lyrics": [
+      "(cómo|cuál|qué) (va|es|dice|hace|sigue) (la)? (letra|canción|letra completa) (de|de la canción|de la)? {title}", "(cómo|qué) (se canta|canta|dice) (la canción)? {title}",
+      "(la)? canción {title} (letra|letras)", "(dame|pon|busco|quiero) la letra (de|de la canción) {title}",
+      "(cuáles son|qué palabras tiene) (las palabras de|las letras de)? (la canción|la letra)? {title}", "{lyrics} {title}",
+      "{title} (letra|letras|letra canción|canción letra|letra completa|la letra)"
+    ],
+    "{artist} discography": ["(la)? (discografía completa|toda la discografía) (de|del|de la|de los)? {artist}", "(la)? discografía (completa)? (de|del|de la)? {artist}", "{artist} (discografía|discografía completa)"],
+    "{artist} albums": [
+      "(todos los|los|últimos)? (álbumes|álbunes|discos) (de|del) {artist}", "(álbumes|álbunes) {artist}", "{artist} (álbumes|álbunes|discos|todos los álbumes)",
+      "cuántos (álbumes|discos) tiene {artist}", "{artist} (todos los|todos sus|sus) (álbumes|álbunes|discos)",
+      "(qué|cuántos|cuáles) (álbumes|discos|álbunes) (tiene|tienen|ha sacado|sacó|son de) {artist}", "todos (los)? (álbumes|discos) {artist}"
+    ],
+    "{artist} songs": ["{songs} (de|del|de la|del grupo|de la banda|del cantante) {artist}", "{artist} (canciones|mejores canciones|sus canciones)", "canciones {artist}"],
+    "album {title}": ["(el)? (álbum|disco) {title}", "{title} (álbum|disco)"],
+    "song {title}": [
+      "(quién|quiénes) (canta|cantaba|cantó|interpreta) (la canción)? {title}", "de quién es (la canción|el tema) {title}", "{title} (quién la canta|quién canta|de quién es)",
+      "(la)? canción {title}", "{title} (canción|la canción)"
+    ]
+  },
+  "not": ["traducida", "traducción", "traducir", "en español", "en inglés", "significado", "acordes", "tabs", "tablatura", "partitura", "karaoke", "descargar", "mp3", "escribir", "generador", "convertidor", "fotos", "fotográfico", "cromos", "panini", "boda", "disco duro", "discoteca", "externo", "freno", "frenos", "solar", "graduación", "bebé", "tamaño", "tipo", "tipos", "fuente", "crear", "entradas", "concierto*", "tradução", "traduzida", "traduzir", "em português", "em inglês", "cifra", "cifras", "violão", "karaokê", "baixar", "escrever", "gerador", "conversor", "figurinha*", "disco rígido", "voador", "freio", "ingressos"]
+}

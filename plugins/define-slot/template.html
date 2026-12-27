@@ -6,7 +6,7 @@
   data-compact-label="{{ t:plugin-define-slot.compactMore }}"
 >
   <div class="dslot-head">
-    <div class="dslot-kicker">{{ t:plugin-define-slot.dictionary }}</div>
+    <div class="dslot-kicker">{{ t:plugin-define-slot.dictionary }}{{language}}</div>
     <div class="dslot-word-line">
       <h2 class="dslot-word">{{word}}</h2>
       {{phonetic_html}}
@@ -16,5 +16,5 @@
   {{body_html}}
   {{related_html}}
   {{origin_html}}
-  <div class="dslot-source" data-compact-more>Data: {{dictionary_source}} · Related: <a href="https://www.powerthesaurus.org/" target="_blank" rel="noopener">Power Thesaurus</a></div>
+  <div class="dslot-source" data-compact-more>Data: {{dictionary_source}}{{related_source}}</div>
 </div>

@@ -1,0 +1,54 @@
+{
+  "groups": {
+    "the": ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "einer"],
+    "theword": ["das wort", "der begriff", "dem begriff", "den begriff", "dem wort", "der ausdruck", "das fremdwort", "wort", "begriff"],
+    "means": [
+      "was bedeutet", "was bedeutet eigentlich", "was bedeutet denn", "was bedeuted", "was heißt", "was heist", "was heißt eigentlich", "was heißt denn", "was meint", "was meint man mit",
+      "was versteht man unter", "was ist die bedeutung von", "was ist die bedeutung des wortes", "was ist mit", "wat bedeutet", "wat heißt",
+      "was heißt nochmal", "was heißt noch mal", "was bedeutet nochmal", "was bedeutet noch mal"
+    ],
+    "meaning": ["bedeutung", "bedeutung von", "bedeutung des wortes", "bedeutung des begriffs", "bedeutung wort", "die bedeutung von", "wortbedeutung", "sinn des wortes"],
+    "define": [
+      "definition", "definition von", "definition für", "definition zu", "definition des wortes", "definition des begriffs", "definition wort", "definition begriff", "definiere",
+      "definieren", "begriffserklärung", "worterklärung", "wortdefinition", "begriffsdefinition", "was ist die definition von", "defination", "definizion"
+    ],
+    "synonym": [
+      "synonym", "synonyme", "synonym für", "synonym von", "synonym zu", "synonyme für", "synonyme von", "synonyme zu", "ein synonym für", "was ist ein synonym für", "synonym wort",
+      "synonime für", "synonim", "anderes wort für", "andere wörter für", "ein anderes wort für", "was ist ein anderes wort für", "anderer begriff für", "ähnliche wörter wie",
+      "sinnverwandte wörter zu", "sinnverwandte wörter für", "gibt es ein synonym für", "gibt es synonyme für", "welches synonym gibt es für", "welche synonyme gibt es für",
+      "welche synonyme hat", "was sind synonyme für", "nenne ein synonym für", "finde ein synonym für", "ein anderes wort zu", "synonym für das wort"
+    ],
+    "antonym": [
+      "antonym", "antonyme", "antonym von", "antonym zu", "antonym für", "gegenteil", "gegenteil von", "das gegenteil von", "was ist das gegenteil von", "gegenteil zu",
+      "gegenteil des wortes", "gegenwort zu", "gegenwort", "was ist der gegensatz zu", "was ist das gegenwort zu", "gegenteil vom wort", "wie heißt das gegenteil von", "antonym zum wort"
+    ],
+    "etymology": [
+      "etymologie", "etymologie von", "etymologie des wortes", "wortherkunft", "wortherkunft von", "herkunft des wortes", "herkunft des begriffs", "ursprung des wortes",
+      "ursprung des begriffs", "wortursprung", "woher kommt das wort", "woher stammt das wort", "woher kommt der begriff", "woher stammt der begriff"
+    ],
+    "pointing": ["das", "dies", "dieses", "dieser", "diese", "diesen", "es", "er", "sie", "das wort", "dieses wort", "dieses zeichen", "dieses symbol", "hier", "da", "da alles"],
+    "tool": [
+      "finder", "finden", "suchen", "suche", "wörterbuch", "woerterbuch", "lexikon", "duden", "woxikon", "openthesaurus", "online", "generator", "liste", "app", "übungen", "arbeitsblatt",
+      "beispiel", "beispiele", "schreiben", "pdf", "test", "quiz"
+    ]
+  },
+  "asks": {
+    "what does this mean": ["{means} {pointing}", "wie spricht man {pointing} aus", "was ist (los|passiert|neu|besser|heute|jetzt|dabei|dran|hier los|das beste|das hier)"],
+    "synonym finder": ["(synonym|synonyme|antonym|antonyme|gegenteil|definition|aussprache|etymologie|bedeutung) {tool}"],
+    "synonyms for {word}": ["{synonym} {theword?} {the?} {word:2}", "{word:2} (synonym|synonyme|anderes wort|andere wörter|anderes wort dafür)"],
+    "antonyms for {word}": ["{antonym} {theword?} {the?} {word:2}", "{word:2} (antonym|antonyme|gegenteil|gegenwort)"],
+    "how to pronounce {word}": [
+      "wie spricht man {theword?} {the?} {word:2} (richtig|korrekt)? aus", "wie wird {theword?} {the?} {word:2} (richtig|korrekt)? ausgesprochen",
+      "wie (spreche|sprech) ich {theword?} {word:2} (richtig)? aus", "(aussprache|aussprache von|aussprache des wortes|betonung) {theword?} {word:2}",
+      "{word:2} (aussprache|aussprechen|richtig aussprechen|ausgesprochen)", "wie sagt man {word:2} richtig"
+    ],
+    "etymology of {word}": ["{etymology} {the?} {word:2}", "{word:2} (etymologie|wortherkunft|herkunft des wortes|wortursprung|herkunft wort)"],
+    "define {word}": ["{define} {theword?} {the?} {word:2}", "{word:2} (definition|begriffserklärung|worterklärung|wortbedeutung)"],
+    "what does it mean {word}": [
+      "{means} {theword?} {the?} {word:2} (gemeint)?", "{meaning} {theword?} {the?} {word:2}", "{word:2} (bedeutung|was bedeutet das|was heißt das|was ist das für ein wort)",
+      "{word:2} (bedeutung wort|wort bedeutung)"
+    ],
+    "what is {word}": ["was (ist|sind) {the?} {word:2}", "{word:2} was ist das"]
+  },
+  "not": ["high", "traum*", "träum*", "name", "namen", "namens", "vorname*", "nachname*", "tattoo*", "emoji*", "smiley*", "farbe*", "lied*", "song*", "film*", "tarot*", "sternzeichen", "kreuzworträtsel", "kontrollleuchte", "englisch*", "deutsch"]
+}

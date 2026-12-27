@@ -1,0 +1,66 @@
+{
+  "groups": {
+    "kind": ["la película", "película", "peli", "la peli", "la serie", "serie", "la telenovela", "telenovela", "film", "el anime", "anime", "película de", "esa película", "esta película"],
+    "movie": ["película", "la película", "peli", "la peli", "pelicula completa", "película completa", "esta película", "esa película"],
+    "series": ["serie", "la serie", "serie de netflix", "telenovela", "la telenovela", "esta serie", "esa serie"],
+    "cast": [
+      "reparto", "el reparto", "elenco", "el elenco", "actores", "los actores", "actrices", "protagonistas", "personajes", "director", "directores", "quiénes actúan", "actriz", "actor",
+      "reparto completo", "elenco completo", "quiénes son los actores", "los protagonistas", "el protagonista", "la protagonista", "el director", "actores principales"
+    ],
+    "lists": ["películas", "pelis", "series", "las películas", "las series", "mejores películas", "las mejores películas", "mejores series"],
+    "genre": [
+      "terror", "miedo", "acción", "amor", "comedia", "comedias", "drama", "suspenso", "suspense", "ciencia ficción", "guerra", "navidad", "niños", "infantiles", "romance", "románticas",
+      "aventura", "aventuras", "animación", "animadas", "animadas", "vaqueros", "zombies", "vampiros", "disney", "netflix", "hbo", "hbo max", "prime", "amazon prime", "estreno", "estrenos",
+      "nuevas", "gratis", "online", "cartelera", "cine", "hoy", "familia", "familiares", "la semana", "este año", "mexicanas", "españolas", "coreanas", "turcas", "en español", "completas",
+      "hechos reales", "risa", "misterio", "policías", "deportes", "caballos", "dinosaurios", "tiburones"
+    ],
+    "who": ["quién", "quiénes", "pero quién", "pero quiénes", "y quién", "y quiénes", "quién es el que", "quién es la que", "quiénes son los que"]
+  },
+  "asks": {
+    "another search": [
+      "(clima|tiempo en|receta|recetas|traducción|letra|letra de|libro|el libro|novela|precio|precio de|significado de|álbum|canción) {x}",
+      "{x} (clima|receta|traducción|letra|libro|precio|comprar|significado|disfraz|canción|álbum)", "cómo (hacer|cocinar|instalar|arreglar|descargar) {x}",
+      "(dónde|donde se puede|dónde puedo) ver {x?} (partido|partidos|eclipse|luna|perseidas|aurora|auroras|carrera|fórmula 1|liga|champions) {x2?}", "{x} (partido|en vivo) dónde ver",
+      "personajes (bíblicos|históricos|famosos|importantes|del nacimiento) {x?}", "director (técnico|general|ejecutivo|comercial|financiero|de orquesta) {x?}"
+    ],
+    "a film called {title}": [
+      "(hay|existe|conoces|busco|había)? (una|la|alguna)? (película|peli|serie) (que se llama|llamada|que se titula|titulada|con el nombre) {title}", "(conoces|has visto) {kind} {title}",
+      "de qué (trata|va|se trata|habla) {kind} {title}", "{kind} {title} (de qué trata|de qué va|sinopsis|argumento)", "(sinopsis|argumento|resumen) (de|del)? {kind} {title}",
+      "cómo se llama {kind} {title}"
+    ],
+    "new movies": [
+      "{lists} (de|en|para|sobre)? {genre}", "{genre} {lists}", "{lists} (gratis|online|en español|en cartelera|recomendadas|completas|nuevas|para ver|más vistas)", "{lists} {number}",
+      "(película|peli|serie) (de|en|para) {genre}", "(qué|una|alguna|buenas|buena|nuevas) (película|películas|serie|series) {x?}", "(estrenos|cartelera) {x?}"
+    ],
+    "{title} cast": [
+      "{cast} (de|del|en)? {kind?} (de)? {title}", "{kind?} {title} {cast}", "quién (sale|actúa|protagoniza) (en|a)? {kind?} {title}",
+      "quiénes (salen|actúan|protagonizan) (en)? {kind?} {title}", "quién es el (actor|protagonista|director) de {kind?} (de)? {title}",
+      "(quiénes son|cómo se llaman) los (actores|protagonistas|personajes) de {kind?} (de)? {title}", "{cast} (de|del|en)? {kind?} (de)? {title} {kind}",
+      "{who} (sale|salen|actúa|actúan|protagoniza|protagonizan|aparece|aparecen|participa|participan|está) (en|a)? {kind?} {title}",
+      "{who} (trabaja|trabajan|trabajó|hizo|hace|hicieron) (en)? {kind} {title}",
+      "(pero|y)? (quién es|quiénes son|cómo se llaman) (el|la|los)? (actores|protagonistas|personajes|actor|protagonista|director) de {kind?} (de)? {title}",
+      "quién (dirigió|dirige|ha dirigido|salió|salía|actuó|actuaba) (en)? {kind?} {title}", "quién (interpreta a|hace de|hace el papel de) {y} en {kind?} {title}"
+    ],
+    "{title} trailer": [
+      "(tráiler|trailer|avance) (de|del|oficial de)? {kind?} (de)? {title} (en)? (español|castellano|latino|oficial)?",
+      "{kind?} {title} (tráiler|trailer) (en)? (español|castellano|latino|oficial)?"
+    ],
+    "{person} movies": [
+      "(todas)? (las)? (mejores)? (películas|pelis|series) (de|con|dirigidas por|protagonizadas por)? {person}", "en qué (películas|series) (sale|actúa|ha salido|ha actuado) {person}",
+      "filmografía (de)? {person}", "{person} (filmografía|películas|sus películas)"
+    ],
+    "{title} streaming": [
+      "dónde (ver|puedo ver|se puede ver) {kind?} (de)? {title}", "ver {kind} (de)? {title} (online|gratis|en línea|completa)?",
+      "{kind?} {title} (streaming|ver online|en netflix|netflix|dónde ver|dónde verla)", "en qué plataforma (está|ver|puedo ver) {kind?} (de)? {title}",
+      "ver {title} (online|gratis|en línea) (gratis)?", "ver {kind} (de)? {title} (completa)? (en español|en latino)?"
+    ],
+    "{title} series": [
+      "{series} (de)? {title}", "{title} {series}", "{title} (temporada|temporadas) {number?}", "(temporada|temporadas) {number?} (de)? {title}", "cuántas temporadas tiene {title}",
+      "{title} (capítulos|episodios|nueva temporada|última temporada)", "(capítulos|episodios) de {title}", "cuántos (capítulos|episodios) tiene {kind?} (de)? {title}",
+      "cuándo sale la temporada {number} de {title}"
+    ],
+    "{title} movie": ["{movie} (de)? {title}", "{title} {movie}", "{movie} (de)? {title} (completa)? (en español|en castellano|latino|completa)"],
+    "why": ["(por qué|cuándo es|cuándo empieza|dónde está|dónde comprar|cómo se) {x}"]
+  },
+  "not": ["fútbol", "liga mx", "laliga", "liga de campeones", "en vivo", "festival de cine", "serie numérica", "serie geométrica", "serie a", "serie b", "película fotográfica", "película plástica", "película adherente", "polarizada", "vinilo", "secundarios", "xxx", "porno", "bmw", "obra de teatro", "remolque"]
+}

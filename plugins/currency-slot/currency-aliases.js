@@ -1,4 +1,4 @@
-/** @typedef {{ aliasToCode: Map<string, string>, sortedAliases: string[], searchTextByCode: Record<string, string> }} CurrencyAliasIndex */
+/** @typedef {{ aliasToCode: Map<string, string>, sortedAliases: string[], longestAlias: number, searchTextByCode: Record<string, string> }} CurrencyAliasIndex */
 
 const AMBIGUOUS_UNIT_WORDS = new Set([
   "afghani",
@@ -153,9 +153,11 @@ export const MANUAL_CURRENCY_ALIASES = {
   MXN: ["mexican peso", "mexican pesos"],
   BRL: ["brazilian real", "brazilian reais"],
   ZAR: ["south african rand", "south african rands"],
-  SEK: ["swedish krona", "swedish kronor"],
-  NOK: ["norwegian krone", "norwegian kroner"],
-  DKK: ["danish krone", "danish kroner"],
+  SEK: ["swedish krona", "swedish kronor", "swedish krone", "swedish kroner", "swedish crown", "swedish crowns"],
+  NOK: ["norwegian krone", "norwegian kroner", "norwegian krona", "norwegian kronor", "norwegian crown", "norwegian crowns"],
+  DKK: ["danish krone", "danish kroner", "danish krona", "danish kronor", "danish crown", "danish crowns"],
+  ISK: ["icelandic krona", "icelandic kronur", "icelandic krone", "icelandic kroner", "icelandic crown", "icelandic crowns"],
+  CZK: ["czech koruna", "czech korunas", "czech koruny", "czech crown", "czech crowns"],
   PLN: ["polish zloty", "polish złoty", "zloty", "złoty"],
   TRY: ["turkish lira"],
   HKD: ["hong kong dollar", "hong kong dollars"],
@@ -187,10 +189,6 @@ export function normalizeCurrencyText(text) {
     .replace(/\./g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function escapeRegex(value) {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function pluralizeLastWord(phrase) {
@@ -272,7 +270,8 @@ export function buildCurrencyAliasIndex(
       .toLowerCase();
   }
 
-  return { aliasToCode: aliasMap, sortedAliases, searchTextByCode };
+  const longestAlias = Math.max(...sortedAliases.map((alias) => alias.split(" ").length));
+  return { aliasToCode: aliasMap, sortedAliases, longestAlias, searchTextByCode };
 }
 
 /**
@@ -294,48 +293,23 @@ function findCurrencyMatches(
   const lower = haystack.toLowerCase();
   const matches = [];
 
-  for (const alias of index.sortedAliases) {
-    // Hundreds of names, and a search holds one or two of them.
-    if (!lower.includes(alias)) continue;
-    const re = new RegExp(`\\b${escapeRegex(alias)}\\b`, "gi");
-    for (const match of lower.matchAll(re)) {
-      const code = index.aliasToCode.get(alias);
-      const originalToken = haystack.slice(match.index, match.index + match[0].length);
-      if (
-        alias.length === 3 &&
-        ambiguousWordCodes.has(code) &&
-        originalToken !== originalToken.toUpperCase()
-      ) {
-        continue;
+  // Hundreds of names, and a search holds one or two of them: look its words up, one and several at a time.
+  const words = [...lower.matchAll(/\w+/g)].map((word) => ({ start: word.index, end: word.index + word[0].length }));
+  words.forEach(({ start }, first) => {
+    for (const { end } of words.slice(first, first + index.longestAlias)) {
+      const typed = haystack.slice(start, end);
+      const isLowerCase = typed !== typed.toUpperCase();
+      const alias = lower.slice(start, end);
+      const named = index.aliasToCode.get(alias);
+      if (named && !(alias.length === 3 && isLowerCase && ambiguousWordCodes.has(named))) {
+        matches.push({ start, end, code: named, len: alias.length });
       }
-      matches.push({
-        start: match.index,
-        end: match.index + match[0].length,
-        code,
-        len: alias.length,
-      });
-    }
-  }
-
-  if (validCodes.length > 0) {
-    const codePattern = validCodes
-      .map((code) => escapeRegex(code))
-      .join("|");
-    const codeRe = new RegExp(`\\b(?:${codePattern})\\b`, "gi");
-    for (const match of haystack.matchAll(codeRe)) {
-      const code = match[0].toUpperCase();
-      if (ambiguousWordCodes.has(code)) {
-        const token = match[0];
-        if (token !== token.toUpperCase()) continue;
+      const code = alias.length === 3 ? alias.toUpperCase() : "";
+      if (validCodes.includes(code) && !(isLowerCase && ambiguousWordCodes.has(code))) {
+        matches.push({ start, end, code, len: code.length });
       }
-      matches.push({
-        start: match.index,
-        end: match.index + match[0].length,
-        code,
-        len: code.length,
-      });
     }
-  }
+  });
 
   matches.sort((a, b) => a.start - b.start || b.len - a.len);
 
@@ -402,12 +376,12 @@ const AMOUNT_SCALES = {
   trillions: 1e12,
 };
 
-// Grouped and decimal forms from most to least specific: "1.000,50" (European),
+// Grouped and decimal forms from most to least specific: "1.000,50" and "1.234.567" (European),
 // "1,000.50", "1 000" / "1'000", "1,5" (decimal comma), then plain numbers,
 // each with an optional "k" / "million" / "bn" scale.
 const AMOUNT_RE = new RegExp(
   "(?<![\\d.,])(?:" +
-    "(\\d{1,3}(?:\\.\\d{3})+,\\d+)" +
+    "(\\d{1,3}(?:\\.\\d{3})+,\\d+|\\d{1,3}(?:\\.\\d{3}){2,})" +
     "|(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?)" +
     "|(\\d{1,3}(?:[ '\u2019]\\d{3})+(?:[.,]\\d{1,2})?)" +
     "|(\\d+,\\d{1,2})" +

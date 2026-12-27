@@ -1,6 +1,9 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let template = "";
 let enabled = true;
 let drawCount = "1";
+let inOtherLanguages = () => [];
 
 const settingsSchema = [
   {
@@ -30,6 +33,11 @@ export function parseSolitaireQuery(query) {
   return SOLITAIRE_QUERY.test(text);
 }
 
+// Without a word of another language it is an English search, which the parser above has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:solitaires?|klondike|cards?|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
+const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+const isSolitaireSearch = (query) => Boolean(pickSearch(query, readings, parseSolitaireQuery));
+
 export const slot = {
   id: "solitaire",
   name: "Solitaire",
@@ -44,6 +52,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -52,12 +61,12 @@ export const slot = {
   },
 
   trigger(query) {
-    return enabled && parseSolitaireQuery(query);
+    return enabled && isSolitaireSearch(query);
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    if (!enabled || !parseSolitaireQuery(query)) return { title: "", html: "" };
+    if (!enabled || !isSolitaireSearch(query)) return { title: "", html: "" };
     return {
       title: "",
       html: (template || "").replaceAll("{{draw_count}}", drawCount),

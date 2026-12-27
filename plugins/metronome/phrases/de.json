@@ -1,0 +1,38 @@
+{
+  "asks": {
+    "metronome {number} bpm": [
+      "{metronome} {practise?} {number} {beats?} {practise?}",
+      "{metronome} ({beats}|{pulse}) {number}",
+      "{practise?} {number} {beats?} {metronome} {practise?}",
+      "{practise} {metronome} {number} {beats?}",
+      "{pulse} {number} {beats} {practise?}",
+      "{number} {beats} {pulse}",
+      "{practise} {number} {beats}",
+      "{number} {beats} {practise}"
+    ],
+    "metronome": ["{metronome} {practise?}", "{practise} {metronome}"]
+  },
+  "groups": {
+    "metronome": ["Metronom", "Onlinemetronom", "Taktgeber", "Takthalter", "Taktell"],
+    "beats": [
+      "bpm", "bpms", "b p m", "Schläge", "Schlägen", "Beats", "Schläge pro Minute", "Schlägen pro Minute",
+      "Schläge die Minute", "Schläge in der Minute", "Schläge per Minute", "Schläge/Minute", "Schläge/min",
+      "Beats per Minute", "Beats pro Minute"
+    ],
+    "pulse": ["Takt", "Beat", "Klick", "Klicktrack", "Klick Track", "Rhythmus", "Taktschläge", "Tempo halten"],
+    "practise": ["üben", "spielen", "lernen", "Übung", "Gitarrenübung", "Gitarrespielen", "Klavierspielen", "Übungstempo"]
+  },
+  "extra": [
+    "bitte",
+    "ich", "brauche", "brauch", "will", "möchte", "gib mir", "zeig mir", "wo", "finde", "ist", "suche", "gibt es",
+    "hast du", "kannst du",
+    "starten", "starte", "start", "stelle", "stell", "stelle mir", "stell mir", "stellen", "einstellen", "setze",
+    "setz", "anmachen", "mach", "mal", "an", "ein", "öffne", "öffnen", "abspielen", "spiele", "spiel", "aktiviere",
+    "schalte", "lass laufen", "laufen lassen",
+    "auf", "mit", "bei", "im", "von", "das", "den", "einen", "einem", "genau", "Tempo", "Geschwindigkeit",
+    "für", "fürs", "zum", "zur", "um", "zu", "die", "mein", "Gitarre", "Klavier", "Schlagzeug", "Bass", "Geige",
+    "Flöte", "Instrument", "Tonleitern", "Musik", "Musizieren", "Tanzen", "Laufen", "Joggen", "Singen", "Gesang",
+    "Mitspielen",
+    "online", "kostenlos", "gratis", "google", "Browser", "App"
+  ]
+}

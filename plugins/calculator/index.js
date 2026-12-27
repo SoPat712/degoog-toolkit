@@ -1,5 +1,8 @@
 import safeMathParserModule from "./vendor/safe-math-parser.cjs";
 import { splitGraphExpressions } from "./graph-engine.mjs";
+import { pickSearch, plainNumber, readSearchPhrases } from "./search-phrases.js";
+import { hasPart, wordsOf } from "./search-wording.js";
+import { groupsWithPoint, withoutPointGroups, withPlainNumbers, withPointDecimals } from "./typed-numbers.js";
 
 const safeMathParser = safeMathParserModule?.Parser
   ? safeMathParserModule
@@ -17,6 +20,19 @@ const MATH_FUNCTIONS =
   "sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|sqrt|log|ln|abs|exp|floor|ceil|round|sign|min|max|factorial";
 const MATH_FUNCTION_SET = new Set(MATH_FUNCTIONS.split("|"));
 const FUNCTION_CALL_RE = new RegExp(`\\b(?:${MATH_FUNCTIONS})\\s*\\(`, "i");
+const FUNCTION_NAME_RE = new RegExp(`\\b(?:${MATH_FUNCTIONS})\\b`, "gi");
+const NAME_AT_END_RE = new RegExp(`(?:^|[^a-zA-Z_])(?:${MATH_FUNCTIONS})$`, "i");
+const FUNCTION_AT_END_RE = new RegExp(`(?:^|[+\\-*/^(])\\s*(?:${MATH_FUNCTIONS})$`, "i");
+// "2pi", "3(4+1)" and "(1+2)(3+4)" multiply.
+const NUMBER_BEFORE_NAME_RE = new RegExp(
+  `(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)(?=(?:x|pi|ans|e(?![+-]?\\d)|${MATH_FUNCTIONS}\\s*\\())`,
+  "gi",
+);
+const IMPLIED_PRODUCT_RE = new RegExp(
+  "((?:\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)|\\)|!|\\b(?:x|pi|e|ans)\\b)\\s*" +
+    `(?=(?:\\b(?:x|pi|e|ans)\\b|\\b(?:${MATH_FUNCTIONS})\\s*\\(|\\())`,
+  "gi",
+);
 const EXPLICIT_CALC_RE =
   /^(?:(?:calc|calculator|calculate|compute)\b|what(?:'s|s|\s+is)\b)\s*(?::|=)?\s*(.*)$/i;
 const EXPLICIT_GRAPH_RE = /^(?:graph|plot)\b\s*(?::|=)?\s*(.+)$/i;
@@ -137,7 +153,7 @@ function normalizeExpression(input) {
     "sqrt($1)",
   );
   expr = expr.replace(
-    new RegExp(`\\b(?:${MATH_FUNCTIONS})\\b`, "gi"),
+    FUNCTION_NAME_RE,
     (match) => match.toLowerCase(),
   );
   expr = expr.replace(BARE_FUNCTION_RE, "$1($2)");
@@ -149,16 +165,10 @@ function normalizeExpression(input) {
   );
 
   expr = expr.replace(
-    new RegExp(
-      `(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)(?=(?:x|pi|ans|e(?![+-]?\\d)|${MATH_FUNCTIONS}\\s*\\())`,
-      "gi",
-    ),
+    NUMBER_BEFORE_NAME_RE,
     "$1*",
   );
-  const leftToken =
-    "((?:\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)|\\)|!|\\b(?:x|pi|e|ans)\\b)";
-  const rightToken = `(?=(?:\\b(?:x|pi|e|ans)\\b|\\b(?:${MATH_FUNCTIONS})\\s*\\(|\\())`;
-  expr = expr.replace(new RegExp(`${leftToken}\\s*${rightToken}`, "gi"), "$1*");
+  expr = expr.replace(IMPLIED_PRODUCT_RE, "$1*");
 
   return expr.replace(/\s+/g, " ").trim();
 }
@@ -316,7 +326,7 @@ function isIncompleteExpression(input) {
   if (/[+\-*/^.]$/.test(compact)) return true;
   if (/\($/.test(compact)) return true;
   if (parens.openIndexes.length > 0) return true;
-  if (new RegExp(`(?:^|[^a-zA-Z_])(?:${MATH_FUNCTIONS})$`, "i").test(compact)) {
+  if (NAME_AT_END_RE.test(compact)) {
     return true;
   }
 
@@ -331,7 +341,7 @@ function trimIncompleteSuffix(expr) {
     candidate = candidate.trim();
     candidate = candidate.replace(/[+\-*/^.(]+$/g, "").trim();
     candidate = candidate
-      .replace(new RegExp(`(?:^|[+\\-*/^(])\\s*(?:${MATH_FUNCTIONS})$`, "i"), "")
+      .replace(FUNCTION_AT_END_RE, "")
       .trim();
 
     const parens = getParenState(candidate);
@@ -431,6 +441,72 @@ function shouldTrigger(query) {
   }
 }
 
+// In "max(1,500)" the comma separates two numbers.
+const COMMA_ARGUMENTS_RE = /\b(?:min|max)\s*\(/i;
+
+// Sums typed the way they are written outside English: "2,5 * 4", "100 : 8", "3 х 4" with a Cyrillic letter.
+function plainSum(typed) {
+  const text = COMMA_ARGUMENTS_RE.test(typed)
+    ? typed
+    : typed.replace(/\d(?:[\d.,]*\d)?/g, plainNumber);
+  return text
+    .replace(/(\d)\s*[хХ]\s*(?=\d)/g, "$1 * ")
+    .replace(/(\d|\))\s*:\s*(?=[\d(])/g, "$1 / ")
+    .replace(/·/g, "*").replace(/²/g, "^2").replace(/³/g, "^3");
+}
+
+// The phrase reader takes brackets and minus signs for punctuation, so a formula comes back without the ones at its ends.
+function withEnds(query, formula) {
+  const at = query.indexOf(formula);
+  const before = query.slice(0, at).match(/(?:-?\s*\(\s*)*(?:-\s*)?$/)[0];
+  const after = query.slice(at + formula.length).match(/^[)\s]*/)[0];
+  return `${before}${formula}${after}`.trim();
+}
+
+// Not "12:30", nor a phone number ("030-123 456").
+const SUM_WITHOUT_WORDS_RE = /^(?!\s*\+)(?!.*(?<![\d.,])0\d)[\d\s.,+\-*/×÷·xхХ^²³()%=√−–]+$/i;
+
+// The sum in "wie viel ist (3+4)*2 denn". Its signs mean nothing to the phrase reader, so another one stands in for it.
+const LETTER = "[\\p{Script=Latin}\\p{Script=Cyrillic}]";
+const TYPED_SUM_RE = new RegExp(`(?<!${LETTER})(?:(?:${MATH_FUNCTIONS}|pi|ans)(?!${LETTER})|[\\d.,()（）+\\-*/×÷·^²³√=:!%−–\\s]|[xхe](?!${LETTER}))+(?!${LETTER})`, "giu");
+const STAND_IN = "1 + 1";
+// "heute 12:30" is a time, "die 10-20" a range and "das 1x1" a school subject, but "wie viel ist 12:30" is a sum.
+const TIME_OR_RANGE_RE = /^\d+\s*[:/\-–xх]\s*\d+$/i;
+
+function typedSum(query) {
+  return (query.match(TYPED_SUM_RE) || []).map((sum) => sum.trim()).filter((sum) => /\d/.test(sum) && /[^\d\s.,]/.test(sum)).sort((a, b) => b.length - a.length)[0];
+}
+
+// "wie viel ist 12*7" is answered as "what is 12*7", and "2,5 * 4" as "2.5 * 4".
+function readSums(phrases) {
+  const readAs = (query, search) => phrases(query).filter((reading) => reading.search === search);
+  return (query) => {
+    if (!/\p{L}{2}|\p{Script=Han}/u.test(query)) return SUM_WITHOUT_WORDS_RE.test(query) ? [{ search: plainSum(query), lang: "", values: {} }] : [];
+    const sum = typedSum(query);
+    if (sum) {
+      const readings = readAs(query.replace(sum, ` ${STAND_IN} `), STAND_IN);
+      const isSum = readings.length && (!TIME_OR_RANGE_RE.test(sum) || hasPart(wordsOf(query.replace(sum, " ").trim()), phrases, ({ search }) => search === "what is"));
+      if (isSum) return readings.map((reading) => ({ ...reading, search: `what is ${plainSum(sum)}` }));
+    }
+    return phrases(query).flatMap((reading) => {
+      const { formula } = reading.values;
+      if (formula) return [{ ...reading, search: `graph ${plainSum(withEnds(query, formula))}` }];
+      // "(5 plus 3) mal 2" would lose its brackets.
+      return /[()]/.test(query) ? [] : [reading];
+    });
+  };
+}
+
+let inOtherLanguages = () => [];
+
+function readQuery(query, lang) {
+  const typed = String(query || "");
+  const sum = COMMA_ARGUMENTS_RE.test(typed)
+    ? typed
+    : withPointDecimals(groupsWithPoint(lang) ? withoutPointGroups(typed) : typed, lang);
+  return pickSearch(sum, inOtherLanguages, shouldTrigger);
+}
+
 function formatResult(value) {
   if (typeof value !== "number") return String(value);
   if (Number.isNaN(value)) return "Not a number";
@@ -507,6 +583,8 @@ export const slot = {
     } else {
       templateHtml = ctx?.template || templateHtml;
     }
+    const phrases = await readSearchPhrases(ctx, { words: () => ({ operation: { "+": ["+"] } }) });
+    inOtherLanguages = withPlainNumbers(readSums(phrases), { decimals: true });
   },
 
   configure(settings) {
@@ -514,11 +592,12 @@ export const slot = {
   },
 
   trigger(query) {
-    return calcEnabled && shouldTrigger(query);
+    return calcEnabled && Boolean(readQuery(query));
   },
 
   async execute(query, context) {
-    const intent = getIntent(query);
+    const asked = readQuery(query, context?.locale || context?.lang);
+    const intent = getIntent(asked?.search ?? query);
     const expression = stripEquationPrefix(intent.expression).trim();
 
     if (!expression) {

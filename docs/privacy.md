@@ -40,6 +40,8 @@ Spell Check and See results about are the two that look at searches which aren't
 
 [Top Stories](plugins/news.md#top-stories) and [Image & Video Strips](plugins/news.md#image--video-strips) run one more search on the engines you already use. [Search engines](engines.md) get your searches, of course. That is their job.
 
+If you [search with a picture](engines.md#searching-with-a-picture), the picture goes to every picture engine you turned on: SerpApi and Google for Google Lens, Pinterest, or SauceNAO. They see your server's address, not yours. Only Google Lens also gets the words you type next to it.
+
 ## Plugins that send nothing
 
 Calculator, Unit Converter, Tip Calculator, Timer / Stopwatch, Until, Color Translator, Package Tracking, Periodic Table, Undecideds, Metronome, Snake Game, Minesweeper, Tic-Tac-Toe, Solitaire, Search History, Auto Bang and Engine Quality Dashboard.

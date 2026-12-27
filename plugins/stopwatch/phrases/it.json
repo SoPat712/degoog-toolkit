@@ -1,0 +1,141 @@
+{
+  "asks": {
+    "timer TIME": [
+      "{start?} ({timer}|{countdown}|{watch}|{counter}) {in?} TIME {start?}",
+      "{start?} TIME ({timer}|{countdown}|{watch}|{counter}) {start?}",
+      "{alarm} {in} TIME",
+      "{wake} {in} TIME {again?}",
+      "{in} TIME {wake}",
+      "{wake} {in} TIME {about} {text}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {lasting?} TIME {for} {text:4}",
+      "{set?} {a?} TIME ({timer}|{countdown}|{watch}|{counter}) {for} {text:4}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {for} {text:4} {lasting?} TIME"
+    ],
+    "alarm TIME": ["{alarm} TIME", "TIME {alarm}"],
+    "timer {number}": ["({timer}|{countdown}) {number}", "{number} ({timer}|{countdown})"],
+    "pomodoro timer": ["{pomodoro}"],
+    "countdown": ["{countdown}"],
+    "start stopwatch": ["{start} {watch}", "{watch} {start}", "{measure}", "{start} {short}", "{short} {start}"],
+    "stopwatch": ["{watch}", "{short}", "{measure} (online|gratis)"],
+    "start timer": ["{start} {timer}", "{timer} {start}"],
+    "timer": ["{timer}"]
+  },
+  "groups": {
+    "timer": [
+      "timer", "contaminuti", "conta minuti", "contasecondi", "contatempo",
+      "cronometro alla rovescia", "cronometro al contrario", "cronometro conto alla rovescia"
+    ],
+    "countdown": ["conto alla rovescia", "countdown", "conto alla rovesia", "conto a rovescia"],
+    "pomodoro": [
+      "timer pomodoro", "timer del pomodoro", "timer tecnica pomodoro", "timer tecnica del pomodoro",
+      "timer pomodoro studio"
+    ],
+    "watch": [
+      "cronometro", "cronometro con giri",
+      "cronomentro", "cronometo", "cronommetro", "cronomatro"
+    ],
+    "short": ["crono"],
+    "counter": [
+      "crono", "temporizzatore", "minutatore", "contatore", "clessidra",
+      "timer pomodoro", "timer del pomodoro", "timer tecnica pomodoro", "timer tecnica del pomodoro",
+      "timer pomodoro studio"
+    ],
+    "measure": [
+      "cronometrare", "cronometra", "cronometrami", "cronometrare il tempo", "cronometra il tempo",
+      "contasecondi online"
+    ],
+    "start": ["avvia", "avviare", "fai partire", "inizia", "iniziare", "parti", "via"],
+    "alarm": ["sveglia", "allarme"],
+    "in": ["tra", "fra"],
+    "wake": [
+      "avvisami", "avvisa", "avvisarmi", "mi avvisi", "avvertimi", "avvertire", "notificami", "fammi sapere",
+      "svegliami", "mi svegli", "svegliarmi",
+      "ricordami", "ricordamelo", "ricordarmi", "mi ricordi", "promemoria",
+      "dimmi", "suona", "chiamami"
+    ],
+    "again": ["di nuovo", "ancora"],
+    "about": ["di", "che", "per", "del", "della"],
+    "set": ["metti", "mettimi", "imposta", "voglio", "mi serve", "avvia"],
+    "a": ["un", "una", "il", "la"],
+    "lasting": ["di", "da", "a", "su"],
+    "for": ["per"]
+  },
+  "words": {
+    "unit": {
+      "hours": ["ora", "ore", "h", "hr", "oretta", "orette"],
+      "minutes": ["minuto", "minuti", "min", "minutini", "m", "minutti", "minui", "mintui", "miniti", "minuiti", "miuti"],
+      "seconds": ["secondo", "secondi", "sec", "s", "secodi", "secnodi", "seconti"]
+    },
+    "count": {
+      "1": ["un", "una", "uno", "un'"],
+      "2": ["due"],
+      "3": ["tre"],
+      "4": ["quattro"],
+      "5": ["cinque"],
+      "6": ["sei"],
+      "7": ["sette"],
+      "8": ["otto"],
+      "9": ["nove"],
+      "10": ["dieci"],
+      "11": ["undici"],
+      "12": ["dodici"],
+      "13": ["tredici"],
+      "14": ["quattordici"],
+      "15": ["quindici"],
+      "16": ["sedici"],
+      "17": ["diciassette"],
+      "18": ["diciotto"],
+      "19": ["diciannove"],
+      "20": ["venti"],
+      "25": ["venticinque"],
+      "30": ["trenta"],
+      "35": ["trentacinque"],
+      "40": ["quaranta"],
+      "45": ["quarantacinque"],
+      "50": ["cinquanta"],
+      "55": ["cinquantacinque"],
+      "60": ["sessanta"],
+      "90": ["novanta"],
+      "100": ["cento"],
+      "120": ["centoventi"]
+    },
+    "length": {
+      "30 minutes": ["mezz'ora", "mezzora", "mezza ora", "una mezz'ora"],
+      "15 minutes": ["quarto d'ora", "un quarto d'ora"],
+      "45 minutes": ["tre quarti d'ora", "3/4 d'ora"],
+      "90 minutes": ["ora e mezza", "ora e mezzo"],
+      "30 seconds": ["mezzo minuto"]
+    },
+    "and": {
+      "and": ["e"]
+    },
+    "rest": {
+      "15": ["e un quarto", "e quarto"],
+      "30": ["e mezza", "e mezzo", "e mezz'ora"]
+    }
+  },
+  "extra": [
+    "voglio", "vorrei", "mi serve", "ho bisogno di", "dammi", "mostrami", "mostra", "puoi", "potresti", "mi puoi",
+    "dov'è", "c'è",
+    "metti", "mettere", "mettimi", "mettermi", "mi metti", "imposta", "impostare", "impostami", "attiva",
+    "attivare", "crea", "programma", "programmare", "regola", "setta", "settare", "apri", "aprire", "avviami",
+    "lancia", "fai", "fammi", "parti con",
+    "per favore", "subito", "adesso", "un", "una", "il", "lo", "la", "l'", "le", "i", "gli", "mio", "mia", "di",
+    "da", "del", "a", "per", "su", "con",
+    "online", "gratis", "google", "digitale",
+    "cucina", "cucinare", "cottura", "cuocere", "fare", "uovo", "uova", "sodo", "sode", "tè", "caffè", "pasta",
+    "riso", "pizza", "torta", "bistecca", "forno",
+    "sport", "allenamento", "allenarsi", "allenarmi", "palestra", "esercizi", "esercizio", "fitness", "HIIT",
+    "tabata", "intervalli", "plank", "yoga", "stretching", "corda", "boxe", "correre", "corsa", "jogging", "gara",
+    "sprint", "camminare", "nuotare", "nuoto", "bici",
+    "studio", "studiare", "compiti", "classe", "scuola", "esame", "presentazione", "leggere", "lettura", "lavoro",
+    "lavorare", "concentrarsi", "pausa",
+    "meditare", "meditazione", "pisolino", "dormire", "lavarsi i denti", "doccia", "tinta", "per la lavatrice",
+    "bambini", "giocare"
+  ],
+  "not": [
+    "powerpoint", "power point", "ppt", "obs", "youtube", "video", "videos", "canva", "excel", "python",
+    "javascript", "java", "arduino", "html", "css", "react", "android studio", "notion", "zoom", "twitch", "mp4",
+    "gif"
+  ]
+}

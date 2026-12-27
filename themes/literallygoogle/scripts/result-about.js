@@ -1,6 +1,6 @@
 // Result header (site line + breadcrumb) and the About this result panel.
-// degoog wraps each theme script in its own function, so the few helpers
-// shared with search.js are repeated here.
+// degoog wraps each theme script in its own function: small helpers shared with
+// search.js are repeated here, and its bottom sheets come from window.LgSheets.
 const LG_LANG_DICT = {
     en: {
         close: "Close",
@@ -21,22 +21,6 @@ const PHONE_SHEET_QUERY = window.matchMedia("(max-width: 767px)");
 function getLgTranslation(key) {
     const attrName = `data-t-${key.replace(/([A-Z])/g, "-$1").toLowerCase()}`;
     return document.getElementById("results-page")?.getAttribute(attrName) || LG_LANG_DICT.en[key] || key;
-}
-
-function setSheetScrim(owner, on) {
-    let scrim = document.getElementById("lg-sheet-scrim");
-    if (!on) {
-        if (scrim?.dataset.owner === owner) scrim.remove();
-        return;
-    }
-    if (!scrim) {
-        scrim = document.createElement("div");
-        scrim.id = "lg-sheet-scrim";
-        scrim.className = "lg-sheet-scrim";
-        scrim.setAttribute("aria-hidden", "true");
-        document.body.appendChild(scrim);
-    }
-    scrim.dataset.owner = owner;
 }
 
 (() => {
@@ -84,6 +68,15 @@ function setSheetScrim(owner, on) {
         return [`${url.protocol}//${url.host}`, ...segments];
     }
 
+    // Where each of those parts leads: the site, its folders, and last the
+    // result itself, query and hash included.
+    function breadcrumbLinks(url) {
+        const ends = [...url.pathname.matchAll(/[^/]+/g)].map(match => match.index + match[0].length);
+        const links = [`${url.origin}/`, ...ends.map(end => url.origin + url.pathname.slice(0, end))];
+        links[links.length - 1] = url.href;
+        return links;
+    }
+
     function aboutLinks(url, lang) {
         const site = siteName(url.hostname);
         const base = typeof window.__DEGOOG_BASE_URL__ === "string" ? window.__DEGOOG_BASE_URL__ : "";
@@ -104,11 +97,18 @@ function setSheetScrim(owner, on) {
         // Segments wrap onto a clipped second line, so the visible crumb
         // always ends at a segment boundary at any width.
         cite.classList.add("lg-result-crumbs");
+        const targets = breadcrumbLinks(url);
         cite.replaceChildren(
             ...breadcrumbParts(url).map((part, index) => {
-                const crumb = document.createElement("span");
+                const crumb = document.createElement("a");
                 crumb.className = index ? "lg-crumb" : "lg-crumb lg-crumb--origin";
                 crumb.textContent = part;
+                crumb.href = targets[index];
+                crumb.target = link.target;
+                crumb.rel = link.rel;
+                // Tab goes from title to title, not through every folder, and
+                // never to a part that is clipped.
+                crumb.tabIndex = -1;
                 return crumb;
             }),
         );
@@ -263,6 +263,14 @@ function setSheetScrim(owner, on) {
         return content;
     }
 
+    // Without its open class the result clips the sheet, so that waits until the
+    // sheet has slid out.
+    function afterSheetLeft(panel, done) {
+        const moves = panel.classList.contains("lg-sheet") ? panel.getAnimations?.() || [] : [];
+        if (moves.length) Promise.allSettled(moves.map(move => move.finished)).then(done);
+        else done();
+    }
+
     function syncPanel(panel) {
         const item = panel.closest(".result-item");
         const open = !panel.hidden;
@@ -272,22 +280,24 @@ function setSheetScrim(owner, on) {
         const wrap = panel.closest(".lg-result-about");
         const toggle = wrap?.querySelector(".lg-result-about-toggle");
         if (!item || !toggle) return;
-        item.classList.toggle(OPEN_CLASS, open);
+        if (open) item.classList.add(OPEN_CLASS);
+        else afterSheetLeft(panel, () => panel.hidden && item.classList.remove(OPEN_CLASS));
         toggle.setAttribute("aria-expanded", String(open));
         if (!open) {
             panel.classList.remove("lg-result-about-panel--above", "lg-result-about-panel--end");
-            if (!document.querySelector(`#results-list ${PANEL_SELECTOR}:not([hidden])`)) setSheetScrim("about", false);
+            if (!document.querySelector(`#results-list ${PANEL_SELECTOR}:not([hidden])`)) window.LgSheets?.setScrim("about", false);
             if (panel.contains(document.activeElement)) toggle.focus({ preventScroll: true });
             return;
         }
         const url = parseResultUrl(item.querySelector("a.result-title")?.href || "");
         if (url && !panel.querySelector(".lg-result-about-content")) {
             panel.prepend(buildContent(item, url));
+            window.LgSheets?.wireSwipe(panel, PHONE_SHEET_QUERY, () => closePanel(panel));
         }
         closeOthers(panel);
         const sheet = PHONE_SHEET_QUERY.matches;
         panel.classList.toggle("lg-sheet", sheet);
-        setSheetScrim("about", sheet);
+        window.LgSheets?.setScrim("about", sheet, () => closeOthers(null));
         panel.focus({ preventScroll: true });
         if (sheet) return;
         // Open from the ⋮ towards the line end; flip when that runs off screen.
@@ -352,6 +362,7 @@ function setSheetScrim(owner, on) {
     }
 
     function onPointerDown(event) {
+        if (event.target?.id === "lg-sheet-scrim") return;
         document.querySelectorAll(`#results-list ${PANEL_SELECTOR}:not([hidden])`).forEach(panel => {
             if (!panel.closest(".lg-result-about")?.contains(event.target)) closePanel(panel);
         });

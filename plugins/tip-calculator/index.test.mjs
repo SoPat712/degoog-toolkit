@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import { slot } from "./index.js";
-import { parseTipQuery } from "./parse-tip-query.js";
+import { currencySign, parseTipQuery } from "./parse-tip-query.js";
 
 await slot.init({
   template:
@@ -99,6 +99,7 @@ test("a new target cancels the animation still running toward the old one", asyn
     `const animationDuration = 250;
      const currentValues = { totalBill: 0 };
      const activeAnimations = { totalBill: null };
+     let currencySign = "$";
      ${extractFunction(source, "formatCurrency")}
      ${extractFunction(source, "animateValue")}`,
     context,
@@ -176,4 +177,43 @@ test("the split says person or people the way each language does", async () => {
   assert.equal(await text("tip calculator", "en-US"), "{{ t:plugin-tip-calculator.people.one }}");
   assert.equal(await text("120$ split 4", "en-US"), "{{ t:plugin-tip-calculator.people.other }}");
   assert.equal(await text("tip calculator", "zh-CN"), "{{ t:plugin-tip-calculator.people.other }}");
+});
+
+test("the card keeps the sign of the money a search names", async () => {
+  for (const [query, sign] of [
+    ["20% tip on 50", "$"], ["tip calculator", "$"], ["tip on 80 canadian dollars", "$"],
+    ["€45 20% tip", "€"], ["split 90 euros 3 ways", "€"], ["£80 split 4 ways", "£"], ["tip 15% on 80 pounds", "£"],
+    ["15% tip on 2000 yen", "¥"], ["10% tip on 90 swiss francs", "CHF"],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.equal(currencySign(query), sign, query);
+  }
+
+  const template = await readFile(new URL("./template.html", import.meta.url), "utf8");
+  const card = await readFile(new URL("./card.js", import.meta.url), "utf8");
+  // The page's own numbers and the ones card.js writes when a value changes.
+  const shown = async (query) => {
+    await slot.init({ template });
+    const { html } = await slot.execute(query, { tab: "all" });
+    const sign = html.match(/data-currency="([^"]*)"/)[1];
+    const [, setSign] = card.match(/^\s*(currencySign = .*;)$/m);
+    const context = vm.createContext({ w: { getAttribute: () => sign } });
+    vm.runInContext(`let currencySign; ${setSign}; ${extractFunction(card, "formatCurrency")}`, context);
+    return [html.match(/id="tipcalc-total-bill">([^<]*)</)[1], html.match(/currency-symbol">([^<]*)</)[1], context.formatCurrency(1234.5)];
+  };
+  assert.deepEqual(await shown("20% tip on 50"), ["$0.00", "$", "$1,234.50"]);
+  assert.deepEqual(await shown("20% tip on 50 euros"), ["€0.00", "€", "€1,234.50"]);
+  assert.deepEqual(await shown("20% tip on 50 chf"), ["CHF\u00a00.00", "CHF", "CHF\u00a01,234.50"]);
+});
+
+test("a comma before two digits is a decimal, before three it groups", () => {
+  for (const [query, bill] of [
+    ["20% tip on 45,50", 45.5], ["20% tip on 1,250.50", 1250.5], ["20% tip on $1,200", 1200], ["$1,234,567 10% tip", 1234567],
+  ]) assert.equal(parseTipQuery(query).bill, bill, query);
+  assert.equal(parseTipQuery("hsl(120,50%,50%)"), null);
+});
+
+test("\"how much to leave\" asks for a tip", () => {
+  assert.deepEqual(parseTipQuery("how much to leave on 80 at 18%"), { bill: 80, tipPercent: 18, split: 1 });
+  assert.equal(parseTipQuery("how much to leave a job"), null);
 });

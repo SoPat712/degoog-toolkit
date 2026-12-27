@@ -1,4 +1,9 @@
 import { EVERYDAY_WORDS } from "./everyday-words.mjs";
+import { ENGLISH_LOOKING_RE, TRANSLATED_WORDS } from "./foreign-words.mjs";
+import { readSearchPhrases } from "./search-phrases.js";
+import {
+  cleanHtmlText, cleanWiktionaryText, decodeHtmlEntities, findWord, SECTIONS, WIKTIONARY_USER_AGENT,
+} from "./wiktionary.mjs";
 
 let template = "";
 let pluginFetch = (...args) => fetch(...args);
@@ -15,12 +20,11 @@ function basePath() {
   }
 }
 let dictionaryCache = null;
+let inOtherLanguages = () => [];
 
 const DICTIONARY_API_BASE =
   "https://api.dictionaryapi.dev/api/v2/entries/en";
 const WIKTIONARY_API_BASE = "https://en.wiktionary.org/api/rest_v1/page/definition";
-const DICTIONARY_USER_AGENT =
-  "Degoog-Toolkit-Dictionary/1.0 (https://github.com/SoPat712/degoog-toolkit)";
 const POWER_THESAURUS_API_URL = "https://api.powerthesaurus.org";
 const POWER_THESAURUS_WEB_URL = "https://www.powerthesaurus.org";
 const FETCH_TIMEOUT_MS = 8000;
@@ -28,6 +32,7 @@ const AUDIO_HOSTS = new Set([
   "api.dictionaryapi.dev",
   "ssl.gstatic.com",
   "www.gstatic.com",
+  "upload.wikimedia.org",
 ]);
 
 const POWER_THESAURUS_SEARCH_QUERY = `query SEARCH_QUERY($query: String!) {
@@ -341,7 +346,7 @@ const SINGLE_WORD_BLOCKLIST = new Set([
 const FALLBACK_TEMPLATE = `
 <div class="dslot-card" data-dslot-root data-dslot-word="{{word}}">
   <div class="dslot-head">
-    <div class="dslot-kicker">Dictionary</div>
+    <div class="dslot-kicker">Dictionary{{language}}</div>
     <div class="dslot-word-line">
       <h2 class="dslot-word">{{word}}</h2>
       {{phonetic_html}}
@@ -351,7 +356,7 @@ const FALLBACK_TEMPLATE = `
   {{body_html}}
   {{related_html}}
   {{origin_html}}
-  <div class="dslot-source">Data: {{dictionary_source}} · Related: <a href="https://www.powerthesaurus.org/" target="_blank" rel="noopener">Power Thesaurus</a></div>
+  <div class="dslot-source">Data: {{dictionary_source}}{{related_source}}</div>
 </div>`;
 
 export const slot = {
@@ -403,7 +408,7 @@ export const slot = {
     },
   ],
 
-  init(ctx) {
+  async init(ctx) {
     template = ctx?.template || FALLBACK_TEMPLATE;
     setPluginRouteBase(ctx);
     if (typeof ctx?.fetch === "function") {
@@ -414,6 +419,7 @@ export const slot = {
       "ext:define-slot:lookups",
       6 * 60 * 60 * 1000,
     );
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(nextSettings) {
@@ -436,76 +442,189 @@ export const slot = {
   },
 
   trigger(query) {
-    return Boolean(parseDictionaryQuery(query));
+    return Boolean(parseDictionaryQuery(query)) || readOtherLanguages(query).length > 0;
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
     const parsed = parseDictionaryQuery(query);
-    if (!parsed) return { html: "" };
+    const asked = readOtherLanguages(query);
+    const home = pageLanguage(context);
+    if (!asked.length) return { html: parsed ? (await answerInEnglish(parsed, context)).html : "" };
+    if (!parsed && isWordedInEnglish(query, asked) && !asked.some(({ lang }) => lang === home)) return { html: "" };
 
-    const [result, relatedTerms] = await Promise.all([
-      lookupDictionary(parsed.word, context, parsed.intent),
-      lookupPowerThesaurus(parsed.word, context),
-    ]);
-
-    // Wiktionary's definitions carry no word lists, and Power Thesaurus often
-    // turns servers away. The Free Dictionary API has both kinds.
-    const wanted = { synonym: "synonyms", antonym: "antonyms" }[parsed.intent];
-    if (wanted && result.source === "wiktionary" && !relatedTerms[wanted].length) {
-      const other = await lookupFreeDictionary(parsed.word, context);
-      if (other.data) {
-        const lists = normalizeDictionaryData(other.data, parsed.word);
-        for (const [key, kind] of [["synonyms", "synonym"], ["antonyms", "antonym"]]) {
-          relatedTerms[key] = mergeRelatedTerms(relatedTerms[key], lists[key], kind);
-        }
-      }
+    // "definition gift" is worded alike in English and in German. The page's language settles it, and the other
+    // reading gets its turn when the first one finds nothing.
+    if (parsed && !asked.some(({ lang }) => lang === home)) {
+      const answer = await answerInEnglish(parsed, context);
+      return { html: (answer.isMissing && (await answerInLanguage(query, asked, home, context)).html) || answer.html };
     }
-
-    if (result.status === "ok" || result.status === "incomplete") {
-      const entry = normalizeDictionaryData(result.data, parsed.word);
-      entry.source = result.source;
-      entry.synonyms = mergeRelatedTerms(
-        relatedTerms.synonyms,
-        entry.synonyms,
-        "synonym",
-      );
-      entry.antonyms = mergeRelatedTerms(
-        relatedTerms.antonyms,
-        entry.antonyms,
-        "antonym",
-      );
-
-      if (hasRenderableEntry(entry) && (!parsed.weak || hasIntentContent(entry, parsed.intent))) {
-        return { html: renderEntry(entry, parsed.intent, result.status) };
-      }
-    }
-
-    const relatedOnlyEntry = {
-      source: result.source,
-      word: parsed.word,
-      phonetic: "",
-      audioUrl: "",
-      origin: "",
-      definitions: [],
-      synonyms: relatedTerms.synonyms,
-      antonyms: relatedTerms.antonyms,
-    };
-    if (
-      hasRenderableEntry(relatedOnlyEntry) &&
-      (!parsed.weak || hasIntentContent(relatedOnlyEntry, parsed.intent))
-    ) {
-      return { html: renderEntry(relatedOnlyEntry, parsed.intent, result.status) };
-    }
-
-    if (parsed.explicit && (parsed.intent === "definition" || result.status === "not-found")) {
-      return { html: renderEmpty(parsed.word, result.status, result.source) };
-    }
-
-    return { html: "" };
+    const answer = await answerInLanguage(query, asked, home, context);
+    if (answer.html || answer.status !== "missing") return { html: answer.html };
+    // No word of that language, so it is an English one people met: "was bedeutet serendipity".
+    const word = cleanLookupWord(asked[0].word);
+    const { intent, what } = asked[0];
+    if (parsed) return { html: (await answerInEnglish(parsed, context)).html };
+    if (!word || (what && EVERYDAY_WORDS.has(word))) return { html: "" };
+    return { html: (await answerInEnglish({ word, intent, weak: intent === "definition" }, context, "en")).html };
   },
 };
+
+// The English searches in the phrase files. Asking what something is comes last: that is only a question about the
+// word when the dictionary has more to say than an everyday word.
+const ASKED = [
+  { search: "define ", intent: "definition" },
+  { search: "what does it mean ", intent: "definition", means: true },
+  { search: "synonyms for ", intent: "synonym" },
+  { search: "antonyms for ", intent: "antonym" },
+  { search: "how to pronounce ", intent: "pronunciation" },
+  { search: "etymology of ", intent: "origin" },
+  { search: "what is ", intent: "definition", means: true, what: true },
+];
+const FOREIGN_WORD_RE = /^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*$/u;
+const SCRIPT_OF = { ru: /^[\p{Script=Cyrillic}'’-]+$/u, uk: /^[\p{Script=Cyrillic}'’-]+$/u, zh: /^\p{Script=Han}+$/u };
+const TRANSLATED_QUESTION_RE = /^\s*(?:как|як)\s+(?:(?:правильно\s+)?(?:произносится|вимовляється)|по[\s-]другому\s+сказать)\s+(?!слово\s)/iu;
+const LATIN_WORD_RE = /^[\p{Script=Latin}\p{M}'’-]+$/u;
+
+/** The word a search in another language asks about: { word, intent, lang }, one for each language it may be in. */
+function readOtherLanguages(query) {
+  return inOtherLanguages(query).flatMap(({ search, lang, values }) => {
+    const kind = ASKED.find((one) => search.startsWith(one.search));
+    const word = String(values.word || "").normalize("NFC");
+    if (!kind || !FOREIGN_WORD_RE.test(word) || word.length > 48) return [];
+    if (lang !== "zh" && word.replace(/[^\p{L}]/gu, "").length < 2) return [];
+    const isOwnScript = (SCRIPT_OF[lang] || LATIN_WORD_RE).test(word);
+    // "que veut dire because" and "что значит serendipity" ask for a translation, and Translate answers those.
+    if (kind.means && !isOwnScript && (!LATIN_WORD_RE.test(word) || /[aeiouy]/i.test(word))) return [];
+    if (kind.means && !SCRIPT_OF[lang] && (TRANSLATED_WORDS.has(word.toLowerCase()) || ENGLISH_LOOKING_RE.test(word))) return [];
+    // Translate answers "как произносится schedule".
+    if (!isOwnScript && TRANSLATED_QUESTION_RE.test(query)) return [];
+    if (lang === "zh" && isOwnScript && word.length > 6) return [];
+    return [{ word, lang, intent: kind.intent, what: Boolean(kind.what), isForeign: Boolean(SCRIPT_OF[lang]) && !isOwnScript }];
+  });
+}
+
+// Accents in the question tell languages apart that share its words: "sinônimo de feliz" is Portuguese on any page.
+const LETTERS = { de: "äöüß", es: "áéíóúñü¿¡", fr: "àâçéèêëîïôùûœ’'", it: "àèéìòù’'", pt: "áâãàçéêíóôõú" };
+const SPANISH_ONLY = new Set(["cómo", "qué", "cuál", "cuáles", "etimología"]);
+function questionLanguage(query, word, langs) {
+  const words = query.normalize("NFC").toLowerCase().replace(word.toLowerCase(), " ").split(/\s+/);
+  if (langs.includes("es") && words.some((one) => SPANISH_ONLY.has(one.replace(/^¿/, "")))) return ["es"];
+  const marks = words.join("").match(/[^\x00-\x7f]/g);
+  const fitting = marks ? langs.filter((lang) => marks.every((mark) => LETTERS[lang]?.includes(mark))) : [];
+  return fitting.length < langs.length ? fitting : [];
+}
+
+// "standard definition" is worded alike in English, German and French, and English declines it on purpose.
+const ENGLISH_WORDING = new Set(["definition", "definitions", "def", "define", "meaning", "meanings", "synonym", "synonyms", "antonym", "antonyms", "etymology", "etymologies",
+  "pronunciation", "pronunciations", "pronounce", "origin", "origins", "defination", "definiton", "defintion", "defenition", "synonim", "synonims"]);
+function isWordedInEnglish(query, asked) {
+  if (/[^\x00-\x7f]/.test(query)) return false;
+  const lower = query.toLowerCase();
+  return asked.every(({ word }) => lower.replace(word.toLowerCase(), " ").split(/[^a-z']+/).every((one) => !one || ENGLISH_WORDING.has(one)));
+}
+
+const pageLanguage = (context) => String(context?.locale || context?.lang || "en").toLowerCase().split(/[-_]/)[0];
+
+async function answerInLanguage(query, asked, home, context) {
+  const fetcher = typeof context?.fetch === "function" ? (...args) => context.fetch(...args) : pluginFetch;
+  const { word } = asked[0];
+  // "синоним к слову happy" is about an English word: no Russian one has Latin letters.
+  if (asked[0].isForeign) return { html: "", status: "missing" };
+  const langs = asked.filter((one) => one.word === word).map(({ lang }) => lang);
+  const fitting = questionLanguage(query, word, langs);
+  const found = await findWord(word, langs, { fetcher, cache: dictionaryCache, home: fitting.length && !fitting.includes(home) ? fitting[0] : home });
+  if (found.status !== "ok") return { html: "", status: found.status };
+  const { intent, what } = asked.find(({ lang }) => lang === found.lang);
+  // "was ist liebe" is about love itself. The explanations are in English, so the English list tells.
+  const senses = found.meanings.flatMap(({ definitions }) => definitions.map(({ definition }) => definition.toLowerCase()));
+  if (what && senses.some((sense) => EVERYDAY_WORDS.has(sense.replace(/\s*\(.*$|^(?:an?|the|to)\s+/g, "")))) return { html: "", status: "ok" };
+  const related = (terms) => terms.map((term) => ({ ...makeSimpleRelatedTerm(term, "synonym"), search: query.replace(word, () => term) }));
+  const entry = {
+    ...normalizeDictionaryData([{ word: found.word, meanings: found.meanings, phonetic: found.phonetic,
+      phonetics: [{ audio: found.audio }], origin: found.origin }], found.word),
+    source: "wiktionary",
+    lang: found.lang,
+    title: found.title,
+    synonyms: related(found.synonyms),
+    antonyms: related(found.antonyms),
+  };
+  // Without the synonyms or the origin asked for, the word's meaning still helps, as it does in English.
+  return { html: hasRenderableEntry(entry) ? renderEntry(entry, intent, "ok", languageName(found.lang, home)) : "", status: "ok" };
+}
+
+function languageName(lang, home) {
+  try {
+    return new Intl.DisplayNames([home], { type: "language" }).of(lang) || "";
+  } catch {
+    return "";
+  }
+}
+
+/** The card for an English word. `isMissing` when there is no such word, rather than no answer from the dictionary. */
+async function answerInEnglish(parsed, context, lang = "") {
+  const label = lang ? languageName(lang, pageLanguage(context)) : "";
+  const [result, relatedTerms] = await Promise.all([
+    lookupDictionary(parsed.word, context, parsed.intent),
+    lookupPowerThesaurus(parsed.word, context),
+  ]);
+
+  // Wiktionary's definitions carry no word lists, and Power Thesaurus often
+  // turns servers away. The Free Dictionary API has both kinds.
+  const wanted = { synonym: "synonyms", antonym: "antonyms" }[parsed.intent];
+  if (wanted && result.source === "wiktionary" && !relatedTerms[wanted].length) {
+    const other = await lookupFreeDictionary(parsed.word, context);
+    if (other.data) {
+      const lists = normalizeDictionaryData(other.data, parsed.word);
+      for (const [key, kind] of [["synonyms", "synonym"], ["antonyms", "antonym"]]) {
+        relatedTerms[key] = mergeRelatedTerms(relatedTerms[key], lists[key], kind);
+      }
+    }
+  }
+
+  if (result.status === "ok" || result.status === "incomplete") {
+    const entry = normalizeDictionaryData(result.data, parsed.word);
+    entry.source = result.source;
+    entry.synonyms = mergeRelatedTerms(
+      relatedTerms.synonyms,
+      entry.synonyms,
+      "synonym",
+    );
+    entry.antonyms = mergeRelatedTerms(
+      relatedTerms.antonyms,
+      entry.antonyms,
+      "antonym",
+    );
+
+    const found = hasIntentContent(entry, parsed.intent);
+    if (hasRenderableEntry(entry) && (!parsed.weak || found)) {
+      return { html: renderEntry(entry, parsed.intent, result.status, label) };
+    }
+  }
+
+  const isMissing = result.status === "not-found";
+  const relatedOnlyEntry = {
+    source: result.source,
+    word: parsed.word,
+    phonetic: "",
+    audioUrl: "",
+    origin: "",
+    definitions: [],
+    synonyms: relatedTerms.synonyms,
+    antonyms: relatedTerms.antonyms,
+  };
+  const found = hasIntentContent(relatedOnlyEntry, parsed.intent);
+  if (hasRenderableEntry(relatedOnlyEntry) && (!parsed.weak || found)) {
+    return { html: renderEntry(relatedOnlyEntry, parsed.intent, result.status, label), isMissing };
+  }
+
+  if (parsed.explicit && (parsed.intent === "definition" || result.status === "not-found")) {
+    return { html: renderEmpty(parsed.word, result.status, result.source), isMissing };
+  }
+
+  return { html: "", isMissing };
+}
 
 export const slotPlugin = slot;
 export const routes = [
@@ -525,7 +644,8 @@ export const routes = [
 
       try {
         const response = await fetchWithTimeout(pluginFetch, source, {
-          headers: { Accept: "audio/*,*/*;q=0.1" },
+          // Wikimedia turns away requests that don't say who is asking.
+          headers: { Accept: "audio/*,*/*;q=0.1", "User-Agent": WIKTIONARY_USER_AGENT },
         });
 
         if (!response.ok) {
@@ -570,7 +690,8 @@ function setPluginRouteBase(ctx) {
 
 function parseDictionaryQuery(query) {
   const q = normalizeQuery(query);
-  if (!q || KEYWORD_TOOL_RE.test(q)) return null;
+  // Only a Latin word can match, and the first try on another script compiles every pattern again.
+  if (!/[a-z]/i.test(q) || KEYWORD_TOOL_RE.test(q)) return null;
 
   for (const { intent, pattern, trailing, weak } of QUERY_PATTERNS) {
     const match = q.match(pattern);
@@ -682,7 +803,7 @@ async function lookupWiktionary(word, context) {
   try {
     const response = await fetchDictionaryJson(fetcher,
       `${WIKTIONARY_API_BASE}/${encodeURIComponent(word)}`,
-      { headers: { Accept: "application/json", "User-Agent": DICTIONARY_USER_AGENT } });
+      { headers: { Accept: "application/json", "User-Agent": WIKTIONARY_USER_AGENT } });
     if (response.status === 404) {
       const result = { status: "not-found", data: null };
       await cacheSet(dictionaryCache, cacheKey, result, 30 * 60 * 1000);
@@ -1156,42 +1277,6 @@ function isLikelyPowerTermUrl(href, kind, text) {
   return slug && normalizedHref.includes(slug);
 }
 
-function cleanHtmlText(html) {
-  return decodeHtmlEntities(
-    String(html || "")
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " "),
-  )
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function cleanWiktionaryText(value) {
-  return cleanHtmlText(value)
-    .replace(/&#(x[0-9a-f]+|\d+);/gi, (entity, code) => {
-      const point = code[0].toLowerCase() === "x" ? parseInt(code.slice(1), 16) : parseInt(code, 10);
-      return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)
-        ? String.fromCodePoint(point) : entity;
-    })
-    .replace(/&(nbsp|ndash|mdash|hellip|lsquo|rsquo|ldquo|rdquo);/g, (_, name) => ({
-      nbsp: " ", ndash: "–", mdash: "—", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
-    })[name]).replace(/\s+/g, " ").replace(/\s+([,.;:!?])/g, "$1").trim();
-}
-
-function decodeHtmlEntities(value) {
-  return String(value || "")
-    .replace(/&quot;/g, '"')
-    .replace(/&#34;/g, '"')
-    .replace(/&#x22;/gi, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
-
 function hasRenderableEntry(entry) {
   return Boolean(
     entry.definitions.length ||
@@ -1286,7 +1371,7 @@ async function fetchDictionaryJson(fetcher, url, init) {
   }
 }
 
-function renderEntry(entry, intent, definitionStatus) {
+function renderEntry(entry, intent, definitionStatus, language = "") {
   const audioRoute = entry.audioUrl
     ? `${basePath()}${pluginRouteBase}/audio?src=${encodeURIComponent(encodeAudioUrl(entry.audioUrl))}`
     : "";
@@ -1301,6 +1386,8 @@ function renderEntry(entry, intent, definitionStatus) {
 
   return applyTemplate({
     word: esc(entry.word),
+    language: language ? ` · ${esc(language)}` : "",
+    related_source: entry.lang ? "" : RELATED_SOURCE,
     phonetic_html: entry.phonetic
       ? `<span class="dslot-phonetic">${esc(entry.phonetic)}</span>`
       : "",
@@ -1310,13 +1397,15 @@ function renderEntry(entry, intent, definitionStatus) {
       : intent === "definition" ? renderDefinitionNotice(definitionStatus) : "",
     related_html: renderRelated(entry.synonyms, entry.antonyms, intent, more("related")),
     origin_html: entry.origin ? renderOrigin(entry.origin, more("origin")) : "",
-    dictionary_source: renderDictionarySource(entry.word, entry.source),
+    dictionary_source: renderDictionarySource(entry.title || entry.word, entry.source, entry.lang),
   });
 }
 
-function renderDictionarySource(word, source) {
+const RELATED_SOURCE = ' · Related: <a href="https://www.powerthesaurus.org/" target="_blank" rel="noopener">Power Thesaurus</a>';
+
+function renderDictionarySource(word, source, lang = "en") {
   if (source === "wiktionary") {
-    const url = `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}#English`;
+    const url = `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}#${SECTIONS[lang]}`;
     return `<a href="${escAttr(url)}" target="_blank" rel="noopener">Wiktionary</a> ` +
       '(<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; text adapted)';
   }
@@ -1331,6 +1420,8 @@ function renderDefinitionNotice(status) {
 function renderEmpty(word, status, source) {
   return applyTemplate({
     word: esc(word),
+    language: "",
+    related_source: RELATED_SOURCE,
     phonetic_html: "",
     audio_button: "",
     body_html: renderDefinitionNotice(status),
@@ -1427,8 +1518,8 @@ function renderDefinitions(definitions, more = "") {
 
 function renderRelated(synonyms, antonyms, intent, more = "") {
   const groups = [];
-  const synonymGroup = renderRelatedGroup(t("synonyms"), synonyms, "synonym");
-  const antonymGroup = renderRelatedGroup(t("antonyms"), antonyms, "antonym");
+  const synonymGroup = renderRelatedGroup(t("synonyms"), synonyms, "synonym", intent);
+  const antonymGroup = renderRelatedGroup(t("antonyms"), antonyms, "antonym", intent);
 
   if (intent === "antonym") {
     if (antonymGroup) groups.push(antonymGroup);
@@ -1442,11 +1533,13 @@ function renderRelated(synonyms, antonyms, intent, more = "") {
   return `<div class="dslot-related"${more}>${groups.join("")}</div>`;
 }
 
-function renderRelatedGroup(label, terms, kind) {
-  const visibleTerms = terms.slice(0, settings.maxRelatedTerms);
+function renderRelatedGroup(label, terms, kind, intent) {
+  // Words from Wiktionary have no longer list behind "more", so the ones asked for show in full.
+  const isWiktionary = Boolean(terms[0]?.search);
+  const visibleTerms = terms.slice(0, isWiktionary && kind === intent ? 12 : settings.maxRelatedTerms);
   if (!visibleTerms.length) return "";
 
-  const remaining = Math.max(0, terms.length - visibleTerms.length);
+  const remaining = isWiktionary ? 0 : Math.max(0, terms.length - visibleTerms.length);
   const tags = visibleTerms.map((term) => renderTerm(term, kind)).join("");
   const serializedTerms = escAttr(JSON.stringify(terms));
   const more = remaining
@@ -1462,10 +1555,11 @@ function renderRelatedGroup(label, terms, kind) {
 function renderTerm(term, kind) {
   const item =
     typeof term === "string" ? makeSimpleRelatedTerm(term, kind) : term;
-  const word = cleanRelatedWord(item?.word);
+  // Another language's word is looked up with the question it was found by.
+  const word = item?.search ? item.word : cleanRelatedWord(item?.word);
   if (!word) return "";
 
-  const lookupWord = cleanLookupWord(word);
+  const lookupWord = item?.search ? word : cleanLookupWord(word);
   const rating =
     Number.isFinite(item.rating) && item.rating !== 0
       ? `<span class="dslot-rating" title="${t("powerRating")}">${esc(item.rating)}</span>`
@@ -1480,7 +1574,7 @@ function renderTerm(term, kind) {
         .join("")}</span>`
     : "";
   const wordControl = lookupWord
-    ? `<button class="dslot-term-word dslot-tag-button" type="button" data-dslot-lookup="${escAttr(lookupWord)}" aria-label="${t("lookUp")} ${escAttr(word)}">${esc(word)}</button>`
+    ? `<button class="dslot-term-word dslot-tag-button" type="button" data-dslot-lookup="${escAttr(lookupWord)}"${item.search ? ` data-dslot-search="${escAttr(item.search)}"` : ""} aria-label="${t("lookUp")} ${escAttr(word)}">${esc(word)}</button>`
     : `<span class="dslot-term-word">${esc(word)}</span>`;
 
   return `<span class="dslot-term">

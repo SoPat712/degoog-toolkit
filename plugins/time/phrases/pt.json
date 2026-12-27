@@ -1,0 +1,44 @@
+{
+  "groups": {
+    "in": ["em", "no", "na", "nos", "nas", "lá em", "lá no", "lá na", "aí em", "lá pra", "por", "lá para", "ali em", "aí no", "aí na", "na cidade de", "aqui em", "lá nos", "lá nas"],
+    "of": ["de", "do", "da", "dos", "das"],
+    "now": ["agora", "neste momento", "nesse momento", "atualmente", "agora mesmo", "hoje", "no momento", "agora agora", "agorinha", "agora exatamente", "exatamente", "de momento", "neste exato momento", "nesse exato momento", "neste instante", "nesse instante", "já", "então", "a esta hora", "mesmo", "ao certo", "no presente momento", "atual"],
+    "what": ["que horas são", "que horas sao", "que hora é", "que horas é", "que hora são", "q horas são", "que horas", "que hora", "quantas horas são", "quantas horas", "são que horas", "que horas tem", "que horas têm", "que horas serão", "que horas estão", "qual é a hora", "qual a hora", "qual a hora certa", "qual o horário", "qual é o horário", "qual o horário atual", "qual a hora atual", "que hrs são", "q hrs sao", "que hs são", "q hs são", "qe horas são", "ki horas são", "que oras são", "q oras são", "que horas tão", "que horas sam", "que horas seriam", "que hora seria", "que horas marca", "que horas eles têm", "que horas temos", "quantas horas tem", "quantas horas têm", "que horário é", "que horário está", "que horário", "qual é a hora atual", "qual é a hora certa", "qual é a hora local", "qual a hora local", "qual é a hora local atual", "qual é o horário atual", "qual é o horário local", "qual o horário local", "qual a hora exata", "qual é a hora exata", "são quantas horas", "é que horas", "que horas estamos", "que horas é que são", "que horas são que"],
+    "clock": ["hora atual", "a hora atual", "hora actual", "hora certa", "a hora certa", "hora exata", "hora exacta", "hora local", "a hora local", "horário atual", "horário local", "horário agora", "fuso horário", "o fuso horário", "hora local atual", "a hora local atual", "hora atual local", "horário local atual", "horário atual local", "horário certo", "horário exato", "horário oficial", "hora oficial", "hora certa atual", "horas certas", "data e hora", "hora e data", "data e hora atual", "hora mundial", "relógio", "relógio mundial", "horário de agora", "hora de agora", "hora em tempo real", "horário em tempo real"],
+    "there": ["lá", "aí", "ali", "por lá", "por aí", "lá agora", "aí agora"],
+    "tell": ["me dá", "me dê", "dá-me", "dê-me", "me fala", "me fale", "fala", "me informe", "me informa", "mostra", "mostre", "me mostra", "me mostre", "preciso saber", "preciso", "podes dar-me", "pode me dar", "podia dizer-me", "poderia me dizer", "quero", "me diz aí", "diz aí", "consegue me dizer"]
+  },
+  "asks": {
+    "time in {place}": [
+      "{now} {in} {place:4} {there?} {what} {now?}",
+      "{what} {now?} {there?} {now?} {in} {place:5} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{tell} {what} {now?} {in} {place:5} {now?}",
+      "{tell} (a hora|hora|as horas|horas|o horário|horário) {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{tell?} {clock} {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{in} {place:4} {there?} {now?} {clock} {now?}",
+      "{tell?} {clock} {place:3} {now?}",
+      "{what} {now?} {in} {place:5} {now?}",
+      "{in} {place:4} {what} {now?}",
+      "{clock} {now?} {in} {place:5} {now?}",
+      "{clock} {of} {place:5} {now?}",
+      "qual (é|e)? (o)? fuso horário {of} {place:5}",
+      "(hora|a hora|horas|as horas|horário) {now?} {in} {place:4} {now?}",
+      "{clock} {place:3} {now?}",
+      "{place:3} {clock}"
+    ],
+    "time in {city}": [
+      "(hora|horas|a hora|horário) {of?} {city} {now?}",
+      "{city} (hora|horas|horário) {now?}",
+      "{city} {what} {now?}",
+      "{what} {city} {now?}",
+      "{city} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{what} {now?} {there?} {now?} {city} {now?}",
+      "{city} {now} (hora|horas|horário)",
+      "(hora|horas|horário) {city} {now} {there?}"
+    ],
+    "what time is it": ["{what} {now?} (aqui)?", "(a hora|hora certa|a hora certa|hora atual|hora exata|horas agora) {now?}", "(tem|tens|você tem|me dá|me diz) (as)? horas"]
+  },
+  "extra": ["então", "afinal", "exatamente", "mesmo", "por favor", "lá", "aí", "ali", "neste momento", "mais ou menos", "realmente", "ok", "oi", "olá", "obrigado", "obrigada", "atualmente", "por acaso", "ao certo", "né"],
+  "not": ["filme*", "livro", "verão", "inverno", "diferença", "mudança", "ônibus", "autocarro*", "voo", "voos", "jogo", "jogos", "abertura", "fecho", "funcionamento", "abre", "fecha", "missa", "nascer", "pôr", "trem", "comboio*", "metrô", "extra", "extras", "trabalho", "pico", "oração", "mapa", "conversor", "música", "letra", "aula*", "museu", "inglês", "espanhol", "francês"]
+}

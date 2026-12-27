@@ -1,0 +1,108 @@
+{
+  "asks": {
+    "flip a coin": [
+      "{throw} {piece} {coin?}",
+      "{piece} {throw} {coin?}",
+      "{coin} {throw?} {piece?}",
+      "{piece} {coin} {throw?}",
+      "{throw} {coin} {piece?}"
+    ],
+    "roll a die": ["{dice} {throw?}", "{throw} ({dice}|{die})", "{die} {throw}"],
+    "roll d20": ["{twenty} {throw?}", "{throw} ({twenty}|{dtwenty})", "{dtwenty} {throw}"],
+    "random number between {number1} and {number2}": [
+      "{pick?} {random} {from?} {number1} {to?} {number2} {pick?}",
+      "{from?} {number1} {to?} {number2} {pick?} {random} {pick?}",
+      "{pick?} {draw?} {digits} {from} {number1} {to} {number2} ({draw}|{pick})?",
+      "{from?} {number1} {to} {number2} ({draw}|{pick})? {digits} ({draw}|{pick})?",
+      "{pick?} {digits} {draw} {from} {number1} {to} {number2}",
+      "{draw} {from?} {number1} {to} {number2} {pick?}",
+      "{from?} {number1} {to} {number2} {draw} {pick?}"
+    ],
+    "random number between 1 and {number}": [
+      "{pick?} {random} {upto} {number} {pick?}",
+      "{upto} {number} {pick?} {random}",
+      "{pick} {digits} {upto} {number}"
+    ],
+    "random number": [
+      "{pick?} {random} {pick?}",
+      "{pick} {draw?} {digits}",
+      "{draw} {digits}",
+      "{digits} {draw} {pick?}"
+    ],
+    "yes or no": ["({draw}|{pick})? {yesno} {draw?}"],
+    "magic 8 ball": ["{ball}"],
+    "should i {text} yes or no": [
+      "(devo|eu devo|deveria|eu deveria|será que|será que devo|será que eu devo|posso) {text} sim ou não"
+    ]
+  },
+  "groups": {
+    "coin": [
+      "cara ou coroa", "coroa ou cara", "cara coroa", "cara e coroa", "no cara ou coroa", "ao cara ou coroa",
+      "moeda ao ar", "moeda virtual", "lançamento de moeda"
+    ],
+    "piece": ["moeda", "a moeda", "moedinha"],
+    "throw": [
+      "jogar", "jogue", "joga",
+      "lançar", "lance", "lança",
+      "atirar", "atire", "atira", "tirar", "tire", "tira",
+      "girar", "gire", "gira", "faz girar", "rolar", "role", "rola",
+      "sortear", "sorteio"
+    ],
+    "dice": [
+      "dado virtual", "dados virtuais", "dado online", "dado de 6 lados", "dado 6 lados", "dado de seis lados",
+      "dado de 6 faces", "dado de jogo", "lançamento de dado", "rolagem de dados", "rolador de dados",
+      "simulador de dados", "simulador de dado"
+    ],
+    "die": ["dado", "dados", "dadinho", "dado normal"],
+    "twenty": [
+      "dado de 20 lados", "dado 20 lados", "dado de vinte lados", "dado de 20 faces", "dado 20 faces", "dado d20",
+      "d20 dado"
+    ],
+    "dtwenty": ["d20", "1d20", "dado de 20", "dado 20"],
+    "random": [
+      "número aleatório", "números aleatórios", "número ao acaso", "número à sorte", "número sorteado",
+      "número para sorteio",
+      "número random", "número randômico", "dígito aleatório",
+      "gerador de números", "gerador de número", "gerador de números aleatórios", "gerador de número aleatório",
+      "gerador números aleatórios", "gerador número aleatório", "gerar número", "gerar números",
+      "sortear número", "sortear números", "sorteio de números", "sorteio de número", "sorteio número",
+      "sorteio números", "sorteador de números", "sorteador de número", "sorteador números", "sorteador número",
+      "número aleatóreo"
+    ],
+    "digits": ["número", "número qualquer", "numerozinho", "numerinho", "cifra", "número inteiro"],
+    "pick": [
+      "escolha", "escolhe", "escolher", "selecione",
+      "me dê", "me dá", "dá-me", "dê-me", "me dar", "diga", "diz", "me diga", "me diz", "diz-me", "fale", "fala",
+      "me fale", "me fala", "pense em", "pensa em", "pense num", "pensa num",
+      "tirar", "tire", "tira", "gerar", "gere", "gera"
+    ],
+    "draw": [
+      "aleatório", "aleatórios", "aleatoriamente", "de forma aleatória", "ao acaso", "à sorte", "random",
+      "randômico", "qualquer", "sortear", "sorteie", "sorteia", "sorteio", "sorteador", "sorteado", "por sorteio",
+      "para sortear", "pra sortear"
+    ],
+    "from": [
+      "entre", "entre o", "entre os", "de", "do", "desde", "que esteja entre", "compreendido entre", "no intervalo",
+      "no intervalo de", "dentro de"
+    ],
+    "to": ["e", "e o", "a", "ao", "até", "até o"],
+    "upto": ["até", "até o", "menor que"],
+    "yesno": ["sim ou não", "não ou sim", "um sim ou um não", "roleta sim e não", "gerador de sim ou não"],
+    "ball": [
+      "bola 8 mágica", "bola mágica 8", "bola oito mágica", "bola mágica número 8", "bola mágica sim ou não",
+      "magic 8 ball português", "magic 8 ball em português"
+    ]
+  },
+  "extra": [
+    "por favor",
+    "quero", "eu quero", "queria", "preciso de", "eu preciso de", "pode", "você pode", "consegue", "faz", "faça",
+    "fazer", "vamos", "bora", "vamos de", "simular", "simula",
+    "por mim", "para mim", "pra mim", "para nós", "pra gente", "só", "agora", "já", "rápido", "de novo",
+    "outra vez", "uma vez", "ao ar", "para cima", "pra cima", "para o alto",
+    "um", "uma", "o", "os",
+    "para decidir", "pra decidir", "decidir", "decidir no", "decidir na", "decida", "resposta", "responda",
+    "responde", "me responda", "me responde", "responda com", "oráculo", "roleta", "roleta do", "roda",
+    "online", "grátis", "virtual", "google", "do google", "simulador", "gerador", "app",
+    "aí"
+  ]
+}

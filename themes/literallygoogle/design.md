@@ -158,7 +158,7 @@ Never crop or fade a card to make it shorter: it is a short version, a row, or w
 - `data-compact-only hidden` on parts only the short version has. Always ship them with `hidden`, so other themes never show them.
 - The theme sets `data-compact-state="closed"` or `"open"` on the card root. Scope a card's short-version styles to that attribute.
 
-**Top:** one `44px` row: degoog's own "d" (`.lg-logo-mark`, plain shapes, because degoog rewrites `url(#…)` references in templates), the search bar, then the gear or Apps Pocket's launcher with the gear in it. While the field has focus the bar takes the room of the buttons beside it; they come back `0.2s` after, so a tap on a button inside the bar still lands. Below 360px the image button steps aside for the words of a finished search.
+**Top:** one `44px` row: degoog's own "d" (`.lg-logo-mark`, plain shapes, because degoog rewrites `url(#…)` references in templates), the search bar, then the gear or Apps Pocket's launcher with the gear in it. While the field has focus the bar takes the room of the buttons beside it; they come back `0.2s` after, so a tap on a button inside the bar still lands. Below 360px the image button steps aside for the words of a finished search. The camera icon and the magnifier are centered 24px and 25px from the bar's ends, and the icons of the open list stand right below them. The list ends after a whole row above the keyboard (`--lg-list-room`, from `visualViewport`) and scrolls from there.
 
 **Tabs:** four tabs, More and the filter icon always fit without scrolling. The gap between them narrows from `24px` to `16px` on small phones; where that isn't enough (320px, long words) `search.js` folds more tabs under More (`tabCountThatFits()`), and only while the phone layout is on.
 
@@ -197,7 +197,7 @@ JS sets fixed fluid column values so CSS grid cannot shrink the main column befo
 - **All widths:** enabled edge arrows are visible whenever the list overflows. The previous arrow disappears at the beginning, the next arrow disappears at the end, and both disappear when everything fits. The scroll list fades out (`mask-image`) under an enabled arrow, and a tapped item (More, Filter) scrolls into view clear of the arrows (`scroll-padding-inline`). Inactive tabs show a gray underline on keyboard focus, and on hover only under `@media (hover: hover)` so a tap does not leave it behind; the active underline retains its selected color without changing geometry.
 - The rail is mounted at **all** widths (it owns the scroll container and the grid grouping); the difference is just what lives inside the scroll and whether the arrows are visible.
 - Images/Videos (`media-mode`) and bang-command pages are exempt from the grid — `#results-tabs` keeps its full-width flex layout there.
-- **Four tabs plus More.** The rail wraps core's tabs in `.lg-results-tabs__list` (the `role=tablist` owner), followed by the `#lg-tabs-more` menu button. The first four tabs stay in the row: the saved tab order when one exists (`/api/settings/tab-order`; core already applied it to the DOM), else Web, Images, Videos and News, topped up in DOM order. An active tab from the rest gets `.lg-tab-extra` (CSS `order: 1`, after the four). A lone extra tab is shown instead of a one-item menu. Folded tabs get `.lg-tab-overflow`: visually hidden but **not** `display: none`, so core's tab shortcuts (which skip `display: none`) still cycle through them; arrows skip them. The menu (`#lg-tabs-more-menu`, on `<body>`) mirrors labels and `aria-disabled`, and activating an item clicks the original tab so core's handler runs.
+- **Four tabs plus More.** The rail wraps core's tabs in `.lg-results-tabs__list` (the `role=tablist` owner), followed by the `#lg-tabs-more` menu button. The first four tabs stay in the row: the saved tab order when one exists (`/api/settings/tab-order`; core already applied it to the DOM), else Web, Images, Videos and News, topped up in DOM order. An active tab from the rest gets `.lg-tab-extra` (CSS `order: 1`, after the four). A lone extra tab is shown instead of a one-item menu. Folded tabs get `.lg-tab-overflow`: visually hidden but **not** `display: none`, so core's tab shortcuts (which skip `display: none`) still cycle through them; arrows skip them. The menu (`#lg-tabs-more-menu`, on `<body>`) mirrors labels and `aria-disabled`, and activating an item clicks the original tab so core's handler runs. Core builds its plugin tabs again when the visitor comes back to the page and forgets which one is open; `keepOpenTab` marks it again.
 - **Tab labels.** Core only capitalises engine types. `tab:engine:` tabs whose text is still that default get theme labels (it → IT, repos → Repos, file → Files, music → Music, science → Science); translated or plugin-named tabs are left alone.
 
 ### Removed: desktop stack band (`lg-results-layout-single`)
@@ -218,12 +218,12 @@ A previous version of this theme had a third layout state — a "desktop stack b
 
 ### Images Sources pill (`#lg-image-sources-pill`)
 
-Images show one pill instead of an engine row: "7 sources · 1 failed" (the failure part only when something failed). Desktop: the end of the tabs row. Phones: the last item of the scrolling tab list, where Filter sits on other tabs. The related-search chips are the only row above the grid.
+Images show one pill instead of an engine row: "7 sources · 1 failed" (the failure part only when something failed). Desktop: the end of the tabs row. Phones: the end of the tab row, where Filter sits on other tabs; only a red dot says there that something failed, and fewer tabs stay in the row so the pill always fits. The related-search chips are the only row above the grid.
 
 | Part | Detail |
 | --- | --- |
 | Data | Core's own Engine Performance rows in `#image-engine-panel` (name, "N results · Xms", failure tooltip, retry link). The panel re-renders from the same observer while engines stream in. |
-| Panel | `#lg-image-sources-panel` on `<body>` (`role=dialog`): status text, engines that returned images with count and time, failed engines with Retry, engines with no images folded into one expandable row, and an Engine settings link. Desktop: anchored under the pill. Phones: bottom sheet with `#lg-sheet-scrim`. |
+| Panel | `#lg-image-sources-panel` on `<body>` (`role=dialog`): status text, engines that returned images with count and time, failed engines with Retry, engines with no images folded into one expandable row, and an Engine settings link. Desktop: anchored under the pill. Phones: bottom sheet with `#lg-sheet-scrim`, which closes the sheet on the finished tap, so the tap never reaches the page below. `[hidden]` slides the sheet out through a delayed `display`; a browser without that closes it at once. |
 | Filter | Checkboxes drive the existing `data-lg-engine-filter`. Unticking from "all" keeps the others; the last checked source cannot be unticked; ticking every source clears the filter. Sources that answer after a filter was chosen join it. |
 | Retry | Clicks core's `.engine-retry-link`, so core runs the request and re-renders its rows. |
 | Keyboard | The pill is a button with `aria-expanded`. Opening focuses the panel; Escape closes and returns to the pill; tabbing out of either end closes and returns to the pill. |
@@ -339,7 +339,7 @@ Theme JS (`scripts/search.js`) hoists the notice into `#results-meta` **only on 
 
 - `#results-header`: `position: sticky; top: 0` from 768px (it scrolls with the page on phones), `z-index: 120`, `background: var(--bg)`; `.scrolled` adds the bottom border.
 - Image filter control: one fixed surface expands from a 56px circle to its content height in 320ms. See **FAB (image filters)** below.
-- Media preview panel: docked beside the grid only from 1000px. Below that it is a bottom sheet (`position: fixed`, full width, `--mp2-panel-width: 100vw`), as on phones; core docks from 768px, so the 768–999px band puts its sheet geometry back. A docked panel there left the grid three ~80px columns. The image Filter button hides while the sheet is open.
+- Media preview panel: docked beside the grid only from 1000px. Below that it is a bottom sheet (`position: fixed`, full width, `--mp2-panel-width: 100vw`), as on phones; core docks from 768px, so the 768–999px band puts its sheet geometry back. A docked panel there left the grid three ~80px columns. The sheet slides over the image Filter button.
 - Media preview panel (desktop docked, ≥1000px): `position: sticky`; outer shell `overflow: hidden` with full `border-radius`; scroll on `.mp2-body` so the scrollbar stays inside the rounded card. Panel width stays at CSS `--mp2-panel-width: min(30rem, calc(100vw - 2rem))` — do not shrink it dynamically to the grid gap.
 - LiterallyApple media preview: the header stays a bordered pill, but its inline padding is `calc(1rem - 1px)` so the favicon and the close button sit on `.mp2-body`'s `1rem` content edge (the image card, title, actions). The related grid drops core's inline padding (`clamp(1rem, 4vw, 1.25rem)`) and uses the same edge, so docked and sheet panels have one left and one right edge.
 
@@ -407,7 +407,11 @@ When the desktop preview pane is open, degoog core adds `.selected` to the activ
 
 The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data-lg-*-cols` attributes are gone). When the docked preview opens (≥1000px), `#results-main` simply shrinks in the flex row and core's column steps re-flow the grid; as a bottom sheet (below 1000px) the preview is out of the row and the grid keeps its full width.
 
-**Phones (<480px):** core keeps at least three columns, so each image card shows one title line and no source row.
+**Phones (<480px): two columns, as on Google.** Core never uses fewer than three. The CSS hides every column after the second, and `scripts/search.js` (`dealImageCards`) watches the grid and deals each card core adds, in result order, to the shorter of the first two. Core reads its columns from the page each time, so streaming, endless scrolling and ranking go on as usual; turning the phone deals the cards into three columns and back. Core also turns the preview's arrows off by its own columns, so `syncPreviewArrows` sets them by what is really before and after the open picture. A card shows one title line and its site without `www.`.
+
+**Scores decide the order, also for late engines.** Core never moves a picture that is on screen, so what a slow engine finds lands below it however high it scores. The themes set a ranking through `window.degoog.results` that sorts by score each time an engine answers, even after scrolling. Results of a later page stay behind the pages before it. Core uses the ranking that was set last, so a plugin that ranks pictures itself wins.
+
+**Pictures keep their own shape** at every width (see "Image card load sequencing"). Heights are kept between 45% and 160% of the column's width, and a faint tint gives pictures on white an edge.
 
 **Videos:** YouTube thumbnails are 4:3 frames with letterbox bars; `.degoog-result--thumb--video` is a 16:9 box with `object-fit: cover`, which crops the bars.
 
@@ -418,24 +422,30 @@ The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data
 Titles and sources render immediately, independently of thumbnail readiness.
 Slow or failed images must not hide result text or collapse its reserved space.
 
-**A box a visitor has seen never changes size.** Engines send no image sizes, so every `.image-thumb` reserves a 4:3 box (`object-fit: cover`, `object-position: 50% 30%`). An IntersectionObserver marks cards that have been on screen. When a thumbnail finishes (load or final error): a card that has been seen keeps its 4:3 box; a card that finished while still off screen gets `.lg-thumb-natural` and takes the image's own shape before anyone sees it. Until a card has been measured once, it keeps the box. The first screen is therefore a regular 4:3 grid and the masonry shapes start below it. Measured on replayed searches: the 4:3-to-natural switch was the only remaining source of visible jumps (CLS ~0.05–0.08); with the lock it is 0. The source row also reserves `min-height: 1rem` so the favicon appearing after the text does not push later cards down.
+**A picture that is showing never moves.** Engines send no image sizes, so every `.image-thumb` reserves a 4:3 box (`object-fit: cover`, `object-position: 50% 30%`) and shimmers. `showPendingThumbs()` then shows pictures from the top of a column down: a card below the viewport takes its picture's shape (`.lg-thumb-natural`) at once; one on screen waits up to 500ms for the pictures above it; one above the viewport, or with a picture already showing below it on screen, keeps the 4:3 box. Placeholders and their titles on the first screen can therefore shift once while the first pictures arrive. That is the price of whole pictures there; the first screen used to be a plain 4:3 grid that cropped them. The source row reserves `min-height: 1rem` so the favicon appearing after the text does not push later cards down.
 
 | Layer | Mechanism |
 | --- | --- |
 | Thumb shimmer | `.image-thumb-wrap::before` animation until `.image-thumb-wrap.loaded` |
 | Thumbnail readiness | `.image-card.lg-img-loaded` is set when **`.image-thumb`** fires `load` / `error` (`markImageThumbLoaded()`). It must not gate metadata visibility. |
-| Box shape | `settleImageThumbShape()` adds `.lg-thumb-natural` to the wrap only for loaded cards that were measured off screen and never seen. Failed thumbnails settle the same way (`lg-thumb-error` keeps the 4:3 box unless natural). |
+| Box shape | `showPendingThumbs()` adds `.loaded` when a picture may show and `.lg-thumb-natural` when it may take its own shape. Failed thumbnails go through the same steps (`lg-thumb-error` keeps the 4:3 box unless natural). |
 | Metadata | `.image-info` remains visible and reserves its normal text space while the thumbnail loads. |
 
 ## Motion
 
 | Duration | Easing | Use |
 | --- | --- | --- |
-| `120ms` | ease | Hover, toggle, pill state |
-| `180ms` | ease | Toasts |
-| `220–250ms` | ease / custom cubic | Drawer open |
+| `--lg-motion-state` (`120ms`) | ease | Hover, toggle, chevron, pill state |
+| `--lg-motion-appear` (`180ms`) | ease | Toasts, lightbox |
+| `--lg-sheet-in` (`220ms`) | ease-out | Bottom sheets and their scrim, opening |
+| `--lg-sheet-out` (`200ms`) | ease-in | Bottom sheets and their scrim, closing |
+| `280ms` | ease | Docked image preview, closing |
 | `320ms` | cubic-bezier(.2, .8, .2, 1) | Single image-filter surface width/height |
 | `140–240ms` | ease | Filter content opacity/translation |
+
+New rules use these variables instead of their own times. LiterallyApple uses `--la-duration` and `--la-ease` for the first two and has the same sheet variables.
+
+**Bottom sheets:** Sources and About this result (phones) and the image preview (below 1000px) are the same kind of sheet: a grab handle, a slide up and down with no fade, and a drag down from the top of their content that closes them. `search.js` owns this (`setSheetScrim`, `wireSheetSwipe`) and shares it with `result-about.js` through `window.LgSheets`. A long drag slides on from the finger; a short one springs back. The image preview has no scrim, so the grid behind it stays usable.
 
 Philosophy: quick feedback on controls; slower only for spatial hierarchy (drawers, FAB morph). Motion should support hierarchy, not call attention to itself.
 
@@ -455,7 +465,7 @@ cannot move the glyph during rotation. Reduced-motion preferences skip the spin.
 
 ## Menus, drawers, and sidebars
 
-- Desktop filter menus: Google-like popovers — compact, rounded, light shadow, tight row spacing.
+- Menus and popovers (More tabs, Sources, About this result, web filters, the image preview's ⋮ menu): one look, `--lg-popover-bg` and `--lg-popover-shadow` without a border.
 - Mobile image filters: content-sized expanding button; physical left/right placement follows the selected setting (auto follows language/direction).
 - Drawer headers: title, close control, bottom border — no extra decoration.
 - Engine performance, related searches, and knowledge cards share the same card shell language.
@@ -539,10 +549,10 @@ Bang-command pages (`.lg-command-mode` and pages whose results hold `.command-re
 
 The theme owns the `result` template (`search-templates/result.html`, a copy of core's with the same ids, flags and `{{#if}}` blocks). Line 1 is the site, line 2 the breadcrumb, and a ⋮ sits at the right.
 
-- `scripts/result-about.js` (loaded after `search.js`; degoog wraps each theme script separately, so it repeats the few helpers it needs) turns line 1 into the hostname without `www.` and line 2 into `https://host › seg › seg`. Segments are flex items on a one-line, overflow-hidden wrapping row, so the visible crumb always ends on a whole segment at any width. Query and hash stay in the panel's full URL. A wrapped flex row spans its whole container, so a ResizeObserver on `.lg-result-site-line` caps the crumb row at its visible first line; the ⋮ stays right after the last visible segment.
+- `scripts/result-about.js` (loaded after `search.js`; degoog wraps each theme script separately, so it repeats the few helpers it needs) turns line 1 into the hostname without `www.` and line 2 into `https://host › seg › seg`. Segments are flex items on a one-line, overflow-hidden wrapping row, so the visible crumb always ends on a whole segment at any width. Each segment links to its own level and the last one to the result; they look like plain text until hovered and stay out of the Tab order. Query and hash stay in the panel's full URL. A wrapped flex row spans its whole container, so a ResizeObserver on `.lg-result-site-line` caps the crumb row at its visible first line; the ⋮ stays right after the last visible segment.
 - The engine chips move into the panel ("Found by"). The `.result-engines` element is kept (core's streaming compares its text with the result's sources, and the engine filter reads its tags); its `{{#each}}` is written on one line so that text matches.
 - **Core's menu is the panel.** With `show_actions`, `#result-actions-toggle-N` is the ⋮ and `#result-actions-menu-N` is the panel; core still toggles `hidden`, closes on outside click and Escape, and handles its buttons, which sit under "Your instance". The theme only observes `hidden` to fill the panel, place it and manage focus. Without `show_actions` the theme adds the same structure without core ids.
-- Desktop: popover under the ⋮ (opens upwards, or scrolls into view, when it does not fit). Phones: bottom sheet with `#lg-sheet-scrim`. The open result drops `content-visibility` and core's stream-in animation, which would otherwise clip the popover and contain the fixed sheet.
+- Desktop: popover under the ⋮ (opens upwards, or scrolls into view, when it does not fit). Phones: the same bottom sheet as Sources. The open result drops `content-visibility` and core's stream-in animation, which would otherwise clip the popover and contain the fixed sheet.
 - Links: `site:` search (through `window.degoog.search` on a plain click), Google Translate's URL translation into the page language, and the Wayback Machine. Core's replace action rewrites the title link, and the header follows it.
 - No-JS pages use the same template: line 1 shows the host as given, line 2 core's plain cite, and the engine chips stay under the snippet.
 

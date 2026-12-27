@@ -193,7 +193,7 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         assert.deepEqual(moves, [-1], 'the preview behind the lightbox stays put');
     });
 
-    test(`${theme}: preview arrow keys stop at the ends of the grid`, () => {
+    test(`${theme}: preview arrows follow the grid and stop at its ends`, () => {
         const clicks = [];
         const card = (top, left, selected = false) => ({
             offsetParent: {}, selected,
@@ -217,6 +217,76 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         cards[2].selected = true;
         context.navigatePreviewByVisualOrder(1);
         assert.deepEqual(clicks, [cards[0]], 'the last picture does not wrap to the first');
+
+        // Core turns an arrow off when the column beside the picture is empty.
+        const arrows = { prev: { disabled: true }, next: { disabled: true } };
+        const panel = {
+            classList: { contains: () => true },
+            querySelector: selector => arrows[selector.replace('#media-preview-', '')],
+        };
+        context.isVideosTabActive = () => false;
+        const off = index => {
+            cards.forEach((item, at) => { item.selected = at === index; });
+            context.syncPreviewArrows(panel);
+            return [arrows.prev.disabled, arrows.next.disabled];
+        };
+        assert.deepEqual(off(1), [true, false], 'the first picture only has a next one');
+        assert.deepEqual(off(0), [false, false], 'one in between has both');
+        assert.deepEqual(off(2), [false, true], 'the last one only has a previous one');
+    });
+
+    test(`${theme}: engine scores decide the order of pictures, however late they arrive`, () => {
+        const start = source.indexOf('/* Core never moves a picture that is on screen');
+        const code = source.slice(start, source.indexOf('/* Core packs the image columns', start));
+        assert.ok(start > 0 && code.length > 500);
+        const picture = (name, score) => ({ url: `https://example.com/${name}`, name, score });
+        let list = [], settled = false, search = 1, ranking = null, sets = 0, grid = {}, ready;
+        const results = {
+            current: () => ({ search, settled }),
+            list: () => [...list],
+            setRanking(id, value) { ranking = value; sets++; },
+        };
+        const context = vm.createContext({
+            window: {
+                degoog: { results },
+                addEventListener(type, listener, capture) {
+                    assert.equal(type, 'degoog-results-ready');
+                    assert.equal(capture, true, 'set before a plugin sets its own ranking, which then wins');
+                    ready = listener;
+                },
+            },
+            document: { querySelector: () => grid },
+            onReady: callback => callback(),
+        });
+        grid = null;
+        vm.runInContext(code, context);
+        assert.equal(sets, 0, 'the Web tab keeps its own order');
+        grid = {};
+        const show = next => {
+            list = next;
+            ready();
+            list = [...list].sort(ranking.compare);
+            return list.map(item => item.name).join(' ');
+        };
+        assert.equal(show([picture('a', 10), picture('b', 9)]), 'a b');
+        const late = [picture('late1', 100), picture('late2', 10)];
+        assert.equal(show([...list, ...late]), 'late1 a late2 b', 'a late engine with a high score goes on top');
+        settled = true;
+        assert.equal(show(list), 'late1 a late2 b');
+        assert.equal(show([...list, picture('next1', 50), picture('next2', 40)]), 'late1 a late2 b next1 next2',
+            'a later page stays behind the first');
+        assert.equal(show([...list, picture('last', 90)]), 'late1 a late2 b next1 next2 last');
+        const again = picture('again', 70);
+        assert.equal(show([list[0], again, ...list.slice(1)]), 'late1 again a late2 b next1 next2 last',
+            'an engine that is tried again takes its place too');
+        assert.equal(sets, 1, 'set once for each search');
+        search = 2; settled = false;
+        assert.equal(show([picture('next1', 1), picture('b', 2)]), 'b next1', 'a new search starts over');
+        assert.equal(sets, 2);
+        delete context.window.degoog;
+        search = 3;
+        ready();
+        assert.equal(sets, 2, 'an older degoog keeps its own order');
     });
 
     test(`${theme}: streamed batches keep an open lightbox visible and keyboard-safe`, () => {
@@ -374,28 +444,27 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
 }
 
 for (const theme of ['literallygoogle', 'literallyapple']) {
-    test(`${theme}: dragging the preview sheet down from its top closes it`, async () => {
+    test(`${theme}: dragging a sheet down from the top of its content closes it`, async () => {
         const source = await readFile(new URL(`./${theme}/scripts/search.js`, import.meta.url), 'utf8');
-        const start = source.indexOf('    const SHEET_QUERY = window.matchMedia(');
-        const end = source.indexOf('    function init() {', start);
+        const start = source.indexOf('const PHONE_SHEET_QUERY = window.matchMedia(');
+        const end = source.indexOf('function placeBelowAnchor(', start);
         assert.ok(start > 0 && end > start);
         const handlers = {};
         const style = new Map();
         const panel = {
             scrollTop: 0,
+            getBoundingClientRect: () => ({}),
             addEventListener: (type, handler) => { handlers[type] = handler; },
             style: { removeProperty: key => style.delete(key), set transform(value) { style.set('transform', value); }, set transition(value) { style.set('transition', value); } },
         };
         let closes = 0;
-        const context = vm.createContext({
-            window: { matchMedia: () => ({ matches: true }) },
-            document: { getElementById: id => (id === 'media-preview-close' ? { click: () => closes++ } : null) },
-        });
+        const context = vm.createContext({ window: { matchMedia: () => ({ matches: true }) } });
         vm.runInContext(`${source.slice(start, end)}; this.wireSheetSwipe = wireSheetSwipe;`, context);
-        context.wireSheetSwipe(panel);
+        const content = { scrollTop: 0, parentElement: panel };
+        context.wireSheetSwipe(panel, { matches: true }, () => closes++);
         const drag = (dy, ms, extra = {}) => {
             let prevented = false;
-            handlers.touchstart({ touches: [{ clientY: 100 }], timeStamp: 0, ...extra });
+            handlers.touchstart({ target: content, touches: [{ clientY: 100 }], timeStamp: 0, ...extra });
             handlers.touchmove({ touches: [{ clientY: 100 + dy }], preventDefault: () => { prevented = true; } });
             handlers.touchend({ changedTouches: [{ clientY: 100 + dy }], timeStamp: ms });
             return prevented;
@@ -409,8 +478,11 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         assert.equal(closes, 2, 'a quick flick closes the sheet');
         drag(-200, 300);
         assert.equal(closes, 2, 'moving up scrolls the content');
-        panel.scrollTop = 120;
-        assert.equal(drag(200, 300), false, 'a scrolled sheet scrolls back instead of closing');
+        for (const scrolled of [panel, content]) {
+            scrolled.scrollTop = 120;
+            assert.equal(drag(200, 300), false, 'a scrolled sheet scrolls back instead of closing');
+            scrolled.scrollTop = 0;
+        }
         assert.equal(closes, 2);
     });
 }

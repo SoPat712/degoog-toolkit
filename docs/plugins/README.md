@@ -41,6 +41,43 @@ Type a search the way you normally would. If a plugin can answer it, its card sh
 
 [Keys](../keys.md) explains where to get each one.
 
+## Searches in other languages
+
+These cards understand a normal question in English, German, Spanish, French, Italian, Portuguese, Russian, Ukrainian and Chinese, whatever language degoog itself is in. One example each:
+
+| Plugin | A search to try | Language |
+| --- | --- | --- |
+| [Books / ISBN](media.md#books--isbn) | `libros de isabel allende` | Spanish |
+| [Calculator](everyday.md#calculator) | `wurzel aus 144` | German |
+| [Currency](everyday.md#currency) | `100 dollar in euro umrechnen` | German |
+| [Dictionary](words.md#dictionary) | `définition éphémère` | French |
+| [Metronome](games.md#metronome) | `metronomo 90 bpm` | Italian |
+| [Minesweeper](games.md#minesweeper) | `扫雷` | Chinese |
+| [Music / Discography](media.md#music--discography) | `дискография radiohead` | Russian |
+| [Nutrition](facts.md#nutrition) | `calorías de un plátano` | Spanish |
+| [Periodic Table](facts.md#periodic-table) | `tabela periódica` | Portuguese |
+| [Places](places.md#places) | `аптека поруч` | Ukrainian |
+| [Snake Game](games.md#snake-game) | `jouer à snake` | French |
+| [Solitaire](games.md#solitaire) | `jogar paciência` | Portuguese |
+| [Speedtest](facts.md#speedtest) | `тест скорости интернета` | Russian |
+| [Sports](news.md#sports) | `classifica serie a` | Italian |
+| [Stocks](news.md#stocks) | `苹果股价` | Chinese |
+| [Tic-Tac-Toe](games.md#tic-tac-toe) | `крестики-нолики` | Russian |
+| [Time](everyday.md#time) | `wie spät ist es in tokio` | German |
+| [Timer / Stopwatch](everyday.md#timer--stopwatch) | `minuteur 5 minutes` | French |
+| [Tip Calculator](everyday.md#tip-calculator) | `15% trinkgeld auf 48 euro` | German |
+| [TMDB](media.md#tmdb) | `reparto de oppenheimer` | Spanish |
+| [Top Stories](news.md#top-stories) | `notizie di oggi` | Italian |
+| [Translate](words.md#translate) | `comment dit-on parapluie en espagnol` | French |
+| [Undecideds](games.md#undecideds) | `підкинути монетку` | Ukrainian |
+| [Unit Converter](everyday.md#unit-converter) | `5 miglia in km` | Italian |
+| [Until](everyday.md#until) | `wie viele tage bis weihnachten` | German |
+| [Weather](places.md#weather) | `погода в киеве завтра` | Russian |
+
+A card can only know what its source knows. The food database, for example, is American, so it has bananas but not every local dish.
+
+Did a normal question not open a card? You can [add it yourself](../help-with-your-language.md).
+
 ## Words or an exclamation mark
 
 Nearly everything works with plain words. These few also have a command that starts with `!`:

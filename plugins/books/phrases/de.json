@@ -1,0 +1,45 @@
+{
+  "groups": {
+    "genre": [
+      "liebe", "krimi", "krimis", "fantasy", "thriller", "horror", "kinder", "frauen", "männer", "jugendliche", "erwachsene", "anfänger", "geschichte", "schule", "mathe", "kochen", "backen",
+      "rezepte", "rezepten"
+    ],
+    "generic": [
+      "neues", "neue", "neuen", "bestes", "beste", "besten", "gutes", "gute", "altes", "alte", "gebrauchte", "ein", "eine", "mein", "meine", "dein", "das", "die", "dieses", "blaues",
+      "blaue", "spannendes", "spannende", "kostenlose", "günstige", "telefon", "goldenes", "weißes"
+    ],
+    "book": ["buch", "das buch", "dem buch", "dieses buch", "des buches", "der roman", "den roman", "dem roman", "dieser roman", "diesen roman", "des romans", "kinderbuch", "jugendbuch", "hörbuch"],
+    "story": ["novelle", "erzählung", "märchen", "theaterstück", "drama", "kurzgeschichte"]
+  },
+  "asks": {
+    "new books": [
+      "(welches|welche) (buch|bücher) (empfiehlst|empfehlt|soll|sollte|kann|könnt) {x?}", "(welches|welche) (buch|bücher) (lesen|empfehlen)",
+      "{x?} (empfiehlst du|empfehlt ihr) ein buch {y?}", "{book} (empfehlen|lesen|lesenswert)", "{generic} (buch|bücher|roman|romane)", "(buch|bücher|roman|romane) (von|für|über) {genre}",
+      "{genre} (buch|bücher|roman|romane)", "(das|dieses|welches|ein) (buch|kinderbuch|hörbuch) (da|hier)?"
+    ],
+    "book called {title}": [
+      "(das|dieses|ein) buch (da|hier)? (das)? {title} heißt", "(das|dieses) (buch|bilderbuch|kinderbuch) (da|hier) (von)? {title}", "{title} (das|dieses) buch (da|hier)?",
+      "(worum|um was|wovon) (geht es|gehts|geht's|handelt) (in|bei)? {book} {title}", "(worum|um was) (geht es|gehts|geht's) (in|bei) {title} {book}",
+      "wer (hat|hatte) {book} {title} (geschrieben|verfasst)", "wer (schrieb|verfasste) {book} {title}", "(wer ist)? (der|die)? (autor|autorin|verfasser) (von|vom)? {book} {title}",
+      "(ich)? (möchte|will|würde gerne|würde gern|möchte gerne|muss) {book} {title} lesen", "{book} {title} (empfehlen|lesenswert|handlung|autor|inhalt|rezension|lesen)",
+      "(kennst du|kennt ihr|kennt jemand|empfehlt ihr|empfiehlst du|hat jemand|wie ist|wie gut ist|ist) {book} {title} (gelesen|gut|zu empfehlen)?",
+      "(das buch|dieses buch|ein buch) (namens|mit dem titel|mit titel|das heißt)? {title}", "{title} (dieses buch|der roman|dieser roman)",
+      "(es gibt|gibt es) ein buch (das|namens) {title} (heißt)?",
+      "(das buch|der roman) {title} (von wem ist das|worum geht es|um was geht es)"
+    ],
+    "who wrote {title}": ["wer (hat|hatte) {title} (geschrieben|verfasst)", "wer schrieb {title}", "wer ist (der|die) (autor|autorin|verfasser) von {title}"],
+    "books by {author}": [
+      "(die|alle|alle die|neue|neueste|die besten|beste)? (bücher|buecher|romane|werke|gedichte|krimis|thriller) (von|vom autor|der autorin|des autors|von der autorin|von dem autor) {author}",
+      "welche (bücher|romane|werke) (hat|schrieb|gibt es von|stammen von) {author} (geschrieben|verfasst)?", "was hat {author} geschrieben"
+    ],
+    "book by {author}": ["(das|ein|der|dieses)? (buch|roman|krimi) (von|vom autor|der autorin|des autors|von der autorin|von dem autor) {author}"],
+    "book {title}": [
+      "(das|ein)? buch (namens|mit dem titel|mit titel|titel)? {title}", "{title} (das|als)? (buch|taschenbuch|kinderbuch|jugendbuch|hardcover)",
+      "(kinderbuch|jugendbuch|sachbuch|hörbuch|bilderbuch|taschenbuch) {title}"
+    ],
+    "novel {title}": ["(der)? roman {title}", "{title} (der)? roman"],
+    "story {title}": ["{story} {title}", "{title} {story}"],
+    "book {title} by {author}": ["{title} (buch|roman|das buch|der roman) von {author:4}", "{author:3} (buch|roman|erzählung|novelle) {title}"]
+  },
+  "not": ["kaufen", "bestellen", "verkaufen", "ausleihen", "schreiben", "schreibt", "binden", "drucken", "pdf", "epub", "download", "kostenlos", "gratis", "rezept*", "gästebuch", "cover", "hülle", "hüllen", "empfehlung*", "tipp", "tipps", "messe", "laden", "läden", "handlung*", "händler", "regal", "club", "thalia", "amazon", "verlag", "film", "verfilmung", "serie", "zitat*", "lesezeichen", "englisch", "wörterbuch", "steuer*", "buchung*", "reise*", "polanski", "abramowitsch", "reigns", "netflix"]
+}

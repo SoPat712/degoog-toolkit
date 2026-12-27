@@ -1,0 +1,62 @@
+{
+  "groups": {
+    "kind": ["o filme", "filme", "a série", "série", "a novela", "novela", "o anime", "anime", "o desenho", "desenho", "esse filme", "este filme", "do filme", "da série"],
+    "movie": ["filme", "o filme", "filme completo", "filme completo dublado", "esse filme", "este filme", "aquele filme"],
+    "series": ["série", "a série", "série da netflix", "novela", "a novela", "essa série", "esta série"],
+    "cast": [
+      "elenco", "o elenco", "atores", "os atores", "atrizes", "atriz", "ator", "protagonistas", "diretor", "realizador", "personagens", "dubladores", "elenco completo", "ator principal",
+      "atriz principal", "o protagonista", "o diretor", "o realizador", "o ator", "a atriz", "os protagonistas"
+    ],
+    "lists": ["filmes", "séries", "os filmes", "as séries", "melhores filmes", "os melhores filmes", "melhores séries"],
+    "genre": [
+      "terror", "ação", "acção", "amor", "comédia", "comédias", "drama", "suspense", "ficção científica", "guerra", "natal", "infantil", "infantis", "criança", "crianças", "romance",
+      "românticos", "aventura", "animação", "disney", "netflix", "hbo", "hbo max", "prime", "prime video", "amazon prime", "lançamento", "lançamentos", "novos", "novas", "grátis", "gratis",
+      "online", "cinema", "no cinema", "em cartaz", "hoje", "família", "brasileiros", "portugueses", "coreanas", "coreanos", "dublados", "fatos reais", "factos reais", "vampiros", "zumbi",
+      "policial", "faroeste", "evangélicos", "gospel", "antigos", "turcas"
+    ],
+    "who": ["quem", "mas quem", "e quem", "quem é que", "mas quem é que", "quem são os que"]
+  },
+  "asks": {
+    "another search": [
+      "(clima|previsão do tempo|receita|receita de|tradução|letra|letra de|livro|o livro|preço|preço de|significado de|música|álbum) {x}",
+      "{x} (clima|receita|tradução|letra|livro|preço|comprar|significado|fantasia de|música|álbum)", "como (fazer|cozinhar|instalar|consertar|baixar) {x}",
+      "onde (assistir|ver|vai passar) {x?} (jogo|jogos|futebol|eclipse|lua|fórmula 1|brasileirão|libertadores) (do|da|de|dos|das|hoje) {x2?}",
+      "onde (assistir|ver) {x?} (flamengo|corinthians|palmeiras|benfica|sporting|porto|são paulo|vasco|grêmio|eclipse|futebol|brasileirão) {x2?}", "{x} (jogo|ao vivo) onde assistir",
+      "diretor (geral|executivo|financeiro|comercial|técnico) {x?}"
+    ],
+    "a film called {title}": [
+      "(tem|há|existe|conhece|procuro|você conhece)? (um|o|uma|a)? (filme|série) (que se chama|chamado|chamada|com o nome|intitulado|intitulada|com o título|que chama) {title}",
+      "(conhece|você conhece|conheces|já viu) {kind} {title}", "(do que se trata|do que fala|sobre o que é|de que se trata|de que trata|do que é) {kind} {title}",
+      "{kind} {title} (sinopse|enredo|sobre o que é|do que se trata|resumo)", "(sinopse|enredo|resumo) (de|do|da)? {kind} {title}"
+    ],
+    "new movies": [
+      "{lists} (de|em|para|sobre|da|na|no)? {genre}", "{genre} {lists}", "{lists} (grátis|online|dublados|em cartaz|para assistir|mais vistos|novos)", "{lists} {number}",
+      "(filme|série) (de|em|para) {genre}", "(qual|um|bom|melhor|novo|que) (filme|filmes|série|séries) {x?}"
+    ],
+    "{title} cast": [
+      "{cast} (de|do|da|dos|das)? {kind?} (de)? {title}", "{kind?} {title} {cast}", "quem (atua|está|entra|faz) (em|no|na)? {kind?} {title}",
+      "quem (é|são) (o ator|a atriz|os atores|o diretor|o protagonista) (de|do|da) {kind?} {title}", "quem dirigiu {kind?} {title}",
+      "{cast} (de|do|da|dos|das)? {kind?} (de)? {title} {kind}",
+      "{who} (atua|atuou|atuam|está|entra|entrou|contracena|participa|participou|protagoniza|trabalhou) (em|no|na|de)? {kind?} {title}", "quem (fez|faz|criou|realizou) {kind} {title}",
+      "(mas|e)? (quem é|quem são|quem foi) {cast} (de|do|da|em) {kind?} {title}", "quem (interpreta|faz o papel de|faz a) {y} (em|no|na) {kind?} {title}"
+    ],
+    "{title} trailer": ["trailer (de|do|da|oficial de)? {kind?} {title} (dublado|legendado|oficial|português)?", "{kind?} {title} trailer (dublado|legendado|oficial|português)?"],
+    "{person} movies": [
+      "(todos os|os)? (melhores)? (filmes|séries) (de|do|da|com|com o|com a|dirigidos por)? {person}", "em (que|quais) filmes (atuou|entra|participou) {person}",
+      "filmografia (de|do|da)? {person}", "{person} (filmografia|filmes)"
+    ],
+    "{title} streaming": [
+      "onde (assistir|ver|posso assistir|posso ver) {kind?} (de)? {title}", "assistir {kind?} {title} (online|grátis|dublado|legendado)?",
+      "{kind?} {title} (streaming|onde assistir|netflix|na netflix|assistir online)", "em (que|qual) (streaming|plataforma) (está|passa|assistir|ver) {kind?} {title}",
+      "ver {kind} {title} (online|dublado|legendado|completo)?"
+    ],
+    "{title} series": [
+      "{series} {title}", "{title} {series}", "{title} (temporada|temporadas) {number?}", "(temporada|temporadas) {number?} (de)? {title}", "{number}a? temporada (de)? {title}",
+      "quantas temporadas tem {title}", "{title} (episódios|capítulos|nova temporada|última temporada)", "quantos (episódios|capítulos) tem {kind?} {title}",
+      "quando (sai|estreia) a temporada {number} de {title}"
+    ],
+    "{title} movie": ["{movie} {title}", "{title} {movie}"],
+    "why": ["(por que|quando é|onde fica|onde comprar|como se) {x}"]
+  },
+  "not": ["festival de cinema", "futebol", "ao vivo", "série a", "série b", "série c", "filme plástico", "filme stretch", "filme pvc", "filme fotográfico", "porno", "peça de teatro", "personagens bíblicos", "bmw", "xbox", "missa", "número de série"]
+}

@@ -1,4 +1,5 @@
-import { DESCRIPTORS, describeMatch, parseNutritionQuery } from "./nutrition-query.js";
+import { ENGLISH_TOO, readLocalSearches } from "./local-searches.js";
+import { DESCRIPTORS, describeMatch, foodWords, parseNutritionQuery } from "./nutrition-query.js";
 
 export { describeMatch, parseNutritionQuery } from "./nutrition-query.js";
 
@@ -16,6 +17,13 @@ const PAGE_SIZE = 50;
 const DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"];
 const DATA_TYPE_RANK = { "Survey (FNDDS)": 3, "SR Legacy": 2, Foundation: 1 };
 const MAX_PORTIONS = 8;
+// The plain word means the food on a plate, but USDA's nearest entry for it is fried, baked or still raw.
+const AS_EATEN = new Map([
+  ["rice", "cooked rice"], ["brown rice", "cooked brown rice"], ["lentil", "cooked lentils"],
+  ["pasta", "cooked pasta"], ["spaghetti", "cooked pasta"], ["macaroni", "cooked pasta"], ["noodle", "cooked noodles"],
+  ["bean", "cooked pinto beans"], ["navy bean", "cooked navy beans"],
+]);
+const MILLILITRES = { "fl oz": 29.5735, cup: 236.588 };
 
 // FDA Daily Values for adults and children 4+ (2016 label rule), 2,000 kcal diet.
 // `number` is the USDA nutrient number shared by all three datasets. `extra`
@@ -71,6 +79,14 @@ let runtimeFetch = (...args) => fetch(...args);
 let nutritionCache = null;
 let apiKey = "";
 let rateLimitedUntil = 0;
+let localSearches = () => [];
+
+/** The food and nutrient a search asks about, whichever language it is in. */
+function readQuery(query) {
+  const own = parseNutritionQuery(query);
+  if (own?.words.every((word) => ENGLISH_TOO.has(word))) return own;
+  return localSearches(query).map(({ search }) => parseNutritionQuery(search)).find(Boolean) || own;
+}
 
 function createExtensionCache(ctx, namespace, ttlMs) {
   if (typeof ctx?.useCache === "function") return ctx.useCache(namespace, ttlMs);
@@ -149,6 +165,16 @@ export function extractPortions(list) {
     .map(({ label, grams }) => ({ label, grams }));
 }
 
+/** What a millilitre weighs, by USDA's own fluid ounce or cup of the food, or 0 when it lists neither. */
+export function gramsPerMl(list) {
+  const volumes = (Array.isArray(list) ? list : []).flatMap((portion) => {
+    const [, amount, unit] = portionLabel(portion).match(/^(\d+(?:\.\d+)?) (fl oz|cup)\b(?!.*\bwith ice\b)/i) || [];
+    const weight = Number(portion?.gramWeight) / (Number(amount) * MILLILITRES[unit?.toLowerCase()]);
+    return weight > 0 && Number.isFinite(weight) ? [{ weight, isOunce: /oz/i.test(unit) }] : [];
+  });
+  return (volumes.find(({ isOunce }) => isOunce) || volumes[0])?.weight || 0;
+}
+
 /** Pick the generic food whose description names the request most plainly. */
 export function chooseFood(foods, words) {
   let best = null;
@@ -174,6 +200,7 @@ export function chooseFood(foods, words) {
     dataType: best.food.dataType,
     nutrients: best.nutrients,
     portions: extractPortions(best.food.foodMeasures),
+    gramsPerMl: gramsPerMl(best.food.foodMeasures),
   };
 }
 
@@ -189,8 +216,10 @@ async function fetchJson(fetcher, url, init, timeoutMs) {
 
 /** One search per new food (plus a detail call when the match lacks portions), cached. */
 async function lookupFood(parsed, fetcher) {
-  // v2 entries carry every nutrient a query can ask about, not just the default rows.
-  const key = `food:v2:${parsed.words.join(" ")}`;
+  const name = AS_EATEN.get(parsed.words.join(" ")) || parsed.food;
+  const words = name === parsed.food ? parsed.words : foodWords(name);
+  // v3 entries also say what a millilitre weighs.
+  const key = `food:v3:${words.join(" ")}`;
   const cached = nutritionCache ? await nutritionCache.get(key) : null;
   if (cached) return cached.food || null;
   if (Date.now() < rateLimitedUntil) return null;
@@ -198,15 +227,16 @@ async function lookupFood(parsed, fetcher) {
   const payload = await fetchJson(fetcher, keyedUrl("/foods/search"), {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ query: parsed.food, dataType: DATA_TYPES, pageSize: PAGE_SIZE, requireAllWords: true }),
+    body: JSON.stringify({ query: name, dataType: DATA_TYPES, pageSize: PAGE_SIZE, requireAllWords: true }),
   }, SEARCH_TIMEOUT_MS);
   if (!payload || !Array.isArray(payload.foods)) return null;
 
-  const food = chooseFood(payload.foods, parsed.words);
+  const food = chooseFood(payload.foods, words);
   if (food && !food.portions.length) {
     try {
       const detail = await fetchJson(fetcher, keyedUrl(`/food/${food.fdcId}`), { headers: { Accept: "application/json" } }, DETAIL_TIMEOUT_MS);
       food.portions = extractPortions(detail?.foodPortions);
+      food.gramsPerMl = gramsPerMl(detail?.foodPortions);
     } catch {
       // The card still works with 100 g alone.
     }
@@ -236,8 +266,11 @@ function servingOptions(food, parsed) {
   }
   const hundred = { label: "100 g", grams: 100 };
   options.push(hundred);
-  if (parsed.grams && parsed.grams !== 100) {
-    const custom = { label: `${roundAmount(parsed.grams)} g`, grams: parsed.grams };
+  const volume = parsed.volume && Math.round(parsed.volume.ml * food.gramsPerMl * 10) / 10;
+  if (volume || (parsed.grams && parsed.grams !== 100)) {
+    const custom = volume
+      ? { label: `${parsed.volume.label} (${roundAmount(volume)} g)`, grams: volume }
+      : { label: `${roundAmount(parsed.grams)} g`, grams: parsed.grams };
     options.push(custom);
     selected = custom;
   } else if (parsed.grams === 100 || !selected) {
@@ -342,10 +375,11 @@ export const slot = {
     },
   ],
 
-  init(ctx) {
+  async init(ctx) {
     template = ctx?.template || "";
     if (typeof ctx?.fetch === "function") runtimeFetch = ctx.fetch.bind(ctx);
     nutritionCache = createExtensionCache(ctx, "nutrition", FOOD_TTL_MS);
+    localSearches = await readLocalSearches(ctx);
   },
 
   // Saving the settings, with a new key or the same one, lifts a rate-limit pause.
@@ -355,16 +389,18 @@ export const slot = {
   },
 
   trigger(query) {
-    return Boolean(parseNutritionQuery(query));
+    return Boolean(readQuery(query));
   },
 
   async execute(query, context) {
-    const parsed = parseNutritionQuery(query);
+    const parsed = readQuery(query);
     if (!parsed) return { title: "", html: "" };
     const fetcher = typeof context?.fetch === "function" ? context.fetch.bind(context) : runtimeFetch;
     try {
       const food = await lookupFood(parsed, fetcher);
-      return food ? { title: "", html: renderNutritionCard(food, parsed) } : { title: "", html: "" };
+      // Without a cup or fluid ounce from USDA, "500 ml" would be a guess.
+      const isAnswer = food && (!parsed.volume || food.gramsPerMl);
+      return { title: "", html: isAnswer ? renderNutritionCard(food, parsed) : "" };
     } catch {
       return { title: "", html: "" };
     }

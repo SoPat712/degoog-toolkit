@@ -1,0 +1,86 @@
+{
+  "groups": {
+    "news": [
+      "nachrichten", "nachricht des tages", "schlagzeilen", "schlagzeile", "eilmeldung", "eilmeldungen", "pressemitteilung", "pressemitteilungen", "pressemeldung", "pressemeldungen",
+      "newsticker", "liveticker", "live ticker", "neuigkeiten", "nachrichtenticker", "topmeldungen", "neueste meldungen", "aktuelle meldungen", "aktuelle lage"
+    ],
+    "messages": [
+      "whatsapp", "sms", "instagram", "facebook", "messenger", "telegram", "signal", "iphone", "outlook", "teams", "snapchat", "gelöschte", "geloeschte", "private", "verschlüsselte",
+      "geheime", "anonyme", "automatische"
+    ],
+    "other": [
+      "wetter", "wettervorhersage", "rezept", "rezepte", "übersetzer", "gegenteil", "preisvergleich", "preis", "preise", "kaufen", "bestellen", "günstig", "gebraucht", "kostenlos", "buch",
+      "bücher von", "bücher über", "bücher für", "hörbuch", "taschenbuch", "uhrzeit", "zeitverschiebung", "öffnungszeiten", "fahrplan", "routenplaner", "entfernung", "anleitung",
+      "bedienungsanleitung", "gebrauchsanweisung", "herunterladen", "installieren", "anmelden", "bilder", "fotos", "karte", "landkarte", "stadtplan", "lied", "lieder", "spielplan",
+      "kalorien", "nährwerte", "umrechnen", "umrechner", "rechner", "witze", "zitate", "ideen", "geschenkideen", "tipps", "kostüm", "auf englisch", "auf deutsch", "auf französisch",
+      "auf spanisch", "ausmalbilder", "vorlagen", "serien", "kinofilme", "besetzung", "schauspieler", "lebenslauf", "gutschein", "gutscheine", "erfahrungen", "in meiner nähe", "sudoku",
+      "periodensystem", "einwohnerzahl", "aussprache", "wörterbuch", "noten"
+    ],
+    "lead": [
+      "wie", "warum", "wieso", "weshalb", "wann", "wo", "wer", "welche", "welcher", "welches", "was", "ist", "sind", "kann", "kann man", "darf man", "soll", "sollte", "wird", "gibt es",
+      "wie viele"
+    ],
+    "screen": ["film", "filme", "kino", "serie", "serien", "streaming", "tv", "promi", "musik", "netflix"],
+    "anynews": [
+      "nachricht", "aktuelles", "nachrichten", "nachricht des tages", "schlagzeilen", "schlagzeile", "eilmeldung", "eilmeldungen", "pressemitteilung", "pressemitteilungen", "pressemeldung",
+      "pressemeldungen", "newsticker", "liveticker", "live ticker", "neuigkeiten", "nachrichtenticker", "topmeldungen", "neueste meldungen", "aktuelle meldungen", "aktuelle lage"
+    ],
+    "always": [
+      "songtext", "songtexte", "liedtext", "lyrics", "akkorde", "handlung", "inhaltsangabe", "zusammenfassung buch", "kurzgeschichte", "kurzgeschichten", "übersetzung", "übersetzen",
+      "bedeutung", "definition", "synonym", "synonyme", "wortherkunft", "rechtschreibung", "duden", "gehalt", "verdienst", "stellenangebote", "jobs", "job", "jobbeschreibung", "muster",
+      "vorlage", "beispiele", "beispiel"
+    ],
+    "action": [
+      "entfernen", "löschen", "ausschalten", "deaktivieren", "ausblenden", "abschalten", "abstellen", "abbestellen", "abmelden", "blockieren", "verbergen", "deinstallieren", "ausstellen",
+      "kündigen", "loswerden", "stoppen", "weg machen", "wegmachen", "stummschalten", "konto löschen", "account löschen", "konto kündigen", "benachrichtigungen aus"
+    ],
+    "kind": ["film", "filme", "spielfilm", "serie", "serien", "buch", "roman", "hörbuch", "taschenbuch", "staffel", "besetzung", "schauspieler", "trailer", "kinofilm", "doku"],
+    "music": ["lied", "song", "noten", "musikvideo", "karaoke"],
+    "good": ["gute", "schlechte", "guten", "schlechten", "gute schlechte", "schlimme", "traurige"],
+    "newest": ["neueste", "neuesten", "letzte", "letzten", "aktuelle", "aktuellen", "heutige"],
+    "time": ["heute", "aktuell", "deutschland", "gestern", "jetzt"],
+    "called": ["namens", "mit dem titel", "mit dem namen", "heißt"],
+    "language": ["auf englisch", "auf französisch", "auf spanisch", "auf italienisch", "auf russisch", "auf türkisch", "auf latein"],
+    "about": ["über", "zu", "zum", "zur"],
+    "loan": ["news", "headlines"],
+    "strong": [
+      "entfernen", "löschen", "ausschalten", "deaktivieren", "ausblenden", "abschalten", "abbestellen", "blockieren", "deinstallieren", "songtext", "liedtext", "besetzung", "bedeutung",
+      "übersetzung", "gehalt", "kurzgeschichte", "schauspieler", "spielfilm", "buch"
+    ]
+  },
+  "asks": {
+    "not news": [
+      "{x?} {anynews} {y?} {always} {z?}", "{x?} {always} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {action} {z?}", "{x?} {action} {y?} {anynews} {z?}", "{anynews} {language}",
+      "wie (schreibt man|schreibe ich|entferne ich|lösche ich|deaktiviere ich|werde ich|heißt|sagt man) {x?} {anynews} {y?}", "(was heißt|was bedeutet|was ist eine|was sind) {anynews} {y?}",
+      "(was heißt|was bedeutet) {x?} {loan} {y?}", "(nachrichtensprecher|nachrichtensprecherin|journalist|redakteur) (gehalt|werden|verdienst|ausbildung) {x?}",
+      "{x?} {loan} {y?} {strong} {z?}", "{x?} {strong} {y?} {loan} {z?}", "{x?} {messages} (nachrichten|nachricht) {y?}",
+      "{x?} (nachrichten|nachricht) (löschen|gelöscht|lesen|wiederherstellen|schreiben|senden|verschicken|weiterleiten|übersetzen|schicken|archivieren|blockieren|pinnen) {y?}",
+      "{x?} (nachrichten an|nachricht an|nachricht für) {y}",
+      "{x?} (wetter|temperatur|temperaturen|uhrzeit|stau|staus|verkehr|benzinpreise|benzinpreis|spritpreise|dieselpreis|wechselkurs|wassertemperatur|pegel|charts) {y?} (aktuell|aktuelle|aktuelles)",
+      "(aktuelle|aktuelles|aktueller) (uhrzeit|wetter|temperatur|zeit|charts|kinofilme|filme|angebote|wechselkurs|wechselkurse|spritpreise|benzinpreise|kinoprogramm|fernsehprogramm|tv programm|jahr|datum|passwort|angebot|preis|preise) {x?}"
+    ],
+    "news about a film": [
+      "{screen} {news} {time?}", "{newest} {news} {y?}", "{news} {about} {y}",
+      "(neues|nachrichten|neuigkeiten) {y?} (neuer|neuen|neuem|neue|neuester|nächster|letzter) (film|spielfilm|kinofilm) {z?}",
+      "(neues|nachrichten|neuigkeiten) {y} (film|spielfilm|kinofilm) (von|über|mit dem|mit der) {z}"
+    ],
+    "a film called news": [
+      "{kind} {anynews}", "{x} {anynews} {y?} {kind} {z:2}", "{x} {anynews} {y?} {kind}", "{anynews} {y} {kind}", "{good} {anynews} {kind?}", "{kind} {good} {anynews} {y?}",
+      "{kind} {anynews} {y}", "{kind} {called} {x?} {anynews} {y?}", "{x?} {music} {y?} {anynews} {z?}", "{x?} {anynews} {y?} {music} {z?}",
+      "(neues|nachrichten|neuigkeiten) (aus|von|vom) {y:3} (film|spielfilm|kinofilm) (mit)? {z:3}", "{x:3} (film|spielfilm|kinofilm) (neues|nachrichten|neuigkeiten) (aus|von|vom) {y:3}",
+      "(film|spielfilm) neues aus {y:3}", "neues aus {y:3} (film|spielfilm)"
+    ],
+    "news": [
+      "{x?} {news} {y?}", "{x} (aktuell|aktuelles)", "aktuelles {x?}", "(was gibt es|was gibts|gibt es|gibt es was|gibts was) neues {x?}", "neues (aus|von|zu|über|in|vom|zum|zur) {x}",
+      "neuestes (aus|von|zu|über|in|vom|zum|zur)? {x?}", "was ist (heute|gerade|gestern|jetzt)? (in|im|mit|bei|beim|am) {x} (passiert|geschehen|los)",
+      "was (ist|war) (heute|gerade|gestern)? (passiert|los) {x?}", "was passiert (gerade|heute|jetzt)? (in|im) {x}", "was passiert (gerade|heute) {x?}", "wer hat {x} gewonnen",
+      "wer gewann {x}", "das neueste {x?}"
+    ],
+    "another card": [
+      "{x?} {always} {y?}", "{x?} {other} {y?}", "was (ist|sind|heißt|bedeutet|heisst) (ein|eine|der|die|das)? {x:2}",
+      "wie (macht|kocht|backt|bindet|schreibt|spricht|funktioniert|viel|viele|weit|hoch|alt|groß|geht|lange) {x}", "wie (spät|heißt) {x?}",
+      "{x?} (konto|account|profil) {y?} (löschen|kündigen|deaktivieren) {z?}"
+    ],
+    "question": ["{lead} {x}"]
+  }
+}
