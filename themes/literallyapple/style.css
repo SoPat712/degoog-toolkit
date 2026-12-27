@@ -345,8 +345,6 @@ body {
     display: flex;
     align-items: center;
     font-family: var(--la-font-system) !important;
-    font-weight: 400;
-    height: 50px;
 }
 
 .results-search-bar {
@@ -366,8 +364,6 @@ body {
     flex: 1;
     width: 100%;
     font-family: var(--la-font-system) !important;
-    font-weight: 400;
-    height: 50px;
     background: transparent;
     border: none;
     outline: none;
@@ -399,15 +395,9 @@ body {
     background: transparent;
     border: none;
     cursor: pointer;
-    padding: 0;
-    margin-inline: 4px 2px;
-    width: 2rem;
-    min-width: 0;
-    height: 2rem;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
 }
 
 /* iOS-style clear button. Core toggles an inline display on typing only, so
@@ -459,11 +449,6 @@ body {
 
 .results-search-bar:has(.search-input:focus),
 .search-bar:has(.search-input:focus) {
-    background: var(--search-bar-focused);
-}
-
-.results-search-bar:focus-within,
-.search-bar:focus-within {
     background: var(--search-bar-focused);
 }
 
@@ -688,11 +673,6 @@ body {
         background: var(--search-bar-focused);
         box-shadow: var(--la-glass-highlight), var(--la-shadow-md);
     }
-}
-
-.search-btn {
-    border-radius: var(--theme-radius-sm);
-    font-weight: 500;
 }
 
 .lucky-btn {
@@ -1155,10 +1135,6 @@ html[dir="rtl"] #image-filters-bar.open {
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
-}
-
-#results-page #results-sidebar .sidebar-accordion.lg-sidebar-knowledge {
-    gap: 0;
 }
 
 #results-page :is(#results-sidebar, #image-engine-panel) .sidebar-accordion:has(.engine-stat-row),
@@ -2563,25 +2539,6 @@ label.lg-image-sources-row:hover {
         :has(#results-list .video-card)
     )
     #results-meta
-    .media-engine-bar {
-    flex: 1 1 auto;
-    flex-basis: auto;
-    justify-content: flex-start;
-    order: 1;
-    min-width: 0;
-    padding-top: 0;
-}
-
-#results-page:is(
-        :has(#results-tabs .results-tab[data-type="images"].active),
-        :has(
-            #results-tabs
-                .results-tab[data-type="images"][aria-selected="true"]
-        ),
-        :has(#results-list .image-card),
-        :has(#results-list .video-card)
-    )
-    #results-meta
     .results-meta-stats {
     order: 2;
 }
@@ -3445,10 +3402,6 @@ label.lg-image-sources-row:hover {
     color: #ff9500;
 }
 
-.lg-pager-green {
-    color: var(--la-green);
-}
-
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-letter,
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-o {
     color: var(--text-primary) !important;
@@ -3774,7 +3727,6 @@ label.lg-image-sources-row:hover {
 .settings-nav-item.active {
     box-shadow: none;
     border: none;
-    font-weight: normal;
 }
 
 /* Core paints nav hover with var(--bg-light); use var(--bg-hover) so light tokens (#e8eaed) match the upstream example. */
@@ -4605,7 +4557,6 @@ label.lg-image-sources-row:hover {
     position: relative;
     flex-shrink: 0;
     z-index: 10;
-    background: var(--mp2-panel-chrome);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -4614,7 +4565,6 @@ label.lg-image-sources-row:hover {
     padding: 0.9rem calc(1rem - 1px) 0.75rem;
     border-bottom: 1px solid var(--mp2-panel-border);
     min-height: 3.1rem;
-    border-radius: var(--theme-radius-lg);
 }
 
 /* The grab handle of the other sheets. */
@@ -4909,17 +4859,6 @@ button.mp2-item[hidden] {
     -webkit-backdrop-filter: blur(18px) saturate(90%);
 }
 
-.lg-lightbox-shell {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: min(96vw, 120rem);
-    height: min(96vh, 72rem);
-    padding: clamp(0.75rem, 2vw, 1.5rem);
-}
-
 .lg-lightbox-stage {
     position: relative;
     display: flex;
@@ -5155,12 +5094,9 @@ button.mp2-item[hidden] {
     left: 50%;
     transform: translateX(-50%) translateY(0.6rem);
     padding: 0.55rem 1.15rem;
-    background: var(--bg-light);
     border: 1px solid var(--border);
-    border-radius: var(--theme-radius-pill);
     font-size: 0.85rem;
     color: var(--text-primary);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
     opacity: 0;
     pointer-events: none;
     white-space: nowrap;
@@ -5173,31 +5109,6 @@ button.mp2-item[hidden] {
 .mp2-toast.mp2-toast--visible {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   FOOTER
-   Centered link row at the bottom of the results page.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-.footer-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    max-width: var(--literallyapple-results-layout-max);
-    margin: 0 auto;
-    font-size: 14px;
-}
-
-.footer-content a {
-    color: var(--text-secondary);
-    text-decoration: none;
-}
-
-.footer-content a:hover {
-    text-decoration: underline;
 }
 
 .footer-sep {
@@ -5407,8 +5318,7 @@ button.mp2-item[hidden] {
     color: var(--danger);
 }
 
-#results-tabs .tools-bar,
-.results-tabs-inner {
+#results-tabs .tools-bar {
     gap: 4px;
 }
 
@@ -5428,7 +5338,6 @@ button.mp2-item[hidden] {
     font-size: 15px;
     font-weight: 400;
     line-height: 1.5;
-    color: var(--text-snippet);
 }
 
 .glance-snippet,
@@ -5562,7 +5471,6 @@ button.mp2-item[hidden] {
     box-shadow: var(--la-shadow-md);
 }
 
-.tools-dropdown .tools-item:hover,
 .tools-dropdown button:hover {
     background: var(--la-fill-tertiary);
 }
@@ -5912,19 +5820,6 @@ button.mp2-item[hidden] {
     padding: 0;
 }
 
-#results-page #results-tabs .theme-results-tabs-group {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-    max-width: 100%;
-    padding: 0.25rem;
-    background: var(--la-card);
-    border: 1px solid var(--border-light);
-    border-radius: var(--theme-radius-pill);
-}
-
 #results-page #results-tabs > #tools-bar {
     display: flex;
     flex: 0 0 auto;
@@ -6074,7 +5969,6 @@ button.mp2-item[hidden] {
         justify-self: end;
         z-index: 10;
     }
-
 }
 
 @media (min-width: 1024px) {
@@ -6130,45 +6024,6 @@ button.mp2-item[hidden] {
 
 #results-page #results-tabs #tools-bar[hidden] {
     display: none !important;
-}
-
-/* The core's expandable result control has used these class names across
-   versions. Treat it as a compact capsule rather than a full-width strip. */
-#results-page :is(
-    .read-more,
-    .read-more-btn,
-    .read-more-button,
-    .result-read-more,
-    .result-expand,
-    .result-expand-btn,
-    .snippet-expand
-) {
-    display: inline-flex;
-    align-items: center;
-    align-self: center;
-    justify-content: center;
-    width: auto !important;
-    inline-size: fit-content !important;
-    min-height: 2.25rem;
-    margin-inline: auto;
-    padding: 0.4rem 0.875rem;
-    background: var(--la-fill-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: var(--theme-radius-pill);
-    color: var(--text-secondary);
-}
-
-#results-page :is(
-    .read-more,
-    .read-more-btn,
-    .read-more-button,
-    .result-read-more,
-    .result-expand,
-    .result-expand-btn,
-    .snippet-expand
-):hover {
-    background: var(--la-fill-tertiary);
-    color: var(--text-primary);
 }
 
 @media (min-width: 768px) {
@@ -6251,42 +6106,6 @@ button.mp2-item[hidden] {
     flex: 1 1 auto;
     width: 100%;
     text-align: center;
-}
-
-#results-page #results-list summary.theme-read-more-control {
-    list-style: none;
-}
-
-#results-page #results-list summary.theme-read-more-control::-webkit-details-marker {
-    display: none;
-}
-
-#results-page .theme-read-more-control {
-    display: flex !important;
-    align-items: center !important;
-    align-self: center;
-    justify-content: center !important;
-    width: fit-content !important;
-    inline-size: fit-content !important;
-    min-width: 0 !important;
-    min-height: 2.25rem !important;
-    margin-inline: auto !important;
-    padding: 0.4rem 0.875rem !important;
-    background: var(--la-fill-secondary) !important;
-    border: 1px solid var(--border-light) !important;
-    border-radius: var(--theme-radius-pill) !important;
-    color: var(--text-secondary) !important;
-}
-
-#results-page .theme-read-more-control:hover {
-    background: var(--la-fill-tertiary) !important;
-    color: var(--text-primary) !important;
-}
-
-/* The AI Summary extension hides this control after expanding. Preserve that
-   state even though the theme's visible pill declaration uses !important. */
-#results-page .theme-read-more-control[hidden] {
-    display: none !important;
 }
 
 /* The colored frame around the focused question box takes the box's shape. */

@@ -1081,7 +1081,6 @@ body.degoog-search-image-dragging :is(#search-bar-home, #results-search-bar)
     outline-offset: -2px;
 }
 
-
 .glance-box {
     margin: 0;
     border-radius: var(--theme-radius-md);
@@ -1213,8 +1212,6 @@ html[dir="rtl"] #image-filters-bar {
     transform: translate3d(0.9rem, 0.9rem, 0) scale(0.18);
 }
 
-
-
 #image-filters-bar.open,
 html[dir="rtl"] #image-filters-bar.open {
     transform: translate3d(0, 0, 0) scale(1);
@@ -1239,11 +1236,7 @@ html[dir="rtl"] #image-filters-bar.open {
         visibility 0s;
 }
 
-
-
-
 /* Hide scrollbars while the FAB drawer morphs or is dragged closed (all breakpoints). */
-
 
 .degoog-img-sidebar-overlay {
     display: block;
@@ -1272,14 +1265,11 @@ html[dir="rtl"] #image-filters-bar.open {
         -webkit-backdrop-filter var(--lg-drawer-duration) var(--lg-drawer-ease-open);
 }
 
-
 @media (prefers-reduced-motion: reduce) {
-
     #image-filters-bar.open,
     #results-page.lg-image-fab-filters #image-filters-bar.open {
         transform: none !important;
     }
-
 }
 
 @media (min-width: 768px) {
@@ -1288,7 +1278,6 @@ html[dir="rtl"] #image-filters-bar.open {
         opacity: 0;
     }
 }
-
 
 .degoog-img-filter-bar {
     display: flex;
@@ -1595,10 +1584,6 @@ html[dir="rtl"] #image-filters-bar.open {
     display: none;
 }
 
-#results-sidebar .sidebar-accordion.lg-sidebar-knowledge {
-    gap: 0;
-}
-
 :is(#results-sidebar, #image-engine-panel) .sidebar-accordion:has(.engine-stat-row),
 #results-sidebar .sidebar-accordion:has(.related-search-link),
 #results-sidebar .sidebar-accordion.lg-sidebar-knowledge,
@@ -1875,8 +1860,6 @@ html[dir="rtl"] #image-filters-bar.open {
     #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
         #results-layout {
         width: fit-content;
-        max-width: min(100%, var(--literallygoogle-results-layout-max));
-        margin-inline-end: auto;
     }
 }
 
@@ -1978,18 +1961,6 @@ html[dir="rtl"] #image-filters-bar.open {
         max-width: none;
     }
 
-    #results-page:is(
-            :has(#results-tabs .results-tab[data-type="images"].active),
-            :has(
-                #results-tabs
-                    .results-tab[data-type="images"][aria-selected="true"]
-            ),
-            :has(#results-list .image-card)
-        )
-        #sidebar-col {
-        display: none;
-    }
-
     /*
      * Images/videos tab: flex row can barely exceed the viewport during resize.
      * Clip overflow instead of allowing a horizontal scroll track.
@@ -2005,7 +1976,6 @@ html[dir="rtl"] #image-filters-bar.open {
         #results-layout {
         max-width: 100%;
         box-sizing: border-box;
-        min-width: 0;
         overflow-x: clip;
     }
 
@@ -2018,8 +1988,6 @@ html[dir="rtl"] #image-filters-bar.open {
             :has(#results-list .image-card)
         )
         #results-main {
-        flex: 1 1 0;
-        min-width: 0;
         overflow-x: clip;
     }
 
@@ -2033,7 +2001,6 @@ html[dir="rtl"] #image-filters-bar.open {
         )
         #image-filters-bar {
         flex-shrink: 0;
-        min-width: 0;
     }
 
     /*
@@ -3211,7 +3178,6 @@ label.lg-image-sources-row:hover {
         display: none !important;
     }
 
-
     #results-page:is(
             :has(#results-tabs .results-tab[data-type="images"].active),
             :has(
@@ -3660,21 +3626,12 @@ label.lg-image-sources-row:hover {
         display: none !important;
     }
 
-
-
-
-
-
-
-
     #results-page[data-lg-search-type="images"].lg-image-fab-filters
         #image-filters-bar {
         --lg-fab-inset-inline: 1rem;
         --lg-fab-inset-bottom: 1rem;
         transform: none !important;
     }
-
-
 
     #results-page[data-lg-search-type="images"].lg-image-fab-filters
         #image-filters-bar.open {
@@ -3684,18 +3641,12 @@ label.lg-image-sources-row:hover {
         -webkit-backdrop-filter: none;
     }
 
-
-
     #results-page[data-lg-search-type="images"].lg-image-fab-filters
         #image-filters-bar
         .degoog-img-sidebar-head {
         justify-content: center;
         padding: 0.35rem 0.9rem;
     }
-
-
-
-
 
     #results-page[data-lg-search-type="images"].lg-image-fab-filters
         #results-tabs
@@ -3804,7 +3755,6 @@ label.lg-image-sources-row:hover {
         transform: none !important;
     }
 
-
     /* One phone gutter: the search bar's 1rem, for every column block. */
     #results-layout {
         padding-block: 0;
@@ -3876,15 +3826,6 @@ label.lg-image-sources-row:hover {
         --lg-media-meta-right-gap-fallback: 2rem;
     }
 
-
-
-
-
-
-
-
-
-
     #results-page.lg-image-fab-filters #image-filters-bar {
         --lg-fab-inset-inline: 1rem;
         --lg-fab-inset-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
@@ -3907,7 +3848,6 @@ label.lg-image-sources-row:hover {
             visibility 0s linear var(--lg-drawer-duration);
     }
 
-
     /* Idle closed: only #lg-image-tools-fab is visible — never a shrunken sidebar. */
 
     #results-page.lg-image-fab-filters #image-filters-bar:not(.open) .degoog-img-sidebar {
@@ -3915,8 +3855,6 @@ label.lg-image-sources-row:hover {
         visibility: hidden;
         pointer-events: none;
     }
-
-
 
     #results-page.lg-image-fab-filters #image-filters-bar.open {
         display: block !important;
@@ -3962,22 +3900,11 @@ label.lg-image-sources-row:hover {
             visibility 0s;
     }
 
-
-
-
-
-
     #results-page.lg-image-fab-filters #image-filters-bar .degoog-img-sidebar-head {
         justify-content: center;
         padding: 0.55rem 0.9rem 0.25rem;
         touch-action: none;
     }
-
-
-
-
-
-
 
     html[dir="rtl"] #results-page.lg-image-fab-filters #image-filters-bar:not(.open) {
         inset-inline-start: auto !important;
@@ -3989,7 +3916,6 @@ label.lg-image-sources-row:hover {
         inset-inline-end: 0.75rem !important;
     }
 
-
     #results-page.lg-image-fab-filters #image-filters-bar .degoog-img-sidebar-body,
     #results-page.lg-image-fab-filters #image-filters-bar .degoog-img-sidebar-head {
         opacity: var(--lg-drawer-content-opacity, 0);
@@ -3997,8 +3923,6 @@ label.lg-image-sources-row:hover {
         pointer-events: none;
         transition: opacity var(--lg-motion-state);
     }
-
-
 
     #results-page.lg-image-fab-filters #image-filters-bar.open .degoog-img-sidebar-body,
     #results-page.lg-image-fab-filters #image-filters-bar.open .degoog-img-sidebar-head {
@@ -4008,7 +3932,6 @@ label.lg-image-sources-row:hover {
         transition: opacity 200ms ease;
         transition-delay: 0ms;
     }
-
 
     #results-page.lg-image-fab-filters #image-filters-bar.open .degoog-img-sidebar-head {
         transition-delay: 0ms;
@@ -4408,7 +4331,6 @@ label.lg-image-sources-row:hover {
         > #tools-bar {
         grid-column: 2;
     }
-
 }
 
 /* Status, spell-check, and engine chrome share the primary result rail. A flex
@@ -4899,7 +4821,6 @@ label.lg-image-sources-row:hover {
 #results-tabs .tools-toggle.is-open.active {
     color: var(--text-primary);
 }
-
 
 #results-tabs .tools-toggle.active:not(.is-open) {
     color: var(--text-primary);
@@ -5598,19 +5519,6 @@ label.lg-image-sources-row:hover {
     }
 }
 
-@media (min-width: 768px) {
-
-
-
-
-
-
-
-
-
-
-}
-
 /* Core sticky sidebar setting.
    Grid column = panel width + scroll lane. Internal scroll only after the column
    has physically stuck (lg-sidebar-is-stuck). Top inset clears the sticky header
@@ -5845,10 +5753,6 @@ label.lg-image-sources-row:hover {
     color: #fdd663;
 }
 
-.lg-pager-green {
-    color: #81c995;
-}
-
 /* Dark UI: plain white wordmark; current page's "o" is Google blue. */
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-letter,
 [data-theme="dark"] .lg-pager-letters-core .lg-pager-o {
@@ -5892,10 +5796,6 @@ label.lg-image-sources-row:hover {
     color: #fbbc04;
 }
 
-[data-theme="light"] .lg-pager-green {
-    color: #34a853;
-}
-
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) .lg-pager-blue {
         color: #4285f4;
@@ -5907,10 +5807,6 @@ label.lg-image-sources-row:hover {
 
     :root:not([data-theme="dark"]) .lg-pager-yellow {
         color: #fbbc04;
-    }
-
-    :root:not([data-theme="dark"]) .lg-pager-green {
-        color: #34a853;
     }
 }
 
@@ -6382,7 +6278,6 @@ label.lg-image-sources-row:hover {
     text-decoration-thickness: 0.08em;
     text-underline-offset: 0.14em;
 }
-
 
 .skeleton-card {
     padding: 1rem 0;
@@ -8252,17 +8147,6 @@ button.mp2-item[hidden] {
     -webkit-backdrop-filter: blur(18px) saturate(90%);
 }
 
-.lg-lightbox-shell {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: min(96vw, 120rem);
-    height: min(96vh, 72rem);
-    padding: clamp(0.75rem, 2vw, 1.5rem);
-}
-
 .lg-lightbox-stage {
     position: relative;
     display: flex;
@@ -8353,7 +8237,6 @@ button.mp2-item[hidden] {
     backdrop-filter: blur(14px) saturate(125%);
     -webkit-backdrop-filter: blur(14px) saturate(125%);
 }
-
 
 .media-preview-info {
     display: flex;
@@ -8527,31 +8410,6 @@ button.mp2-item[hidden] {
 .mp2-toast.mp2-toast--visible {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   FOOTER
-   Centered link row at the bottom of the results page.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-.footer-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    max-width: var(--literallygoogle-results-layout-max);
-    margin: 0 auto;
-    font-size: 14px;
-}
-
-.footer-content a {
-    color: var(--text-secondary);
-    text-decoration: none;
-}
-
-.footer-content a:hover {
-    text-decoration: underline;
 }
 
 .footer-sep {
