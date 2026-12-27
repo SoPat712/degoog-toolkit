@@ -339,6 +339,8 @@ function readQuery(query, phrases, beforeColon = false) {
     return seen.get(re);
   };
   let isSearch = false;
+  // The languages that ask it the same way, about words of their own.
+  const ownIn = new Set();
   const readAs = (reader, kindIndex) => {
     const [kind, all] = reader.kinds[kindIndex];
     const patterns = all.filter(({ needs }) => needs.every((name) => mentioned(reader, name)));
@@ -346,7 +348,7 @@ function readQuery(query, phrases, beforeColon = false) {
     // Polite words come off the front first. Off the end only when nothing else fits: "comment dire en anglais
     // s'il te plaît" asks about the polite words themselves.
     for (const view of [withoutPolite(text, reader.polite, false), whole, withoutPolite(text, reader.polite, true)]) {
-      const found = view && readView(view, { text, at, query, beforeColon }, { kind, patterns }, reader, phrases);
+      const found = view && readView(view, { text, at, query, beforeColon, ownIn }, { kind, patterns }, reader, phrases);
       if (found?.isSearch) isSearch = true;
       else if (found) return found;
     }
@@ -374,7 +376,7 @@ function withoutPolite(text, polite, atEnd) {
   return (atEnd ? end : start) ? { text: text.slice(start, text.length - end), from: start } : null;
 }
 
-function readView(view, { text, at, query, beforeColon }, { kind, patterns }, reader, { readers, searchRe }) {
+function readView(view, { text, at, query, beforeColon, ownIn }, { kind, patterns }, reader, { readers, searchRe }) {
   for (const { regex, captures } of patterns) {
     const match = view.text.match(regex);
     if (!match || (kind === "unsure" && view.from && captures[0] === "language")) continue;
@@ -405,7 +407,11 @@ function readView(view, { text, at, query, beforeColon }, { kind, patterns }, re
         const last = at[end - 1];
         const stop = end - view.from < view.text.length ? at[next] : last + String.fromCodePoint(query.codePointAt(last)).length;
         result.text = query.slice(at[start], stop).replace(EDGE_RE, "");
-        if (name === "foreign" && !looksForeign(said, reader, readers)) valid = false;
+        // "Significado de la vida" is a Spanish question about Spanish words, though Portuguese asks it the same way.
+        if (name === "foreign" && !looksForeign(said, reader, readers)) {
+          ownIn.add(reader.lang);
+          valid = false;
+        } else if (name === "foreign" && reader.closeTo.some((lang) => ownIn.has(lang))) valid = false;
         // {said} is text that starts the way people talk ("I have", "where is"), not the way they search.
         if (name === "said" && !(said.includes(" ") && reader.saying?.test(said))) valid = false;
         if (kind === "unsure" && !(isRequest && beforeColon) && searchRe?.test(said) && !(name === "foreign" && isForeignSentence(said, reader, readers))) {

@@ -125,7 +125,7 @@ const STAYS = {
   de: ["bewerbung auf englisch schreiben vorlage", "hörbuch englisch anfänger kostenlos", "genitiv oder dativ nach wegen",
     "kettenblatt 42 ritzel 11 übersetzung", "englische woche fußball bedeutung", "filme auf spanisch"],
   es: ["despacito letra", "como aprender japones desde cero", "trabajo de traductor desde casa", "ensaladilla rusa receta",
-    "significado de efimero", "peliculas en ingles con subtitulos"],
+    "significado de efimero", "significado de la palabra resiliencia", "significado de la vida", "peliculas en ingles con subtitulos"],
   fr: ["films en espagnol", "cours d'anglais en ligne", "combien gagne un traducteur", "tarif traduction au mot",
     "que signifie voyant orange moteur", "synonyme de traduire", "siri parle anglais comment le remettre en français"],
   it: ["bibbia traduzione cei 2008", "cambiare lingua netflix in italiano", "significato di resilienza",
