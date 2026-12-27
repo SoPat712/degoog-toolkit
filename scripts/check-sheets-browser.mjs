@@ -29,6 +29,21 @@ const page = ({ prefix, style, preview }, type) => `<!doctype html><html data-th
     <div id="media-preview-panel">${preview}</div></div>
 </div></body></html>`;
 
+// Steps through a sheet's own movement and returns where its top edge was. A busy
+// machine can draw one frame of the whole slide, so nothing here waits for time.
+const addSteps = (tab) => tab.evaluate(() => {
+  window.steps = (sheet) => {
+    const moves = sheet.getAnimations();
+    moves.forEach((move) => move.pause());
+    const tops = [0, 0.25, 0.5, 0.75, 0.99].map((part) => {
+      for (const move of moves) move.currentTime = part * move.effect.getComputedTiming().endTime;
+      return sheet.getClientRects().length ? Math.round(sheet.getBoundingClientRect().top) : null;
+    });
+    moves.forEach((move) => move.finish());
+    return tops.filter((top) => top !== null);
+  };
+});
+
 // A finger on the middle of the sheet, moved down in steps. Every engine takes
 // these events, unlike the TouchEvent constructor.
 const drag = (tab, query, distance, duration, from = "h2, .mp2-host") => tab.evaluate(async ({ query, distance, duration, from }) => {
@@ -51,12 +66,9 @@ const drag = (tab, query, distance, duration, from = "h2, .mp2-host") => tab.eva
   }
   const held = top();
   send("touchend", 300 + distance);
-  const tops = [];
-  do {
-    await frame();
-    if (sheet.getClientRects().length) tops.push(top());
-  } while (sheet.getAnimations().length);
-  return { held, tops };
+  const tops = window.steps(sheet);
+  await frame();
+  return { held, tops, rest: top() };
 }, { query, distance, duration, from });
 
 const browser = await launchBrowser();
@@ -68,6 +80,7 @@ try {
     const tab = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
     tab.setDefaultTimeout(15_000);
     await tab.setContent(page(theme, type));
+    await addSteps(tab);
     // Degoog wraps every theme script on its own, too.
     for (const script of [theme.search, theme.about]) await tab.addScriptTag({ content: `(() => {${script}\n})();` });
     await tab.locator(opener).first().waitFor();
@@ -89,19 +102,17 @@ try {
     await open();
     await tab.evaluate((query) => {
       const node = document.querySelector(`${query}:not([hidden])`);
-      window.tops = new Set();
-      const look = () => {
-        const box = node.getBoundingClientRect();
-        if (node.hidden && box.height) window.tops.add(Math.round(box.top));
-        if (!node.hidden || box.height) requestAnimationFrame(look);
-        else window.gone = true;
-      };
-      look();
+      const closed = new MutationObserver(() => {
+        if (!node.hidden) return;
+        closed.disconnect();
+        window.tops = window.steps(node);
+      });
+      closed.observe(node, { attributes: true, attributeFilter: ["hidden"] });
     }, sheet);
     await tap("#below");
-    await tab.waitForFunction(() => window.gone);
+    await tab.waitForFunction(() => window.tops);
     assert.equal(await tab.evaluate(() => window.pressed), 0, `${at}: the tap reached the button below`);
-    assert.equal(await tab.evaluate(() => window.tops.size > 1), slides, `${at}: slides out`);
+    assert.equal(await tab.evaluate(() => new Set(window.tops).size > 1), slides, `${at}: slides out`);
     await tab.waitForFunction(() => !document.querySelector("#lg-sheet-scrim").getClientRects().length);
     await tap("#below");
     assert.equal(await tab.evaluate(() => window.pressed), 1, `${at}: the page works again`);
@@ -116,10 +127,10 @@ try {
     const rest = await tab.evaluate((query) => Math.round(document.querySelector(`${query}:not([hidden])`).getBoundingClientRect().top), sheet);
     const back = await drag(tab, `${sheet}:not([hidden])`, 60, 400);
     assert.equal(back.held, rest + 60, `${at}: follows the finger`);
-    assert.equal(back.tops.at(-1), rest, `${at}: a short drag springs back`);
+    assert.equal(back.rest, rest, `${at}: a short drag springs back`);
     const gone = await drag(tab, `${sheet}:not([hidden])`, 130, 300);
     assert.equal(await shown.count(), 0, `${at}: a long drag closes it`);
-    if (slides) assert.ok(gone.tops.length > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
+    if (slides) assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
     await tab.close();
   };
   // The picture preview has no scrim, so it opens and closes with core's class.
@@ -129,6 +140,7 @@ try {
     const tab = await browser.newPage({ viewport: { width, height: 764 }, hasTouch: true });
     tab.setDefaultTimeout(15_000);
     await tab.setContent(page(theme, "images"));
+    await addSteps(tab);
     await tab.addScriptTag({ content: `(() => {${theme.search}\n})();` });
     const move = (open) => tab.evaluate(async (open) => {
       const panel = document.querySelector("#media-preview-panel");
@@ -136,26 +148,26 @@ try {
       // Shown once closed, as on the results page before the first picture opens.
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       panel.classList.toggle("open", open);
-      const tops = [];
-      do {
-        await new Promise(requestAnimationFrame);
-        if (getComputedStyle(panel).visibility === "visible") tops.push(Math.round(panel.getBoundingClientRect().top));
-      } while (panel.getAnimations().length);
-      return { tops, opacity: getComputedStyle(panel).opacity, visible: getComputedStyle(panel).visibility === "visible" };
+      const seen = getComputedStyle(panel).visibility === "visible";
+      const tops = window.steps(panel);
+      await new Promise(requestAnimationFrame);
+      const { opacity, visibility } = getComputedStyle(panel);
+      return { tops, seen, opacity, visible: visibility === "visible", rest: Math.round(panel.getBoundingClientRect().top) };
     }, open);
     const risen = await move(true);
-    const rest = risen.tops.at(-1);
+    const { rest } = risen;
     assert.ok(new Set(risen.tops).size > 2, `${at}: slides in, ${risen.tops}`);
     assert.ok(risen.tops.every((top, i) => !i || top <= risen.tops[i - 1]), `${at}: only moves up, ${risen.tops}`);
     const left = await move(false);
     assert.ok(new Set(left.tops).size > 2, `${at}: slides out, ${left.tops}`);
+    assert.ok(risen.seen && left.seen, `${at}: visible while it moves`);
     assert.equal(left.opacity, "1", `${at}: slides instead of fading`);
     assert.equal(left.visible, false, `${at}: gone once it has left`);
 
     await move(true);
     const back = await drag(tab, sheet, 60, 400);
     assert.equal(back.held, rest + 60, `${at}: follows the finger`);
-    assert.equal(back.tops.at(-1), rest, `${at}: a short drag springs back`);
+    assert.equal(back.rest, rest, `${at}: a short drag springs back`);
     // The sheet scrolls in one theme and the part below its bar in the other.
     const scroll = (top) => tab.evaluate((top) => {
       const body = document.querySelector("#media-preview-panel .mp2-body");
@@ -170,12 +182,11 @@ try {
     await scroll(0);
     const gone = await drag(tab, sheet, 200, 300);
     assert.equal(await tab.locator(`${sheet}.open`).count(), 0, `${at}: a long drag closes it`);
-    assert.ok(gone.tops.length > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
+    assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
     await tab.close();
   };
+  await Promise.all(themes.flatMap((theme) => [checkPreview(theme, 402), checkPreview(theme, 820)]));
   await Promise.all(themes.flatMap((theme) => [
-    checkPreview(theme, 402),
-    checkPreview(theme, 820),
     check(theme, "images", "#lg-image-sources-pill", "#lg-image-sources-panel"),
     check(theme, "web", ".lg-result-about-toggle", "#results-list .lg-result-about-panel"),
   ]));
