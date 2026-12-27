@@ -2202,8 +2202,22 @@ label.lg-image-sources-row:hover {
 }
 
 @media (max-width: 767px) {
+    /* At the row's end, over the tabs where they need more room. Its red dot
+       says that something failed; the list behind it says what. */
     #results-page #results-tabs .lg-image-sources-pill {
-        margin-inline-start: 0.5rem;
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+        gap: 0.375rem;
+        margin-inline-start: auto;
+        padding-inline: 0.75rem 0.5rem;
+        font-size: 0.8125rem;
+        background: linear-gradient(var(--la-fill-tertiary), var(--la-fill-tertiary)) var(--bg);
+    }
+
+    .lg-image-sources-pill__failed {
+        gap: 0;
+        font-size: 0;
     }
 }
 

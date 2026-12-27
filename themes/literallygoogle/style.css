@@ -647,6 +647,11 @@ html[data-image-mode-desktop-layout="fab-right"] {
     align-items: center;
 }
 
+/* The picture search button is as dark as the magnifier and the clear button. */
+:is(.results-search-bar, .search-bar) .degoog-search-image-pick {
+    color: var(--search-bar-icon);
+}
+
 /* Google-style clear (×). Core toggles an inline display on typing only, so
    the theme keys visibility off the field itself (programmatic values too).
    The home page's is a reset button, so it needs no script. */
@@ -2730,8 +2735,19 @@ label.lg-image-sources-row:hover {
 }
 
 @media (max-width: 767px) {
+    /* At the row's end, over the tabs where they need more room. Its red dot
+       says that something failed; the list behind it says what. */
     #results-page #results-tabs .lg-image-sources-pill {
-        margin-inline-start: 0.5rem;
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+        margin-inline-start: auto;
+        background: var(--bg);
+    }
+
+    .lg-image-sources-pill__failed {
+        gap: 0;
+        font-size: 0;
     }
 }
 

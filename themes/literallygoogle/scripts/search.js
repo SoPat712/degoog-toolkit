@@ -2135,6 +2135,8 @@ document.addEventListener("click", event => {
     let savedTabOrder = [];
     let pendingTabFocus = null;
     let tabFit = { key: "", count: PRIMARY_TAB_COUNT };
+    let openTab = null;
+    const pillObserver = new ResizeObserver(() => syncTabOverflow());
     const NAV_ICON_PREV =
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>`;
     const NAV_ICON_NEXT =
@@ -2273,6 +2275,9 @@ document.addEventListener("click", event => {
             }
         }
 
+        // The Sources button grows and shrinks while engines answer.
+        const pill = scrollEl.querySelector(".lg-image-sources-pill");
+        if (pill) pillObserver.observe(pill);
         watchToolsBar(toolsBar);
         initTabsRail(rail);
         syncTabOverflow();
@@ -2357,15 +2362,17 @@ document.addEventListener("click", event => {
         return overflow;
     }
 
-    // The slim phone layout keeps its whole row in view, so where four tabs,
-    // More and the filter are too wide (a small phone, long words) fewer stay.
+    // The slim phone layout and any row that ends in the Sources button stay
+    // whole, so where four tabs, More and what comes after them are too wide
+    // (a small phone, long words) fewer tabs stay.
     // The answer is kept until something about the row changes, because trying
     // out a row counts as a change to the observers that call this.
     function tabCountThatFits(all, scrollEl) {
-        if (!mobileQuery.matches || !getResultsPage()?.classList.contains("lg-phone")) return PRIMARY_TAB_COUNT;
+        const wholeRow = getResultsPage()?.classList.contains("lg-phone") || scrollEl.querySelector(".lg-image-sources-pill");
+        if (!mobileQuery.matches || !wholeRow) return PRIMARY_TAB_COUNT;
         const names = all.filter(isTabListed).map(tab => `${tab.textContent}${tab.classList.contains("active") ? "*" : ""}`);
-        const filter = scrollEl.querySelector("#tools-bar");
-        const key = [scrollEl.clientWidth, filter?.offsetWidth, document.fonts?.status, savedTabOrder.join(), ...names].join("|");
+        const ends = [...scrollEl.querySelectorAll("#tools-bar, .lg-image-sources-pill")].map(end => end.offsetWidth);
+        const key = [scrollEl.clientWidth, ...ends, document.fonts?.status, savedTabOrder.join(), ...names].join("|");
         if (tabFit.key === key) return tabFit.count;
         const more = scrollEl.querySelector(".lg-tabs-more");
         let count = PRIMARY_TAB_COUNT;
@@ -2377,6 +2384,20 @@ document.addEventListener("click", event => {
         return count;
     }
 
+    // Core builds its plugin tabs again whenever the visitor comes back to the
+    // page and forgets which one is open. Without that, it folds under More.
+    function keepOpenTab(all) {
+        const active = all.find(tab => tab.classList.contains("active"));
+        if (active || openTab?.isConnected) {
+            openTab = active ?? null;
+            return;
+        }
+        const again = openTab && all.find(tab => tab.dataset.type === openTab.dataset.type);
+        if (!again) return;
+        again.classList.add("active");
+        openTab = again;
+    }
+
     function syncTabOverflow() {
         const tabs = getResultsTabs();
         const list = tabs?.querySelector(TABS_LIST_SELECTOR);
@@ -2384,6 +2405,7 @@ document.addEventListener("click", event => {
         if (!list || !more) return;
         const all = collectTabNodes(list);
         all.forEach(relabelTab);
+        keepOpenTab(all);
         const label = more.querySelector(".lg-tabs-more__label");
         if (label && label.textContent !== getLgTranslation("more")) label.textContent = getLgTranslation("more");
         const overflow = foldTabs(all, tabCountThatFits(all, list.parentElement));
