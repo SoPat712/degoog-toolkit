@@ -49,6 +49,5 @@ To make sure it keeps working, add your search to the plugin's `languages.test.m
 
 ## Translate, and new languages
 
-Translate has its own, more detailed files, described in [Plugin translations](plugin-translations.md#phrase-files).
-
-A language that isn't in the list above also needs translated cards and a few changes to the code. [Open an issue](https://github.com/SoPat712/degoog-toolkit/issues) first, so we can plan it.
+- **Translate** has its own, more detailed files. [Plugin translations](plugin-translations.md#translates-phrase-files) describes them.
+- **Your language isn't in the list above?** [Add a new language](add-a-language.md) shows how to start.

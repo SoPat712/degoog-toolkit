@@ -28,7 +28,13 @@ With a default city set, you can leave the place out:
 | Time format | 12-hour, 24-hour, or whatever your browser's language uses | auto |
 | Default city | Used when a search names no place. Write the city, the state or region, and the country if the name is common: `Springfield, Illinois, USA` | Empty |
 
-**Outside services:** your server asks OpenStreetMap (`nominatim.openstreetmap.org`) where the place is, and Open-Meteo (`api.open-meteo.com`) for its weather. Radar searches in the United States also ask the National Weather Service (`api.weather.gov`) which radar covers the place, and its map (`radar.weather.gov`) comes through your server. Elsewhere the radar link goes to `windy.com`, and only if you follow it.
+**Outside services:** your server asks
+
+- OpenStreetMap (`nominatim.openstreetmap.org`) where the place is
+- Open-Meteo (`api.open-meteo.com`) for its weather
+- the National Weather Service, for radar searches in the United States: `api.weather.gov` says which radar covers the place, and the map from `radar.weather.gov` comes through your server
+
+Elsewhere the radar link goes to `windy.com`, and only if you follow it.
 
 ## Places
 
@@ -66,8 +72,14 @@ This one needs a free [HERE key](../keys.md#here-for-places), and a point on the
 
 To find the two numbers, open any map website, right-click your town and copy them. A point in the middle of town works as well as your front door.
 
-**Outside services:** your server sends the search and the point it searches around to HERE (`hereapi.com`), and place names to OpenStreetMap (`nominatim.openstreetmap.org`). The map itself is different: your browser loads its pictures straight from `tile.openstreetmap.org`, or from the map service you set, so that service sees your IP address and which area you look at.
+### Its buttons
 
-The map has two buttons of its own. The round target moves the map to where you are, once your browser has asked you. That position stays in your browser, though the map service sees which area you look at. The moon or sun switches the map between light and dark, and your browser remembers it. It isn't shown when the map service has no dark version.
+- **Round target, on the map:** moves the map to where you are, once your browser has asked you. That position stays in your browser, though the map service sees which area you look at.
+- **Moon or sun, on the map:** switches between light and dark, and your browser remembers it. It isn't shown when the map service has no dark version.
+- **Use my location, above the list:** your browser asks for permission, then your own server gets the position and searches around it. If you refuse, the server guesses the area from your IP address with `free.freeipapi.com` or `ipwho.is`. Without the button, neither happens.
 
-The **Use my location** button above the list is different: your browser asks for permission, then your own server gets the position and searches around it. If you refuse, the server guesses the area from your IP address with `free.freeipapi.com` or `ipwho.is`. Without the button, neither happens.
+**Outside services:**
+
+- **HERE** (`hereapi.com`) gets the search and the point it searches around, from your server.
+- **OpenStreetMap** (`nominatim.openstreetmap.org`) gets place names, from your server.
+- **The map's pictures** come straight to your browser from `tile.openstreetmap.org`, or from the map service you set. That service sees your IP address and which area you look at.

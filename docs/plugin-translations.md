@@ -1,41 +1,112 @@
 # Plugin translations
 
-Every Store-listed plugin supports English (`en`), German (`de`), Spanish (`es`), French (`fr`), Italian (`it`), Portuguese (`pt`), Russian (`ru`), Ukrainian (`uk`), and simplified Chinese (`zh`). The required set and completion checks live in `scripts/plugin-languages.json`.
+The rules for people who change a plugin's code. To help with a language without programming, read one of these instead:
 
-Keep one dictionary per language in each plugin's `locales/` folder, under `plugin-<folder>`. English defines the key and interpolation-placeholder contract. Add a key to all nine dictionaries together. Translate interface labels, settings, errors, accessibility text, and client-side updates. Preserve service names, identifiers, user input, provider content, and scientific symbols. Parser examples must remain valid queries; translating the interface does not add new query syntax. Searches in other languages come from the phrase files, which don't change what a card says.
+- [Help with your language](help-with-your-language.md): teach the cards another way to ask.
+- [Add a new language](add-a-language.md): translate the cards into a language that isn't there yet.
 
-Initial plugin HTML uses degoog's `{{ t:plugin-name.key }}` tokens. JSON routes must resolve their own translations, including English fallback for individual missing keys. Client updates must use the rendered translations or core's scoped translator; never replace localized labels with hardcoded English. Use core's `context.locale`, with `context.lang` compatibility where applicable, and propagate the page language to refresh routes.
+## The two kinds of files
 
-Settings dictionaries use the actual schema field keys. Core controls which settings properties are translated; keep stored enum values and API identifiers stable. Some core versions do not localize slot configuration schemas or select-option labels; the dictionaries must remain complete for hosts that support them.
+| File | What it holds |
+| --- | --- |
+| `locales/<lang>.json` | What a card says: its labels, messages and settings |
+| `phrases/<lang>.json` | How people ask, which decides whether the card opens |
 
-TMDB defaults to following the interface language for API content. Explicit saved TMDB language selections remain overrides. Missing descriptions and biographies fall back to English. This is separate from translation of the plugin's interface labels.
+They don't affect each other. Every plugin in the Store has the first kind in all nine languages: `en`, `de`, `es`, `fr`, `it`, `pt`, `ru`, `uk` and `zh` (simplified Chinese).
 
-Run `node --test plugins/localization.test.mjs` for catalog, placeholder, settings, and literal template-token coverage. Run the affected plugin's behavior tests and `npm test` before release. The manifest's completed list makes each finished batch enforceable while remaining plugins are migrated; it must cover every Store plugin when the migration is complete.
+## What a card says
 
-The optional `scripts/check-tmdb-browser.mjs` regression uses Playwright with mocked providers to check keyboard navigation, history, retry, rapid clicks, and mobile width. Run it with `node scripts/check-tmdb-browser.mjs` when Playwright is installed, or set `PLAYWRIGHT_MODULE` to the absolute path of an available Playwright module. It does not call production providers.
+- Each file has one group, named `plugin-<folder>`.
+- English decides which keys and which `{placeholders}` there are.
+- A new key goes into all nine files at once.
 
-## Searches in other languages
+| Translate | Leave as it is |
+| --- | --- |
+| Labels, buttons and messages | Names of services |
+| Settings and their descriptions | IDs, and the values that settings save |
+| Errors, and text that `script.js` shows later | What someone typed, and what a service answered |
+| Text for screen readers | Scientific symbols |
 
-`plugins/<folder>/phrases/<lang>.json` holds the ways people ask in that language. [Help with your language](help-with-your-language.md) explains the format. `search-phrases.js` turns a match into the English search the plugin already understands, so the plugin's own parser and guards still decide:
+A search shown as an example has to be one the plugin understands.
 
-- `init()` calls `readSearchPhrases(ctx)`. Its `words` option adds lists made in code, such as country names.
-- `trigger()` and `execute()` both call `pickSearch(query, readings, understands)`, which tries the search as typed first. English searches keep working as they are.
-- Store plugins install one by one, so each has its own identical copy of `search-phrases.js`. Change them all together; `plugins/search-phrases.test.mjs` compares them.
-- Some plugins read a search in two steps. The first phrases leave a gap open, such as `{date}` or `{event}` in Until and `{what}` in Nutrition, and the same file then reads what stands in it. A new food goes under `words.food`, with a name the USDA database finds.
-- Other shared helpers are copied the same way: `typed-numbers.js` and `search-wording.js` for sums and amounts, `place-names.js` for cities, `nominative.mjs` for Russian and Ukrainian names.
-- Timer / Stopwatch finds the length of time itself, so its phrases only say where it stands, with the word `TIME`: `"{alarm} {in} TIME"`. The words for hours, numbers and halves are its lists under `words`: `unit`, `count`, `length`, `and` and `rest`.
-- Tip Calculator reads a bill, a percentage and the guests in any order, so each of its phrases only describes one part. The code joins them.
-- Some English searches in the number plugins only tell the code which part it is looking at, such as "how much", "the bill", "split" or "how many {unit}". Keep those names as they are.
-- A word may stand both in a group and under `extra`. It is only skipped when the whole search fits no phrase.
-- A group can't be called `number`, because `{number}` already means a typed one. A group's name can end in a single digit at most, and brackets can't stand inside brackets.
+### In the code
+
+- **The card's first HTML** uses degoog's tokens: `{{ t:plugin-name.key }}`.
+- **Routes that answer with JSON** translate their own text, and use English for a key that is missing.
+- **`script.js`** takes its words from the finished card or from degoog's `scopedT()`. It never writes English over a translated label.
+- **The language** is `context.locale`. Older versions of degoog call it `context.lang`. Hand it on to routes that refresh the card.
+
+### In the settings
+
+- The keys are the ones in `settingsSchema`: `settings.<key>.label` and `settings.<key>.description`.
+- Some versions of degoog don't translate a slot's settings or the options in a menu. Fill them in anyway, for the versions that do.
+
+### TMDB
+
+- Film and series details follow the language of the page, unless a language is chosen in TMDB's settings.
+- A description or biography that is missing in that language is shown in English.
+
+## Checks
+
+- **Translations:** keys, placeholders and settings in all nine languages, and in files for a new one.
+- **One plugin:** whether it still does what it should.
+- **Everything:** run this before you send a change.
+
+```bash
+node --test plugins/localization.test.mjs
+node --test plugins/time/*.test.mjs
+npm test
+```
+
+`node scripts/check-tmdb-browser.mjs` tries TMDB's keyboard control, history and phone layout with made-up answers. It needs Playwright, or its address in `PLAYWRIGHT_MODULE`.
+
+`scripts/plugin-languages.json` lists the languages and the plugins that have to be complete.
+
+## How a search is read
+
+1. `init()` calls `readSearchPhrases(ctx)`, which reads the eight files in `phrases/`. Its `words` option adds lists made in code, such as country names.
+2. `trigger()` and `execute()` both call `pickSearch(query, readings, understands)`. It tries the search as typed first, so English searches keep working as they are.
+3. A phrase that fits is turned into the English search that stands above it in the file.
+4. The plugin's own parser reads that English search and decides, as always.
+
+All eight files count for every search, whatever the page's language is. Phrases are only compared when a search shares a word with them.
+
+[Help with your language](help-with-your-language.md) explains the format of the files.
+
+### Shared files
+
+Store plugins install one by one, so each has its own copy of these. Change all copies together; the tests compare them.
+
+| File | What it does | Used by |
+| --- | --- | --- |
+| `search-phrases.js` | Reads the phrases | Every plugin with a `phrases` folder except Translate |
+| `search-wording.js`, `typed-numbers.js` | Sums and amounts | Calculator, Currency, Tip Calculator, Unit Converter |
+| `place-names.js` | Names of cities | Places, Time, Weather |
+| `nominative.mjs` | Russian and Ukrainian names | Books, Music, TMDB |
+
+### Plugins with their own rules
+
+| Plugin | What is different |
+| --- | --- |
+| Until, Nutrition | They read a search in two steps. The first phrases leave a gap, such as `{date}`, `{event}` or `{what}`, and the same file then reads what is in it |
+| Nutrition | A new food goes under `words.food`, with a name that the USDA database finds |
+| Timer / Stopwatch | It finds the length of time itself, so a phrase only says where it stands: `"{alarm} {in} TIME"`. The words for hours, numbers and halves are under `words`: `unit`, `count`, `length`, `and` and `rest` |
+| Tip Calculator | The bill, the percentage and the guests can come in any order, so each phrase describes one of them and the code joins them |
+| Tip Calculator, Unit Converter and other number plugins | Some English searches only name a part, such as "how much", "the bill", "split" or "how many {unit}". Keep those names |
+
+### Limits of a phrase
+
+- A group can't be called `number`, because `{number}` already means a typed one.
+- A group's name can end in one digit at most.
+- Brackets can't stand inside brackets.
 - Two numbers with a sign between them, such as "1-100", need a gap for it: `{number1} {text:1} {number2}`.
-- All eight files are read for every search, whatever the page language is. Phrases are only compared when a search shares a word with them.
+- A word may be in a group and under `extra`. It is only skipped when the whole search fits no phrase.
 
-## Phrase files
+## Translate's phrase files
 
-Translate has to find the exact words to translate, so it has its own, more detailed format. `plugins/translate-slot/phrases/<lang>.json` holds the ways people ask for a translation in that language, and `phrases.js` reads all nine files.
+Translate has to find the exact words to translate, so its files are more detailed. `phrases.js` reads all nine files in `plugins/translate-slot/phrases/`, English included.
 
-Each file lists whole phrases, not separate verbs and prepositions, because word order differs between languages:
+They list whole phrases instead of separate verbs, because word order differs between languages:
 
 ```json
 {
@@ -49,7 +120,14 @@ Each file lists whole phrases, not separate verbs and prepositions, because word
 }
 ```
 
-That one phrase covers "comment dit-on parapluie en espagnol" and "comment tu dis parapluie en espagnol". Capitals, accents and punctuation don't matter, so write the phrases normally.
+That one phrase covers both of these:
+
+- `comment dit-on parapluie en espagnol`
+- `comment tu dis parapluie en espagnol`
+
+Capitals, accents and punctuation don't matter, so write the phrases normally.
+
+### The signs
 
 | In a phrase | Matches |
 | --- | --- |
@@ -62,22 +140,60 @@ That one phrase covers "comment dit-on parapluie en espagnol" and "comment tu di
 | `{group}` | Any entry of that group. `{group?}` may be left out, `{group*}` may repeat |
 | `(a\|b)` | Either word. `(a\|b)?` may be left out |
 
-Phrases go into one of five lists, tried in this order:
+### The five lists
 
-1. `beforeColon`: only counts in front of a colon, as in "en espagnol : où est la gare".
-2. `translator`: opens an empty card, with the languages filled in when they are named.
-3. `clear`: can only be a request to translate.
-4. `meaning`: asks what something means. If the words turn out to be in the language asked for, the card explains them in the reader's language.
-5. `unsure`: also fits other searches ("films en espagnol"), so it gives way to `searchWords`.
+A phrase goes into one of these. They are tried in this order:
 
-The other keys:
+1. `beforeColon` only counts in front of a colon, as in "en espagnol : où est la gare".
+2. `translator` opens an empty card, with the languages filled in when they are named.
+3. `clear` can only be a request to translate.
+4. `meaning` asks what something means. If the words turn out to be in the language asked for, the card explains them in the reader's language.
+5. `unsure` also fits other searches ("films en espagnol"), so it gives way to `searchWords`.
 
-- `searchWords`: words that show someone is looking for content, a course or a job. All files' words count for every language. `*` stands for any letters and `…` for any words in between.
-- `otherMeanings`: searches where "translate" means something else, such as gear ratios or bank transfers. No card opens for these.
-- `polite`, `before`, `behind`: words dropped from the start of a search, and from the start or end of the text.
-- `groups.nottext`: words that are never the text by themselves ("this sentence").
-- `commonWords`, `foreignWords`, `closeTo`: how `{foreign}` tells languages apart. `closeTo` names languages too similar to compare.
-- `names`, `nameEndings`: language names beyond the standard ones, and their other forms ("anglais", "anglaise").
-- `spellings`: other ways to type a letter (`ü` as `ue`). `"spaces": false` is for languages written without spaces.
+### The other keys
 
-After a change, add the search to `plugins/translate-slot/phrases.test.mjs`: under `OPENS` with the text and language it should find, or under `STAYS` if no card should open. A missed search is better than a card on an unrelated one, so add both kinds. A file with a mistake in it is skipped with a warning in the server log; the other languages keep working.
+| Key | What it holds |
+| --- | --- |
+| `searchWords` | Words that show someone is looking for content, a course or a job. Every file's words count for all languages. `*` stands for any letters and `…` for any words in between |
+| `otherMeanings` | Searches where "translate" means something else, such as gear ratios or bank transfers. No card opens for these |
+| `polite`, `before`, `behind` | Words dropped from the start of a search, and from the start or end of the text |
+| `groups.nottext` | Words that are never the text by themselves ("this sentence") |
+| `commonWords`, `foreignWords`, `closeTo` | How `{foreign}` tells languages apart. `closeTo` names languages too similar to compare |
+| `names`, `nameEndings` | Language names beyond the standard ones, and their other forms ("anglais", "anglaise") |
+| `spellings` | Other ways to type a letter (`ü` as `ue`) |
+| `spaces` | `false` for languages written without spaces |
+
+### After a change
+
+Add the search to `plugins/translate-slot/phrases.test.mjs`:
+
+- under `OPENS`, with the text and the language it should find
+- under `STAYS`, if no card should open
+
+Add both kinds: a missed search is better than a card on an unrelated one. A file with a mistake in it is skipped with a warning in the server's log, and the other languages keep working.
+
+## Adding a whole language
+
+[Add a new language](add-a-language.md) is for the people who translate. This is the code that goes with it.
+
+**For the cards**
+
+| Where | What to add |
+| --- | --- |
+| `index.js` of Engine Quality Dashboard, Places, Sports, Time, TMDB, Until and Weather | The code in the list of languages |
+| `scripts/plugin-languages.json` and `plugins/localization.test.mjs` | The code, once every plugin has a complete file |
+
+**For the searches**
+
+| Where | What to add |
+| --- | --- |
+| `search-phrases.js`, every copy | One line under `LANGUAGES`: the alphabet, the polite words, other spellings, and `spaces: false` if it has none |
+| `plugins/search-phrases.test.mjs` | The code. From then on every plugin needs a file |
+| `search-wording.js`, every copy | The code, and English words the new language also has under `SHARED` |
+| `typed-numbers.js`, every copy | Numbers written as words |
+| `typed-times.js` in Timer / Stopwatch | The code |
+| `place-names.js`, every copy | The code, a column with the names of the cities, and its articles and endings |
+| `phrases.js` in Translate | The code under `PHRASE_LANGUAGES` |
+| `other-languages.mjs` in Music and TMDB, `local-searches.mjs` in Until, `wiktionary.mjs` in Dictionary, `index.js` in See results about | What each knows about a language, such as its countries |
+
+A new alphabet also needs a line under `SCRIPTS` in `search-phrases.js` and in `phrases.js`.
