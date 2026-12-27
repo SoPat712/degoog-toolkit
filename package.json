@@ -362,6 +362,27 @@
       "name": "SearXNG File",
       "description": "File search through your SearXNG instance via the JSON API.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.3.13"
+    },
+    {
+      "path": "engines/google-lens",
+      "name": "Google Lens",
+      "description": "Search with a picture: similar pictures and products, or pages with the same one. Needs a free SerpApi key.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/pinterest-visual",
+      "name": "Pinterest Visual Search",
+      "description": "Search with a picture and get pins that look like it. No key. Stays off until you say yes, because Pinterest's terms don't allow it.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
+    },
+    {
+      "path": "engines/saucenao",
+      "name": "SauceNAO",
+      "description": "Search with a picture to find the artist or source of art, anime and manga. A free key is recommended.",
+      "version": "1.0.0",
+      "minDegoogVersion": "1.1.0"
     }
   ],
   "repo-image": "repo-toolbox.svg",
