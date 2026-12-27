@@ -39,6 +39,7 @@ A few searches to try once their plugin is installed:
 
 - [Privacy](privacy.md): what each plugin sends, and to whom.
 - [Problems and answers](problems.md): when a card doesn't show, or shows the wrong thing.
+- [Help with your language](help-with-your-language.md): teach the cards another way to ask.
 
 ## For developers
 

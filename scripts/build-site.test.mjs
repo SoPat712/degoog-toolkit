@@ -77,6 +77,15 @@ test("the guides mention everything in the Store, and nothing that left it", () 
 test("the searches and settings in the guides exist in the plugins", async () => {
   // Searches without a place use the default city, and "near me" the default position.
   const settings = { defaultCity: "Rome", defaultPlace: "Rome", hereApiKey: "example", defaultLat: "41.9", defaultLon: "12.5" };
+  const translated = new Map();
+  const overview = load(guides.find((page) => page.file === "docs/plugins/README.md").html);
+  overview("table").eq(1).find("tbody tr").each((_, row) => {
+    const [name, search] = overview(row).find("td").map((_, cell) => overview(cell).text()).get();
+    translated.set(name, [search]);
+  });
+  for (const { name, path } of store.plugins) {
+    assert.equal(translated.has(name), existsSync(new URL(`../${path}/phrases/`, import.meta.url)), `docs/plugins/README.md needs a search in another language for ${name}, or has one too many`);
+  }
   for (const plugin of store.plugins) {
     const section = sections.get(plugin.name);
     assert.ok(section, `docs/plugins/ has no section "${plugin.name}"`);
@@ -97,6 +106,7 @@ test("the searches and settings in the guides exist in the plugins", async () =>
 
     const $ = load("");
     const searches = section.filter("ul.searches").find("li > code:first-child").map((_, code) => $(code).text()).get();
+    searches.push(...(translated.get(plugin.name) ?? []));
     for (const search of searches) {
       const command = search.match(/^!(\S+)/)?.[1];
       const answers = command

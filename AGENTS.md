@@ -45,6 +45,9 @@ build step.
 - `plugins/<folder>/`: `index.js` (the entry), plus optional `template.html`, `style.css`, `script.js`,
   `author.json`, `locales/<lang>.json` and `screenshots/` (the first image is the Store card). Tests sit beside the
   code as `*.test.mjs`; checks that span plugins live in `plugins/*.test.mjs`.
+- `plugins/<folder>/phrases/<lang>.json`: how people ask for that card in another language, described in
+  `docs/help-with-your-language.md`. `npm run try -- "<search>"` lists the cards a search opens. The code that reads
+  them is copied into every plugin that uses it, because Store plugins install one by one; change all copies together.
 - `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings).
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
   `themes/literallygoogle/design.md` holds the results-layout contract.

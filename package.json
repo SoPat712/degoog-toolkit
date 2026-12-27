@@ -6,7 +6,8 @@
     "test": "node scripts/verify-repository.mjs",
     "test:node": "node scripts/verify-repository.mjs",
     "test:bun": "bun scripts/verify-repository.mjs",
-    "test:browser": "node scripts/run-browser-checks.mjs"
+    "test:browser": "node scripts/run-browser-checks.mjs",
+    "try": "node scripts/try-search.mjs"
   },
   "devDependencies": {
     "cheerio": "1.2.0"

@@ -2,7 +2,7 @@
 
 Every Store-listed plugin supports English (`en`), German (`de`), Spanish (`es`), French (`fr`), Italian (`it`), Portuguese (`pt`), Russian (`ru`), Ukrainian (`uk`), and simplified Chinese (`zh`). The required set and completion checks live in `scripts/plugin-languages.json`.
 
-Keep one dictionary per language in each plugin's `locales/` folder, under `plugin-<folder>`. English defines the key and interpolation-placeholder contract. Add a key to all nine dictionaries together. Translate interface labels, settings, errors, accessibility text, and client-side updates. Preserve service names, identifiers, user input, provider content, and scientific symbols. Parser examples must remain valid queries; translating the interface does not add new query syntax. Translate is the exception: it also understands searches typed in all nine languages, from the files described under [Phrase files](#phrase-files).
+Keep one dictionary per language in each plugin's `locales/` folder, under `plugin-<folder>`. English defines the key and interpolation-placeholder contract. Add a key to all nine dictionaries together. Translate interface labels, settings, errors, accessibility text, and client-side updates. Preserve service names, identifiers, user input, provider content, and scientific symbols. Parser examples must remain valid queries; translating the interface does not add new query syntax. Searches in other languages come from the phrase files, which don't change what a card says.
 
 Initial plugin HTML uses degoog's `{{ t:plugin-name.key }}` tokens. JSON routes must resolve their own translations, including English fallback for individual missing keys. Client updates must use the rendered translations or core's scoped translator; never replace localized labels with hardcoded English. Use core's `context.locale`, with `context.lang` compatibility where applicable, and propagate the page language to refresh routes.
 
@@ -14,9 +14,26 @@ Run `node --test plugins/localization.test.mjs` for catalog, placeholder, settin
 
 The optional `scripts/check-tmdb-browser.mjs` regression uses Playwright with mocked providers to check keyboard navigation, history, retry, rapid clicks, and mobile width. Run it with `node scripts/check-tmdb-browser.mjs` when Playwright is installed, or set `PLAYWRIGHT_MODULE` to the absolute path of an available Playwright module. It does not call production providers.
 
+## Searches in other languages
+
+`plugins/<folder>/phrases/<lang>.json` holds the ways people ask in that language. [Help with your language](help-with-your-language.md) explains the format. `search-phrases.js` turns a match into the English search the plugin already understands, so the plugin's own parser and guards still decide:
+
+- `init()` calls `readSearchPhrases(ctx)`. Its `words` option adds lists made in code, such as country names.
+- `trigger()` and `execute()` both call `pickSearch(query, readings, understands)`, which tries the search as typed first. English searches keep working as they are.
+- Store plugins install one by one, so each has its own identical copy of `search-phrases.js`. Change them all together; `plugins/search-phrases.test.mjs` compares them.
+- Some plugins read a search in two steps. The first phrases leave a gap open, such as `{date}` or `{event}` in Until and `{what}` in Nutrition, and the same file then reads what stands in it. A new food goes under `words.food`, with a name the USDA database finds.
+- Other shared helpers are copied the same way: `typed-numbers.js` and `search-wording.js` for sums and amounts, `place-names.js` for cities, `nominative.mjs` for Russian and Ukrainian names.
+- Timer / Stopwatch finds the length of time itself, so its phrases only say where it stands, with the word `TIME`: `"{alarm} {in} TIME"`. The words for hours, numbers and halves are its lists under `words`: `unit`, `count`, `length`, `and` and `rest`.
+- Tip Calculator reads a bill, a percentage and the guests in any order, so each of its phrases only describes one part. The code joins them.
+- Some English searches in the number plugins only tell the code which part it is looking at, such as "how much", "the bill", "split" or "how many {unit}". Keep those names as they are.
+- A word may stand both in a group and under `extra`. It is only skipped when the whole search fits no phrase.
+- A group can't be called `number`, because `{number}` already means a typed one. A group's name can end in a single digit at most, and brackets can't stand inside brackets.
+- Two numbers with a sign between them, such as "1-100", need a gap for it: `{number1} {text:1} {number2}`.
+- All eight files are read for every search, whatever the page language is. Phrases are only compared when a search shares a word with them.
+
 ## Phrase files
 
-`plugins/translate-slot/phrases/<lang>.json` holds the ways people ask for a translation in that language. `phrases.js` reads all nine files, so a German speaker on an English page is understood too. The files don't change what the card says; that stays in `locales/`.
+Translate has to find the exact words to translate, so it has its own, more detailed format. `plugins/translate-slot/phrases/<lang>.json` holds the ways people ask for a translation in that language, and `phrases.js` reads all nine files.
 
 Each file lists whole phrases, not separate verbs and prepositions, because word order differs between languages:
 
