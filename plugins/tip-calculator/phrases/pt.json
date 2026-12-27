@@ -1,0 +1,125 @@
+{
+  "groups": {
+    "tip": ["gorjeta", "gorjetas", "gorgeta", "gorgetas"],
+    "howmany": [
+      "quanto", "quantos", "quanta", "quantas", "qto", "qtos", "qnt", "qnto", "qnts", "qts", "quantu", "kuanto",
+      "quando dá", "a quantos", "em quantos", "a quanto"
+    ],
+    "bill": ["conta", "a conta", "uma conta", "conta de", "a conta de", "uma conta de", "total", "total de"],
+    "percent": ["%", "por cento", "porcento"],
+    "on": ["sobre", "para", "em", "para uma conta de", "sobre uma conta de", "em uma conta de", "numa conta de", "por"],
+    "leave": ["deixar", "deixo", "deixa", "dar", "dou", "devo deixar", "devo dar", "tenho que deixar", "se deixa"],
+    "split": [
+      "dividir", "divide", "dividido", "dividida", "divididos", "rachar", "repartir", "rachado", "rachar a conta de",
+      "separar"
+    ],
+    "dividedby": ["dividido por", "entre", "divididos por", "dividido entre", "dividido para"],
+    "people": ["pessoas", "pessoa", "amigos", "partes"],
+    "weare": ["somos", "éramos", "estamos em"],
+    "calculate": ["calculadora", "calcular", "calcule", "calcula"]
+  },
+  "words": {
+    "currency": {
+      "€": ["€", "euro", "euros", "eur"],
+      "$": ["$", "usd", "dollar", "dollars", "dólares", "dólar"],
+      "£": ["£", "gbp", "pounds", "pound", "libras", "libra"],
+      "CHF": ["chf", "francos", "francos suíços"],
+      "¥": ["¥", "yen", "jpy", "cny"],
+      "₽": ["₽", "rub"],
+      "₴": ["₴", "uah"],
+      "zł": ["zł", "pln"],
+      "Kč": ["kč", "czk"],
+      "kr": ["kr", "sek", "nok", "dkk"],
+      "R$": ["r$", "brl", "reais", "real", "conto", "contos", "pila", "pilas"],
+      "₺": ["₺", "tl"],
+      "₹": ["₹", "inr"]
+    },
+    "party": {
+      "2": ["a meias"]
+    }
+  },
+  "extra": [
+    "qual", "é", "são", "pego", "pegar", "seria", "seriam", "ser", "está", "estão", "dão", "daria", "dariam", "fica",
+    "ficam", "ficaria", "ficariam", "vale", "valem", "valeria", "valeriam", "custa", "custam", "equivale", "equivalem",
+    "equivalente", "corresponde", "correspondem", "faz", "fazem", "recebo", "recebe", "recebia", "consigo", "ganho",
+    "tenho", "temos", "queria", "quero", "gostaria", "preciso", "saber", "me", "te", "se", "eu", "você", "vc", "diz",
+    "diga", "dizer", "sabe", "sabes", "pode", "podes", "calcular", "calcula", "calcule", "o", "os", "as", "do", "da",
+    "dos", "das", "cerca de", "aproximadamente", "mais ou menos", "hoje", "agora", "atualmente", "neste momento",
+    "no momento", "montante", "então", "isso", "isto", "aí", "exatamente", "exato", "oi", "olá", "ei", "por favor",
+    "pfv", "obrigado", "obrigada", "que", "ok", "tipo", "uns", "umas", "né", "aproximado", "ao todo", "por pessoa",
+    "por cabeça", "cada", "restaurante", "um", "uma", "garçom", "deu", "ao", "pagar", "pago", "quanto", "quantos",
+    "quanta", "quantas", "qto", "qtos", "qnt", "qnto", "qnts", "qts", "quantu", "kuanto", "quando dá", "a quantos",
+    "em quantos", "a quanto", "conta", "a conta", "uma conta", "conta de", "a conta de", "uma conta de", "total",
+    "total de", "sobre", "para", "em", "para uma conta de", "sobre uma conta de", "em uma conta de", "numa conta de",
+    "deixar", "deixo", "deixa", "dar", "dou", "devo deixar", "devo dar", "tenho que deixar", "se deixa", "de", "por",
+    "com", "numa", "mais", "+", "a", "na", "no", "entre", "dividido por", "divididos por", "dividido entre",
+    "dividido para", "calculadora"
+  ],
+  "asks": {
+    "tip calculator": [
+      "{tip} {calculate}",
+      "{calculate} {tip}"
+    ],
+    "split bill calculator": [
+      "{bill} {split} {calculate}",
+      "{split} {bill} {calculate}",
+      "{calculate} {bill} {split}",
+      "{calculate} {split} {bill}"
+    ],
+    "{number1}% tip on ${number2}": [
+      "{tip} {number1} {percent} {number2} {currency?}",
+      "{tip} {number2} {currency?} {number1} {percent}",
+      "{number1} {percent} {tip} {number2} {currency?}",
+      "{number1} {percent} {number2} {currency?} {tip}",
+      "{number2} {currency?} {tip} {number1} {percent}",
+      "{number2} {currency?} {number1} {percent} {tip}"
+    ],
+    "{number1}% on ${number2}": [
+      "{number1} {percent} {number2} {currency?}",
+      "{number2} {currency?} {number1} {percent}"
+    ],
+    "tip ${number}": [
+      "{tip} {number} {currency?}",
+      "{number} {currency?} {tip}"
+    ],
+    "tip": [
+      "{tip}"
+    ],
+    "divided by {number} people": [
+      "{dividedby} {number} {people}",
+      "{number} {people} {split}",
+      "{split} {number} {people}"
+    ],
+    "{number} people": [
+      "{number} {people}",
+      "{weare} {number} {people?}"
+    ],
+    "{party} people": [
+      "{party}"
+    ],
+    "divided by {number}": [
+      "{dividedby} {number}"
+    ],
+    "split": [
+      "{split}"
+    ],
+    "${number}": [
+      "{number} {currency}"
+    ],
+    "on {number}": [
+      "{on} {number}"
+    ],
+    "the bill": [
+      "{bill}"
+    ],
+    "how much": [
+      "{howmany}"
+    ],
+    "leave": [
+      "{leave}"
+    ],
+    "calculator": [
+      "{calculate}"
+    ]
+  }
+}

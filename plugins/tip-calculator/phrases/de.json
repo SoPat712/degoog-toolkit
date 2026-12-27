@@ -1,0 +1,141 @@
+{
+  "groups": {
+    "tip": ["trinkgeld", "trinkgelt", "trinkgeldrechner", "trinkgeldkalkulator"],
+    "howmany": [
+      "wie viel", "wieviel", "wie viele", "wieviele", "wievil", "wiviel", "wiefiel", "wie fiel", "wievile", "wievielen",
+      "wie vielen"
+    ],
+    "bill": [
+      "rechnung", "rechnungsbetrag", "die rechnung", "eine rechnung", "restaurantrechnung", "rechnung von",
+      "rechnung über", "eine rechnung von"
+    ],
+    "percent": ["%", "prozent"],
+    "on": [
+      "auf", "bei", "für", "auf eine rechnung von", "bei einer rechnung von", "für eine rechnung von", "unter",
+      "zwischen"
+    ],
+    "leave": [
+      "geben", "gebe", "gibt man", "gebe ich", "soll ich geben", "muss ich geben", "lassen", "gibt", "liegen lassen"
+    ],
+    "split": ["teilen", "aufteilen", "geteilt", "aufgeteilt", "teile", "splitten", "verteilen", "gesplittet"],
+    "dividedby": ["durch", "geteilt durch"],
+    "people": ["personen", "leute", "person", "leuten", "freunde", "freunden", "gäste", "köpfe", "mann"],
+    "weare": ["wir sind", "wir waren"],
+    "calculate": [
+      "trinkgeldrechner", "trinkgeldkalkulator", "rechner", "kalkulator", "berechnen", "berechne", "ausrechnen"
+    ]
+  },
+  "words": {
+    "currency": {
+      "€": ["€", "euro", "euros", "eur", "euronen"],
+      "$": ["$", "usd", "dollar", "dollars", "dollarn", "dolar", "bucks"],
+      "£": ["£", "gbp", "pounds", "pound", "pfund"],
+      "CHF": ["chf", "franken", "fr", "sfr", "stutz", "schweizer franken"],
+      "¥": ["¥", "yen", "jpy", "cny", "yuan"],
+      "₽": ["₽", "rub"],
+      "₴": ["₴", "uah"],
+      "zł": ["zł", "pln", "zloty"],
+      "Kč": ["kč", "czk"],
+      "kr": ["kr", "sek", "nok", "dkk", "kronen"],
+      "R$": ["r$", "brl"],
+      "₺": ["₺", "tl", "lira"],
+      "₹": ["₹", "inr"]
+    },
+    "party": {
+      "2": ["zu zweit"],
+      "3": ["zu dritt"],
+      "4": ["zu viert"],
+      "5": ["zu fünft"],
+      "6": ["zu sechst"],
+      "7": ["zu siebt"],
+      "8": ["zu acht"]
+    }
+  },
+  "extra": [
+    "wie ist", "wie hoch ist", "ist", "sind", "wäre", "wären", "war", "macht", "machen", "mach", "ergibt", "ergeben",
+    "entspricht", "entsprechen", "kostet", "kosten", "gäbe", "kommt", "kommen", "raus", "rauskommt", "bekomme",
+    "bekomm", "bekommt", "bekommen", "krieg", "kriege", "kriegt", "kriegen", "erhalte", "erhält", "erhalten", "man",
+    "ich", "wir", "mir", "hab", "habe", "hätte", "haben", "will", "möchte", "wollte", "brauche", "bräuchte", "würde",
+    "soll", "muss", "kann", "kannst du", "könntest du", "umwandeln", "rechne", "rechnen", "rechner", "wandeln",
+    "ausrechnen", "berechnen", "berechne", "berechnung", "wissen", "zeig", "zeige", "sag", "sagen", "nenn", "betrag",
+    "summe", "das", "dies", "dann", "denn", "so", "mal", "bitte", "genau", "ungefähr", "circa", "ca", "zirka", "etwa",
+    "rund", "grob", "eigentlich", "momentan", "gerade", "jetzt", "heute", "aktuell", "derzeit", "zurzeit", "nochmal",
+    "also", "hey", "hi", "hallo", "ok", "okay", "danke", "wenn", "der", "die", "den", "dem", "des", "um", "hier", "nun",
+    "noch", "nur", "insgesamt", "überhaupt", "schnell", "kurz", "was", "ja", "eben", "halt", "doch", "wohl", "es",
+    "dafür", "davon", "frage", "pro person", "pro kopf", "jeder", "pro nase", "für jeden", "jeweils", "zahlt jeder",
+    "beim", "restaurant", "kellner", "im", "ein", "eine", "einer", "einem", "einen", "angemessen", "geld", "wird",
+    "werden", "bezahlen", "zahlen", "zahle", "wie viel", "wieviel", "wie viele", "wieviele", "wievil", "wiviel",
+    "wiefiel", "wie fiel", "wievile", "wievielen", "wie vielen", "rechnung", "rechnungsbetrag", "die rechnung",
+    "eine rechnung", "restaurantrechnung", "rechnung von", "rechnung über", "eine rechnung von", "auf", "bei", "für",
+    "auf eine rechnung von", "bei einer rechnung von", "für eine rechnung von", "geben", "gebe", "gibt man", "gebe ich",
+    "soll ich geben", "muss ich geben", "lassen", "gibt", "liegen lassen", "von", "zu", "über", "mit", "plus", "und",
+    "inklusive", "inkl", "+", "durch", "unter", "zwischen", "geteilt durch", "beträgt", "kalkulator"
+  ],
+  "asks": {
+    "tip calculator": [
+      "{tip} {calculate}",
+      "{calculate} {tip}"
+    ],
+    "split bill calculator": [
+      "{bill} {split} {calculate}",
+      "{split} {bill} {calculate}",
+      "{calculate} {bill} {split}",
+      "{calculate} {split} {bill}"
+    ],
+    "{number1}% tip on ${number2}": [
+      "{tip} {number1} {percent} {number2} {currency?}",
+      "{tip} {number2} {currency?} {number1} {percent}",
+      "{number1} {percent} {tip} {number2} {currency?}",
+      "{number1} {percent} {number2} {currency?} {tip}",
+      "{number2} {currency?} {tip} {number1} {percent}",
+      "{number2} {currency?} {number1} {percent} {tip}"
+    ],
+    "{number1}% on ${number2}": [
+      "{number1} {percent} {number2} {currency?}",
+      "{number2} {currency?} {number1} {percent}"
+    ],
+    "tip ${number}": [
+      "{tip} {number} {currency?}",
+      "{number} {currency?} {tip}"
+    ],
+    "tip": [
+      "{tip}"
+    ],
+    "divided by {number} people": [
+      "{dividedby} {number} {people}",
+      "{number} {people} {split}",
+      "{split} {number} {people}"
+    ],
+    "{number} people": [
+      "{number} {people}",
+      "{weare} {number} {people?}"
+    ],
+    "{party} people": [
+      "{party}"
+    ],
+    "divided by {number}": [
+      "{dividedby} {number}"
+    ],
+    "split": [
+      "{split}"
+    ],
+    "${number}": [
+      "{number} {currency}"
+    ],
+    "on {number}": [
+      "{on} {number}"
+    ],
+    "the bill": [
+      "{bill}"
+    ],
+    "how much": [
+      "{howmany}"
+    ],
+    "leave": [
+      "{leave}"
+    ],
+    "calculator": [
+      "{calculate}"
+    ]
+  }
+}

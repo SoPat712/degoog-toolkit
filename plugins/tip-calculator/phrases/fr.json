@@ -1,0 +1,131 @@
+{
+  "groups": {
+    "tip": ["pourboire", "pourboires", "pourboir", "pour boire"],
+    "howmany": [
+      "combien", "combien de", "combien d'", "conbien", "combiens", "combient", "combiem", "conbient", "cb", "cmb"
+    ],
+    "bill": [
+      "addition", "l'addition", "une addition", "addition de", "l'addition de", "une addition de", "note", "la note",
+      "facture", "une facture de", "total"
+    ],
+    "percent": ["%", "pour cent", "pourcent"],
+    "on": ["sur", "pour", "pour une addition de", "sur une addition de", "par", "en", "à", "entre"],
+    "leave": [
+      "laisser", "laisse", "je laisse", "donner", "donne", "dois je laisser", "faut il laisser", "on laisse",
+      "je dois laisser", "laisserais", "dois je donner"
+    ],
+    "split": [
+      "partager", "partagé", "partagée", "partagés", "diviser", "divisé", "divisée", "divisés", "répartir", "séparer"
+    ],
+    "dividedby": ["divisé par", "divisés par", "diviser par"],
+    "people": ["personnes", "personne", "amis", "gens", "convives", "pers"],
+    "weare": ["on est", "nous sommes", "on était"],
+    "calculate": ["calculatrice", "calculateur", "calculer", "calcule", "calcul"]
+  },
+  "words": {
+    "currency": {
+      "€": ["€", "euro", "euros", "eur"],
+      "$": ["$", "usd", "dollar", "dollars", "cad", "dollars canadiens", "piastres"],
+      "£": ["£", "gbp", "pounds", "pound", "livres", "livre", "livres sterling"],
+      "CHF": ["chf", "francs", "franc", "francs suisses"],
+      "¥": ["¥", "yen", "jpy", "cny", "yens", "yuans"],
+      "₽": ["₽", "rub"],
+      "₴": ["₴", "uah"],
+      "zł": ["zł", "pln"],
+      "Kč": ["kč", "czk"],
+      "kr": ["kr", "sek", "nok", "dkk"],
+      "R$": ["r$", "brl"],
+      "₺": ["₺", "tl"],
+      "₹": ["₹", "inr"]
+    },
+    "party": {
+      "2": ["à nous deux", "moitié moitié"]
+    }
+  },
+  "extra": [
+    "c'est", "quelle est", "quel", "ça", "sa", "cela", "ce", "c", "fait", "font", "ferait", "feraient", "faire", "est",
+    "sont", "serait", "seraient", "valent", "vaut", "vaudrait", "vaudraient", "coûte", "coûtent", "coûterait",
+    "donnent", "donnerait", "équivaut", "équivalent", "équivalente", "équivalents", "correspond", "correspondent",
+    "représente", "représentent", "j'obtiens", "j'obtiendrais", "obtiens", "obtient", "obtenir", "j'aurai", "j'aurais",
+    "j'ai", "ai", "je", "j", "tu", "on", "me", "moi", "nous", "vous", "reçois", "reçoit", "touche", "calculer",
+    "calcule", "calcul", "savoir", "sais", "dis", "dire", "voudrais", "veux", "voudrait", "peux", "peut", "environ",
+    "à peu près", "approximativement", "actuellement", "aujourd'hui", "maintenant", "en ce moment", "du jour",
+    "montant", "somme", "le", "la", "les", "l", "un peu", "d", "du", "des", "donc", "alors", "bien", "exactement",
+    "en tout", "svp", "stp", "merci", "bonjour", "salut", "s'il vous plaît", "s'il te plaît", "que", "qu", "quoi", "ok",
+    "si", "hein", "déjà", "juste", "y a", "y a t il", "il", "dedans", "ben", "par personne", "chacun", "par tête",
+    "par pers", "chaque personne", "restaurant", "un", "une", "resto", "serveur", "au", "payer", "paie", "combien",
+    "combien de", "combien d'", "conbien", "combiens", "combient", "combiem", "conbient", "cb", "cmb", "addition",
+    "l'addition", "une addition", "addition de", "l'addition de", "une addition de", "note", "la note", "facture",
+    "une facture de", "total", "sur", "pour", "pour une addition de", "sur une addition de", "laisser", "laisse",
+    "je laisse", "donner", "donne", "dois je laisser", "faut il laisser", "on laisse", "je dois laisser", "laisserais",
+    "dois je donner", "de", "à", "avec", "plus", "et", "+", "par", "en", "entre", "divisé par", "divisés par",
+    "diviser par", "était de", "calculatrice", "calculateur"
+  ],
+  "asks": {
+    "tip calculator": [
+      "{tip} {calculate}",
+      "{calculate} {tip}"
+    ],
+    "split bill calculator": [
+      "{bill} {split} {calculate}",
+      "{split} {bill} {calculate}",
+      "{calculate} {bill} {split}",
+      "{calculate} {split} {bill}"
+    ],
+    "{number1}% tip on ${number2}": [
+      "{tip} {number1} {percent} {number2} {currency?}",
+      "{tip} {number2} {currency?} {number1} {percent}",
+      "{number1} {percent} {tip} {number2} {currency?}",
+      "{number1} {percent} {number2} {currency?} {tip}",
+      "{number2} {currency?} {tip} {number1} {percent}",
+      "{number2} {currency?} {number1} {percent} {tip}"
+    ],
+    "{number1}% on ${number2}": [
+      "{number1} {percent} {number2} {currency?}",
+      "{number2} {currency?} {number1} {percent}"
+    ],
+    "tip ${number}": [
+      "{tip} {number} {currency?}",
+      "{number} {currency?} {tip}"
+    ],
+    "tip": [
+      "{tip}"
+    ],
+    "divided by {number} people": [
+      "{dividedby} {number} {people}",
+      "{number} {people} {split}",
+      "{split} {number} {people}"
+    ],
+    "{number} people": [
+      "{number} {people}",
+      "{weare} {number} {people?}"
+    ],
+    "{party} people": [
+      "{party}"
+    ],
+    "divided by {number}": [
+      "{dividedby} {number}"
+    ],
+    "split": [
+      "{split}"
+    ],
+    "${number}": [
+      "{number} {currency}"
+    ],
+    "on {number}": [
+      "{on} {number}"
+    ],
+    "the bill": [
+      "{bill}"
+    ],
+    "how much": [
+      "{howmany}"
+    ],
+    "leave": [
+      "{leave}"
+    ],
+    "calculator": [
+      "{calculate}"
+    ]
+  }
+}

@@ -7,6 +7,9 @@ import {
   isEnglishPrepositionIn,
   isInformationalQuestion,
 } from "./query-guards.js";
+import { readSearchPhrases } from "./search-phrases.js";
+import { amountOf, pickWhole, readForeignWords } from "./search-wording.js";
+import { groupsWithPoint, withoutPointGroups, withPlainNumbers, withPointDecimals } from "./typed-numbers.js";
 
 let template = "";
 let externalFetch = (...args) => fetch(...args);
@@ -58,7 +61,6 @@ const CURRENCIES = {
   BAM: "Bosnia and Herzegovina Convertible Mark",
   BBD: "Barbadian Dollar",
   BDT: "Bangladeshi Taka",
-  BGN: "Bulgarian Lev",
   BHD: "Bahraini Dinar",
   BIF: "Burundian Franc",
   BMD: "Bermudian Dollar",
@@ -136,7 +138,6 @@ const CURRENCIES = {
   MMK: "Myanmar Kyat",
   MNT: "Mongolian Tögrög",
   MOP: "Macanese Pataca",
-  MRO: "Mauritanian Ouguiya",
   MRU: "Mauritanian Ouguiya",
   MUR: "Mauritian Rupee",
   MVR: "Maldivian Rufiyaa",
@@ -228,7 +229,6 @@ const KNOWN_SYMBOLS = {
   BAM: "KM",
   BBD: "Bds$",
   BDT: "৳",
-  BGN: "лв",
   BHD: "BD",
   BIF: "FBu",
   BMD: "$",
@@ -306,7 +306,6 @@ const KNOWN_SYMBOLS = {
   MMK: "K",
   MNT: "₮",
   MOP: "MOP$",
-  MRO: "UM",
   MRU: "UM",
   MUR: "₨",
   MVR: "Rf",
@@ -411,7 +410,8 @@ const _settings = {
 function _applySettings(settings) {
   const to =
     typeof settings?.defaultTo === "string" ? settings.defaultTo.trim() : "";
-  _settings.defaultTo = to || "USD";
+  // A saved currency may have gone since, like the Bulgarian lev.
+  _settings.defaultTo = CODES.includes(to) ? to : "USD";
 }
 
 const COMMAND_PREFIX_RE =
@@ -438,8 +438,17 @@ const CRYPTO_PRICE_RE =
   /^(?:(?:current|live)\s+)?(?:(?:price|value)\s+of\s+)?(?:an?\s+|one\s+)?(bitcoin|btc|ethereum|eth)(?:\s+(?:price|value|rate))?(?:\s+(?:today|now|live))?(?:\s+(?:in\s+)?(?:usd|dollars?))?\s*\??$/i;
 
 // Spoken forms of the plain "1 euro in dollars" the parser reads.
+// "try", "mad", "all" and "top" are English words, but not opposite another code: "200 eur to try".
+const TWO_CODES_RE = /^((?:[\d.,\s]*\d)?)\s*([a-z]{3})\s+(?:to|in|into|en|em|à|в|у|=)\s+([a-z]{3})\s*\??$/iu;
+function codesInCapitals(text) {
+  const [, amount, from, to] = text.match(TWO_CODES_RE) || [];
+  const codes = [from, to].map((code) => String(code).toUpperCase());
+  const isPair = codes.every((code) => code in CURRENCIES) && [from, to].some((code) => BARE_LOWERCASE_CODES.has(code.toLowerCase()));
+  return isPair && codes.some((code) => AMBIGUOUS_WORD_CODES.has(code)) ? `${amount} ${codes.join(" to ")}`.trim() : text;
+}
+
 function plainCurrencyQuery(query) {
-  const text = String(query || "").trim().replace(/^(?:how\s+much|what)(?:'s|\s+is|\s+are)\s+(?=[$€£¥₹]?\s*\d|(?:one|an?)\s)/i, "");
+  const text = codesInCapitals(String(query || "").trim()).replace(/^(?:how\s+much|what)(?:'s|\s+is|\s+are)\s+(?=[$€£¥₹]?\s*\d|(?:one|an?)\s)/i, "");
   const turned = text.match(/^how\s+many\s+(\p{L}+(?:\s+\p{L}+)?)\s+(?:is|are|in|for)\s+([$€£¥₹]?\s*\d.*?|(?:one|an?)\s+\p{L}+)\s*\??$/iu);
   // "how many ounces in a pound" weighs something, though both words can be money.
   if (turned && !/^(?:troy\s+)?(?:ounces?|oz|grams?|pennyweights?)$/i.test(turned[1])) return `${turned[2].replace(/^(?:one|an?)\s+/i, "1 ")} to ${turned[1]}`;
@@ -499,7 +508,7 @@ function _isBareCurrencyPair(query, parsed) {
   if (tokens.length !== 2) return false;
   return [parsed.from, parsed.to].every((code, index) => {
     const token = tokens[index] || "";
-    if (!new RegExp(`^${code}$`, "i").test(token)) return false;
+    if (token.toUpperCase() !== code) return false;
     return !AMBIGUOUS_WORD_CODES.has(code) || token === token.toUpperCase();
   });
 }
@@ -908,6 +917,71 @@ function isTranslationQuery(q) {
 // is slow.
 const MAX_QUERY_LENGTH = 400;
 
+function isCurrencySearch(query) {
+  const q = plainCurrencyQuery(query);
+  if (q.length < 3) return false;
+  if (isInformationalQuestion(q) && !/\d/.test(q)) return false;
+  if (COMMAND_PREFIX_RE.test(q)) return true;
+  if (isTranslationQuery(q) || NAME_AND_YEAR_RE.test(q)) return false;
+  const parsed = parseQuery(q);
+  if (_isBareAmountQuery(parsed)) return true;
+  return Boolean(parsed?.from && parsed?.to && _hasCurrencyTriggerIntent(q, parsed));
+}
+
+let inOtherLanguages = () => [];
+let isForeign = () => false;
+
+// Codes people also type in lower case. Others ("cup", "gel", "sos") are words in some language.
+const TYPED_CODES = [
+  "usd", "eur", "gbp", "jpy", "cny", "cad", "aud", "nzd", "chf", "inr", "mxn", "brl", "krw", "sek", "nok", "dkk", "pln",
+  "uah", "hkd", "sgd", "zar", "btc", "eth", "rub", "thb", "czk", "huf", "ron", "aed", "kzt", "byn", "twd", "vnd", "clp",
+  "ars", "uyu", "ils", "egp", "idr", "myr", "php", "sar", "rsd", "xof", "dzd", "tnd",
+  "try", "mad",
+];
+const TYPED_SIGNS = { usd: ["$", "us$"], eur: ["€"], gbp: ["£"], jpy: ["¥"], rub: ["₽"], uah: ["₴"] };
+// The phrase files hold the names.
+const typedWords = (signs) => ({ currency: Object.fromEntries(TYPED_CODES.map((code) => [code, [code, ...(signs[code] || [])]])) });
+const TYPED_WORDS = typedWords(TYPED_SIGNS);
+// In Chinese, "¥5000" is an amount in yuan.
+const currencyWords = (lang) => (lang === "zh" ? typedWords({ ...TYPED_SIGNS, cny: ["¥"], jpy: [] }) : TYPED_WORDS);
+
+// "10k euros", and "$100 wie viel euro" as "100 $ wie viel euro": a sign belongs to the number behind it.
+const plainAmounts = (query) => query.replace(/(?<!\p{L}|\d\s?)(?:US)?([$€£¥￥₽₴])\s*(\d+(?:[.,\s]\d+)*(?:\s?[kк](?!\p{L}))?)(?![.,]?\d|\s*[$€£¥￥₽₴kк])/giu, "$2 $1 ").trim()
+  .replace(/(\d)\s?[kк](?=\s+\p{L}|\s*[€$£₽₴])/giu, "$1 tsd");
+
+// The reader knows every code, but in English "10 php" and "100 try" are not about money.
+const AMOUNT_AND_CODE_RE = /^[\d.,\s]+[a-z]{3}$/i;
+const isEnglishWord = (query) => AMOUNT_AND_CODE_RE.test(query.trim()) || (/\b(?:try|mad)\b/.test(query) && !/\d/.test(query));
+
+const ENGLISH_WORDS = new Set([
+  ...CURRENCY_ALIAS_INDEX.sortedAliases.flatMap((alias) => alias.split(" ")),
+  ...("to into in the an of for is are what whats how much many convert converter conversion currency exchange price value " +
+    "rate rates current live today now one k m mm mn mil b bn tn thousand million millions billion billions trillion trillions").split(" "),
+]);
+
+// "1.500 euro" and "1.500 € in dollar" look English, but nobody there writes one and a half like that.
+const EURO_AMOUNT_RE = /\d\s*(?:€|euros?\b)|\bin\s+dollar\b/i;
+const ENGLISH_ONLY_RE = /\b(?:to|into|dollars|pounds|convert|how|what|price|rate)\b/i;
+
+// "Ich möchte 100 euro" is no question, although only the amount counts in it.
+const BARE_AMOUNT_RE = /^[-+\d.,]+ (?!.* to )/;
+const STARTS_WITH_AMOUNT_RE = /^\P{L}*\d[\d.,]*(?:\s*[^\s\d]+){1,3}$/u;
+
+const isQuestion = (query, { search, values }) => !values.number || !BARE_AMOUNT_RE.test(search) || STARTS_WITH_AMOUNT_RE.test(query);
+
+function europeanAmounts(query, lang) {
+  if (/^\s*!/.test(query)) return query;
+  const decimal = withPointDecimals(query);
+  const text = /^(?:es|pt)\b/i.test(lang || "") ? decimal.replace(/(\d)\s*mil\b/i, "$1 thousand") : decimal;
+  return groupsWithPoint(lang) || (EURO_AMOUNT_RE.test(text) && !ENGLISH_ONLY_RE.test(text)) ? withoutPointGroups(text) : text;
+}
+
+// "100 dollar in euro umrechnen" is answered as "100 USD to EUR".
+function readQuery(typed, lang) {
+  const query = String(typed || "");
+  return pickWhole(query, europeanAmounts(query, lang), inOtherLanguages, isForeign, isCurrencySearch);
+}
+
 export const slot = {
   id: "currency-slot",
   name: "Currency",
@@ -927,7 +1001,7 @@ export const slot = {
     },
   ],
 
-  init(ctx) {
+  async init(ctx) {
     template = ctx.template;
     if (typeof ctx?.fetch === "function") {
       externalFetch = (...args) => ctx.fetch(...args);
@@ -937,6 +1011,13 @@ export const slot = {
       "ext:currency-slot:rates",
       RATE_CACHE_TTL_MS,
     );
+    const phrases = await readSearchPhrases(ctx, { words: currencyWords });
+    const readings = withPlainNumbers((query) => phrases(query).map(amountOf(query, phrases)).filter((reading) => reading && isQuestion(query, reading)));
+    isForeign = await readForeignWords(ctx, { words: currencyWords, isKnown: (word) => ENGLISH_WORDS.has(word) });
+    inOtherLanguages = (query) =>
+      isEnglishWord(query)
+        ? []
+        : readings(plainAmounts(query)).map((reading) => ({ ...reading, search: reading.search.toUpperCase() }));
   },
 
   configure(settings) {
@@ -945,21 +1026,15 @@ export const slot = {
 
   trigger(query) {
     if (String(query || "").length > MAX_QUERY_LENGTH) return false;
-    const q = plainCurrencyQuery(query);
-    if (q.length < 3) return false;
-    if (isInformationalQuestion(q) && !/\d/.test(q)) return false;
-    if (COMMAND_PREFIX_RE.test(q)) return true;
-    if (isTranslationQuery(q) || NAME_AND_YEAR_RE.test(q)) return false;
-    const parsed = parseQuery(q);
-    if (_isBareAmountQuery(parsed)) return true;
-    return Boolean(parsed?.from && parsed?.to && _hasCurrencyTriggerIntent(q, parsed));
+    return Boolean(readQuery(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
     try {
-      const clean = plainCurrencyQuery(query).replace(
+      const asked = readQuery(query, context?.locale || context?.lang);
+      const clean = plainCurrencyQuery(asked?.search ?? query).replace(
         /^!(currency|convert|cur|\u043a\u0443\u0440\u0441|\u0432\u0430\u043b\u044e\u0442\u0430)\s*/i,
         "",
       );
@@ -1098,10 +1173,16 @@ function _fillTemplate(tpl, vars) {
   );
 }
 
+// Slow to make, and a card names two currencies in one language.
+let displayNames = { lang: "", names: null };
+
 function currencyName(code, lang = "en") {
   if (!CRYPTO_CODES.has(code)) {
     try {
-      const name = new Intl.DisplayNames([lang], { type: "currency", fallback: "none" }).of(code);
+      if (displayNames.lang !== lang) {
+        displayNames = { lang, names: new Intl.DisplayNames([lang], { type: "currency", fallback: "none" }) };
+      }
+      const name = displayNames.names.of(code);
       if (name) return name;
     } catch {}
   }

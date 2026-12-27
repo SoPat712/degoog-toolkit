@@ -1,0 +1,143 @@
+{
+  "groups": {
+    "calculator": ["calculadora"],
+    "whatis": [
+      "cuánto es", "cuánto son", "cuánto da", "cuánto hace", "cuánto hacen", "qué es", "cuál es",
+      "cuál es el resultado de"
+    ],
+    "of": ["de", "a", "del"],
+    "percent": ["%", "por ciento", "porciento", "por 100"],
+    "money": ["euros", "€", "pesos", "dólares", "$", "soles"],
+    "plus": ["más", "+"],
+    "minus": ["menos"],
+    "discount": ["de descuento"],
+    "takeoff": [
+      "quita", "quítale", "quitarle", "quitar", "resta", "réstale", "restarle", "restar", "descuenta", "descontar",
+      "descuento", "descuento de"
+    ],
+    "graph": ["gráfica", "gráfica de", "gráfico", "gráfico de", "graficar", "representar"],
+    "root": ["raíz cuadrada", "raíz"],
+    "cuberoot": ["raíz cúbica"],
+    "squared": ["al cuadrado", "elevado al cuadrado", "elevado a dos", "cuadrado"],
+    "cubed": ["al cubo", "elevado al cubo", "elevado a tres"],
+    "degrees": ["grados", "grado", "°"]
+  },
+  "words": {
+    "operation": {
+      "+": ["más"],
+      "-": ["menos"],
+      "*": ["por", "multiplicado por"],
+      "/": ["entre", "dividido entre", "dividido por", "dividido", "dividido en"],
+      "^": ["elevado a", "elevado a la", "a la", "a la potencia"]
+    },
+    "function": {
+      "sin": ["seno", "sen", "sin"],
+      "cos": ["coseno", "cos"],
+      "tan": ["tangente", "tan"],
+      "log": ["logaritmo", "log"]
+    }
+  },
+  "extra": [
+    "está", "están", "sería", "serían", "ser", "equivale", "equivalen", "equivaldría", "equivaldrían", "equivalente",
+    "vale", "valen", "valdría", "valdrían", "cuesta", "cuestan", "costaría", "haría", "dan", "daría", "darían", "dame",
+    "dime", "me", "te", "se", "le", "nos", "puedo", "quiero", "quisiera", "necesito", "tengo", "tienes", "tenemos",
+    "saber", "sabes", "sabe", "decir", "decirme", "podrías", "puedes", "calculando", "conviérteme", "lo", "eso", "esto",
+    "ese", "este", "hoy", "ahora", "actualmente", "actual", "mismo", "al día de hoy", "a día de hoy", "aproximadamente",
+    "aprox", "más o menos", "unos", "unas", "como", "oye", "hola", "por favor", "porfa", "gracias", "dinero",
+    "en total", "que", "siendo", "si", "pues", "entonces", "exactamente", "exacto", "recibo", "recibiría", "recibir",
+    "obtengo", "obtendría", "obtener", "sale", "salen", "saldría", "saldrían", "viene", "vienen", "van", "va", "ya",
+    "ok", "bueno", "ayuda", "hay", "eh", "el", "la", "un", "los", "las", "cuánto es", "cuánto son", "cuánto da",
+    "cuánto hace", "cuánto hacen", "qué es", "cuál es", "cuál es el resultado de", "resultado de", "calcular",
+    "calcula", "calcúlame", "sacar", "saca", "cuánto viene a ser", "kuanto es", "a cuánto es igual", "cuánto", "cuánta",
+    "cuántos", "cuántas", "a cuánto", "a cuántos", "a cuántas", "kuanto", "kuantos", "quanto", "cuant", "a cómo",
+    "en cuánto", "en cuántos", "=", "es igual a", "igual a", "son", "da", "es cuánto", "equivale a", "online",
+    "en línea", "científica", "normal", "gratis"
+  ],
+  "not": ["2 por 1", "3 por 2", "4 por 3", "la calculadora"],
+  "asks": {
+    "calculator": [
+      "{calculator}"
+    ],
+    "what is": [
+      "{whatis}"
+    ],
+    "{number1}% * {number2}": [
+      "{number1} {percent} {of} {number2} {money?}",
+      "{of} {number2} {money?} {number1} {percent}"
+    ],
+    "{number1} - {number2}%": [
+      "{number1} {money?} con {number2} {percent} {discount}",
+      "{number1} {money?} {minus} {number2} {percent} {discount?}",
+      "{number2} {percent} {discount} (en|sobre|de|a|para) {number1} {money?}",
+      "{takeoff} {number2} {percent} (a|de|en|sobre) {number1} {money?}"
+    ],
+    "{number1} + {number2}%": [
+      "{number1} {money?} {plus} {number2} {percent}"
+    ],
+    "{number1}/{number2} * {number3}": [
+      "{number1} / {number2} {of} {number3} {money?}"
+    ],
+    "√{number}": [
+      "{root} {of?} {number}"
+    ],
+    "{number}^(1/3)": [
+      "{cuberoot} {of?} {number}"
+    ],
+    "{number}^2": [
+      "{number} {squared}"
+    ],
+    "{number}^3": [
+      "{number} {cubed}"
+    ],
+    "{number}!": [
+      "factorial de {number}",
+      "{number} factorial"
+    ],
+    "{number} / 2": [
+      "mitad de {number}"
+    ],
+    "{number} / 3": [
+      "(1 tercio|tercio|tercera parte) de {number}"
+    ],
+    "{number} / 4": [
+      "(1 cuarto|cuarto|cuarta parte) de {number}"
+    ],
+    "3/4 * {number}": [
+      "3 (cuartos|cuartas partes) de {number}"
+    ],
+    "2/3 * {number}": [
+      "2 (tercios|terceras partes) de {number}"
+    ],
+    "2 * {number}": [
+      "doble de {number}"
+    ],
+    "3 * {number}": [
+      "triple de {number}"
+    ],
+    "{number1} * {number2}": [
+      "(multiplicar|multiplica) {number1} por {number2}"
+    ],
+    "{number1} / {number2}": [
+      "(dividir|divide) {number1} (entre|por) {number2}"
+    ],
+    "{function}({number}°)": [
+      "{function} {of?} {number} {degrees}"
+    ],
+    "{function}({number})": [
+      "{function} {of?} {number}"
+    ],
+    "{number1} {operation1} {number2}": [
+      "{number1} {operation1} {number2}"
+    ],
+    "{number1} {operation1} {number2} {operation2} {number3}": [
+      "{number1} {operation1} {number2} {operation2} {number3}"
+    ],
+    "{number1} {operation1} {number2} {operation2} {number3} {operation3} {number4}": [
+      "{number1} {operation1} {number2} {operation2} {number3} {operation3} {number4}"
+    ],
+    "graph {formula}": [
+      "{graph} (y =|f x =|la función|la función y =|la función f x =) {formula}",
+      "(graficar|graficar la función) {formula}"
+    ]
+  }
+}

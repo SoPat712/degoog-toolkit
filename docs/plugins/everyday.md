@@ -58,7 +58,7 @@ Converts money, Bitcoin and Ether, with a chart of the rate over time.
 
 ## Tip Calculator
 
-Works out the tip and splits the bill. Move the sliders to change the percentage or the number of people.
+Works out the tip and splits the bill. Move the sliders to change the percentage or the number of people. Type a currency, such as `€85`, and the card shows that one instead of dollars.
 
 ![A tip of 15% on a 50 dollar bill, 57.50 dollars in total](../../plugins/tip-calculator/screenshots/1.png)
 

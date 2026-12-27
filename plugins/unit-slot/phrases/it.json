@@ -1,0 +1,235 @@
+{
+  "groups": {
+    "howmany": [
+      "quanto", "quanti", "quanta", "quante", "quant'è", "quant", "a quanto", "a quanti", "a quante", "kuanto", "qnt",
+      "qnto", "cuanto", "quantè"
+    ],
+    "in": ["in", "a", "=", "uguale", "to", "ha"],
+    "convert": ["convertire", "conversione", "convertitore", "equivalenza", "tabella", "formula"],
+    "degrees": ["gradi", "grado", "°"],
+    "are": ["sono", "è", "fa", "fanno"],
+    "celsius": [
+      "celsius", "gradi celsius", "grado celsius", "centigradi", "gradi centigradi", "°c", "c", "celcius", "celsuis",
+      "celius", "selsius", "sentigradi"
+    ],
+    "fahrenheit": [
+      "fahrenheit", "gradi fahrenheit", "grado fahrenheit", "farenheit", "gradi farenheit", "°f", "f", "fahrenheid",
+      "farenheith", "farhenheit", "farenheid", "fahreinheit", "grado farenheit"
+    ],
+    "foot": ["piedi", "piede", "ft"],
+    "converter": [
+      "convertitore di unità", "convertitore unità", "convertitore unità di misura", "convertitore di unità di misura",
+      "convertitore di misure", "convertitore misure", "conversione unità di misura", "conversione unità",
+      "convertire unità di misura", "conversione misure"
+    ]
+  },
+  "words": {
+    "unit": {
+      "kilometers": ["chilometro", "chilometri", "kilometro", "kilometri", "killometro", "killometri"],
+      "meters": ["metro", "metri"],
+      "centimeters": ["centimetro", "centimetri", "sentimetro", "sentimetri"],
+      "millimeters": ["millimetro", "millimetri", "milimetro", "milimetri"],
+      "miles": ["miglio", "miglia", "miglio terrestre", "miglia terrestri"],
+      "yards": ["iarda", "iarde", "yard", "yards", "yarde", "jards", "jarde"],
+      "feet": ["piede", "piedi"],
+      "inches": ["pollice", "pollici", "police", "polici"],
+      "light years": ["anno luce", "anni luce"],
+      "kilograms": [
+        "chilogrammo", "chilogrammi", "chilo", "chili", "kilo", "kili", "chilogramo", "kilogrammo", "chilogrami",
+        "kilogrammi"
+      ],
+      "grams": ["grammo", "grammi", "gramo", "grami"],
+      "milligrams": ["milligrammo", "milligrammi", "miligramo", "miligrammo", "miligrami", "miligrammi"],
+      "micrograms": ["microgrammo", "microgrammi", "microgramo", "microgrami"],
+      "metric tons": ["tonnellata", "tonnellate", "tonelata", "tonelate"],
+      "pounds": ["libbra", "libbre", "libra", "libre"],
+      "ounces": ["oncia", "once"],
+      "liters": ["litro", "litri"],
+      "milliliters": ["millilitro", "millilitri", "mililitro", "mililitri"],
+      "centiliters": ["centilitro", "centilitri", "sentilitro", "sentilitri"],
+      "deciliters": ["decilitro", "decilitri"],
+      "gallons": ["gallone", "galloni", "galone", "galoni"],
+      "pints": ["pinta", "pinte"],
+      "quarts": ["quarto di gallone", "quarti di gallone"],
+      "fluid ounces": ["oncia liquida", "once liquide", "oncia fluida", "once fluide"],
+      "cups": ["cup", "cups", "tazza americana", "tazze americane"],
+      "cubic meters": ["metro cubo", "metri cubi", "metri cubici", "mc"],
+      "cubic centimeters": ["centimetro cubo", "centimetri cubi", "cc"],
+      "cubic feet": ["piede cubo", "piedi cubi"],
+      "square meters": ["metro quadrato", "metri quadrati", "metro quadro", "metri quadri", "mq"],
+      "square kilometers": ["chilometro quadrato", "chilometri quadrati", "kmq"],
+      "square centimeters": ["centimetro quadrato", "centimetri quadrati"],
+      "square feet": ["piede quadrato", "piedi quadrati", "piedi quadri"],
+      "square miles": ["miglio quadrato", "miglia quadrate"],
+      "square inches": ["pollice quadrato", "pollici quadrati"],
+      "hectares": ["ettaro", "ettari", "etaro", "etari"],
+      "acres": ["acro", "acri"],
+      "celsius": [
+        "celsius", "gradi celsius", "grado celsius", "centigradi", "gradi centigradi", "gradi c", "celcius", "celsuis",
+        "celius", "selsius", "sentigradi"
+      ],
+      "fahrenheit": [
+        "fahrenheit", "farenheit", "gradi fahrenheit", "grado fahrenheit", "gradi farenheit", "gradi f", "fahrenheid",
+        "farenheith", "farhenheit", "farenheid", "fahreinheit", "grado farenheit"
+      ],
+      "kelvin": ["kelvin", "gradi kelvin"],
+      "degrees": ["grado", "gradi"],
+      "radians": ["radiante", "radianti"],
+      "kilometers per hour": [
+        "chilometri orari", "chilometro orario", "chilometri all'ora", "chilometri per ora", "km orari", "km all'ora"
+      ],
+      "miles per hour": ["miglia orarie", "miglia all'ora", "miglio orario", "miglia per ora"],
+      "meters per second": ["metri al secondo", "metro al secondo", "metri per secondo", "m al secondo"],
+      "knots": ["nodo", "nodi"],
+      "bytes": ["byte", "bytes"],
+      "kilobytes": ["kilobyte", "killobyte"],
+      "megabytes": ["megabyte", "mega", "megas"],
+      "gigabytes": ["gigabyte", "giga"],
+      "terabytes": ["terabyte", "tera"],
+      "bits": ["bit"],
+      "megabits": ["megabit"],
+      "gigabits": ["gigabit"],
+      "pascals": ["pascal"],
+      "hectopascals": ["ettopascal", "etopascal"],
+      "kilopascals": ["kilopascal", "chilopascal", "killopascal"],
+      "atmospheres": ["atmosfera", "atmosfere"],
+      "watts": ["watt"],
+      "kilowatts": ["kilowatt", "chilowatt", "kilowat", "killowatt", "chilowat"],
+      "megawatts": ["megawatt", "megawat"],
+      "watt hours": ["wattora", "watt ora", "watora"],
+      "kilowatt hours": [
+        "kilowattora", "chilowattora", "kilowatt ora", "kilowatt all'ora", "kilowatora", "killowattora", "chilowatora"
+      ],
+      "joules": ["joule", "joules"],
+      "kilojoules": ["kilojoule", "chilojoule", "killojoule"],
+      "calories": [
+        "caloria", "calorie", "chilocaloria", "chilocalorie", "kilocalorie", "kilocaloria", "killocalorie",
+        "killocaloria"
+      ]
+    },
+    "time": {
+      "milliseconds": ["millisecondo", "millisecondi", "milisecondo", "milisecondi"],
+      "seconds": ["secondo", "secondi", "sec"],
+      "minutes": ["minuto", "minuti", "min"],
+      "hours": ["ora", "ore"],
+      "days": ["giorno", "giorni"],
+      "weeks": ["settimana", "settimane", "setimana", "setimane"],
+      "months": ["mese", "mesi"],
+      "years": ["anno", "anni"]
+    },
+    "times": {
+      "milliseconds": ["millisecondi", "milisecondi"],
+      "seconds": ["secondi", "sec"],
+      "minutes": ["minuti", "min"],
+      "hours": ["ore"],
+      "days": ["giorni"],
+      "weeks": ["settimane", "setimane"],
+      "months": ["mesi"],
+      "years": ["anni"]
+    }
+  },
+  "extra": [
+    "qual è", "quale", "è", "sono", "sarebbe", "sarebbero", "essere", "fa", "fanno", "farebbe", "farebbero", "fare",
+    "vale", "valgono", "varrebbe", "varrebbero", "costa", "costano", "equivale", "equivalgono", "equivale a",
+    "equivalgono a", "equivalenti", "corrisponde", "corrispondono", "corrisponde a", "corrispondono a",
+    "corrispondenti", "ottengo", "otterrei", "ottieni", "ottenere", "ricevo", "prendo", "mi", "ti", "ci", "si", "danno",
+    "dà", "dai", "do", "ho", "abbiamo", "avrei", "vorrei", "voglio", "sapere", "dimmi", "dire", "sai", "sai dirmi",
+    "puoi", "puoi dirmi", "potresti", "calcola", "calcolare", "calcolami", "calcolo", "converti", "convertire",
+    "convertimi", "convertitore", "conversione", "convertito", "convertiti", "convertite", "cambiare", "cambio",
+    "cambia", "cambiando", "cambiati", "trasforma", "trasformare", "trasformato", "il", "lo", "i", "gli", "le", "l",
+    "di", "d", "del", "dei", "dello", "della", "delle", "dell", "circa", "più o meno", "all'incirca",
+    "approssimativamente", "oggi", "adesso", "ora", "attualmente", "al momento", "in questo momento",
+    "al cambio attuale", "al cambio di oggi", "importo", "allora", "quindi", "esattamente", "ciao", "grazie",
+    "per favore", "per piacere", "che", "cosa", "cos'è", "se", "ok", "ehi", "scusa", "ma", "poi", "in tutto",
+    "in totale", "vengono", "viene", "verrebbe", "verrebbero", "quello", "questo", "soldi", "tabella", "formula",
+    "equivalenza", "ha", "hanno", "ci sono in", "stanno in", "contiene", "contengono", "pesa", "pesano", "misura",
+    "misurano", "uguale a", "la", "un'", "sono alta", "alto", "forno", "sta", "stanno", "serve", "servono", "ogni",
+    "intero", "intera", "altezza", "peso", "online", "gratis", "per", "ha un", "ha una", "in ogni", "nel", "nella",
+    "quanto", "quanti", "quanta", "quante", "quant'è", "quant", "a quanto", "a quanti", "a quante", "kuanto", "qnt",
+    "qnto", "cuanto"
+  ],
+  "asks": {
+    "unit converter": [
+      "{converter}"
+    ],
+    "{number} C to F": [
+      "{number} {degrees} {in} {fahrenheit}",
+      "{number} {degrees} {are?} {howmany} {fahrenheit}",
+      "{in} {fahrenheit} {in?} {number} {degrees}"
+    ],
+    "how many F for {number} C": [
+      "{fahrenheit} {in?} {number} {degrees}"
+    ],
+    "{number} F to C": [
+      "{number} {degrees} {in} {celsius}",
+      "{number} {degrees} {are?} {howmany} {celsius}",
+      "{in} {celsius} {in?} {number} {degrees}",
+      "{number} {fahrenheit} {in?} {degrees}",
+      "{in?} {degrees} {in?} {number} {fahrenheit}"
+    ],
+    "how many C for {number} F": [
+      "{celsius} {in?} {number} {degrees}"
+    ],
+    "{number1} feet {number2} inches to {unit}": [
+      "{number1} {foot} {number2} {in?} {unit}",
+      "{in?} {unit} {number1} {foot} {number2}"
+    ],
+    "{number1} {unit1} {number2} {unit2} to {unit3}": [
+      "{number1} {unit1} {number2} {unit2} {in?} {unit3}",
+      "{in?} {unit3} {number1} {unit1} {number2} {unit2}"
+    ],
+    "{number} {unit1} to {unit2}": [
+      "{number} {unit1} {in?} {unit2}",
+      "{in} {unit2} {in?} {number} {unit1}",
+      "{in} {number} {unit1} {howmany} {unit2}"
+    ],
+    "how many {unit2} for {number} {unit1}": [
+      "{unit2} {in?} {number} {unit1}"
+    ],
+    "how much": [
+      "{howmany}"
+    ],
+    "how many {unit}": [
+      "{howmany} {unit}"
+    ],
+    "how many {times}": [
+      "{howmany} {times}"
+    ],
+    "1 {unit1} to {unit2}": [
+      "{unit1} {in} {unit2}",
+      "{howmany} {unit2} {unit1}",
+      "{unit1} {howmany} {unit2}",
+      "{convert} {unit1} {unit2}",
+      "{unit1} {unit2} {convert}",
+      "{in} {unit1} {howmany} {unit2}"
+    ],
+    "{number1} {time1} {number2} {time2} to {times}": [
+      "{number1} {time1} {number2} {time2} {in?} {times}",
+      "{in?} {times} {number1} {time1} {number2} {time2}"
+    ],
+    "{number} {time} to {times}": [
+      "{number} {time} {in?} {times}",
+      "{in} {times} {in?} {number} {time}",
+      "{in} {number} {time} {howmany} {times}"
+    ],
+    "how many {times} for {number} {time}": [
+      "{times} {in?} {number} {time}"
+    ],
+    "1 {time} to {times}": [
+      "{time} {in} {times}",
+      "{times} {in} {time}",
+      "{howmany} {times} {time}",
+      "{time} {howmany} {times}",
+      "{in} {time} {howmany} {times}"
+    ],
+    "{number} {unit}": [
+      "{number} {unit}"
+    ],
+    "{number} {time}": [
+      "{number} {time}"
+    ],
+    "{number} degrees": [
+      "{number} {degrees}"
+    ]
+  }
+}

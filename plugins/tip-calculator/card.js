@@ -2,6 +2,7 @@
   "use strict";
 
   let currentWidget = null;
+  let currencySign = "$";
   const animationDuration = 250;
   const currentValues = { tipAmount: 0, totalBill: 0, tipPerPerson: 0, totalPerPerson: 0 };
   const activeAnimations = { tipAmount: null, totalBill: null, tipPerPerson: null, totalPerPerson: null };
@@ -18,7 +19,7 @@
 
   function formatCurrency(val) {
     if (isNaN(val) || val < 0) val = 0;
-    return "$" + val.toLocaleString("en-US", {
+    return currencySign + val.toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
@@ -190,6 +191,7 @@
     const datasetBill = w.getAttribute("data-bill");
     const datasetTip = w.getAttribute("data-tip-percent");
     const datasetSplit = w.getAttribute("data-split");
+    currencySign = (w.getAttribute("data-currency") || "$").replace(/\p{L}$/u, "$&\u00a0");
 
     if (billInput && datasetBill) billInput.value = datasetBill;
     if (tipInput && datasetTip) {
