@@ -193,7 +193,7 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         assert.deepEqual(moves, [-1], 'the preview behind the lightbox stays put');
     });
 
-    test(`${theme}: preview arrow keys stop at the ends of the grid`, () => {
+    test(`${theme}: preview arrows follow the grid and stop at its ends`, () => {
         const clicks = [];
         const card = (top, left, selected = false) => ({
             offsetParent: {}, selected,
@@ -217,6 +217,22 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         cards[2].selected = true;
         context.navigatePreviewByVisualOrder(1);
         assert.deepEqual(clicks, [cards[0]], 'the last picture does not wrap to the first');
+
+        // Core turns an arrow off when the column beside the picture is empty.
+        const arrows = { prev: { disabled: true }, next: { disabled: true } };
+        const panel = {
+            classList: { contains: () => true },
+            querySelector: selector => arrows[selector.replace('#media-preview-', '')],
+        };
+        context.isVideosTabActive = () => false;
+        const off = index => {
+            cards.forEach((item, at) => { item.selected = at === index; });
+            context.syncPreviewArrows(panel);
+            return [arrows.prev.disabled, arrows.next.disabled];
+        };
+        assert.deepEqual(off(1), [true, false], 'the first picture only has a next one');
+        assert.deepEqual(off(0), [false, false], 'one in between has both');
+        assert.deepEqual(off(2), [false, true], 'the last one only has a previous one');
     });
 
     test(`${theme}: streamed batches keep an open lightbox visible and keyboard-safe`, () => {

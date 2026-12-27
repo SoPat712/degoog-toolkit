@@ -6188,6 +6188,16 @@ label.lg-image-sources-row:hover {
     display: none !important;
 }
 
+/* A faint tint gives pictures on white an edge against the page. */
+#results-list .image-thumb-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: color-mix(in srgb, black 3%, transparent);
+    pointer-events: none;
+}
+
 #results-list .image-thumb-wrap img.image-thumb {
     position: relative;
     z-index: 2;
@@ -6217,10 +6227,10 @@ label.lg-image-sources-row:hover {
     border-radius: var(--theme-radius-md);
 }
 
-/* Engines send no image sizes, so every thumbnail reserves a 4:3 box. A card
-   whose picture arrives while it is below the viewport switches to the
-   picture's own shape (`lg-thumb-natural`, set in scripts/search.js); on
-   screen or above it, it keeps the box, so cards in view never move. */
+/* Engines send no image sizes, so every thumbnail reserves a 4:3 box and
+   switches to the picture's own shape when that appears (`lg-thumb-natural`,
+   set in scripts/search.js). It keeps the box where the switch would push a
+   picture that is already showing. */
 #results-page #results-list .image-thumb {
     aspect-ratio: 4 / 3;
     object-fit: cover;
@@ -6230,6 +6240,9 @@ label.lg-image-sources-row:hover {
 
 #results-page #results-list .lg-thumb-natural .image-thumb {
     aspect-ratio: auto;
+    /* A very long or very flat picture is cropped to a sensible size. */
+    min-height: 45cqi;
+    max-height: 160cqi;
 }
 
 #results-page #results-list .image-info {
@@ -6296,11 +6309,21 @@ label.lg-image-sources-row:hover {
     object-fit: cover;
 }
 
-/* Phones fit three narrow image columns: one title line and no source row
-   keep each card mostly picture. */
+/* Two columns on a phone (scripts/search.js deals the cards): the picture, one
+   line for its title and one for its site. */
 @media (max-width: 479px) {
+    #results-list .image-grid > .image-column:nth-child(n + 3),
+    .skeleton-image-grid > .image-column:nth-child(n + 3) {
+        display: none;
+    }
+
     #results-list .image-card {
-        --lg-image-info-block: 1.75rem;
+        --lg-image-info-block: 3.125rem;
+    }
+
+    #results-page #results-list .image-card .image-info {
+        gap: 0.125rem;
+        padding: 0.5rem 0.25rem 0.75rem;
     }
 
     #results-page #results-list .image-card .image-title {
@@ -6309,10 +6332,18 @@ label.lg-image-sources-row:hover {
         line-clamp: 1;
         -webkit-line-clamp: 1;
         overflow: hidden;
+        word-break: break-all;
+        color: var(--text-secondary);
+        font-weight: 500;
     }
 
-    #results-page #results-list .image-card .image-source-row {
+    #results-page #results-list .image-card .image-favicon {
         display: none;
+    }
+
+    #results-page #results-list .image-card .image-source {
+        color: var(--text-primary);
+        font-size: 0.8125rem;
     }
 }
 

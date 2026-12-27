@@ -134,29 +134,61 @@ function scheduleCommandExitLayoutResync() {
     });
 }
 
-// Engines send no image sizes, so thumbs reserve 4:3. A card seen on screen
-// keeps that box; one that loads unseen takes the image's own shape.
-const pendingThumbShapes = new Set();
-let thumbShapeFrame = 0;
+// Engines send no image sizes, so a thumb holds a 4:3 place until its picture
+// arrives and then takes the picture's own shape. Pictures on screen appear from
+// the top of a column down, so one that is showing is never pushed around. After
+// THUMB_WAIT_MS a picture stops waiting for the ones above it; if one of those
+// still comes, it is cropped to its 4:3 place.
+const THUMB_WAIT_MS = 500;
+const pendingThumbs = new Map();
+let thumbFrame = 0;
+let thumbTimer = 0;
 
-function settlePendingThumbShapes() {
-    thumbShapeFrame = 0;
+function showPendingThumbs() {
+    thumbFrame = 0;
+    clearTimeout(thumbTimer);
+    const now = performance.now();
+    const isShown = card => card.querySelector(".image-thumb-wrap")?.classList.contains("loaded") !== false;
     // Read every position before changing any shape: one layout per frame.
-    const below = [...pendingThumbShapes].filter(
-        card => card.isConnected && card.getBoundingClientRect().top >= window.innerHeight,
-    );
-    pendingThumbShapes.clear();
-    below.forEach(card => card.querySelector(".image-thumb-wrap")?.classList.add("lg-thumb-natural"));
+    const cards = [];
+    for (const [card, since] of pendingThumbs) {
+        if (card.isConnected) cards.push({ card, since, top: card.getBoundingClientRect().top });
+        else pendingThumbs.delete(card);
+    }
+    cards.sort((a, b) => a.top - b.top);
+    const showing = new Map();
+    for (const { card, since, top } of cards) {
+        let natural = top >= 0;
+        if (top >= 0 && top < window.innerHeight) {
+            let above = card.previousElementSibling;
+            while (above && (showing.has(above) || isShown(above))) above = above.previousElementSibling;
+            if (above && now - since < THUMB_WAIT_MS && above.getBoundingClientRect().bottom > 0) continue;
+            const below = card.nextElementSibling;
+            for (let next = below; next && natural; next = next.nextElementSibling) {
+                if (next.getBoundingClientRect().top >= window.innerHeight) break;
+                if (isShown(next)) natural = false;
+            }
+        }
+        showing.set(card, natural);
+    }
+    for (const [card, natural] of showing) {
+        pendingThumbs.delete(card);
+        const wrap = card.querySelector(".image-thumb-wrap");
+        if (natural) wrap?.classList.add("lg-thumb-natural");
+        wrap?.classList.add("loaded");
+    }
+    if (pendingThumbs.size) thumbTimer = setTimeout(scheduleThumbs, THUMB_WAIT_MS / 4);
 }
 
-// A card whose picture arrives while it is below the viewport takes the
-// picture's own shape. On screen or above it, the change would move cards in
-// view, so it keeps its 4:3 box.
-function settleImageThumbShape(card) {
+function scheduleThumbs() {
+    thumbFrame ||= requestAnimationFrame(showPendingThumbs);
+}
+
+function showImageThumb(card) {
     const wrap = card?.querySelector(".image-thumb-wrap");
-    if (!wrap?.classList.contains("loaded") || wrap.classList.contains("lg-thumb-natural")) return;
-    pendingThumbShapes.add(card);
-    thumbShapeFrame ||= requestAnimationFrame(settlePendingThumbShapes);
+    if (!wrap || wrap.classList.contains("loaded") || pendingThumbs.has(card)) return;
+    pendingThumbs.set(card, performance.now());
+    scheduleThumbs();
 }
 
 function markImageThumbLoaded(img) {
@@ -168,9 +200,8 @@ function markImageThumbLoaded(img) {
         wrap.querySelector(".lg-image-load-error")?.remove();
         img.hidden = false;
     }
-    wrap?.classList.add("loaded");
     card?.classList.add("lg-img-loaded");
-    settleImageThumbShape(card);
+    showImageThumb(card);
 }
 
 function handleMediaAssetError(event) {
@@ -186,7 +217,7 @@ function handleMediaAssetError(event) {
         }
         const wrap = img.closest(".image-thumb-wrap");
         if (wrap instanceof HTMLElement) {
-            wrap.classList.add("loaded", "lg-thumb-error");
+            wrap.classList.add("lg-thumb-error");
             if (!wrap.querySelector(".lg-image-load-error")) {
                 const message = document.createElement("span");
                 message.className = "lg-image-load-error";
@@ -194,7 +225,7 @@ function handleMediaAssetError(event) {
                 wrap.appendChild(message);
             }
             img.hidden = true;
-            settleImageThumbShape(img.closest(".image-card"));
+            showImageThumb(img.closest(".image-card"));
         }
         return;
     }
@@ -248,7 +279,8 @@ function previewMatchesImageCard(card) {
     if (!(card instanceof HTMLElement)) return false;
     const panel = getMediaPreviewPanel();
     const previewTitle = panel?.querySelector(".media-preview-title")?.textContent?.trim() || "";
-    const previewSource = panel?.querySelector(".media-preview-link")?.textContent?.trim() || "";
+    // The card shows its site without "www.".
+    const previewSource = (panel?.querySelector(".media-preview-link")?.textContent?.trim() || "").replace(/^www\./i, "");
     const cardTitle = card.querySelector(".image-title")?.textContent?.trim() || "";
     const cardSource = card.querySelector(".image-source")?.textContent?.trim() || "";
     const titleMatches = !cardTitle || !previewTitle || cardTitle === previewTitle;
@@ -352,6 +384,8 @@ function createImageCardMetaLink(node, card, extraClass) {
 
 function wireImageCardMetaLinks(card) {
     if (!(card instanceof HTMLElement)) return;
+    const site = card.querySelector(".image-source");
+    if (site && /^www\./i.test(site.textContent)) site.textContent = site.textContent.slice(4);
     createImageCardMetaLink(card.querySelector(".image-title"), card, "lg-image-meta-link--title");
     createImageCardMetaLink(
         card.querySelector(".image-source-row"),
@@ -2795,12 +2829,26 @@ document.addEventListener("click", event => {
             .map(([card]) => card);
     }
 
-    function navigatePreviewByVisualOrder(direction) {
+    // The cards before and after the open one; the ends of the grid do not wrap.
+    function getPreviewNeighbors() {
         const cards = getVisualImageCards();
-        if (cards.length < 2) return;
-        const current = document.querySelector("#results-list .image-card.selected");
-        // Like core's disabled buttons, the ends of the grid do not wrap.
-        const target = cards[Math.max(0, cards.indexOf(current)) + direction];
+        const current = Math.max(0, cards.indexOf(document.querySelector("#results-list .image-card.selected")));
+        return { [-1]: cards[current - 1], 1: cards[current + 1] };
+    }
+
+    // Core turns the arrows off by its own columns, one of which stays empty on
+    // a phone.
+    function syncPreviewArrows(panel) {
+        if (isVideosTabActive() || !panel.classList.contains("open")) return;
+        const neighbors = getPreviewNeighbors();
+        for (const [name, direction] of [["prev", -1], ["next", 1]]) {
+            const button = panel.querySelector(`#media-preview-${name}`);
+            if (button) button.disabled = !neighbors[direction];
+        }
+    }
+
+    function navigatePreviewByVisualOrder(direction) {
+        const target = getPreviewNeighbors()[direction];
         if (!target) return;
         target.scrollIntoView({ block: "nearest", inline: "nearest" });
         target.dispatchEvent(
@@ -2903,6 +2951,7 @@ document.addEventListener("click", event => {
             fitPreviewImage(panel);
             const metaObserver = new MutationObserver(() => {
                 syncMeta(panel);
+                syncPreviewArrows(panel);
             });
             metaObserver.observe(info, { childList: true, subtree: true });
             const faviconWrap = panel.querySelector("#media-preview-favicon-wrap");
@@ -3485,7 +3534,73 @@ document.addEventListener("click", event => {
 })();
 
 
-/* Core owns image-column packing and preview-width changes. */
+/* Core packs the image columns and handles preview-width changes, but never
+   uses fewer than three, which leaves a phone with stamps. There the first two
+   columns share all cards and the CSS hides the empty rest: whatever core puts
+   in a column is dealt again, in result order, to the shorter of the two. Core
+   reads its columns from the page every time, so it goes on from there. */
+const TWO_COLUMN_QUERY = window.matchMedia("(max-width: 479px)");
+
+function imageCardWeight(card) {
+    // In column widths, and without measuring the page: picture plus text.
+    if (card.style.display === "none" || card.matches(".degoog-rank-hidden, .lg-engine-filtered-out")) return 0;
+    const img = card.querySelector(".image-thumb");
+    const wrap = img?.closest(".image-thumb-wrap");
+    const boxed = !img?.naturalWidth || (wrap.classList.contains("loaded") && !wrap.classList.contains("lg-thumb-natural"));
+    return 0.3 + (boxed ? 0.75 : Math.min(1.6, Math.max(0.45, img.naturalHeight / img.naturalWidth)));
+}
+
+function dealImageCards(columns, cards) {
+    const moving = new Set(cards);
+    const kept = columns.map(column => [...column.children].filter(card => !moving.has(card)));
+    const heights = kept.map(column => column.reduce((sum, card) => sum + imageCardWeight(card), 0));
+    const ends = kept.map(column => column.at(-1) ?? null);
+    [...moving].sort((a, b) => Number(a.dataset.idx) - Number(b.dataset.idx)).forEach(card => {
+        const shortest = heights.indexOf(Math.min(...heights));
+        const column = columns[shortest];
+        const next = ends[shortest] ? ends[shortest].nextSibling : column.firstChild;
+        if (next !== card) column.insertBefore(card, next);
+        ends[shortest] = card;
+        heights[shortest] += imageCardWeight(card);
+    });
+}
+
+(() => {
+    let dealtColumns = null;
+
+    function sync(records) {
+        const columns = [...document.querySelectorAll("#results-list .image-grid > .image-column")];
+        if (columns.length < 3) return;
+        const all = () => columns.flatMap(column => [...column.children]);
+        let cards;
+        if (!TWO_COLUMN_QUERY.matches) {
+            if (columns.slice(2).some(column => column.childElementCount)) return;
+            cards = all();
+        } else if (columns[0] !== dealtColumns) {
+            cards = all();
+        } else {
+            const added = records.filter(record => columns.includes(record.target)).flatMap(record => [...record.addedNodes]);
+            cards = [...new Set([...added, ...columns.slice(2).flatMap(column => [...column.children])])]
+                .filter(card => columns.includes(card.parentElement));
+        }
+        dealtColumns = columns[0];
+        if (cards.length) dealImageCards(TWO_COLUMN_QUERY.matches ? columns.slice(0, 2) : columns, cards);
+        observer.takeRecords();
+    }
+
+    const observer = new MutationObserver(sync);
+    function watch() {
+        const list = getResultsList();
+        if (!list) return;
+        observer.disconnect();
+        dealtColumns = null;
+        sync([]);
+        if (TWO_COLUMN_QUERY.matches) observer.observe(list, { childList: true, subtree: true });
+    }
+    onReady(watch);
+    TWO_COLUMN_QUERY.addEventListener("change", watch);
+})();
+
 document.addEventListener("load", event => markImageThumbLoaded(event.target), true);
 onReady(() => {
     document.querySelectorAll("#results-list .image-thumb").forEach(img => {

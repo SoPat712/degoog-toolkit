@@ -4791,16 +4791,31 @@ button.mp2-item[hidden] {
     }
     #results-list .image-card.selected { content-visibility: visible; }
 }
-/* Engines send no image sizes, so every thumbnail reserves a 4:3 box. A card
-   whose picture arrives while it is below the viewport switches to the
-   picture's own shape (`lg-thumb-natural`, set in scripts/search.js); on
-   screen or above it, it keeps the box, so cards in view never move. */
+/* Engines send no image sizes, so every thumbnail reserves a 4:3 box and
+   switches to the picture's own shape when that appears (`lg-thumb-natural`,
+   set in scripts/search.js). It keeps the box where the switch would push a
+   picture that is already showing. */
 #results-list .image-thumb {
     aspect-ratio: 4 / 3;
     object-fit: cover;
     object-position: 50% 30%;
 }
-#results-list .lg-thumb-natural .image-thumb { aspect-ratio: auto; }
+#results-list .lg-thumb-natural .image-thumb {
+    aspect-ratio: auto;
+    /* A very long or very flat picture is cropped to a sensible size. */
+    min-height: 45cqi;
+    max-height: 160cqi;
+}
+#results-list .image-thumb-wrap { position: relative; }
+#results-list .image-thumb-wrap:not(.loaded) .image-thumb { opacity: 0; }
+/* A faint tint gives pictures on white an edge against the page. */
+#results-list .image-thumb-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, black 3%, transparent);
+    pointer-events: none;
+}
 #results-list .image-thumb-wrap.lg-thumb-error {
     min-height: 6rem;
     display: flex;
@@ -5829,11 +5844,16 @@ button.mp2-item[hidden] {
     object-fit: cover;
 }
 
-/* Phones fit three narrow image columns: one title line and no source row
-   keep each card mostly picture. */
+/* Two columns on a phone (scripts/search.js deals the cards). The text over a
+   picture is one title line. */
 @media (max-width: 479px) {
+    #results-list .image-grid > .image-column:nth-child(n + 3),
+    .skeleton-image-grid > .image-column:nth-child(n + 3) {
+        display: none;
+    }
+
     #results-list .image-card {
-        --lg-image-info-block: 1.75rem;
+        --lg-image-info-block: 0px;
     }
 
     #results-page #results-list .image-card .image-title {

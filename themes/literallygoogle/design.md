@@ -407,7 +407,9 @@ When the desktop preview pane is open, degoog core adds `.selected` to the activ
 
 The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data-lg-*-cols` attributes are gone). When the docked preview opens (≥1000px), `#results-main` simply shrinks in the flex row and core's column steps re-flow the grid; as a bottom sheet (below 1000px) the preview is out of the row and the grid keeps its full width.
 
-**Phones (<480px):** core keeps at least three columns, so each image card shows one title line and no source row.
+**Phones (<480px): two columns, as on Google.** Core never uses fewer than three. The CSS hides every column after the second, and `scripts/search.js` (`dealImageCards`) watches the grid and deals each card core adds, in result order, to the shorter of the first two. Core reads its columns from the page each time, so streaming, endless scrolling and ranking go on as usual; turning the phone deals the cards into three columns and back. Core also turns the preview's arrows off by its own columns, so `syncPreviewArrows` sets them by what is really before and after the open picture. A card shows one title line and its site without `www.`.
+
+**Pictures keep their own shape** at every width (see "Image card load sequencing"). Heights are kept between 45% and 160% of the column's width, and a faint tint gives pictures on white an edge.
 
 **Videos:** YouTube thumbnails are 4:3 frames with letterbox bars; `.degoog-result--thumb--video` is a 16:9 box with `object-fit: cover`, which crops the bars.
 
@@ -418,13 +420,13 @@ The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data
 Titles and sources render immediately, independently of thumbnail readiness.
 Slow or failed images must not hide result text or collapse its reserved space.
 
-**A box a visitor has seen never changes size.** Engines send no image sizes, so every `.image-thumb` reserves a 4:3 box (`object-fit: cover`, `object-position: 50% 30%`). An IntersectionObserver marks cards that have been on screen. When a thumbnail finishes (load or final error): a card that has been seen keeps its 4:3 box; a card that finished while still off screen gets `.lg-thumb-natural` and takes the image's own shape before anyone sees it. Until a card has been measured once, it keeps the box. The first screen is therefore a regular 4:3 grid and the masonry shapes start below it. Measured on replayed searches: the 4:3-to-natural switch was the only remaining source of visible jumps (CLS ~0.05–0.08); with the lock it is 0. The source row also reserves `min-height: 1rem` so the favicon appearing after the text does not push later cards down.
+**A picture that is showing never moves.** Engines send no image sizes, so every `.image-thumb` reserves a 4:3 box (`object-fit: cover`, `object-position: 50% 30%`) and shimmers. `showPendingThumbs()` then shows pictures from the top of a column down: a card below the viewport takes its picture's shape (`.lg-thumb-natural`) at once; one on screen waits up to 500ms for the pictures above it; one above the viewport, or with a picture already showing below it on screen, keeps the 4:3 box. Placeholders and their titles on the first screen can therefore shift once while the first pictures arrive. That is the price of whole pictures there; the first screen used to be a plain 4:3 grid that cropped them. The source row reserves `min-height: 1rem` so the favicon appearing after the text does not push later cards down.
 
 | Layer | Mechanism |
 | --- | --- |
 | Thumb shimmer | `.image-thumb-wrap::before` animation until `.image-thumb-wrap.loaded` |
 | Thumbnail readiness | `.image-card.lg-img-loaded` is set when **`.image-thumb`** fires `load` / `error` (`markImageThumbLoaded()`). It must not gate metadata visibility. |
-| Box shape | `settleImageThumbShape()` adds `.lg-thumb-natural` to the wrap only for loaded cards that were measured off screen and never seen. Failed thumbnails settle the same way (`lg-thumb-error` keeps the 4:3 box unless natural). |
+| Box shape | `showPendingThumbs()` adds `.loaded` when a picture may show and `.lg-thumb-natural` when it may take its own shape. Failed thumbnails go through the same steps (`lg-thumb-error` keeps the 4:3 box unless natural). |
 | Metadata | `.image-info` remains visible and reserves its normal text space while the thumbnail loads. |
 
 ## Motion

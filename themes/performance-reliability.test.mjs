@@ -94,7 +94,7 @@ for (const folder of ["literallygoogle", "literallyapple"]) {
     });
     Object.defineProperty(img, "src", { get: () => sourceUrl, set: value => { sourceUrl = value; requests++; } });
     const settled = [];
-    const context = vm.createContext({ HTMLElement: Element, HTMLImageElement: Image, document: { createElement: () => ({}) }, getLgTranslation: () => "Thumbnail unavailable", getLaTranslation: () => "Thumbnail unavailable", settleImageThumbShape: value => settled.push(value) });
+    const context = vm.createContext({ HTMLElement: Element, HTMLImageElement: Image, document: { createElement: () => ({}) }, getLgTranslation: () => "Thumbnail unavailable", getLaTranslation: () => "Thumbnail unavailable", showImageThumb: value => settled.push(value) });
     new vm.Script(source.slice(start, end)).runInContext(context);
     context.handleMediaAssetError({ target: img }); context.handleMediaAssetError({ target: img });
     assert.equal(card.hidden, false); assert.equal(requests, 0);
@@ -105,35 +105,65 @@ for (const folder of ["literallygoogle", "literallyapple"]) {
     assert.equal(requests, 1); assert.equal(sourceUrl, img.dataset.fallback);
   });
 
-  test(`${folder}: thumbnails never resize while on screen`, async () => {
+  test(`${folder}: a picture that is showing never moves`, async () => {
     const [source, css] = await Promise.all([
       readFile(path.join(themesDir, folder, "scripts/search.js"), "utf8"),
       readFile(path.join(themesDir, folder, "style.css"), "utf8"),
     ]);
-    const start = source.indexOf("const pendingThumbShapes = new Set();");
+    const start = source.indexOf("const THUMB_WAIT_MS = 500;");
     const end = source.indexOf("function markImageThumbLoaded(img) {", start);
     assert.ok(start > 0 && end > start);
+    let now = 0;
     const frames = [];
-    const card = (top, loaded = true) => {
-      const classes = new Set(loaded ? ["loaded"] : []);
-      const wrap = { classList: { contains: name => classes.has(name), add: name => classes.add(name) } };
-      return { classes, isConnected: true, querySelector: () => wrap, getBoundingClientRect: () => ({ top }) };
+    // Cards of 200px under each other, the first one at `top`.
+    const column = (top, count) => {
+      const cards = Array.from({ length: count }, (_, index) => {
+        const classes = new Set();
+        const wrap = { classList: { contains: name => classes.has(name), add: name => classes.add(name) } };
+        const at = top + index * 200;
+        return { classes, isConnected: true, querySelector: () => wrap, getBoundingClientRect: () => ({ top: at, bottom: at + 200 }) };
+      });
+      cards.forEach((card, index) => Object.assign(card, { previousElementSibling: cards[index - 1] ?? null, nextElementSibling: cards[index + 1] ?? null }));
+      return cards;
     };
-    const context = vm.createContext({ window: { innerHeight: 800 }, requestAnimationFrame: callback => frames.push(callback) });
+    const context = vm.createContext({
+      window: { innerHeight: 800 }, performance: { now: () => now }, setTimeout: () => 1, clearTimeout() {},
+      requestAnimationFrame: callback => frames.push(callback),
+    });
     new vm.Script(source.slice(start, end)).runInContext(context);
+    const arrive = (...cards) => { cards.forEach(card => context.showImageThumb(card)); if (frames.length) frames.shift()(); };
+    const look = card => (card.classes.has("loaded") ? (card.classes.has("lg-thumb-natural") ? "own shape" : "4:3") : "waiting");
 
-    const onScreen = card(300), above = card(-2000), below = card(1200), edge = card(799), loading = card(1500, false);
-    [onScreen, above, below, edge, loading].forEach(target => context.settleImageThumbShape(target));
-    assert.equal(frames.length, 1, "every card loaded in one frame is measured together");
-    assert.equal(below.classes.has("lg-thumb-natural"), false, "nothing changes before the frame");
+    const [first, second, third, , below] = column(0, 6);
+    context.showImageThumb(third);
+    context.showImageThumb(second);
+    assert.equal(frames.length, 1, "every picture that arrives in one frame is measured together");
     frames.shift()();
-    assert.equal(below.classes.has("lg-thumb-natural"), true, "a card below the viewport takes the image shape");
-    assert.equal(onScreen.classes.has("lg-thumb-natural"), false, "a card on screen keeps its reserved box");
-    assert.equal(edge.classes.has("lg-thumb-natural"), false, "a card peeking in at the bottom keeps its box");
-    assert.equal(above.classes.has("lg-thumb-natural"), false, "a card above the viewport keeps its box, so cards below it stay put");
-    assert.equal(loading.classes.has("lg-thumb-natural"), false, "a thumbnail still loading keeps its box");
-    context.settleImageThumbShape(below);
-    assert.equal(frames.length, 0, "a settled card is not measured again");
+    assert.deepEqual([second, third].map(look), ["waiting", "waiting"], "both wait for the one above them");
+    arrive(below);
+    assert.equal(look(below), "own shape", "one below the screen waits for nothing");
+    now = 100;
+    arrive(first);
+    assert.deepEqual([first, second, third].map(look), ["own shape", "own shape", "own shape"], "they appear from the top down");
+    context.showImageThumb(first);
+    assert.equal(frames.length, 0, "a picture that is showing is not measured again");
+
+    const [slow, quick] = column(0, 2);
+    arrive(quick);
+    now += 600;
+    arrive(quick, slow);
+    assert.deepEqual([slow, quick].map(look), ["own shape", "own shape"], "one that arrives in time still counts");
+    const [late, shown] = column(0, 2);
+    arrive(shown);
+    now += 600;
+    context.scheduleThumbs();
+    frames.shift()();
+    assert.equal(look(shown), "own shape", "nothing waits forever");
+    arrive(late);
+    assert.equal(look(late), "4:3", "a late one keeps its place, so the picture below it stays put");
+    const [scrolledPast] = column(-900, 1);
+    arrive(scrolledPast);
+    assert.equal(look(scrolledPast), "4:3", "above the screen it keeps its place too");
 
     assert.match(css, /contain-intrinsic-block-size:\s*auto calc\(75cqi \+ var\(--lg-image-info-block/);
     assert.match(css, /#results-list \.image-column\s*\{[^}]*container-type:\s*inline-size/);
