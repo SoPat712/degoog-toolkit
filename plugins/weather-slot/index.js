@@ -1,5 +1,7 @@
 import { isInformationalQuestion } from "./query-guards.js";
 import { isCountry, isKnownPlace } from "./known-places.js";
+import { cityNames, clearName, findPlace, placeLabel, withPlaceNames } from "./place-names.js";
+import { readSearchPhrases } from "./search-phrases.js";
 
 let template = "";
 let localeBanks = {};
@@ -9,6 +11,8 @@ function weatherLocale(context) {
 }
 let externalFetch = (...args) => fetch(...args);
 let weatherCache = null;
+let inOtherLanguages = () => [];
+let hasPhrases = false;
 const FETCH_TIMEOUT_MS = 8000;
 const FORECAST_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -162,6 +166,7 @@ const WEAK_WEATHER_WORDS =
   "forecast|temperature|température|temperatura|temperatur|sunrise|sunset|sonnenaufgang|sonnenuntergang|alba|tramonto|tempo|tiempo|clima|pronóstico|pronostico|prévisions|previsions|prévision|prevision|previsioni|previsão|vorhersage|прогноз";
 const WEATHER_TIME_WORDS =
   String.raw`right\s+now|now|today|tonight|tomorrow|current|this\s+weekend|this\s+week|next\s+week`;
+const OTHER_LANGUAGE_WORD_RX = /^(?!!)(?:.*[^\p{L}])?(?:météo|meteo|wetter|погода|метео|температур\p{L}*|température|temperatura?|sonnenaufgang|sonnenuntergang|alba|tramonto|tempo|temps|tiempo|clima|pronóstico|pronostico|pr[ée]visions?|previsioni|previsão|vorhersage|прогноз)(?!\p{L})/iu;
 const STRONG_WEATHER_RX = new RegExp(`^(?:${STRONG_WEATHER_WORDS})$`, "iu");
 const TRAILING_WEATHER_RX = new RegExp(
   `^(.+?)\\s+(${STRONG_WEATHER_WORDS}|${WEAK_WEATHER_WORDS})(?:\\s+(?:${WEATHER_TIME_WORDS}))?\\s*[?!.,;:]*$`,
@@ -358,6 +363,125 @@ function radarQuery(query) {
   return known || isWeatherPlaceCandidate(place, before ? "end" : "start") ? { place } : null;
 }
 
+// What a town, region or country is called in Nominatim's answers. Streets, shops and offices also carry names.
+const AREA_TYPES = new Set([
+  "country", "state", "region", "province", "state_district", "county", "district", "city", "town", "village", "hamlet",
+  "municipality", "city_district", "borough", "suburb", "quarter", "neighbourhood", "island", "islet", "archipelago",
+  "peninsula", "locality", "postcode",
+]);
+const SETTLEMENT_TYPES = ["city", "town", "village", "municipality"];
+
+const nameKey = (value) => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[\s-]+/g, " ").trim();
+
+// Names in the language of the page come first in the answer, however small: "crete" on a German page is a village in
+// Illinois before it is the island. Things with a similar name are in it too: "bali" also finds Paris.
+function pickKnownLocation(places, name, context) {
+  const names = [name, clearName(name), placeLabel(name, "en"), placeLabel(name, weatherLocale(context))].map(nameKey).filter(Boolean);
+  // "Greater London", "Guatemala City", "北京市"
+  const named = places.filter((place) => names.some((one) => ` ${nameKey(place.name)} `.includes(/\p{Script=Han}/u.test(one) ? one : ` ${one} `)));
+  if (!named.length) return places.find((place) => SETTLEMENT_TYPES.includes(place.addresstype)) || places[0];
+  const importance = (place) => Number(place.importance) || 0;
+  const best = named.reduce((left, right) => (importance(right) > importance(left) ? right : left));
+  const town = named.find((place) => SETTLEMENT_TYPES.includes(place.addresstype));
+  return town && importance(town) >= importance(best) - 0.15 ? town : best;
+}
+
+// Any other name in another language is also a guess at the wording, so the answer has to be an area, and one that has
+// this name when the search gives a case form or Chinese.
+function pickNamedLocation(places, name, asked) {
+  const areas = places.filter((place) => AREA_TYPES.has(place.addresstype));
+  if (!["ru", "uk", "zh"].includes(asked.lang)) return areas.find((place) => SETTLEMENT_TYPES.includes(place.addresstype)) || areas[0] || null;
+  const wanted = nameKey(name);
+  // "无锡" is listed as "无锡市", and "Петропавловск" as "Петропавловск-Камчатский".
+  const isNamed = (value) => {
+    const key = nameKey(value);
+    return key === wanted || (key.startsWith(wanted) && (asked.lang === "zh" || key[wanted.length] === " "));
+  };
+  return areas.find((place) => [place.name, ...Object.values(place.namedetails || {})].some(isNamed)) || null;
+}
+
+function isWeatherQuery(query) {
+  const q = simplifyForecastSpan(query).trim();
+  if (q.length < 2 || q.length > 200) return false;
+
+  const radar = radarQuery(query);
+  if (radar) return Boolean(radar.place || settings.defaultCity);
+
+  const lower = q.toLowerCase().replace(/’/g, "'");
+  const isBareTrigger =
+    /^(?:!?(?:weather|forecast|sunrise|sunset)(?:\s+(?:today|tomorrow|now|current))?|(?:today|tomorrow|now|current)\s+(?:weather|forecast))\s*[?!.;:]*$/i.test(lower) ||
+    lower === "weather" ||
+    lower === "forecast" ||
+    lower === "погода" ||
+    lower === "метео" ||
+    lower === "прогноз" ||
+    lower === "weather today" ||
+    lower === "weather tomorrow" ||
+    lower === "sunrise" ||
+    lower === "sunset" ||
+    lower === "!weather" ||
+    lower === "!forecast" ||
+    lower === "!погода" ||
+    lower === "!метео" ||
+    lower === "!прогноз" ||
+    lower === "!sunrise" ||
+    lower === "!sunset";
+
+  if (isBareTrigger) {
+    return Boolean(settings.defaultCity);
+  }
+
+  if (BANG_PREFIX_RX.test(q)) return true;
+
+  // A place is resolved later; "near me" and "here" need the default city.
+  const placeTarget = (value, edge, strong) => {
+    const target = String(value || "").replace(TRAILING_TIME_RX, "").trim();
+    if (NEAR_ME_RX.test(target)) return Boolean(settings.defaultCity);
+    if (!isWeatherPlaceCandidate(target, edge)) return false;
+    return strong || hasKnownLocationSignal(target);
+  };
+
+  const question = lower.match(WEATHER_QUESTION_RX);
+  if (question) return placeTarget(question[1], "start", true);
+
+  for (const phrase of NATURAL_LANGUAGE_PHRASES) {
+    const p = phrase.toLowerCase();
+    if (lower === p) return false;
+    if (lower.startsWith(p + " ")) {
+      return placeTarget(q.slice(phrase.length).trim(), "start", true);
+    }
+  }
+
+  if (isInformationalQuestion(q)) return false;
+
+  const leading = q.match(LEADING_WEATHER_RX);
+  if (leading) {
+    return placeTarget(leading[2], "lead", STRONG_WEATHER_RX.test(leading[1]));
+  }
+
+  const trailing = q.match(TRAILING_WEATHER_RX);
+  if (trailing) {
+    let target = trailing[1];
+    let strong = STRONG_WEATHER_RX.test(trailing[2]);
+    // "New York weather forecast" carries the strong word before the weak one.
+    const strongBefore = target.match(new RegExp(`\\s+(?:${STRONG_WEATHER_WORDS})$`, "iu"));
+    if (strongBefore) {
+      target = target.slice(0, strongBefore.index);
+      strong = true;
+    }
+    return placeTarget(target, "end", strong);
+  }
+
+  return false;
+}
+
+// The English search for one in another language: "wetter morgen in mailand" is "weather in milan". Searches with an
+// English weather word are read as before, but the other words above would take "morgen in mailand" for the place.
+function readQuery(query, language) {
+  if (!OTHER_LANGUAGE_WORD_RX.test(query) && isWeatherQuery(query)) return null;
+  return inOtherLanguages(query, language).find(({ search, place }) => place?.isKnown || isWeatherQuery(search)) || null;
+}
+
 const slotDef = {
   id: "weather",
   name: "Weather",
@@ -419,6 +543,8 @@ const slotDef = {
   ],
 
   async init(ctx) {
+    inOtherLanguages = withPlaceNames(await readSearchPhrases(ctx, { words: cityNames }));
+    hasPhrases = Boolean(ctx.readFile);
     template = ctx.template;
     if (typeof ctx?.fetch === "function") {
       externalFetch = (...args) => ctx.fetch(...args);
@@ -439,78 +565,9 @@ const slotDef = {
   },
 
   trigger(query) {
-    const q = simplifyForecastSpan(query).trim();
-    if (q.length < 2 || q.length > 200) return false;
-
-    const radar = radarQuery(query);
-    if (radar) return Boolean(radar.place || settings.defaultCity);
-
-    const lower = q.toLowerCase().replace(/’/g, "'");
-    const isBareTrigger =
-      /^(?:!?(?:weather|forecast|sunrise|sunset)(?:\s+(?:today|tomorrow|now|current))?|(?:today|tomorrow|now|current)\s+(?:weather|forecast))\s*[?!.;:]*$/i.test(lower) ||
-      lower === "weather" ||
-      lower === "forecast" ||
-      lower === "погода" ||
-      lower === "метео" ||
-      lower === "прогноз" ||
-      lower === "weather today" ||
-      lower === "weather tomorrow" ||
-      lower === "sunrise" ||
-      lower === "sunset" ||
-      lower === "!weather" ||
-      lower === "!forecast" ||
-      lower === "!погода" ||
-      lower === "!метео" ||
-      lower === "!прогноз" ||
-      lower === "!sunrise" ||
-      lower === "!sunset";
-
-    if (isBareTrigger) {
-      return Boolean(settings.defaultCity);
-    }
-
-    if (BANG_PREFIX_RX.test(q)) return true;
-
-    // A place is resolved later; "near me" and "here" need the default city.
-    const placeTarget = (value, edge, strong) => {
-      const target = String(value || "").replace(TRAILING_TIME_RX, "").trim();
-      if (NEAR_ME_RX.test(target)) return Boolean(settings.defaultCity);
-      if (!isWeatherPlaceCandidate(target, edge)) return false;
-      return strong || hasKnownLocationSignal(target);
-    };
-
-    const question = lower.match(WEATHER_QUESTION_RX);
-    if (question) return placeTarget(question[1], "start", true);
-
-    for (const phrase of NATURAL_LANGUAGE_PHRASES) {
-      const p = phrase.toLowerCase();
-      if (lower === p) return false;
-      if (lower.startsWith(p + " ")) {
-        return placeTarget(q.slice(phrase.length).trim(), "start", true);
-      }
-    }
-
-    if (isInformationalQuestion(q)) return false;
-
-    const leading = q.match(LEADING_WEATHER_RX);
-    if (leading) {
-      return placeTarget(leading[2], "lead", STRONG_WEATHER_RX.test(leading[1]));
-    }
-
-    const trailing = q.match(TRAILING_WEATHER_RX);
-    if (trailing) {
-      let target = trailing[1];
-      let strong = STRONG_WEATHER_RX.test(trailing[2]);
-      // "New York weather forecast" carries the strong word before the weak one.
-      const strongBefore = target.match(new RegExp(`\\s+(?:${STRONG_WEATHER_WORDS})$`, "iu"));
-      if (strongBefore) {
-        target = target.slice(0, strongBefore.index);
-        strong = true;
-      }
-      return placeTarget(target, "end", strong);
-    }
-
-    return false;
+    if (readQuery(query)) return true;
+    // With the phrase files at hand these words are only about the weather in a phrase from them.
+    return !(hasPhrases && OTHER_LANGUAGE_WORD_RX.test(query)) && isWeatherQuery(query);
   },
 
   configure(s) {
@@ -529,8 +586,10 @@ const slotDef = {
   async execute(args, context) {
     if (context?.tab && context.tab !== "all") return { html: "" };
 
-    const radar = radarQuery(args);
-    const city = radar ? radar.place : locationFromQuery(args);
+    const asked = readQuery(args, weatherLocale(context));
+    const search = asked?.search || args;
+    const radar = radarQuery(search);
+    const city = asked?.place?.names[0] || (radar ? radar.place : locationFromQuery(search));
 
     const targetCity = city || settings.defaultCity;
 
@@ -546,51 +605,17 @@ const slotDef = {
         typeof context?.fetch === "function"
           ? context.fetch
           : externalFetch;
-      const geoCacheKey = `geo:${weatherLocale(context).toLowerCase()}:${targetCity.toLowerCase()}`;
-      const geoOptions = {
-        headers: {
-          "User-Agent": "degoog-weather-slot/1.1",
-          "Accept-Language": weatherLocale(context),
-        },
-      };
-      let geoData = await cacheGet(weatherCache, geoCacheKey);
-      if (!geoData) {
-        const geoRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity), geoOptions);
-        if (!geoRes.ok) return { html: "" };
-        geoData = await geoRes.json();
-        if (Array.isArray(geoData) && geoData.length) {
-          await cacheSet(
-            weatherCache,
-            geoCacheKey,
-            geoData,
-            24 * 60 * 60 * 1000,
-          );
-        }
+      let loc = null;
+      for (const name of asked?.place ? asked.place.names : [targetCity]) {
+        loc = await _findLocation(name, context, doFetch, asked?.place ? asked : null);
+        if (loc) break;
       }
-      if (!geoData?.length) {
+      if (!loc) {
         // Only an explicit !weather asks for feedback; a search that merely
         // looked like a place ("under the weather") stays quiet.
         return BANG_PREFIX_RX.test(String(args || "").trim())
           ? { html: "<p class=\"command-result\">{{ t:plugin-weather-slot.cityNotFound }}</p>" }
           : { html: "" };
-      }
-
-      let loc =
-        geoData.find((r) =>
-          ["city", "town", "village", "municipality"].includes(r.addresstype),
-        ) || geoData[0];
-
-      // A venue named after a town ("Paris, Texas" is a bar in Budapest) can
-      // outrank the town itself, so look for a settlement before accepting it.
-      if (["amenity", "shop", "tourism", "leisure", "office", "craft", "club", "road"].includes(loc.addresstype)) {
-        const townKey = `${geoCacheKey}:settlement`;
-        let towns = await cacheGet(weatherCache, townKey);
-        if (!towns) {
-          const townRes = await _fetchWithTimeout(doFetch, geocodeUrl(targetCity, "&featureType=settlement"), geoOptions);
-          towns = townRes.ok ? await townRes.json() : [];
-          if (townRes.ok) await cacheSet(weatherCache, townKey, towns, 24 * 60 * 60 * 1000);
-        }
-        if (Array.isArray(towns) && towns.length) loc = towns[0];
       }
 
       const lat = parseFloat(loc.lat);
@@ -1076,6 +1101,45 @@ async function _fetchWithTimeout(fetcher, url, init = {}) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function _findLocation(name, context, doFetch, asked) {
+  const isGuess = asked && !asked.place.isKnown;
+  const wanted = asked && !isGuess ? clearName(name) : name;
+  const geoCacheKey = `geo:${weatherLocale(context).toLowerCase()}:${isGuess ? "named:" : ""}${wanted.toLowerCase()}`;
+  const geoOptions = {
+    headers: {
+      "User-Agent": "degoog-weather-slot/1.1",
+      "Accept-Language": weatherLocale(context),
+    },
+  };
+  let geoData = await cacheGet(weatherCache, geoCacheKey);
+  if (!geoData) {
+    const geoRes = await _fetchWithTimeout(doFetch, geocodeUrl(wanted, isGuess ? "&namedetails=1" : ""), geoOptions);
+    if (!geoRes.ok) throw new Error(`Geocoder answered ${geoRes.status}`);
+    geoData = await geoRes.json();
+    if (Array.isArray(geoData) && geoData.length) {
+      await cacheSet(weatherCache, geoCacheKey, geoData, 24 * 60 * 60 * 1000);
+    }
+  }
+  if (!geoData?.length) return null;
+  const [known = ""] = asked ? [name] : findPlace(name, "en").names;
+  if (asked?.place.isKnown || (!asked && placeLabel(known, "en"))) return pickKnownLocation(geoData, known, context);
+  if (asked) return pickNamedLocation(geoData, name, asked);
+
+  const loc = geoData.find((r) => SETTLEMENT_TYPES.includes(r.addresstype)) || geoData[0];
+  if (!["amenity", "shop", "tourism", "leisure", "office", "craft", "club", "road"].includes(loc.addresstype)) return loc;
+
+  // A venue named after a town ("Paris, Texas" is a bar in Budapest) can
+  // outrank the town itself, so look for a settlement before accepting it.
+  const townKey = `${geoCacheKey}:settlement`;
+  let towns = await cacheGet(weatherCache, townKey);
+  if (!towns) {
+    const townRes = await _fetchWithTimeout(doFetch, geocodeUrl(wanted, "&featureType=settlement"), geoOptions);
+    towns = townRes.ok ? await townRes.json() : [];
+    if (townRes.ok) await cacheSet(weatherCache, townKey, towns, 24 * 60 * 60 * 1000);
+  }
+  return Array.isArray(towns) && towns.length ? towns[0] : loc;
 }
 
 // The US weather service draws a finished map for each of its radars: public

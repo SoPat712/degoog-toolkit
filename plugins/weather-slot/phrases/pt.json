@@ -1,0 +1,67 @@
+{
+  "groups": {
+    "in": ["em", "no", "na", "nos", "nas", "para", "de", "do", "da", "aqui em", "pra", "lá em", "lá no", "lá na", "lá pra", "aí em", "ali em", "na cidade de", "por", "aqui no", "aqui na"],
+    "at": ["em", "no", "na", "nos", "nas", "aqui em", "lá em", "lá no", "lá na", "lá pra", "aí em", "ali em", "na cidade de", "por", "aqui no", "aqui na"],
+    "when": ["hoje", "amanhã", "depois de amanhã", "agora", "neste momento", "nesse momento", "atual", "atualmente", "hoje à noite", "hoje à tarde", "esta noite", "essa noite", "esta tarde", "amanhã de manhã", "amanhã à tarde", "amanhã à noite", "de hoje", "de amanhã", "para hoje", "para amanhã", "pra hoje", "pra amanhã", "esta semana", "essa semana", "semana", "da semana", "para a semana", "próxima semana", "na próxima semana", "semana que vem", "este fim de semana", "neste fim de semana", "nesse fim de semana", "no fim de semana", "fim de semana", "fim-de-semana", "para o fim de semana", "final de semana", "neste final de semana", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo", "no sábado", "no domingo", "3 dias", "5 dias", "7 dias", "10 dias", "14 dias", "15 dias", "para 7 dias", "para 10 dias", "para 15 dias", "a 10 dias", "hora a hora", "próximos dias", "nos próximos dias", "dos próximos dias", "para os próximos dias", "em tempo real", "ao vivo", "lá fora", "agorinha", "agora mesmo", "neste exato momento", "nesse exato momento", "de momento", "no momento", "hoje de noite", "hoje de tarde", "hoje de manhã", "hoje cedo", "de noite", "à noite", "à tarde", "de tarde", "de manhã", "mais tarde", "logo", "o dia todo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "no próximo fim de semana", "no feriado", "pra semana", "pra semana que vem", "nesta semana", "nessa semana", "próximos 7 dias", "próximos 10 dias", "próximos 15 dias", "para hoje e amanhã", "hj", "hoje e amanhã", "amanha cedo"],
+    "forecast": ["previsão do tempo", "a previsão do tempo", "previsao de tempo", "previsão tempo", "previsão meteorológica", "previsão do clima", "previsão climática", "meteorologia", "a meteorologia", "estado do tempo", "o estado do tempo", "boletim meteorológico", "clima tempo", "tempo e temperatura", "condições meteorológicas", "climatempo", "previzão do tempo", "previsão do tenpo", "previsão pro tempo"],
+    "weather": ["o tempo", "tempo", "o clima", "clima", "temperatura", "a temperatura", "temperaturas", "previsão", "a previsão", "tenpo", "o tenpo", "tempoo", "clina", "klima", "clima atual", "o clima atual", "tempo atual", "o tempo atual", "temperatura atual", "a temperatura atual", "clima e temperatura", "temperatura e clima", "previzão", "previsao"],
+    "how": ["como está", "como tá", "como estará", "como vai estar", "como fica", "como vai ficar", "como é", "como será", "qual é", "qual", "qual será", "que tal está"],
+    "does": ["que tempo faz", "que tempo está", "que tempo vai fazer", "que tempo vai estar", "que tempo fará", "qual é o clima", "quantos graus está", "quantos graus estão", "quantos graus faz", "quantos graus", "quantos graus tá fazendo", "quantos graus está fazendo", "quantos graus vai fazer", "qual a temperatura", "qual é a temperatura", "que temperatura está", "que temperatura faz", "qual a previsão do tempo", "qual é a previsão do tempo", "quanto está fazendo"],
+    "rains": ["vai chover", "vai nevar", "chove", "neva", "choverá", "está chovendo", "tá chovendo", "está a chover", "está nevando", "está a nevar", "vai fazer sol", "vai fazer frio", "vai fazer calor", "faz frio", "faz calor", "faz sol", "está frio", "está calor", "está quente", "tá frio", "tá calor", "vai estar frio", "vai estar calor", "vai estar sol", "vai estar bom tempo", "tem previsão de chuva", "há previsão de chuva", "vai ter chuva", "vai ter sol", "vai ter tempestade"],
+    "so": ["lá", "aí", "ali", "por lá", "por aí", "então", "exatamente", "mesmo", "realmente", "ao certo", "mais ou menos", "na verdade", "afinal"],
+    "tell": ["me dá", "me dê", "dá-me", "me fala", "me fale", "me mostra", "me mostre", "mostra", "mostre", "preciso saber", "preciso", "quero", "quero ver", "ver", "veja", "consulta", "consultar", "diz aí", "me diz aí", "me informe"],
+    "question": ["que tempo faz", "que tempo está", "que tempo vai fazer", "que tempo vai estar", "que tempo fará", "qual é o clima", "quantos graus está", "quantos graus estão", "quantos graus faz", "quantos graus", "quantos graus tá fazendo", "quantos graus está fazendo", "quantos graus vai fazer", "qual a temperatura", "qual é a temperatura", "que temperatura está", "que temperatura faz", "qual a previsão do tempo", "qual é a previsão do tempo", "vai chover", "vai nevar", "chove", "neva", "choverá", "está chovendo", "tá chovendo", "está a chover", "está nevando", "está a nevar", "vai fazer sol", "vai fazer frio", "vai fazer calor", "faz frio", "faz calor", "faz sol", "está frio", "está calor", "está quente", "tá frio", "tá calor", "vai estar frio", "vai estar calor", "vai estar sol", "vai estar bom tempo", "tem previsão de chuva", "há previsão de chuva", "vai ter chuva", "vai ter sol", "vai ter tempestade", "qual o clima", "qual o tempo", "qual é o tempo", "qual a previsão", "qual é a previsão", "qual a temperatura atual", "qual é a temperatura atual", "que temperatura", "quantos graus tá", "quantos graus tão", "quantos graus são", "quantos graus tem", "quantos graus marca", "qts graus", "qtos graus", "quanto está a temperatura", "quanto tá a temperatura", "quão frio está", "quão quente está", "o quão frio está", "o quão quente está", "está muito frio", "está muito quente", "tá muito frio", "tá muito quente", "tá quente", "ta chovendo", "ta frio", "ta calor", "ta quente", "faz muito frio", "faz muito calor", "tá fazendo frio", "tá fazendo calor", "tá fazendo sol", "está fazendo frio", "está fazendo calor", "está fazendo sol", "está sol", "está a fazer sol", "está nublado", "tem sol", "tem chuva", "tem neve", "há neve", "vai ter neve", "vai cair chuva", "irá chover", "chuverá", "vai chuver", "chove muito", "como está o tempo", "como está o clima", "como tá o tempo", "como tá o clima", "como ta o tempo", "como ta o clima", "como está a temperatura", "como tá a temperatura", "como vai estar o tempo", "como vai estar o clima", "como estará o tempo", "como será o tempo", "como é o clima", "como fica o tempo", "como anda o tempo", "como anda o clima", "como é que está o tempo", "como é que está o clima", "que tal o tempo", "preciso de guarda-chuva", "preciso de um guarda-chuva", "preciso de guarda chuva", "precisa de guarda-chuva", "preciso levar guarda-chuva", "devo levar guarda-chuva", "levo guarda-chuva", "preciso de casaco", "preciso levar casaco", "é preciso guarda-chuva", "preciso de chapéu de chuva", "preciso de um chapéu de chuva", "quanto está fazendo"]
+  },
+  "asks": {
+    "weather radar": ["(radar de chuva|radar chuva|radar meteorológico|radar do tempo|radar de chuvas) {when?}"],
+    "weather radar {place}": ["(radar de chuva|radar chuva|radar meteorológico|radar do tempo|radar de chuvas) {in?} {place:4} {when?}"],
+    "weather": [
+      "{forecast} {when?} {when?} (aqui|perto de mim|na minha localização|na minha cidade|na minha região)?",
+      "(o tempo|o clima|clima|a temperatura|temperatura) {when?} {when?} (aqui|perto de mim|na minha localização|na minha cidade)?",
+      "{weather} {when} {when?} (aqui)?",
+      "{does} {when?} {when?} (aqui)?",
+      "{how} {when?} (o tempo|o clima|a temperatura|o dia) {when?} {when?} (aqui)?",
+      "(será que)? {rains} {when?} {when?} (aqui)?",
+      "{when} {rains}",
+      "{when} {does}",
+      "(preciso de|preciso levar|devo levar|levo) (um|o)? (guarda-chuva|guarda chuva|casaco) {when?}",
+      "chuva {when}",
+      "{question} {so?} {when?} {so?} {when?}",
+      "{when} {so?} {question} {so?}",
+      "{tell} ({weather}|{forecast}) {when?} {when?}"
+    ],
+    "weather in {place}": [
+      "{when} {so?} {at} {place:4} {so?} {question} {when?} {so?}",
+      "{question} {so?} {when?} {so?} {when?} {at} {place:4} {so?} {when?} {so?} {when?}",
+      "{at} {place:4} {so?} {when?} {so?} {question} {so?} {when?} {so?} {when?}",
+      "{at} {place:4} {so?} {when?} ({forecast}|o clima|clima|a temperatura|a previsão) {when?} {so?}",
+      "{tell?} ({forecast}|o clima|clima|a temperatura|a previsão) {so} {when?} {so?} {at} {place:4} {when?} {so?}",
+      "{tell} ({forecast}|o clima|clima|a temperatura|a previsão) {when?} {when?} {in} {place:4} {so?} {when?}",
+      "{forecast} {when?} {when?} {in} {place:4} {when?} {when?}",
+      "{forecast} {when?} {place:3} {when?} {when?}",
+      "{does} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "{how} {when?} (o tempo|o clima|a temperatura|o dia) {when?} {when?} {in} {place:4} {when?} {when?}",
+      "(será que)? {rains} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "{when} {rains} {at} {place:4}",
+      "{at} {place:4} {when?} {rains} {when?}",
+      "{at} {place:4} {when?} {does} {when?}",
+      "(preciso de|preciso levar|devo levar) (um|o)? (guarda-chuva|guarda chuva|casaco) {when?} {at} {place:4} {when?}",
+      "{weather} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "(chuva|neve|probabilidade de chuva) {when?} {at} {place:4} {when?}",
+      "(pôr do sol|pôr-do-sol|nascer do sol) {when?} {at} {place:4} {when?}",
+      "(a que horas|que horas) (nasce o sol|se põe o sol|o sol nasce|o sol se põe|é o pôr do sol|é o nascer do sol) {when?} {at} {place:4} {when?}"
+    ],
+    "weather in {city}": [
+      "{weather} {when?} {when?} (de|do|da)? {city} {when?} {when?}",
+      "{city} {weather} {when?} {when?}",
+      "{city} {forecast} {when?}",
+      "chuva {city} {when?}",
+      "{question} {so?} {when?} {city} {so?} {when?}",
+      "{city} {so?} {when?} {so?} {question} {so?} {when?} {so?}",
+      "{city} {so?} {when} ({weather}|{forecast})",
+      "{at} {city} {so?} {when?} ({weather}|{forecast}) {when?}"
+    ]
+  },
+  "extra": ["então", "afinal", "exatamente", "mesmo", "por favor", "lá", "aí", "ali", "neste momento", "mais ou menos", "realmente", "ok", "oi", "olá", "obrigado", "obrigada", "atualmente", "por acaso", "ao certo", "né"],
+  "not": ["app", "aplicativo", "widget", "livre", "integral", "parcial", "perdido", "organizacional", "corporal", "música", "letra", "filme*", "livro", "novela", "viagem", "voo", "mapa", "satélite", "inglês", "espanhol", "forno", "geladeira", "frigorífico", "corpo", "bebê", "bebé", "febre", "cor", "aquário", "piscina", "mudança", "mudanças", "verbo", "verbos", "verbal", "verbais", "serviço", "contribuição", "aposentadoria", "aplicación", "libre", "laboral", "política*", "canción", "película*", "libro", "viaje", "vuelo", "tardar", "tarda", "cambio climático", "español", "inglés", "horno", "nevera", "refrigerador", "cuerpo", "color", "pecera", "acuario", "restaurante*", "noticias", "periódico", "zona horaria", "compás", "gramática", "completo", "temperature", "temperatures", "água", "café", "carne", "pizza", "frango", "cerveja", "computador", "celular", "telemóvel", "air fryer", "bolo"]
+}

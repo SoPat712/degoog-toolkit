@@ -1,0 +1,47 @@
+{
+  "groups": {
+    "in": ["à", "au", "aux", "en", "dans", "sur", "là-bas à", "là-bas en", "là-bas au", "à la", "dans la ville de", "vers", "chez les gens de"],
+    "of": ["de", "du", "des", "d'"],
+    "now": ["maintenant", "actuellement", "en ce moment", "là", "là maintenant", "aujourd'hui", "exactement", "là tout de suite", "tout de suite", "à l'heure actuelle", "en ce moment même", "exactement là", "mtn", "en fait", "du coup", "alors", "donc", "juste là", "à cet instant", "présentement", "au juste", "réellement", "là en ce moment"],
+    "what": ["quelle heure est-il", "quel heure est-il", "quelle heure est-il actuellement", "quelle heure il est", "quel heure il est", "quelle heure est", "quelle heure", "quelle heure c'est", "quelle heure est t il", "quelles heures est-il", "quelle heur est-il", "quelle heure fait-il", "quelle heure ont-ils", "il est quelle heure", "il est quel heure", "c'est quelle heure", "est-il quelle heure", "quelle est l'heure", "quelle est l'heure actuelle", "quelle est l'heure locale", "quelle heure est-ce", "quelle heure est-ce qu'il est", "l'heure qu'il est", "c quelle heure", "c quel heure", "kel heure est-il", "quelle eure est-il", "qu'elle heure est-il", "qu'elle heure est il", "quelle heure es-t-il", "quelle heure es t il", "quelle heure et-il", "quelle heure est-t-il", "quelle heure est'il", "quelle heur il est", "kelle heure il est", "kel heure il est", "il est kel heure", "il est quelle heur", "il fait quelle heure", "quelle heure il fait", "on est à quelle heure", "quelle heure est-on", "ça fait quelle heure", "quelle heure y a-t-il", "quelle heure il y a", "quelle heure ils ont", "ils ont quelle heure", "quelle heure peut-il être", "quelle heure serait-il", "quelle est l'heure exacte", "quelle est l'heure locale actuelle", "quelle est l'heure actuelle locale", "c'est quoi l'heure", "c'est quoi l'heure actuelle", "c koi l'heure", "quel est l'heure", "quel est l'heure actuelle", "il est actuellement quelle heure", "il est maintenant quelle heure", "quelle est l'heure qu'il est", "l'heure est de combien"],
+    "clock": ["heure actuelle", "l'heure actuelle", "heure locale", "l'heure locale", "heure exacte", "l'heure exacte", "heure en direct", "fuseau horaire", "le fuseau horaire", "horloge", "heure locale actuelle", "l'heure locale actuelle", "heure actuelle locale", "l'heure actuelle locale", "heure locale exacte", "heure exacte actuelle", "heure précise", "l'heure précise", "heure maintenant", "heure du moment", "date et heure", "heure et date", "date et heure actuelle", "heure actuelle et date", "heure mondiale", "heure temps réel", "heure en temps réel"],
+    "there": ["là-bas", "là bas", "chez eux", "chez vous", "labas", "là-bas maintenant"],
+    "tell": ["donne-moi", "donnez-moi", "donne", "peux-tu me donner", "pouvez-vous me donner", "tu peux me donner", "tu me donnes", "affiche", "affiche-moi", "montre-moi", "indique-moi", "j'aimerais savoir", "j'aimerais connaître", "je veux savoir", "je veux connaître", "je veux", "je voudrais connaître", "besoin de", "j'ai besoin de", "cherche", "je cherche"]
+  },
+  "asks": {
+    "time in {place}": [
+      "{now} {in} {place:4} {there?} {what} {now?}",
+      "{what} {now?} {there?} {now?} {in} {place:5} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{tell} {what} {now?} {in} {place:5} {now?}",
+      "{tell} (l'heure|heure|l'heure qu'il est) {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{tell?} {clock} {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{in} {place:4} {there?} {now?} {clock} {now?}",
+      "{in} {place:4} {there?} l'heure {now?}",
+      "{tell?} {clock} {place:3} {now?}",
+      "{what} {now?} {in} {place:5} {now?}",
+      "{in} {place:4} {what} {now?}",
+      "{clock} {now?} {in} {place:5} {now?}",
+      "{clock} {of} {place:5} {now?}",
+      "quel est (le fuseau horaire|le fuseau) ({of}|{in}) {place:5}",
+      "quel fuseau horaire {in?} {place:5}",
+      "(heure|l'heure) {now?} {in} {place:4} {now?}",
+      "{clock} {place:3} {now?}",
+      "{place:3} {clock}"
+    ],
+    "time in {city}": [
+      "(heure|l'heure) {of?} {city} {now?}",
+      "{city} (heure|quelle heure|l'heure) {now?}",
+      "{city} {what} {now?}",
+      "{what} {city} {now?}",
+      "{city} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{what} {now?} {there?} {now?} {city} {now?}",
+      "{city} {now} heure",
+      "heure {city} {now} {there?}",
+      "(quelle heure|heure) {now?} {city} {now?}"
+    ],
+    "what time is it": ["{what} {now?} (ici)?", "(l'heure|heure actuelle|l'heure actuelle|heure exacte|l'heure exacte) {now?}", "(vous avez|tu as|as-tu|avez-vous|donne-moi) l'heure"]
+  },
+  "extra": ["en fait", "du coup", "donc", "alors", "bon", "ben", "euh", "exactement", "au juste", "déjà", "là", "là-bas", "s'il te plaît", "s'il vous plaît", "stp", "svp", "actuellement", "en ce moment", "à peu près", "environ", "vraiment", "ok", "salut", "bonjour", "merci", "vite", "hein", "maintenant"],
+  "not": ["film*", "livre", "été", "hiver", "changement", "changer", "décalage", "différence", "prière*", "salat", "train*", "vol", "avion", "coucher", "lever", "ouverture", "fermeture", "messe", "match", "pointe", "supplémentaire*", "convertisseur", "carte", "chanson", "paroles", "musée", "travail", "anglais", "espagnol", "allemand", "italien"]
+}

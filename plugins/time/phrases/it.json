@@ -1,0 +1,44 @@
+{
+  "groups": {
+    "in": ["a", "ad", "in", "nel", "nello", "nella", "nell'", "nei", "negli", "nelle", "al", "all'", "alle", "alla", "ai", "da", "lì a", "là a", "lì in", "laggiù a", "laggiù in", "giù a", "su a", "nella città di", "nel paese"],
+    "of": ["di", "del", "della", "dell'", "dei", "degli", "delle"],
+    "now": ["adesso", "ora", "in questo momento", "attualmente", "al momento", "oggi", "proprio ora", "ora come ora", "proprio adesso", "in questo istante", "di preciso", "esattamente", "precisamente", "allora", "mo", "mo adesso", "in realtà", "adesso adesso", "a quest'ora", "attuale", "quindi", "poi"],
+    "what": ["che ore sono", "che ora è", "che ora sono", "che ore è", "che ora e", "ke ore sono", "che ore fanno", "che ora fanno", "che ore saranno", "che ora fa", "che ore fa", "quali ore sono", "che ora hanno", "che ore hanno", "che ore", "che ora", "qual è l'ora", "qual è l'ora esatta", "qual è l'ora attuale", "ke ora è", "k ora è", "ke ore so", "che ore so", "che ore son", "che ore sn", "ke ore sn", "k ore sono", "che ore sono di preciso", "che ore sarebbero", "che ora sarebbe", "che ora segna", "che orario è", "che orario c'è", "che orario fa", "che orario hanno", "che orario", "quale ora è", "che ora abbiamo", "che ora si fa", "sono che ore", "è che ora", "che ora c'è", "che ore ci sono", "qual è l'orario", "qual è l'orario attuale", "qual è l'ora locale", "qual è l'ora locale attuale", "qual è l'orario locale", "quale è l'ora", "qual'è l'ora", "che ore sono le", "a che ora stanno", "a che ora siamo", "ma che ora è", "ma che ore sono"],
+    "clock": ["ora esatta", "l'ora esatta", "ora attuale", "l'ora attuale", "ora locale", "l'ora locale", "ora corrente", "ora in tempo reale", "orario attuale", "orario locale", "orario esatto", "fuso orario", "il fuso orario", "ora locale attuale", "l'ora locale attuale", "ora attuale locale", "orario locale attuale", "orario attuale locale", "orario preciso", "ora precisa", "ora esatta attuale", "orario di adesso", "ora di adesso", "data e ora", "ora e data", "data e ora attuale", "data e ora attuali", "ora mondiale", "orologio", "orologio mondiale", "ora in diretta"],
+    "there": ["lì", "là", "laggiù", "lassù", "da loro", "da voi", "lì adesso", "là adesso", "li da voi"],
+    "tell": ["dammi", "mi dai", "mi dici", "puoi darmi", "puoi dirmi", "mi potresti dire", "potresti dirmi", "mi fai vedere", "fammi vedere", "mostrami", "fammi sapere", "mi serve", "mi serve sapere", "mi servirebbe", "ho bisogno di sapere", "cerco", "voglio"]
+  },
+  "asks": {
+    "time in {place}": [
+      "{now} {in} {place:4} {there?} {what} {now?}",
+      "{what} {now?} {there?} {now?} {in} {place:5} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{tell} {what} {now?} {in} {place:5} {now?}",
+      "{tell} (ora|l'ora|orario|l'orario) {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{tell?} {clock} {now?} ({in}|{of}) {place:5} {now?} {there?}",
+      "{in} {place:4} {there?} {now?} {clock} {now?}",
+      "{tell?} {clock} {place:3} {now?}",
+      "{what} {now?} {in} {place:5} {now?}",
+      "{in} {place:4} {what} {now?}",
+      "{clock} {now?} {in} {place:5} {now?}",
+      "{clock} {of} {place:5} {now?}",
+      "(qual è|che) (il fuso orario|fuso orario|l'orario) (ha|c'è)? ({of}|{in})? {place:5}",
+      "(ora|l'ora|orario) (adesso)? {in} {place:4} {now?}",
+      "{clock} {place:3} {now?}",
+      "{place:3} {clock}"
+    ],
+    "time in {city}": [
+      "(ora|l'ora) {of?} {city} (adesso|in questo momento|oggi)?",
+      "{city} (ora|orario|che ora è|che ore sono) {now?}",
+      "{city} {what} {now?}",
+      "{what} {city} {now?}",
+      "{city} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{what} {now?} {there?} {now?} {city} {now?}",
+      "{city} (adesso|in questo momento|attualmente) (ora|orario)",
+      "(ora|orario) {city} {now} {there?}"
+    ],
+    "what time is it": ["{what} {now?} (qui)?", "(l'ora|ora esatta|l'ora esatta|ora attuale|ora esatta adesso) {now?}", "(hai|avete|mi dici|mi dai) l'ora"]
+  },
+  "extra": ["allora", "dunque", "scusa", "esattamente", "di preciso", "per favore", "adesso", "lì", "là", "laggiù", "poi", "davvero", "circa", "più o meno", "ok", "ciao", "grazie", "magari", "in questo momento", "attualmente", "insomma"],
+  "not": ["film*", "libro", "legale", "solare", "differenza", "cambio", "treni", "treno", "volo", "voli", "partita", "apertura", "chiusura", "negozi", "tramonto", "alba", "messa", "messe", "preghiera*", "onda", "punta", "lezione", "lavoro", "mappa", "convertitore", "autobus", "metro", "canzone", "testo", "museo", "inglese", "francese", "spagnolo", "tedesco"]
+}

@@ -40,7 +40,7 @@
       "path": "plugins/weather-slot",
       "name": "Weather",
       "description": "Current conditions, hourly charts and a 7-day forecast with configurable units. Try !weather <city>, 'weather in rome' or 'rome weather'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.12.0",
+      "version": "1.13.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -84,7 +84,7 @@
       "path": "plugins/osm-slot",
       "name": "Places",
       "description": "Nearby businesses and landmarks with hours, phone, directions and an interactive map, for queries like 'coffee near me'. Requires a free HERE API key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "4.16.0",
+      "version": "4.17.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -176,7 +176,7 @@
       "path": "plugins/time",
       "name": "Time",
       "description": "Google-style world clock for cities and countries. Supports natural phrases like \"time in France\" and trailing queries like \"Tokyo time\".\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.16",
+      "version": "1.1.0",
       "type": "slot"
     },
     {

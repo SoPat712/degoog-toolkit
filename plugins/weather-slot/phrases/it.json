@@ -1,0 +1,66 @@
+{
+  "groups": {
+    "in": ["a", "ad", "in", "nel", "nello", "nella", "nell'", "nei", "negli", "nelle", "al", "all'", "alle", "alla", "ai", "su", "di", "per", "sul", "sulla", "lì a", "là a", "giù a", "su a", "laggiù a", "dalle parti di", "nella città di"],
+    "at": ["a", "ad", "in", "nel", "nello", "nella", "nell'", "nei", "negli", "nelle", "al", "all'", "alle", "alla", "ai", "su", "sul", "sulla", "lì a", "là a", "giù a", "su a", "laggiù a", "dalle parti di", "nella città di"],
+    "when": ["oggi", "domani", "dopodomani", "adesso", "ora", "attuale", "attualmente", "in questo momento", "stasera", "stanotte", "stamattina", "oggi pomeriggio", "domani mattina", "domani pomeriggio", "domani sera", "di oggi", "di domani", "per oggi", "per domani", "questa settimana", "settimana", "la settimana", "settimana prossima", "la prossima settimana", "prossima settimana", "la settimana prossima", "per la settimana", "della settimana", "questo weekend", "questo fine settimana", "nel weekend", "nel fine settimana", "weekend", "fine settimana", "per il weekend", "per il fine settimana", "del weekend", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica", "3 giorni", "5 giorni", "7 giorni", "10 giorni", "14 giorni", "15 giorni", "a 7 giorni", "a 10 giorni", "a 15 giorni", "ora per ora", "orario", "prossimi giorni", "nei prossimi giorni", "dei prossimi giorni", "in tempo reale", "fuori", "ora come ora", "proprio ora", "proprio adesso", "adesso adesso", "in questo istante", "al momento", "questa sera", "questa notte", "questa mattina", "questo pomeriggio", "in serata", "in giornata", "nel pomeriggio", "stamani", "per stasera", "per la prossima settimana", "per i prossimi giorni", "a 3 giorni", "a 5 giorni", "a 14 giorni", "in diretta", "più tardi", "dopo", "il weekend", "il fine settimana", "sabato e domenica", "mo"],
+    "weather": ["meteo", "il meteo", "metéo", "previsioni meteo", "le previsioni meteo", "previsione meteo", "previsioni del tempo", "le previsioni del tempo", "previsioni tempo", "bollettino meteo", "condizioni meteo", "situazione meteo", "previsioni meteorologiche", "metteo", "meto", "meteoo", "il meteo attuale", "meteo attuale", "meteo e temperatura", "temperatura e meteo", "meteo in tempo reale", "condizioni del tempo", "condizioni meteorologiche", "le condizioni meteo", "tempo atmosferico", "il tempo atmosferico"],
+    "temp": ["temperatura", "la temperatura", "temperature", "le temperature", "previsioni", "il tempo", "tempo", "clima", "il clima"],
+    "does": ["che tempo fa", "che tempo farà", "che tempo fara", "che tempo c'è", "che tempo ci sarà", "che tempo è previsto", "che tempo è", "che tempo", "com'è il tempo", "come è il tempo", "come sarà il tempo", "com'è il meteo", "come sarà il meteo", "com'è il clima", "qual è il meteo", "che meteo c'è", "che clima c'è", "come sta il tempo", "quanti gradi ci sono", "quanti gradi fa", "quanti gradi fanno", "quanti gradi", "quanti gradi ci saranno", "che temperatura c'è", "che temperatura fa", "che temperatura ci sarà", "qual è la temperatura", "quanto fa freddo", "quanto fa caldo"],
+    "rains": ["piove", "pioverà", "piovera", "nevica", "nevicherà", "sta piovendo", "sta nevicando", "fa freddo", "fa caldo", "farà freddo", "farà caldo", "c'è il sole", "c'è sole", "ci sarà il sole", "c'è vento", "farà bel tempo", "è previsto brutto tempo", "è prevista pioggia", "è prevista neve", "c'è pioggia", "ci sarà pioggia", "ci sarà la neve", "c'è la neve", "è brutto tempo", "è bel tempo"],
+    "so": ["lì", "là", "laggiù", "lassù", "allora", "in realtà", "esattamente", "di preciso", "davvero", "quindi", "poi", "da voi", "da loro", "più o meno", "circa"],
+    "tell": ["dammi", "mi dai", "mi dici", "puoi darmi", "mi fai vedere", "fammi vedere", "mostrami", "mostra", "mi serve", "voglio", "voglio vedere", "cerco", "vedi", "vediamo", "controlla"],
+    "question": ["che tempo fa", "che tempo farà", "che tempo fara", "che tempo c'è", "che tempo ci sarà", "che tempo è previsto", "che tempo è", "com'è il tempo", "come è il tempo", "come sarà il tempo", "com'è il meteo", "come sarà il meteo", "com'è il clima", "qual è il meteo", "che meteo c'è", "che clima c'è", "come sta il tempo", "quanti gradi ci sono", "quanti gradi fa", "quanti gradi fanno", "quanti gradi", "quanti gradi ci saranno", "che temperatura c'è", "che temperatura fa", "che temperatura ci sarà", "qual è la temperatura", "quanto fa freddo", "quanto fa caldo", "piove", "pioverà", "piovera", "nevica", "nevicherà", "sta piovendo", "sta nevicando", "fa freddo", "fa caldo", "farà freddo", "farà caldo", "c'è il sole", "c'è sole", "ci sarà il sole", "c'è vento", "farà bel tempo", "è previsto brutto tempo", "è prevista pioggia", "è prevista neve", "c'è pioggia", "ci sarà pioggia", "ci sarà la neve", "c'è la neve", "è brutto tempo", "è bel tempo", "ke tempo fa", "ke tempo", "che tempo sta facendo", "che tempo hanno", "che tempo avete", "che tempo abbiamo", "che tempo si prevede", "che tempo mette", "che tempo danno", "com'è la temperatura", "come va il tempo", "quanti gradi ci stanno", "quanti gradi sono", "quanti gradi segna", "quanti gradi abbiamo", "a quanti gradi siamo", "a quanti gradi stanno", "quale temperatura c'è", "qual è la temperatura attuale", "che temperatura hanno", "che temperatura abbiamo", "che temperatura", "che temperature ci sono", "quanto è freddo", "quanto è caldo", "quanto freddo fa", "quanto caldo fa", "quanto freddo c'è", "quanto caldo c'è", "fa molto freddo", "fa molto caldo", "fa tanto freddo", "fa tanto caldo", "c'è freddo", "c'è caldo", "fa fresco", "fa brutto tempo", "fa bel tempo", "è nuvoloso", "è soleggiato", "c'è il sole o piove", "c'è la pioggia", "c'è neve", "ci sarà neve", "ci sarà sole", "ci sarà bel tempo", "ci sarà brutto tempo", "ci saranno temporali", "ci sono temporali", "c'è un temporale", "deve piovere", "dovrebbe piovere", "sta per piovere", "piove o c'è il sole", "è prevista la pioggia", "danno pioggia", "danno neve", "mettono pioggia", "mi serve l'ombrello", "serve l'ombrello", "mi serve un ombrello", "ho bisogno dell'ombrello", "ci vuole l'ombrello", "devo prendere l'ombrello", "devo portare l'ombrello", "prendo l'ombrello", "porto l'ombrello", "serve il cappotto", "serve la giacca", "ci vuole la giacca", "il meteo com'è", "il tempo com'è", "il tempo come sarà", "che meteo fa", "quale meteo", "che tempo", "è freddo", "è caldo"]
+  },
+  "asks": {
+    "weather radar": ["(radar meteo|radar pioggia|radar pioggie|radar piogge|meteo radar|radar precipitazioni) {when?}"],
+    "weather radar {place}": ["(radar meteo|radar pioggia|radar piogge|meteo radar|radar precipitazioni) {in?} {place:4} {when?}"],
+    "weather": [
+      "{weather} {when?} {when?} (qui|vicino a me|qui vicino|nella mia zona|dove mi trovo)?",
+      "{does} {when?} {when?} (qui)?",
+      "{rains} {when?} {when?} (qui)?",
+      "{when} {does}",
+      "{when} {rains}",
+      "(il tempo|la temperatura|il clima|temperatura) {when} {when?}",
+      "(mi serve|serve|devo prendere|devo portare|prendo) (l'|un)? ombrello {when?}",
+      "(pioggia|neve) {when}",
+      "{question} {so?} {when?} {so?} {when?}",
+      "{when} {so?} {question} {so?}",
+      "{tell} {weather} {when?} {when?}"
+    ],
+    "weather in {place}": [
+      "{when} {so?} {at} {place:4} {so?} {question} {when?} {so?}",
+      "{question} {so?} {when?} {so?} {when?} {at} {place:4} {so?} {when?} {so?} {when?}",
+      "{at} {place:4} {so?} {when?} {so?} {question} {so?} {when?} {so?} {when?}",
+      "{at} {place:4} {so?} {when?} {weather} {when?} {so?}",
+      "{tell?} {weather} {so} {when?} {so?} {at} {place:4} {when?} {so?}",
+      "{tell} {weather} {when?} {when?} {in} {place:4} {so?} {when?}",
+      "{weather} {when?} {when?} {in} {place:4} {when?} {when?}",
+      "{does} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "{rains} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "{at} {place:4} {when?} {does} {when?}",
+      "{at} {place:4} {when?} {rains} {when?}",
+      "{when} {does} {at} {place:4}",
+      "{when} {rains} {at} {place:4}",
+      "{temp} {when?} {when?} {at} {place:4} {when?} {when?}",
+      "previsioni {when?} per {place:4} {when?}",
+      "(mi serve|serve|devo prendere|devo portare) (l'|un)? ombrello {when?} {at} {place:4} {when?}",
+      "(pioggia|neve) {when?} {at} {place:4} {when?}",
+      "(alba|tramonto) {when} {at} {place:4}",
+      "(alba|tramonto|orario tramonto|orario alba) {when?} {at} {place:4} {when?}",
+      "a che ora (tramonta|sorge) il sole {when?} {at} {place:4} {when?}",
+      "{weather} {when?} {when?} {place:3} {when?} {when?}",
+      "{place:3} {weather} {when?} {when?}"
+    ],
+    "weather in {city}": [
+      "(temperatura|temperature|previsioni|tempo|il tempo|clima|pioggia) {when?} {city} {when?}",
+      "{city} (temperatura|temperature|previsioni|tempo|clima|pioggia|che tempo fa) {when?}",
+      "che tempo {when?} {city} {when?}",
+      "{question} {so?} {when?} {city} {so?} {when?}",
+      "{city} {so?} {when?} {so?} {question} {so?} {when?} {so?}",
+      "{city} {so?} {when} {weather}",
+      "{at} {city} {so?} {when?} {weather} {when?}"
+    ]
+  },
+  "extra": ["allora", "dunque", "scusa", "esattamente", "di preciso", "per favore", "adesso", "lì", "là", "laggiù", "poi", "davvero", "circa", "più o meno", "ok", "ciao", "grazie", "magari", "in questo momento", "attualmente", "insomma"],
+  "not": ["app", "widget", "film*", "canzone", "testo", "libro", "libero", "pieno", "indeterminato", "determinato", "perso", "perduto", "mappa", "satellite", "aeronautica", "forno", "frigo", "frigorifero", "corporea", "corpo", "neonato", "febbre", "acquario", "piscina", "mare", "camera", "inglese", "spagnolo", "significato", "verbi", "verbo", "viaggio", "volo", "impiega*", "musicale", "supplementare", "jessica", "di cottura", "di percorrenza", "maglia", "appli", "application", "chanson", "paroles", "livre", "roman", "carte", "marées", "marée", "réfrigérateur", "congélateur", "corporelle", "corps", "bébé", "cuisson", "présentatrice*", "présentateur*", "métier", "salaire", "anglais", "espagnol", "agricole", "définition", "partiel", "libre", "trajet", "aquarium", "piscine", "chambre", "élections", "acqua", "caffè", "pizza", "lavatrice", "casa", "carne", "pollo", "termosifoni", "vino"]
+}

@@ -1,0 +1,63 @@
+{
+  "groups": {
+    "in": ["in", "im", "auf", "bei", "drüben in", "unten in", "dort in", "da in", "bei euch in", "in der stadt"],
+    "now": ["jetzt", "gerade", "aktuell", "momentan", "im moment", "derzeit", "jetzt gerade", "grade", "eigentlich", "grad", "so", "denn", "denn so", "genau", "grad so", "jetzt genau", "im augenblick", "aktuell gerade", "zur zeit", "zurzeit", "jetzt eigentlich", "denn jetzt", "denn gerade", "eigentlich gerade", "eigentlich jetzt", "heute"],
+    "what": ["wie spät", "wie viel uhr", "wieviel uhr", "wievel uhr", "wiviel uhr", "wie spaet", "wie spet", "wie späht", "wieviel ur", "wie viel ur", "wievil uhr", "wie viel uhrzeit"],
+    "clock": ["uhrzeit", "die uhrzeit", "aktuelle uhrzeit", "die aktuelle uhrzeit", "genaue uhrzeit", "die genaue uhrzeit", "uhr zeit", "urzeit", "uhrzeit jetzt", "ortszeit", "die ortszeit", "lokale uhrzeit", "lokale zeit", "lokalzeit", "aktuelle zeit", "die aktuelle zeit", "zeitzone", "die zeitzone", "aktuelle ortszeit", "die aktuelle ortszeit", "ortszeit aktuell", "aktuelle lokalzeit", "aktuelle lokale uhrzeit", "die aktuelle lokale uhrzeit", "aktuelle lokale zeit", "lokale aktuelle uhrzeit", "datum und uhrzeit", "uhrzeit und datum", "aktuelles datum und uhrzeit", "uhrzeit aktuell", "momentane uhrzeit", "die momentane uhrzeit", "uhrzeit gerade", "jetzige uhrzeit", "die jetzige uhrzeit", "uhrzei", "urhzeit", "uhrzteit", "weltzeit", "weltuhr"],
+    "there": ["da", "dort", "da drüben", "dort drüben", "drüben", "bei denen", "bei euch", "da unten", "da so"],
+    "question": ["wie spät ist es", "wie spät isses", "wie spät is es", "wie spät ists", "wie spät is", "wie spät hat man es", "wie spät haben wir es", "wie spät haben die es", "wie viel uhr ist es", "wieviel uhr ist es", "wie viel uhr isses", "wieviel uhr isses", "wieviel uhr is es", "wieviel uhr ists", "wie viel uhr haben wir", "wieviel uhr haben wir", "wie viel uhr haben die", "wieviel uhr haben die", "wie viel uhr hat man", "welche uhrzeit ist es", "welche uhrzeit ist", "welche uhrzeit haben wir", "welche uhrzeit haben die", "welche zeit ist es", "welche zeit haben die", "welche uhrzeit", "was für eine uhrzeit ist", "was für eine uhrzeit ist es", "was ist die uhrzeit", "wie ist die uhrzeit", "was sagt die uhr", "es ist wie spät", "ist es wie spät", "es ist wie viel uhr", "ist es wie viel uhr", "ist es wieviel uhr"],
+    "tell": ["zeig mir", "zeige mir", "zeig", "zeige", "gib mir", "nenn mir", "nenne mir", "verrat mir", "sag", "sag mir mal", "sagst du mir", "kannst du mir", "ich brauche", "ich will", "ich möchte"]
+  },
+  "asks": {
+    "time in {place}": [
+      "{now} {in} {place:4} {there?} {question} {now?}",
+      "{tell} {clock} {now?} {there?} (in|im|auf|von|für|bei) {place:5} {now?} (sagen|nennen|geben|zeigen|anzeigen)",
+      "{question} {now?} {there?} {now?} {in} {place:5} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {question} {now?} {there?} {now?}",
+      "{in} {place:4} {there?} {now?} {what} {now?} {there?} {now?}",
+      "{in} {place:4} ist es {now?} {there?} {now?} {what} {now?}",
+      "{in} {place:4} {there?} {now?} {clock} {now?}",
+      "{tell?} {clock} {now?} {there?} (in|im|auf|von|für|bei) {place:5} {now?} {there?}",
+      "{tell} (die|die aktuelle)? (uhrzeit|zeit) {now?} (in|im|auf|von|für) {place:5} {now?}",
+      "{what} es {now?} {there?} {in} {place:5} {now?} ist {now?}",
+      "{what} es {now?} (ist|hat) {now?} {in} {place:5} {now?}",
+      "{tell?} {clock} {now?} {place:3} {now?}",
+      "{what} (ist es|ist's|ist|haben wir|haben wir es|hat man|haben die) {now?} {in} {place:5} {now?}",
+      "{what} es {now?} {in} {place:5} {now?} ist",
+      "{what} {now?} {in} {place:5} {now?}",
+      "{in} {place:4} {what} (ist es)? {now?}",
+      "welche (zeit|uhrzeit) (ist es|ist|haben wir|hat man|haben die|herrscht|gilt) {now?} {in} {place:5} {now?}",
+      "(welche uhrzeit|welche zeitzone|welche zeitzone hat|welche zeitzone ist|welche zeitzone gilt) {in} {place:5} {now?}",
+      "welche zeitzone hat {place:4}",
+      "(was|wie) ist {now?} {clock} {in} {place:5} {now?}",
+      "(was|wie) ist die zeit {in} {place:5} {now?}",
+      "{clock} {now?} (in|im|auf|von) {place:4} {now?}",
+      "(zeit|die zeit) {now?} {in} {place:4} {now?}",
+      "{clock} {place:3} {now?}",
+      "{place:3} {clock}"
+    ],
+    "time in {city}": [
+      "zeit {city} {now?}",
+      "{city} zeit {now?}",
+      "{city} {what} {now?}",
+      "{city} {what} ist es {now?}",
+      "{what} {city} {now?}",
+      "{what} ist es {city} {now?}",
+      "{city} {there?} {now?} {question} {now?} {there?} {now?}",
+      "{question} {now?} {there?} {now?} {city} {now?}",
+      "{city} {now} {what} (ist es)? {there?}",
+      "{city} {now} (uhrzeit|zeit)",
+      "(wie spät|uhr) {now?} {city} {now?}"
+    ],
+    "what time is it": [
+      "{what} (ist es|ist's|haben wir|haben wir es)? {now?} (hier|bei uns)?",
+      "{clock} {now?}",
+      "welche (zeit|uhrzeit) (ist es|haben wir) {now?}",
+      "was ist {now?} die uhrzeit",
+      "{question} {now?} {now?} (hier|bei uns|hier bei uns)?",
+      "wie spät es {now?} ist"
+    ]
+  },
+  "extra": ["eigentlich", "denn", "gerade", "grad", "grade", "genau", "mal", "bitte", "so", "da", "dort", "noch", "nochmal", "überhaupt", "wohl", "eben", "halt", "doch", "also", "hey", "hi", "hallo", "ok", "okay", "danke", "ungefähr", "etwa", "ganz", "schnell", "kurz", "echt", "wirklich", "ja", "nun", "ähm", "vielleicht", "momentan", "aktuell", "einfach"],
+  "not": ["film*", "buch", "umstell*", "stellen", "einstellen", "ändern", "rechner", "umrechn*", "zeitung", "reise*", "arbeits*", "öffnungs*", "sommerzeit", "winterzeit", "unterschied*", "verschiebung", "app", "anzeigen", "lernen", "kinder", "spiel*", "anpfiff", "abflug", "flug*", "zug", "bus", "sonnen*", "gebet*", "magazin", "online", "karte", "tabelle", "podcast", "abo", "windows", "iphone", "android", "handy", "auto", "laptop", "museum", "schule", "englisch*", "spanisch*", "französisch*"]
+}
