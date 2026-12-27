@@ -13,7 +13,7 @@ A key is a long password that a service gives you, so it knows who is asking. Mo
 | Ratings on TMDB cards | [OMDb](#omdb-for-ratings) | No, adds more |
 | [Marginalia](engines.md#marginalia) | [Marginalia](#marginalia) | No, but the shared key is often busy |
 | [OpenAlex](engines.md#openalex) | [OpenAlex](#openalex) | No, allows more searches |
-| [SauceNAO](engines.md#saucenao) | [SauceNAO](#saucenao) | No, but it can block you without one |
+| [SauceNAO](engines.md#saucenao) | [SauceNAO](#saucenao) | No, but a block is less likely with one |
 | [Sports](plugins/news.md#sports) | [football-data.org, BALLDONTLIE](#backups-for-sports) | No, only backups |
 
 ## Where a key goes
@@ -97,4 +97,4 @@ Keys for private, non-commercial use are free. Marginalia hands them out by emai
 
 1. Make an account at [saucenao.com](https://saucenao.com/).
 2. Open **Account**, then the page about the API, and copy the key.
-3. In the SauceNAO settings, choose **With a key** and paste it in **API key**. Save, and switch the engine on.
+3. Paste it in **API key (optional)** in the SauceNAO settings.

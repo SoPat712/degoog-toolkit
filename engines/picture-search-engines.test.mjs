@@ -12,8 +12,8 @@ const page = (value, status = 200) => new Response(value, { status, headers: { "
 
 const engines = [
   { folder: "google-lens", module: lens, hosts: ["serpapi.com"], settings: { apiKey: "example-key" }, required: ["apiKey"], empty: [json({ image_id: "abc" }), json({ visual_matches: [] })] },
-  { folder: "pinterest-visual", module: pinterest, hosts: ["api.pinterest.com"], settings: { accept: "yes" }, required: ["accept"], empty: [json({ data: [] })] },
-  { folder: "saucenao", module: saucenao, hosts: ["saucenao.com"], settings: { access: "page" }, required: ["access", "apiKey"], empty: [page('<div id="middle"></div>')] },
+  { folder: "pinterest-visual", module: pinterest, hosts: ["api.pinterest.com"], settings: {}, required: [], empty: [json({ data: [] })] },
+  { folder: "saucenao", module: saucenao, hosts: ["saucenao.com"], settings: {}, required: [], empty: [page('<div id="middle"></div>')] },
 ];
 
 function make(module, settings, answers, extra = {}) {
@@ -58,9 +58,9 @@ for (const { folder, module, hosts, settings, required, empty } of engines) {
     assert.doesNotMatch(source, /[^?] fetch\(/, "requests go through context.fetch");
   });
 
-  test(`${folder} sends nothing until it is set up, has a picture and is on page one`, async () => {
+  test(`${folder} sends nothing without a picture, past page one, or without a key it needs`, async () => {
     const off = make(module, {}, []);
-    assert.deepEqual(await off.run(), []);
+    if (required.length) assert.deepEqual(await off.run(), []);
     const noPicture = make(module, settings, [], { image: undefined });
     assert.deepEqual(await noPicture.run("waves"), []);
     const second = make(module, settings, []);
@@ -147,7 +147,7 @@ test("Pinterest turns pins into results and leaves out ads", async () => {
     pin(4, { link: "https://www.example.com/untitled" }),
     pin("not-a-number"),
   ];
-  const { calls, run } = make(pinterest, { accept: "yes" }, [json({ data: pins })]);
+  const { calls, run } = make(pinterest, {}, [json({ data: pins })]);
   const results = await run("secret words");
   assert.equal(calls[0].url, "https://api.pinterest.com/v3/visual_search/extension/image/");
   assert.equal(calls[0].init.method, "PUT");
@@ -160,7 +160,7 @@ test("Pinterest turns pins into results and leaves out ads", async () => {
   assert.equal(results[0].thumbnail, "https://example.test/474/1.jpg");
   assert.equal(results[0].imageUrl, "https://example.test/1200/1.jpg");
 
-  const pinned = await make(pinterest, { accept: "yes", opens: "pin" }, [json({ data: pins })]).run();
+  const pinned = await make(pinterest, { opens: "pin" }, [json({ data: pins })]).run();
   assert.equal(pinned[0].url, "https://www.pinterest.com/pin/1/");
 });
 
@@ -181,10 +181,10 @@ test("SauceNAO's page gives the picture, its page and its author", async () => {
     row({ title: "No link", links: "" }),
     row({ hidden: " hidden", title: "A weak match", percent: "40%", links: '<a href="https://www.example.com/artwork/3">3</a>' }),
   ].join("")}</div>`;
-  const { calls, run } = make(saucenao, { access: "page", apiKey: "left-over" }, [page(html)]);
+  const { calls, run } = make(saucenao, { apiKey: " " }, [page(html)]);
   const results = await run("secret words");
   assert.match(calls[0].body, /name="hide"\r\n\r\n2\r\n/);
-  assert.doesNotMatch(calls[0].body, /secret words|left-over|api_key/);
+  assert.doesNotMatch(calls[0].body, /secret words|api_key/);
   assert.deepEqual(results.map(({ title, url, snippet, thumbnail }) => [title, url, snippet, thumbnail]), [
     ["A wave", "https://www.example.com/artwork/1", "91% · Someone", "https://example.test/1.jpg?auth=a&exp=1"],
     ["Delayed", "https://www.example.com/artwork/2", "91%", "https://example.test/2.jpg"],
@@ -203,7 +203,7 @@ test("SauceNAO's API answers with a key", async () => {
       { header: { similarity: "90", thumbnail: "https://example.test/5.jpg" }, data: { title: "No link" } },
     ],
   };
-  const { calls, run } = make(saucenao, { access: "key", apiKey: "example-key", adult: "unsure" }, [json(answer)]);
+  const { calls, run } = make(saucenao, { apiKey: "example-key", adult: "unsure" }, [json(answer)]);
   assert.deepEqual((await run()).map(({ title, url, snippet }) => [title, url, snippet]), [
     ["A wave", "https://www.example.com/1", "92% · Someone"],
     ["A series", "https://www.example.com/2", "80% · First · A series"],
@@ -211,7 +211,7 @@ test("SauceNAO's API answers with a key", async () => {
   ]);
   for (const field of [/name="api_key"\r\n\r\nexample-key/, /name="output_type"\r\n\r\n2/, /name="hide"\r\n\r\n3/]) assert.match(calls[0].body, field);
 
-  const keyed = { access: "key", apiKey: "example-key" };
+  const keyed = { apiKey: "example-key" };
   await assert.rejects(make(saucenao, keyed, [json({}, 403)]).run(), { status: "blocked", message: /refused the key/ });
   await assert.rejects(make(saucenao, keyed, [json({ header: { status: -1, message: "No <b>API</b> usage" } })]).run(), { message: "SauceNAO: No API usage" });
   await assert.rejects(make(saucenao, keyed, [page("<p>")]).run(), { status: "parse_error" });

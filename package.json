@@ -373,15 +373,15 @@
     {
       "path": "engines/pinterest-visual",
       "name": "Pinterest Visual Search",
-      "description": "Search with a picture and get pins that look like it. No key. Stays off until you say yes, because Pinterest's terms don't allow it.",
-      "version": "1.0.0",
+      "description": "Search with a picture and get pins that look like it. No key.",
+      "version": "1.1.0",
       "minDegoogVersion": "1.1.0"
     },
     {
       "path": "engines/saucenao",
       "name": "SauceNAO",
-      "description": "Search with a picture to find the artist or source of art, anime and manga. A free key is recommended.",
-      "version": "1.0.0",
+      "description": "Search with a picture to find the artist or source of art, anime and manga. No key needed.",
+      "version": "1.1.0",
       "minDegoogVersion": "1.1.0"
     }
   ],

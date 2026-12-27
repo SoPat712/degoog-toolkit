@@ -104,23 +104,11 @@ export default class SauceNaoEngine {
       description: "Every picture you search with goes to SauceNAO. It sees your server's address, not yours. Words typed next to the picture are not sent.",
     },
     {
-      // degoog keeps an engine off until its required settings have a value.
-      key: "access",
-      label: "How to ask SauceNAO",
-      type: "select",
-      options: ["", "key", "page"],
-      optionLabels: ["Not chosen, keep it off", "With a key (recommended)", "Without a key, through its search page"],
-      required: true,
-      description: "SauceNAO asks programs to stay off its search page, so it can block your server if you go without a key.",
-    },
-    {
       key: "apiKey",
-      label: "API key",
+      label: "API key (optional)",
       type: "password",
       secret: true,
-      required: true,
-      visibleWhen: { key: "access", equals: "key" },
-      description: "Make a free account at saucenao.com and copy the key from its API page.",
+      description: "Works without one. With a free key from saucenao.com, SauceNAO is less likely to block your server.",
     },
     {
       key: "adult",
@@ -132,12 +120,10 @@ export default class SauceNaoEngine {
     },
   ];
 
-  #access = "";
   #apiKey = "";
   #adult = "suspected";
 
   configure(settings = {}) {
-    if (Object.hasOwn(settings, "access")) this.#access = ["key", "page"].includes(settings.access) ? settings.access : "";
     if (Object.hasOwn(settings, "apiKey")) this.#apiKey = text(settings.apiKey);
     if (Object.hasOwn(HIDE, settings.adult)) this.#adult = settings.adult;
   }
@@ -145,9 +131,9 @@ export default class SauceNaoEngine {
   async executeSearch(_query, page = 1, _timeFilter, context) {
     context?.pagination?.({ total: 1 });
     const image = context?.image;
-    // A key that was saved earlier still arrives after switching to the page.
-    const key = this.#access === "key" ? this.#apiKey : "";
-    if (!image || page > 1 || !(key || this.#access === "page")) return [];
+    if (!image || page > 1) return [];
+    // Without a key, SauceNAO only answers through its search page.
+    const key = this.#apiKey;
     const signal = context.signal;
     const { body, type: contentType } = multipart({
       hide: HIDE[this.#adult],

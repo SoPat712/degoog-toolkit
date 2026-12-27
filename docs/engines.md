@@ -31,9 +31,9 @@ These three take a picture instead of words. As soon as one is on, a camera butt
 | --- | --- | --- |
 | [Google Lens](#google-lens) | Nearly everything: products, places, plants, artworks | Needs a free one |
 | [Pinterest Visual Search](#pinterest-visual-search) | Clothes, furniture, crafts and art that look alike | None |
-| [SauceNAO](#saucenao) | Who drew it, or where it's from: art, anime and manga | Recommended |
+| [SauceNAO](#saucenao) | Who drew it, or where it's from: art, anime and manga | Optional |
 
-All three stay off after you install them. Fill in the settings first, then switch the engine on. Whoever runs the engine gets your picture, so choose which ones you trust with it.
+Pinterest and SauceNAO work as soon as they're installed. Google Lens needs its key first. Whoever runs the engine gets your picture, so choose which ones you trust with it.
 
 ## Setting up an engine
 
@@ -133,19 +133,17 @@ Google offers no way in for programs, so this engine asks a paid service, SerpAp
 
 ### Pinterest Visual Search
 
-Pinterest's terms don't allow automated use without its permission. It can block your server or change this at any time, so you have to say yes to that first.
+Pinterest's terms don't allow automated use without its permission. It can block your server or change this at any time.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Use it anyway? | The engine stays off until you choose yes | No, keep it off |
 | Results open | The website a picture came from, or its pin on Pinterest | The website |
 
 ### SauceNAO
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| How to ask SauceNAO | With a key, or through its search page. SauceNAO asks programs to stay off that page, so it can block your server if you go without a key | Not chosen, keep it off |
-| API key | See [Keys](keys.md#saucenao) | Empty |
+| API key (optional) | Without one, the engine reads SauceNAO's search page. SauceNAO asks programs not to, so it can block your server. See [Keys](keys.md#saucenao) | Empty |
 | Adult pictures | Which ones to hide | Hide known and suspected ones |
 
 ## When an engine is blocked or empty

@@ -50,14 +50,10 @@ export default class PinterestVisualEngine {
       description: "Every picture you search with goes to Pinterest. It sees your server's address, not yours. Words typed next to the picture are not sent.",
     },
     {
-      // degoog keeps an engine off until its required settings have a value.
-      key: "accept",
-      label: "Use it anyway?",
-      type: "select",
-      options: ["", "yes"],
-      optionLabels: ["No, keep it off", "Yes, use it"],
-      required: true,
-      description: "Pinterest's terms don't allow automated use without its permission. It can block your server, or change this at any time.",
+      key: "terms",
+      label: "Pinterest's terms",
+      type: "info",
+      description: "They don't allow automated use without permission. Pinterest can block your server, or change this at any time.",
     },
     {
       key: "opens",
@@ -70,11 +66,9 @@ export default class PinterestVisualEngine {
     },
   ];
 
-  #accepted = false;
   #opens = "site";
 
   configure(settings = {}) {
-    if (Object.hasOwn(settings, "accept")) this.#accepted = settings.accept === "yes";
     if (["site", "pin"].includes(settings.opens)) this.#opens = settings.opens;
   }
 
@@ -100,7 +94,7 @@ export default class PinterestVisualEngine {
   async executeSearch(_query, page = 1, _timeFilter, context) {
     context?.pagination?.({ total: 1 });
     const image = context?.image;
-    if (!image || !this.#accepted || page > 1) return [];
+    if (!image || page > 1) return [];
     const signal = context.signal;
     // The whole picture: a box from corner to corner.
     const { body, type: contentType } = multipart({ x: 0, y: 0, w: 1, h: 1, base_scheme: "https", page_size: PAGE_SIZE }, image);
