@@ -32,7 +32,7 @@
     {
       "path": "plugins/engine-quality-dashboard",
       "name": "Engine Quality Dashboard",
-      "description": "Admin-only engine reliability, speed, failures and result counts, with shared server-side history.",
+      "description": "Admin-only engine reliability, speed, failures and result counts, with shared server-side history.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.3.2",
       "minDegoogVersion": "0.26.0",
       "type": "command"
@@ -294,37 +294,37 @@
     {
       "path": "engines/openalex",
       "name": "OpenAlex",
-      "description": "Search scholarly works with authors, abstracts, and open-access links using !openalex. Optional API key; uses your configured engine timeout.",
+      "description": "Search scholarly works with authors, abstracts, and open-access links using !openalex. Optional API key; uses your configured engine timeout.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.0.1"
     },
     {
       "path": "engines/neosearch",
       "name": "NeoSearch",
-      "description": "Search Neosearch with !neo. No API key required; uses your configured engine timeout. Subject to Neosearch's daily search limit.",
+      "description": "Search Neosearch with !neo. No API key required; uses your configured engine timeout. Subject to Neosearch's daily search limit.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.1.5"
     },
     {
       "path": "engines/mwmbl",
       "name": "Mwmbl",
-      "description": "Search Mwmbl's native index or full API with !mw. Uses your configured engine timeout.",
+      "description": "Search Mwmbl's native index or full API with !mw. Uses your configured engine timeout.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.1.1"
     },
     {
       "path": "engines/purili",
       "name": "Purili",
-      "description": "Search Purili's independent web index with !puri. No API key required; supports pagination and an exact-match option.",
+      "description": "Search Purili's independent web index with !puri. No API key required; supports pagination and an exact-match option.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.0.1"
     },
     {
       "path": "engines/marginalia",
       "name": "Marginalia",
-      "description": "Search Marginalia's independent small-web index with !marg. Works with the shared public key or your own free API key.",
+      "description": "Search Marginalia's independent small-web index with !marg. Works with the shared public key or your own free API key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.0.1"
     },
     {
       "path": "engines/staan",
       "name": "Staan",
-      "description": "Search Staan's European web index with !staan. Requires a free Staan API key; supports markets and pagination.",
+      "description": "Search Staan's European web index with !staan. Requires a free Staan API key; supports markets and pagination.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.0.1"
     },
     {
@@ -366,21 +366,21 @@
     {
       "path": "engines/google-lens",
       "name": "Google Lens",
-      "description": "Search with a picture: similar pictures and products, or pages with the same one. Needs a free SerpApi key.",
+      "description": "Search with a picture: similar pictures and products, or pages with the same one. Needs a free SerpApi key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.0.1",
       "minDegoogVersion": "1.1.0"
     },
     {
       "path": "engines/pinterest-visual",
       "name": "Pinterest Visual Search",
-      "description": "Search with a picture and get pins that look like it. No key.",
+      "description": "Search with a picture and get pins that look like it. No key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.1.0",
       "minDegoogVersion": "1.1.0"
     },
     {
       "path": "engines/saucenao",
       "name": "SauceNAO",
-      "description": "Search with a picture to find the artist or source of art, anime and manga. No key needed.",
+      "description": "Search with a picture to find the artist or source of art, anime and manga. No key needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
       "version": "1.1.0",
       "minDegoogVersion": "1.1.0"
     }
