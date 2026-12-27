@@ -357,6 +357,19 @@
         if (panel) fetchAhead(panel);
     }, { passive: true });
 
+    // The keyboard would cover the end of a long list under the search bar, so
+    // phone.css ends the list above it.
+    function measureList() {
+        const input = document.getElementById("results-search-input");
+        const bar = input?.closest(".results-search-bar");
+        const view = window.visualViewport;
+        if (!bar || !view || document.activeElement !== input) return;
+        const room = view.offsetTop + view.height - bar.getBoundingClientRect().bottom;
+        bar.style.setProperty("--lg-list-room", `${Math.floor(room)}px`);
+    }
+    page.addEventListener("focusin", measureList);
+    window.visualViewport?.addEventListener("resize", measureList);
+
     // Core swaps a panel for its finished version; keep it open if it was.
     function carryOpen(records) {
         const keyOf = node => node.getAttribute("data-slot-order") || node.getAttribute("data-slot");

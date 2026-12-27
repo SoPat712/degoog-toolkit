@@ -224,6 +224,29 @@ try {
     await settle(top);
     const typing = await measure();
     assert.ok(typing.seen === 2 && typing.apart && typing.bar >= still.bar + 28 && typing.ends.every((end) => end >= 15), `typing: ${JSON.stringify(typing)}; ${at}`);
+
+    // The open list: its icons stand under the bar's own, and it ends above
+    // whatever a keyboard leaves of the screen.
+    await top.evaluate(() => {
+      document.querySelector("#search-bar-actions-results").insertAdjacentHTML("afterend", '<span class="degoog-search-image-pick-host"><button type="button" class="degoog-icon-btn degoog-search-image-pick"><svg width="20" height="20"></svg></button></span>');
+      const list = document.querySelector("#ac-dropdown-results");
+      list.style.cssText = "display:block;position:absolute;top:100%";
+      list.innerHTML = '<div class="ac-item" style="height:40px;box-sizing:border-box"><span class="ac-item-icon"></span><span class="degoog-ac-text">words</span></div>'.repeat(10);
+    });
+    const list = () => top.evaluate(() => {
+      const middle = (query) => { const box = document.querySelector(query).getBoundingClientRect(); return box.left + box.width / 2; };
+      const bar = document.querySelector("#results-search-bar").getBoundingClientRect();
+      const box = document.querySelector("#ac-dropdown-results").getBoundingClientRect();
+      const tap = document.querySelector(".degoog-search-image-pick").getBoundingClientRect();
+      return { icons: Math.abs(middle(".search-icon") - middle(".ac-item-icon")), tap: [tap.width, tap.height], height: box.height, bottom: box.bottom,
+        camera: Math.min(bar.right - middle(".degoog-search-image-pick"), middle(".degoog-search-image-pick") - bar.left) };
+    });
+    const whole = await list();
+    assert.ok(whole.icons <= 0.5 && Math.abs(whole.camera - 23.5) <= 1 && whole.tap[0] >= 40 && whole.tap[1] >= 40 && whole.height === 400, `list: ${JSON.stringify(whole)}; ${at}`);
+    await top.setViewportSize({ width, height: 384 });
+    await top.waitForFunction(() => document.querySelector("#ac-dropdown-results").getBoundingClientRect().height < 400);
+    const cut = await list();
+    assert.ok(cut.height === 320 && cut.bottom <= 376, `list above a keyboard: ${JSON.stringify(cut)}; ${at}`);
     await top.close();
   }
 

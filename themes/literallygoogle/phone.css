@@ -97,7 +97,7 @@
     min-height: 44px;
     margin: 0;
     padding: 0;
-    padding-inline-end: 4px;
+    padding-inline-end: 3px;
 }
 
 /* One small gap instead of core's stacked ones: every pixel here is text. */
@@ -106,7 +106,7 @@
     width: auto;
     margin: 0;
     padding: 0;
-    padding-inline: 14px 8px;
+    padding-inline: 14px 9px;
 }
 
 #results-page.lg-phone #results-header .search-submit-btn > svg {
@@ -136,6 +136,27 @@
 
 #results-page.lg-phone #results-header #results-search-clear-btn::after {
     display: none;
+}
+
+/* The camera icon and the magnifier are centered 24px and 25px from the bar's
+   ends, so the icons of the open list stand right below them. */
+#results-page.lg-phone #results-header .degoog-search-image-pick {
+    width: 40px;
+    height: 44px;
+    margin: 0;
+}
+
+#results-page.lg-phone #results-header .ac-item .ac-item-icon,
+#results-page.lg-phone #results-header .ac-item:not(:has(.ac-item-icon))::before {
+    inset-inline-start: calc(25px - 0.5625rem);
+}
+
+/* The list ends after a whole row above the keyboard and scrolls from there.
+   phone-layout.js measures the room. */
+#results-page.lg-phone #results-header .results-search-bar > :is(.ac-dropdown, .bang-ac-dropdown) {
+    max-height: max(80px, round(down, var(--lg-list-room) - 8px, 40px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* On the smallest phones the words of a finished search go first. */
