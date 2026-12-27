@@ -16,7 +16,7 @@ const result = (index) => `<div class="result-item"><div class="result-item-inne
     <div class="lg-result-site-line"><cite class="result-cite">example.com › page</cite></div></div></div>
   <a class="result-title" href="https://example.com/page-${index}">Result ${index}</a><p class="result-snippet">Words</p></div></div></div>`;
 const page = ({ prefix, style }, type) => `<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width">
-<style>${core}\n${style}</style></head><body class="has-results" style="margin:0"><div id="results-page" data-${prefix}-search-type="${type}">
+<style>${core.css}\n${style}\n${core.fontsCss}</style></head><body class="has-results" style="margin:0"><div id="results-page" data-${prefix}-search-type="${type}">
   <div id="results-tabs" style="padding:0 16px"><div class="results-tab${type === "web" ? " active" : ""}" data-type="web">Web</div>
     <div class="results-tab${type === "images" ? " active" : ""}" data-type="images">Images</div></div>
   <div id="results-meta">About 24 results (0.46 seconds)</div>

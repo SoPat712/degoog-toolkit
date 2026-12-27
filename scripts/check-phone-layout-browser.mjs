@@ -19,7 +19,7 @@ const tabs = `<div class="results-tab active" data-type="web">Web</div><div clas
   <div class="tools-wrap" id="tools-bar"><button type="button" class="tools-toggle" id="tools-toggle">Filter</button></div>`;
 const tall = '<div style="height:600px">Tall</div>';
 const page = `<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width">
-<style>${core}\n${style}</style><style media="(max-width: 767px)">${phone}</style></head><body class="has-results" style="margin:0">
+<style>${core.css}\n${style}\n${core.fontsCss}</style><style media="(max-width: 767px)">${phone}</style></head><body class="has-results" style="margin:0">
 <div id="results-page" data-lg-search-type="web">
   <div id="results-meta">About 176 results (0.46 seconds)</div>
   <div id="slot-full-width-above-results"></div>

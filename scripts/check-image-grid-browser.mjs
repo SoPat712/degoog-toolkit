@@ -18,7 +18,7 @@ const grid = `.image-grid { display: flex; gap: 0.25rem; padding: 1rem 0; } .ima
 const TABS = ["web", "tab:engine:images", "tab:engine:videos", "tab:engine:news", "tab:engine:file", "tab:engine:music"];
 const tabNodes = (active) => TABS.map((type) => `<div class="results-tab degoog-tab${type === active ? " active" : ""}" data-type="${type}">${type.split(":").at(-1)}</div>`).join("");
 const page = ({ prefix, style }) => `<!doctype html><html data-theme="light" data-related-searches-mobile="open"><head><meta name="viewport" content="width=device-width">
-<style>${core}\n${grid}\n${style}</style></head><body class="has-results" style="margin:0"><div id="results-page" data-${prefix}-search-type="images">
+<style>${core.css}\n${grid}\n${style}\n${core.fontsCss}</style></head><body class="has-results" style="margin:0"><div id="results-page" data-${prefix}-search-type="images">
   <div id="results-header"><div class="results-search-bar" id="results-search-bar"><svg class="search-icon" stroke="var(--search-bar-icon)"></svg>
     <button class="degoog-icon-btn degoog-search-image-pick"></button></div></div>
   <div id="results-tabs">${tabNodes("tab:engine:images")}<div id="tools-bar" hidden></div></div>
@@ -72,6 +72,7 @@ try {
     const tab = await browser.newPage({ viewport: { width, height: 764 }, hasTouch: true, ...(mobile && { isMobile: true }) });
     tab.setDefaultTimeout(15_000);
     await tab.setContent(page(theme));
+    await tab.evaluate(() => document.fonts.ready);
     await tab.addScriptTag({ content: `(() => {${theme.search}\n})();` });
     await tab.evaluate(() => {
       // A picture that shows may not move within its column.

@@ -11,7 +11,7 @@ const themes = await Promise.all([["literallygoogle", ["style.css", "phone.css"]
   return { folder, style: (await Promise.all(styles.map(read))).join("\n"), about: await read("scripts/result-about.js") };
 }));
 const address = "https://www.example.com/guides/a%20long%20folder%20name/more/and-more/page?ref=x#top";
-const pageOf = ({ style }) => `<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width"><style>${core}\n${style}</style></head>
+const pageOf = ({ style }) => `<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width"><style>${core.css}\n${style}\n${core.fontsCss}</style></head>
 <body class="has-results" style="margin:0"><div id="results-page"><div id="results-layout"><div id="results-main"><div id="results-list">
 <div class="result-item"><div class="result-item-inner"><div class="result-body"><div class="result-url-row"><div class="lg-result-site"><span class="lg-result-site-name"></span>
 <div class="lg-result-site-line"><cite class="result-cite">www.example.com</cite></div></div></div>
