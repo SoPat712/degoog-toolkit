@@ -1,0 +1,51 @@
+{
+  "asks": {
+    "minesweeper": [
+      "{play?} {play?} {name} {play?} {play?}",
+      "{name} {play} {play} {play} {play?}",
+      "{play} {play?} {everyday} {play?} {play?}",
+      "{everyday} {play} {play?} {play?}",
+      "{play?} {name} {play?} ({name}|{everyday}) {play?}",
+      "{play?} {everyday} {play?} {name} {play?}"
+    ]
+  },
+  "groups": {
+    "name": [
+      "campo minado", "campominado", "campo minhado", "canpo minado", "campo minao", "caça-minas", "caça às minas",
+      "minesweeper"
+    ],
+    "everyday": ["minas", "campo de minas", "encontrar minas", "encontrar as minas", "achar minas", "achar as minas"],
+    "play": [
+      "jogar", "joga", "jogue", "jogamos", "joguemos", "jogando", "jogo", "jogo da", "jogo do", "jogos", "joguinho",
+      "minijogo",
+      "partida", "partidinha", "rodada", "rodadinha", "ronda",
+      "dois jogadores", "2 jogadores", "para dois jogadores", "de dois jogadores", "para 2 jogadores",
+      "contra computador", "contra o computador", "contra a máquina",
+      "windows", "windows xp", "windows 7", "windows 10", "windows 11", "windows 95", "windows 98", "microsoft",
+      "nokia", "nokia 3310", "nokias"
+    ]
+  },
+  "extra": [
+    "por favor",
+    "eu", "quero", "queria", "gostaria de", "não me importava de", "não me importaria de", "queremos",
+    "com vontade de", "estou", "tô", "tenho vontade de", "deu vontade de", "me", "apetece-me", "bora", "vamos",
+    "que tal", "posso", "dá para", "dá pra", "podemos", "quem quer", "quer", "queres", "estou entediado",
+    "estou entediada", "tô entediado", "fazer",
+    "onde", "consigo", "é que", "se", "tem", "algum", "há", "encontro", "você tem", "tens", "procuro", "abrir",
+    "abre", "abra", "iniciar", "começar",
+    "mais", "só mais", "outra", "outra vez", "de novo", "rápido", "rápida", "rapidinho", "novo", "um pouco",
+    "um pouco de", "agora", "aqui", "juntos",
+    "o", "a", "os", "um", "uma", "ao", "de", "do", "da", "dos", "das", "no", "nos", "para", "pra", "como no",
+    "como nos", "igual ao do", "igual do", "aquele", "que vem com", "que vinha com", "que vinha no", "que tinha no",
+    "clássico", "clássica", "antigo", "antiga", "antigos", "velho", "bom e velho", "original", "simples", "retrô",
+    "mini", "virtual", "das antigas", "de antigamente", "como antigamente", "de antes", "dos anos 90",
+    "online", "on line", "na internet", "pela internet", "internet", "no navegador", "pelo navegador", "google",
+    "celular", "celulares", "meu celular", "pelo celular", "telemóvel", "telemóveis", "telefone", "computador",
+    "meu computador", "pelo computador", "pc", "notebook", "tablet", "tela cheia", "em português", "português",
+    "grátis", "gratuito", "gratuita", "gratuitamente", "de graça", "sem baixar", "sem baixar nada", "sem download",
+    "sem instalar", "sem cadastro", "sem registo", "sem anúncios", "sem propaganda",
+    "a dois", "para dois", "pra dois", "para 2", "de dois", "de 2", "duas pessoas", "em dupla", "contra", "a ia",
+    "um amigo", "amigos", "com um amigo", "com uma amiga", "com amigos", "com os amigos", "entre amigos", "sozinho",
+    "para crianças", "infantil", "para adultos"
+  ]
+}

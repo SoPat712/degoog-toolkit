@@ -1,0 +1,46 @@
+{
+  "asks": {
+    "minesweeper": [
+      "{play?} {play?} {name} {play?} {play?}",
+      "{name} {play} {play} {play} {play?}",
+      "{play} {play?} {everyday} {play?} {play?}",
+      "{everyday} {play} {play?} {play?}",
+      "{play?} {name} {play?} ({name}|{everyday}) {play?}",
+      "{play?} {everyday} {play?} {name} {play?}"
+    ]
+  },
+  "groups": {
+    "name": ["campo minato", "campominato", "campo minatto", "canpo minato", "campi minati", "prato fiorito", "minesweeper"],
+    "everyday": ["campo di mine", "dragamine", "cercamine", "cerca mine", "mine", "trova le mine"],
+    "play": [
+      "giocare", "giocare a", "giocare al", "gioca", "giochiamo", "giocando", "gioco", "il gioco", "un gioco",
+      "gioco del", "giochi", "giochino", "minigioco",
+      "partita", "partitina", "giro", "mano",
+      "due giocatori", "2 giocatori", "per due giocatori", "a due giocatori", "per 2 giocatori", "contro computer",
+      "contro il computer", "contro il pc", "contro la cpu",
+      "windows", "windows xp", "windows 7", "windows 10", "windows 11", "windows 95", "windows 98", "microsoft",
+      "nokia", "nokia 3310"
+    ]
+  },
+  "extra": [
+    "per favore",
+    "voglio", "vorrei", "mi piacerebbe", "non", "mi dispiacerebbe", "vogliamo", "ho voglia di", "mi va", "mi va di",
+    "ti va", "ti va di", "vi va", "che ne dici di", "facciamo", "facciamoci", "fare", "farmi", "fammi", "dai",
+    "posso", "si può", "possiamo", "chi vuole", "vuoi", "mi annoio", "sono annoiato",
+    "dove", "trovo", "c'è", "hai", "cerco", "apri", "aprire", "avvia", "iniziare",
+    "ancora", "un altro", "un'altra", "di nuovo", "veloce", "velocemente", "rapida", "ultima", "nuovo", "un po'",
+    "un po' di", "adesso", "ora", "subito", "qui", "oggi", "insieme",
+    "il", "lo", "la", "i", "le", "un", "una", "a", "ai", "al", "alla", "di", "del", "della", "dello", "delle",
+    "dei", "su", "sul", "sui", "per", "in", "come", "quello", "quel", "che c'è su", "che c'era su", "che c'era sui",
+    "classico", "vecchio", "vecchi", "caro", "antico", "originale", "l'originale", "semplice", "retrò", "mini",
+    "virtuale", "di una volta", "come una volta", "di un tempo", "degli anni 90",
+    "online", "on line", "in linea", "internet", "nel browser", "dal browser", "google", "telefono", "telefoni",
+    "dal telefono", "cellulare", "cellulari", "dal cellulare", "telefonino", "sullo smartphone", "smartphone",
+    "computer", "dal computer", "pc", "dal pc", "tablet", "a schermo intero", "in italiano", "italiano",
+    "gratis", "gratuito", "gratuitamente", "senza scaricare", "senza scaricare nulla", "senza download",
+    "senza registrazione", "senza installare", "senza pubblicità",
+    "in due", "per due", "per 2", "a due", "due persone", "contro", "l'ia", "un amico", "amici", "con un amico",
+    "con un'amica", "con amici", "con gli amici", "tra amici", "da solo", "da soli",
+    "per bambini", "per adulti"
+  ]
+}

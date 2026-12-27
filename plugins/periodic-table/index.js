@@ -1,5 +1,8 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let template = "";
 let enabled = true;
+let inOtherLanguages = () => [];
 
 const ELEMENT_NAMES = new Set([
   "hydrogen", "helium", "lithium", "beryllium", "boron", "carbon", "nitrogen", "oxygen", "fluorine", "neon",
@@ -18,14 +21,28 @@ const ELEMENT_NAMES = new Set([
   "nihonium", "flerovium", "moscovium", "livermorium", "tennessine", "oganesson"
 ]);
 
-const ELEMENT_SYMBOLS = new Set(
+// The card has each element under one spelling and opens on hydrogen for a name it doesn't know.
+const CARD_SPELLINGS = { aluminum: "aluminium" };
+
+const SYMBOLS =
   "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og"
-    .split(" ")
-    .map((sym) => sym.toLowerCase())
-);
+    .split(" ");
+const ELEMENT_SYMBOLS = new Set(SYMBOLS.map((sym) => sym.toLowerCase()));
 const AMBIGUOUS_BARE_ELEMENTS = new Set([
   "gold", "iron", "lead", "mercury", "silver", "tin",
 ]);
+// In at least one other language these are everyday words, foods, first names or brands as well: "calcio" is
+// football, "indio" an Indian, "Titan" a moon, "уран" a planet, "cloro" bleach. They need a word like "element".
+const EVERYDAY_ELSEWHERE = new Set([
+  "helium", "boron", "carbon", "fluorine", "neon", "sodium", "magnesium", "aluminium", "phosphorus", "sulfur",
+  "chlorine", "argon", "potassium", "calcium", "titanium", "chromium", "cobalt", "nickel", "copper", "zinc",
+  "gallium", "arsenic", "selenium", "bromine", "krypton", "zirconium", "palladium", "indium", "antimony", "iodine",
+  "xenon", "cerium", "thulium", "tantalum", "tungsten", "platinum", "polonium", "radium", "uranium", "curium",
+  "californium", "lawrencium", "hassium", "tennessine",
+]);
+// "Element 3D" is a video program, and the "d" is no French "d'".
+const GLUED_LETTER_RX = /\d[dgk]\b/i;
+const ONE_WORD_RX = /^(?:\p{Script=Han}|[^\s\p{Script=Han}]+)\s*[?!.。？！]*$/u;
 const AMBIGUOUS_BARE_SYMBOLS = new Set(["am", "as", "at", "be", "es", "he", "in", "no"]);
 // "li element", "b element": HTML tags, unless typed as a two-letter symbol ("Li element").
 const HTML_TAG_NAMES = new Set([
@@ -116,6 +133,16 @@ function parseElementQuery(query) {
   return null;
 }
 
+const isElementSearch = (query) => isPeriodicTableQuery(query) || Boolean(parseElementQuery(query));
+
+// "ordnungszahl eisen" is answered as "atomic number of iron", and "sauerstoff" as "oxygen".
+function readQuery(query) {
+  // A bare name only counts when nothing else was typed: "wo gibt es sauerstoff" isn't about its cell.
+  const readings = (typed) => inOtherLanguages(typed).filter(({ search }) =>
+    !GLUED_LETTER_RX.test(typed) && (!ELEMENT_NAMES.has(search) || (ONE_WORD_RX.test(typed.trim()) && !EVERYDAY_ELSEWHERE.has(search))));
+  return pickSearch(query, readings, isElementSearch)?.search;
+}
+
 const settingsSchema = [
   {
     key: "enabled",
@@ -144,6 +171,9 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    // Symbols are the same everywhere, but only count where a property is asked for: "masse atomique de Fe".
+    const symbol = Object.fromEntries(SYMBOLS.map((sym) => [sym, [sym]]));
+    inOtherLanguages = await readSearchPhrases(ctx, { words: () => ({ symbol }) });
   },
 
   configure(settings) {
@@ -153,14 +183,14 @@ export const slot = {
   trigger(query) {
     if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (!enabled) return false;
-    if (isPeriodicTableQuery(query)) return true;
-    return Boolean(parseElementQuery(query));
+    return Boolean(readQuery(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
 
-    const parsedElement = parseElementQuery(query) || "";
+    const typedElement = parseElementQuery(readQuery(query)) || "";
+    const parsedElement = CARD_SPELLINGS[typedElement] || typedElement;
     const html = (template || "")
       .replaceAll("{{default_element}}", parsedElement)
       .replace("{{compact_label}}", parsedElement ? "compactElement" : "compactMore");

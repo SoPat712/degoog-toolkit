@@ -1,0 +1,39 @@
+{
+  "asks": {
+    "metronome {number} bpm": [
+      "{metronome} {practise?} {number} {beats?} {practise?}",
+      "{metronome} ({beats}|{pulse}) {number}",
+      "{practise?} {number} {beats?} {metronome} {practise?}",
+      "{practise} {metronome} {number} {beats?}",
+      "{pulse} {number} {beats} {practise?}",
+      "{number} {beats} {pulse}",
+      "{practise} {number} {beats}",
+      "{number} {beats} {practise}"
+    ],
+    "metronome": ["{metronome} {practise?}", "{practise} {metronome}"]
+  },
+  "groups": {
+    "metronome": ["métronome", "métromone", "batteur de mesure"],
+    "beats": [
+      "bpm", "bpms", "b p m", "battements", "pulsations", "battements par minute", "battement par minute",
+      "battements à la minute", "pulsations par minute", "pulsations à la minute", "temps par minute",
+      "coups par minute", "à la minute"
+    ],
+    "pulse": [
+      "rythme", "battement", "pulsation", "clic", "click", "un tempo de", "battre la mesure", "battre le tempo",
+      "marquer le tempo", "donne-moi le tempo"
+    ],
+    "practise": ["travailler", "jouer", "pratiquer", "répéter", "s'entraîner", "m'entraîner"]
+  },
+  "extra": [
+    "s'il te plaît", "s'il vous plaît", "stp",
+    "je veux", "il me faut", "j'ai besoin d'un", "je cherche", "donne-moi", "où est", "où trouver", "tu as",
+    "as-tu", "peux-tu",
+    "lancer", "lance", "démarrer", "démarre", "ouvrir", "mettre", "mets", "mets-moi", "régler", "règle", "activer",
+    "programmer", "programme", "configurer", "allumer", "allume", "joue",
+    "à", "au", "sur", "de", "du", "avec", "un", "une", "le", "la", "tempo", "vitesse",
+    "pour", "guitare", "piano", "batterie", "basse", "violon", "flûte", "gammes", "musique", "musical", "musicien",
+    "chant", "courir", "danser",
+    "en ligne", "gratuit", "online", "google", "application", "numérique"
+  ]
+}

@@ -1,6 +1,9 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let template = "";
 let enabled = true;
 let defaultBpmSetting = 120;
+let inOtherLanguages = () => [];
 
 const METRONOME_CMD_RX = /^!(?:metronome|bpm|tempo)\b/i;
 // "120 bpm" asks for the beat; "60 bpm heart rate" and "120 bpm songs" ask about something else.
@@ -30,6 +33,15 @@ function parseRequest(query) {
   }
 
   return null;
+}
+
+// Words that English spells the same: "guitar metronome" is an English search, which the parser above has turned down.
+const ALSO_ENGLISH_RX = /^(?:(?:metronome|guitar|piano|violin|bass|beat|click|track|bpm|\d+|online|google|app|free)(?:\s+|$))+$/i;
+
+// "metronom 90" is answered as "metronome 90 bpm".
+function readRequest(query) {
+  const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+  return parseRequest(pickSearch(query, readings, parseRequest)?.search);
 }
 
 const settingsSchema = [
@@ -83,6 +95,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   configure(settings) {
@@ -91,12 +104,12 @@ export const slot = {
 
   trigger(query) {
     if (!enabled) return false;
-    return Boolean(parseRequest(query));
+    return Boolean(readRequest(query));
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    const request = parseRequest(query);
+    const request = readRequest(query);
     if (!request) return { title: "", html: "" };
 
     return {

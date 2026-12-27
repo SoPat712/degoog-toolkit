@@ -1,0 +1,35 @@
+{
+  "asks": {
+    "metronome {number} bpm": [
+      "{metronome} {practise?} {number} {beats?} {practise?}",
+      "{metronome} ({beats}|{pulse}) {number}",
+      "{practise?} {number} {beats?} {metronome} {practise?}",
+      "{practise} {metronome} {number} {beats?}",
+      "{pulse} {number} {beats} {practise?}",
+      "{number} {beats} {pulse}",
+      "{practise} {number} {beats}",
+      "{number} {beats} {practise}"
+    ],
+    "metronome": ["{metronome} {practise?}", "{practise} {metronome}"]
+  },
+  "groups": {
+    "metronome": ["metrônomo", "metrónono", "metrognomo", "marcador de tempo musical", "marcador de ritmo"],
+    "beats": [
+      "bpm", "bpms", "b p m", "batidas", "batimentos", "batidas por minuto", "batidas p/ minuto",
+      "batimentos por minuto", "pulsações por minuto", "pulsos por minuto", "toques por minuto"
+    ],
+    "pulse": ["ritmo", "batida", "pulso", "clique", "click", "marcar o tempo", "marca o tempo"],
+    "practise": ["praticar", "tocar", "estudar", "treinar", "ensaiar"]
+  },
+  "extra": [
+    "por favor",
+    "preciso de", "quero", "me dá", "me dê", "procuro", "onde está", "onde tem", "tem", "você tem", "pode",
+    "iniciar", "inicia", "inicie", "ligar", "liga", "ligue", "abrir", "abre", "abra", "colocar", "coloca",
+    "coloque", "usar", "ativar", "põe", "pôr", "bota", "ajustar", "ajusta", "ajuste", "configurar", "configura",
+    "configure", "programe", "toca", "acerta", "marcar", "marca",
+    "a", "o", "em", "de", "com", "no", "na", "num", "um", "uma", "tempo", "andamento", "velocidade",
+    "para", "pra", "violão", "guitarra", "piano", "teclado", "bateria", "baixo", "violino", "flauta", "escalas",
+    "música", "musical", "músicos", "canto", "correr", "dançar", "cantar",
+    "online", "grátis", "gratuito", "google", "app", "digital"
+  ]
+}

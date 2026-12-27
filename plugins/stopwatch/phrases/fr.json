@@ -1,0 +1,144 @@
+{
+  "asks": {
+    "timer TIME": [
+      "{start?} ({timer}|{countdown}|{watch}|{counter}) {in?} TIME {start?}",
+      "{start?} TIME ({timer}|{countdown}|{watch}|{counter}) {start?}",
+      "{alarm} {in} TIME",
+      "{wake} {in} TIME {again?}",
+      "{in} TIME {wake}",
+      "{wake} {in} TIME {about} {text}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {lasting?} TIME {for} {text:4}",
+      "{set?} {a?} TIME ({timer}|{countdown}|{watch}|{counter}) {for} {text:4}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {for} {text:4} {lasting?} TIME"
+    ],
+    "alarm TIME": ["{alarm} TIME", "TIME {alarm}"],
+    "timer {number}": ["({timer}|{countdown}) {number}", "{number} ({timer}|{countdown})"],
+    "pomodoro timer": ["{pomodoro}"],
+    "countdown": ["{countdown}"],
+    "start stopwatch": ["{start} {watch}", "{watch} {start}", "{measure}", "{start} {short}"],
+    "stopwatch": ["{watch}", "{short}", "{measure} (en ligne|gratuit)"],
+    "start timer": ["{start} {timer}", "{timer} {start}"],
+    "timer": ["{timer}"]
+  },
+  "groups": {
+    "timer": [
+      "minuteur", "timer", "minuterie en ligne", "décompteur", "sablier en ligne",
+      "minuteur compte à rebours", "chronomètre à rebours", "chrono à rebours", "chronomètre dégressif",
+      "chrono minuteur",
+      "minutteur", "minuteure"
+    ],
+    "countdown": ["compte à rebours", "compte à rebour"],
+    "pomodoro": ["minuteur pomodoro", "pomodoro minuteur", "timer pomodoro", "minuterie pomodoro", "chrono pomodoro"],
+    "watch": [
+      "chronomètre", "chronomètre avec tours", "chronographe en ligne",
+      "chronomettre", "cronomètre", "chronomère"
+    ],
+    "short": ["chrono"],
+    "counter": [
+      "chrono", "minuterie", "décompte", "compteur", "sablier",
+      "minuteur pomodoro", "pomodoro minuteur", "timer pomodoro", "minuterie pomodoro", "chrono pomodoro"
+    ],
+    "measure": [
+      "chronométrer", "chronomètre-moi", "chronométrez", "chronométrer le temps", "mesurer le temps en ligne",
+      "compteur de secondes"
+    ],
+    "start": ["lancer", "lance", "démarrer", "démarre", "commencer"],
+    "alarm": ["alarme", "réveil"],
+    "in": ["dans", "d'ici"],
+    "wake": [
+      "préviens-moi", "prévenez-moi", "prévenir", "me prévenir", "avertis-moi", "alerte-moi", "notifie-moi",
+      "réveille-moi", "réveillez-moi", "me réveiller",
+      "rappelle-moi", "rappelez-moi", "rappelle-le-moi", "me rappeler", "rappel", "fais-moi penser",
+      "dis-moi", "fais-moi signe", "sonne", "tu me préviens"
+    ],
+    "again": ["encore", "à nouveau"],
+    "about": ["de", "que", "pour", "d'"],
+    "set": ["mets", "mets-moi", "mettre", "lance", "règle", "je veux", "programme"],
+    "a": ["un", "une", "le", "la"],
+    "lasting": ["de", "d'", "à", "sur", "pendant"],
+    "for": ["pour"]
+  },
+  "words": {
+    "unit": {
+      "hours": ["heure", "heures", "h", "hrs", "heurs", "heur"],
+      "minutes": [
+        "minute", "minutes", "min", "mn", "mins", "m", "minutes chrono", "minuttes", "minuts", "mintues", "minues",
+        "miniutes", "minnutes", "munutes"
+      ],
+      "seconds": ["seconde", "secondes", "sec", "s", "secs", "secondes chrono", "segondes", "secodnes", "seconds"]
+    },
+    "count": {
+      "1": ["un", "une"],
+      "2": ["deux"],
+      "3": ["trois"],
+      "4": ["quatre"],
+      "5": ["cinq"],
+      "6": ["six"],
+      "7": ["sept"],
+      "8": ["huit"],
+      "9": ["neuf"],
+      "10": ["dix"],
+      "11": ["onze"],
+      "12": ["douze"],
+      "13": ["treize"],
+      "14": ["quatorze"],
+      "15": ["quinze"],
+      "16": ["seize"],
+      "17": ["dix-sept"],
+      "18": ["dix-huit"],
+      "19": ["dix-neuf"],
+      "20": ["vingt"],
+      "25": ["vingt-cinq"],
+      "30": ["trente"],
+      "35": ["trente-cinq"],
+      "40": ["quarante"],
+      "45": ["quarante-cinq"],
+      "50": ["cinquante"],
+      "55": ["cinquante-cinq"],
+      "60": ["soixante"],
+      "90": ["quatre-vingt-dix"],
+      "100": ["cent"],
+      "120": ["cent vingt"]
+    },
+    "length": {
+      "30 minutes": ["demi-heure", "une demi-heure", "demie heure", "une demie heure", "d'une demi-heure", "1/2 heure"],
+      "15 minutes": ["quart d'heure", "un quart d'heure", "d'un quart d'heure"],
+      "45 minutes": ["trois quarts d'heure", "3/4 d'heure", "trois quart d'heure"],
+      "60 minutes": ["d'une heure"],
+      "90 minutes": ["d'une heure et demie", "d'une heure trente"],
+      "1 minutes": ["d'une minute"],
+      "30 seconds": ["demi-minute", "une demi-minute"]
+    },
+    "and": {
+      "and": ["et"]
+    },
+    "rest": {
+      "15": ["et quart", "et un quart"],
+      "30": ["et demie", "et demi", "et demies"]
+    }
+  },
+  "extra": [
+    "je veux", "je voudrais", "il me faut", "j'ai besoin d'", "j'ai besoin de", "donne-moi", "montre-moi",
+    "peux-tu", "tu peux", "pourrais-tu", "tu pourrais", "pouvez-vous", "est-ce que tu peux", "où est", "me", "mon",
+    "mettre", "mets", "mets-moi", "met", "mettez", "régler", "règle", "règle-moi", "réglez", "programmer",
+    "programme", "programme-moi", "lance-moi", "lancez", "démarre-moi", "commence", "activer", "active",
+    "configurer", "créer", "ouvrir", "ouvre", "afficher", "fais", "fais-moi",
+    "s'il te plaît", "stp", "svp", "vite", "maintenant", "un", "une", "le", "la", "les", "l'", "du", "de", "d'",
+    "des", "à", "pour", "sur", "pendant",
+    "en ligne", "online", "gratuit", "google", "digital", "numérique",
+    "cuisine", "cuisiner", "cuire", "cuisson", "œuf", "œufs", "dur", "durs", "à la coque", "mollets", "thé", "café",
+    "pâtes", "riz", "pizza", "gâteau", "steak", "four",
+    "sport", "faire du sport", "entraînement", "m'entraîner", "exercice", "exercices", "musculation", "fitness",
+    "HIIT", "tabata", "intervalles", "gainage", "yoga", "étirements", "corde à sauter", "boxe", "courir", "course",
+    "course à pied", "footing", "sprint", "marche", "marcher", "nager", "natation", "vélo",
+    "étudier", "révision", "révisions", "réviser", "devoirs", "classe", "école", "examen", "contrôle",
+    "présentation", "lire", "lecture", "travail", "travailler", "concentration", "pause",
+    "méditer", "méditation", "sieste", "dormir", "se brosser les dents", "douche", "coloration", "pour la lessive",
+    "enfants", "jouer"
+  ],
+  "not": [
+    "powerpoint", "power point", "ppt", "obs", "youtube", "video", "videos", "canva", "excel", "python",
+    "javascript", "java", "arduino", "html", "css", "react", "android studio", "notion", "zoom", "twitch", "mp4",
+    "gif"
+  ]
+}

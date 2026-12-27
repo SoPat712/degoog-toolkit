@@ -1,0 +1,50 @@
+{
+  "asks": {
+    "minesweeper": [
+      "{play?} {play?} {name} {play?} {play?}",
+      "{name} {play} {play} {play} {play?}",
+      "{play} {play?} {everyday} {play?} {play?}",
+      "{everyday} {play} {play?} {play?}",
+      "{play?} {name} {play?} ({name}|{everyday}) {play?}",
+      "{play?} {everyday} {play?} {name} {play?}"
+    ]
+  },
+  "groups": {
+    "name": ["démineur", "démineurs", "minesweeper"],
+    "everyday": ["champ de mines", "dragueur de mines", "chercheur de mines", "mines", "trouver les mines"],
+    "play": [
+      "jouer", "jouer à", "jouer au", "joue", "jouons", "jouait", "jeu", "jeu de", "jeu du", "jeux", "petit jeu",
+      "mini jeu",
+      "partie", "manche", "tour",
+      "deux joueurs", "2 joueurs", "à deux joueurs", "à 2 joueurs", "pour deux joueurs", "pour 2 joueurs",
+      "contre ordinateur", "contre l'ordinateur", "contre l'ordi", "contre la machine",
+      "windows", "windows xp", "windows 7", "windows 10", "windows 11", "windows 95", "windows 98", "microsoft",
+      "nokia", "nokia 3310"
+    ]
+  },
+  "extra": [
+    "s'il te plaît", "s'il vous plaît", "stp",
+    "je", "veux", "voudrais", "j'aimerais", "j'aimerais bien", "ferais bien", "ça ne me dérangerait pas de",
+    "j'ai envie de", "j'ai envie d'un", "j'ai envie d'une", "envie de", "envie d'un", "envie d'une", "ça te dit",
+    "ça vous dit", "tu veux", "on veut", "qui veut", "on fait", "on se fait", "faisons", "faire", "refaire",
+    "si on", "et si on", "on", "allez", "viens", "on peut", "peut-on", "peux", "puis-je", "est-ce que",
+    "pourquoi pas", "je m'ennuie",
+    "où", "trouver", "y a-t-il", "il y a", "as-tu", "tu as", "t'as pas", "cherche", "ouvrir", "ouvre", "lancer",
+    "lance", "commencer",
+    "encore", "autre", "petit", "petite", "rapide", "rapidement", "vite fait", "dernière", "nouvelle", "nouveau",
+    "un peu", "maintenant", "ici", "ensemble", "aujourd'hui",
+    "le", "la", "les", "l'", "un", "une", "au", "aux", "à", "à la", "du", "de", "de la", "des", "d'un", "d'une",
+    "sur", "pour", "comme sur", "comme dans", "comme sous", "sous", "ce", "qui vient avec", "qui était avec",
+    "qui était sur",
+    "classique", "vieux", "ancien", "anciens", "bon vieux", "original", "d'origine", "simple", "rétro", "mini",
+    "virtuel", "à l'ancienne", "d'avant", "comme avant", "d'autrefois", "des années 90",
+    "en ligne", "online", "internet", "le net", "dans le navigateur", "google", "téléphone", "mon téléphone",
+    "téléphones", "portable", "portables", "mon portable", "mobile", "smartphone", "ordinateur", "mon ordinateur",
+    "ordi", "pc", "mon pc", "tablette", "plein écran", "en plein écran", "en français", "français",
+    "gratuit", "gratuite", "gratuitement", "sans téléchargement", "sans télécharger", "sans installation",
+    "sans inscription", "sans pub",
+    "à deux", "à 2", "pour deux", "pour 2", "deux personnes", "contre", "l'ia", "un ami", "un pote", "avec un ami",
+    "avec un pote", "avec une amie", "avec des amis", "avec mes amis", "entre amis", "seul", "tout seul",
+    "pour enfants", "pour enfant", "pour adultes"
+  ]
+}

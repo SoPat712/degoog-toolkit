@@ -1,0 +1,146 @@
+{
+  "asks": {
+    "timer TIME": [
+      "{start?} ({timer}|{countdown}|{watch}|{counter}) {in?} TIME {start?}",
+      "{start?} TIME ({timer}|{countdown}|{watch}|{counter}) {start?}",
+      "{alarm} {in} TIME",
+      "{wake} {in} TIME {again?}",
+      "{in} TIME {wake}",
+      "{wake} {in} TIME {about} {text}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {lasting?} TIME {for} {text:4}",
+      "{set?} {a?} TIME ({timer}|{countdown}|{watch}|{counter}) {for} {text:4}",
+      "{set?} {a?} ({timer}|{countdown}|{watch}|{counter}) {for} {text:4} {lasting?} TIME"
+    ],
+    "alarm TIME": ["{alarm} TIME", "TIME {alarm}"],
+    "timer {number}": ["({timer}|{countdown}) {number}", "{number} ({timer}|{countdown})"],
+    "pomodoro timer": ["{pomodoro}"],
+    "countdown": ["{countdown}"],
+    "start stopwatch": ["{start} {watch}", "{watch} {start}", "{measure}", "{start} {short}", "{short} {start}"],
+    "stopwatch": ["{watch}", "{short}", "{measure} (online|gratis|en línea)"],
+    "start timer": ["{start} {timer}", "{timer} {start}"],
+    "timer": ["{timer}"]
+  },
+  "groups": {
+    "timer": [
+      "temporizador", "timer", "contador regresivo", "conteo regresivo", "contador de tiempo",
+      "contador de minutos", "contador hacia atrás", "reloj temporizador",
+      "reloj cuenta regresiva", "reloj de cuenta regresiva", "reloj cuenta atrás", "reloj de cuenta atrás",
+      "temporizador cuenta atrás", "temporizador de cuenta atrás", "cronómetro regresivo",
+      "cronómetro cuenta atrás", "cronómetro de cuenta atrás", "cronómetro cuenta regresiva",
+      "temporisador", "temporizdor", "temporalizador"
+    ],
+    "countdown": ["cuenta atrás", "cuenta regresiva"],
+    "pomodoro": ["temporizador pomodoro", "pomodoro temporizador", "reloj pomodoro", "cronómetro pomodoro", "pomodoro cronómetro"],
+    "watch": [
+      "cronómetro", "reloj cronómetro", "cronómetro con vueltas", "cronógrafo online", "cronometrador",
+      "conómetro", "cronometo", "cronómerto"
+    ],
+    "short": ["crono"],
+    "counter": [
+      "crono", "contador", "minutero",
+      "temporizador pomodoro", "pomodoro temporizador", "reloj pomodoro", "cronómetro pomodoro",
+      "pomodoro cronómetro"
+    ],
+    "measure": [
+      "cronometrar", "cronometra", "cronometrar tiempo", "cronometrar el tiempo", "cronometra el tiempo",
+      "tomar el tiempo", "toma el tiempo", "contar el tiempo", "contador de segundos"
+    ],
+    "start": ["iniciar", "inicia", "empezar", "empieza", "arrancar", "comenzar"],
+    "alarm": ["alarma", "despertador"],
+    "in": ["en", "dentro de", "para dentro de"],
+    "wake": [
+      "avísame", "avisa", "avíseme", "avisarme", "me avisas", "me avisa",
+      "despiértame", "me despiertas", "despertarme",
+      "recuérdame", "recordarme", "recuérdamelo", "me recuerdas", "recordatorio",
+      "alértame", "notifícame", "suena", "dime", "llámame"
+    ],
+    "again": ["otra vez", "de nuevo", "más"],
+    "about": ["que", "de", "para", "lo de", "sacar", "apagar", "llamar"],
+    "set": ["pon", "ponme", "poner", "quiero", "necesito", "programa"],
+    "a": ["un", "una", "el", "la"],
+    "lasting": ["de", "a", "por", "durante"],
+    "for": ["para"]
+  },
+  "words": {
+    "unit": {
+      "hours": ["hora", "horas", "h", "hs", "hrs", "hr", "oras", "horitas"],
+      "minutes": [
+        "minuto", "minutos", "min", "mins", "minutitos", "m", "mintuos", "minutis", "minuts", "minuos", "munutos",
+        "minutros", "minutillos"
+      ],
+      "seconds": ["segundo", "segundos", "seg", "segs", "s", "segudos", "sengundos", "sec"]
+    },
+    "count": {
+      "1": ["un", "una", "uno"],
+      "2": ["dos"],
+      "3": ["tres"],
+      "4": ["cuatro"],
+      "5": ["cinco"],
+      "6": ["seis"],
+      "7": ["siete"],
+      "8": ["ocho"],
+      "9": ["nueve"],
+      "10": ["diez"],
+      "11": ["once"],
+      "12": ["doce"],
+      "13": ["trece"],
+      "14": ["catorce"],
+      "15": ["quince"],
+      "16": ["dieciséis"],
+      "17": ["diecisiete"],
+      "18": ["dieciocho"],
+      "19": ["diecinueve"],
+      "20": ["veinte"],
+      "25": ["veinticinco", "veinte y cinco"],
+      "30": ["treinta"],
+      "35": ["treinta y cinco"],
+      "40": ["cuarenta"],
+      "45": ["cuarenta y cinco"],
+      "50": ["cincuenta"],
+      "55": ["cincuenta y cinco"],
+      "60": ["sesenta"],
+      "90": ["noventa"],
+      "100": ["cien"],
+      "120": ["ciento veinte"]
+    },
+    "length": {
+      "30 minutes": ["media hora", "media horita", "1/2 hora"],
+      "15 minutes": ["cuarto de hora", "un cuarto de hora"],
+      "45 minutes": ["tres cuartos de hora", "3/4 de hora"],
+      "90 minutes": ["hora y media"],
+      "30 seconds": ["medio minuto"],
+      "90 seconds": ["minuto y medio"]
+    },
+    "and": {
+      "and": ["y", "con"]
+    },
+    "rest": {
+      "15": ["y cuarto"],
+      "30": ["y media", "y medio"]
+    }
+  },
+  "extra": [
+    "quiero", "quisiera", "necesito", "me hace falta", "dame", "muéstrame", "puedes", "puede", "podrías", "podría",
+    "me", "dónde está", "dónde hay", "hay", "ver", "mostrar",
+    "poner", "pon", "ponme", "pone", "poneme", "ponga", "pones", "ponerme", "programar", "programa", "prográmame",
+    "establecer", "establece", "configurar", "configura", "activar", "activa", "crear", "crea", "ajustar", "abrir",
+    "abre", "haz", "hazme", "echa", "lanza", "lanzar", "arranca",
+    "por favor", "rápido", "ahora", "un", "una", "el", "la", "los", "las", "mi", "de", "del", "a", "para", "por",
+    "durante",
+    "online", "en línea", "gratis", "google", "digital",
+    "cocinar", "cocer", "hacer", "cocina", "huevo", "huevos", "duro", "duros", "té", "café", "pasta", "arroz",
+    "pizza", "pan", "carne", "horno",
+    "ejercicio", "ejercicios", "entrenar", "entrenamiento", "gimnasio", "deporte", "deportes", "fitness", "HIIT",
+    "tabata", "intervalos", "plancha", "yoga", "estirar", "saltar la cuerda", "boxeo", "correr", "running",
+    "carrera", "carreras", "sprint", "caminar", "nadar", "para ciclismo",
+    "estudiar", "estudio", "tarea", "clase", "escuela", "examen", "exámenes", "presentación", "leer", "trabajo",
+    "trabajar", "concentrarse", "descanso",
+    "meditar", "meditación", "siesta", "dormir", "lavarse los dientes", "ducha", "tinte", "para la lavadora",
+    "niños", "jugar"
+  ],
+  "not": [
+    "powerpoint", "power point", "ppt", "obs", "youtube", "video", "videos", "canva", "excel", "python",
+    "javascript", "java", "arduino", "html", "css", "react", "android studio", "notion", "zoom", "twitch", "mp4",
+    "gif"
+  ]
+}

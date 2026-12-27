@@ -1,12 +1,15 @@
+import { pickSearch, readSearchPhrases } from "./search-phrases.js";
+
 let templateHtml = "";
 let debugMode = false;
 let mlabEnabled = false;
 let mlabAutomatic = false;
 let staleNaturalLanguage = false;
+let inOtherLanguages = () => [];
 
 
 const PLUGIN_NAME = "Speedtest";
-const PLUGIN_VERSION = "1.8.1";
+const PLUGIN_VERSION = "1.9.0";
 const PLUGIN_DESCRIPTION =
   "Minimal internet speed test with selectable servers, latency, download-first flow, and a circular gauge.";
 
@@ -100,6 +103,10 @@ function normalizeSearchPhrase(value) {
     .replace(/[?!.,]+$/g, "")
     .replace(/\s+/g, " ");
 }
+
+const isSpeedSearch = (query) => NORMALIZED_SEARCH_PHRASES.has(normalizeSearchPhrase(query));
+// Words that English spells the same: "speed test wifi" is an English search, which the list above has turned down.
+const ALSO_ENGLISH_RX = /^(?=.*speed)(?:(?:speed|test|speedtest|check|my|free|internet|wifi|wi-fi|lte|router|modem|network|mobile|download|upload|online|google|app)(?:\s+|$))+$/i;
 
 function escapeHtml(value) {
   return String(value)
@@ -209,11 +216,13 @@ export const slot = {
   position: "at-a-glance",
 
   trigger(query) {
-    return NORMALIZED_SEARCH_PHRASES.has(normalizeSearchPhrase(query));
+    const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
+    return Boolean(pickSearch(query, readings, isSpeedSearch));
   },
 
   async init(ctx) {
     await loadTemplate(ctx);
+    inOtherLanguages = await readSearchPhrases(ctx);
   },
 
   async execute() {

@@ -1,0 +1,100 @@
+{
+  "asks": {
+    "flip a coin": [
+      "{throw} {piece} {coin?}",
+      "{piece} {throw} {coin?}",
+      "{coin} {throw?} {piece?}",
+      "{piece} {coin} {throw?}",
+      "{throw} {coin} {piece?}"
+    ],
+    "roll a die": ["{dice} {throw?}", "{throw} ({dice}|{die})", "{die} {throw}"],
+    "roll d20": ["{twenty} {throw?}", "{throw} ({twenty}|{dtwenty})", "{dtwenty} {throw}"],
+    "random number between {number1} and {number2}": [
+      "{pick?} {random} {from?} {number1} {to?} {number2} {pick?}",
+      "{from?} {number1} {to?} {number2} {pick?} {random} {pick?}",
+      "{pick?} {draw?} {digits} {from} {number1} {to} {number2} ({draw}|{pick})?",
+      "{from?} {number1} {to} {number2} ({draw}|{pick})? {digits} ({draw}|{pick})?",
+      "{pick?} {digits} {draw} {from} {number1} {to} {number2}",
+      "{draw} {from?} {number1} {to} {number2} {pick?}",
+      "{from?} {number1} {to} {number2} {draw} {pick?}"
+    ],
+    "random number between 1 and {number}": [
+      "{pick?} {random} {upto} {number} {pick?}",
+      "{upto} {number} {pick?} {random}",
+      "{pick} {digits} {upto} {number}"
+    ],
+    "random number": [
+      "{pick?} {random} {pick?}",
+      "{pick} {draw?} {digits}",
+      "{draw} {digits}",
+      "{digits} {draw} {pick?}"
+    ],
+    "yes or no": ["({draw}|{pick})? {yesno} {draw?}"],
+    "magic 8 ball": ["{ball}"],
+    "should i {text} yes or no": [
+      "(soll ich|sollte ich|werde ich|kann ich|darf ich|muss ich|wird|liebt er|liebt sie) {text} ja oder nein"
+    ]
+  },
+  "groups": {
+    "coin": [
+      "Münzwurf", "Münz Wurf", "Kopf oder Zahl", "Zahl oder Kopf", "Kopf Zahl", "Kopf und Zahl", "Kopf oder Adler",
+      "Wappen oder Zahl", "virtuelle Münze"
+    ],
+    "piece": ["Münze", "Münzen", "Euromünze", "Geldstück"],
+    "throw": [
+      "werfen", "wirf", "werfe", "werf", "geworfen", "hochwerfen", "schmeißen", "schmeiß", "schnippen", "schnippe",
+      "drehen", "lass entscheiden",
+      "rollen", "rolle", "roll", "würfeln", "würfel", "würfle",
+      "flip", "flippe", "flippen"
+    ],
+    "dice": [
+      "Würfel", "würfeln", "würfle", "Würfelwurf", "W6 Würfel", "W6 würfeln", "sechsseitiger Würfel",
+      "6-seitiger Würfel", "Würfelsimulator", "Würfelgenerator"
+    ],
+    "die": ["W6", "6-seitigen Würfel", "sechsseitigen Würfel", "normalen Würfel"],
+    "twenty": [
+      "W20 Würfel", "Würfel W20", "D20 Würfel", "Würfel D20", "20-seitiger Würfel", "zwanzigseitiger Würfel",
+      "20er Würfel", "Zwanziger Würfel", "Würfel mit 20 Seiten", "Würfel 20 Seiten"
+    ],
+    "dtwenty": ["W20", "D20", "20-seitigen Würfel", "zwanzigseitigen Würfel"],
+    "random": [
+      "Zufallszahl", "Zufallszahlen", "Zufalls Zahl", "zufällige Zahl", "zufällige Zahlen", "Random Zahl",
+      "beliebige Zahl",
+      "zufällige Nummer", "Zufallsnummer", "Random Nummer", "Zufallsziffer",
+      "Zufallsgenerator", "Zufallszahlengenerator", "Zahlengenerator", "Zahlen Generator",
+      "Zufallsgenerator Zahlen", "Zahlen Zufallsgenerator", "Zahlen auslosen",
+      "Zufallzahl", "Zufahlszahl"
+    ],
+    "digits": ["Zahl", "Nummer", "Ziffer", "ganze Zahl"],
+    "pick": [
+      "wähle", "wähl", "wählen", "auswählen", "aussuchen", "such", "suche", "aus",
+      "nenne", "nenn", "nennen", "sag", "sagen", "gib", "gebe", "geben", "denk", "denk dir aus", "zeig",
+      "ziehe", "zieh", "ziehen", "lose", "losen", "auslosen", "würfle", "würfeln", "bestimmen",
+      "generiere", "generieren", "erzeuge", "erzeugen", "erstelle", "ausgeben"
+    ],
+    "draw": [
+      "zufällig", "per Zufall", "durch Zufall", "Zufall", "nach dem Zufallsprinzip", "random", "beliebig",
+      "irgendeine", "Zufallsgenerator"
+    ],
+    "from": ["zwischen", "von", "aus", "ab", "im Bereich", "im Bereich von", "im Bereich zwischen", "aus dem Bereich"],
+    "to": ["und", "bis", "bis zu"],
+    "upto": ["bis", "bis zu", "unter", "max", "maximal"],
+    "yesno": ["ja oder nein", "nein oder ja", "Ja-Nein", "oder nicht ja oder nein"],
+    "ball": [
+      "magische 8 Kugel", "magische Acht Kugel", "magische 8er Kugel", "magische Billardkugel", "magischer 8 Ball",
+      "Magic 8 Ball"
+    ]
+  },
+  "extra": [
+    "bitte",
+    "ich will", "ich möchte", "ich brauche", "ich brauch", "ich hätte gern", "ich hätte gerne", "ich werf",
+    "wir werfen", "lass uns", "lass mal", "lass", "kannst du", "könntest du", "komm", "mach", "spuck", "soll ich",
+    "ich", "wir", "müssen", "mir", "dir", "uns", "für", "für mich", "für uns", "mal", "eben", "mal eben", "einmal",
+    "jetzt", "schnell", "nochmal", "noch einmal", "einfach", "in die Luft",
+    "ein", "eine", "einen", "ne", "nen", "die", "den",
+    "entscheiden", "entscheide", "Entscheidung", "Entscheidungshilfe", "zum Entscheiden", "zur Entscheidung",
+    "als Entscheidungshilfe", "Antwort", "antworte", "antworte mit", "Orakel", "Rad", "Glücksrad", "fragen", "frag",
+    "online", "kostenlos", "virtuell", "virtueller", "virtuellen", "digital", "digitaler", "google", "spielen",
+    "Simulator", "simulieren", "Generator", "App"
+  ]
+}

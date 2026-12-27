@@ -22,6 +22,17 @@ test("unitless numbers start a timer only in a bare timer query", async () => {
   }
 });
 
+test("a number behind the last unit counts the next smaller one", async () => {
+  await slot.init({ template: "{{mode}}|{{duration_seconds}}|{{autostart}}" });
+  for (const [query, seconds] of [
+    ["timer 1 hour 30", 5400], ["timer 1h 30", 5400], ["1 hour 30 timer", 5400], ["timer 1 hour and 15", 4500], ["timer 5 min 30", 330],
+    ["set a timer for 2 minutes 5", 125], ["minuteur 1 heure 30", 5400], ["temporizador 1 hora y 30", 5400],
+    ["timer 1 hour 30 minutes", 5400], ["timer 1 hour 30 min 10 sec", 5410], ["timer 1.5 hours", 5400], ["timer 30 seconds", 30], ["timer 1 hour", 3600],
+  ]) {
+    assert.equal((await slot.execute(query, {})).html, `timer|${seconds}|true`, query);
+  }
+});
+
 test("timer digits scale with the ring and the length of the readout", async () => {
   const [css, script] = await Promise.all([read("style.css"), read("card.js")]);
   assert.match(css, /\.timer-circle \{[^}]*container-type: inline-size/);

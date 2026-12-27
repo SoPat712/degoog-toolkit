@@ -1,0 +1,105 @@
+{
+  "asks": {
+    "flip a coin": [
+      "{throw} {piece} {coin?}",
+      "{piece} {throw} {coin?}",
+      "{coin} {throw?} {piece?}",
+      "{piece} {coin} {throw?}",
+      "{throw} {coin} {piece?}"
+    ],
+    "roll a die": ["{dice} {throw?}", "{throw} ({dice}|{die})", "{die} {throw}"],
+    "roll d20": ["{twenty} {throw?}", "{throw} ({twenty}|{dtwenty})", "{dtwenty} {throw}"],
+    "random number between {number1} and {number2}": [
+      "{pick?} {random} {from?} {number1} {to?} {number2} {pick?}",
+      "{from?} {number1} {to?} {number2} {pick?} {random} {pick?}",
+      "{pick?} {draw?} {digits} {from} {number1} {to} {number2} ({draw}|{pick})?",
+      "{from?} {number1} {to} {number2} ({draw}|{pick})? {digits} ({draw}|{pick})?",
+      "{pick?} {digits} {draw} {from} {number1} {to} {number2}",
+      "{draw} {from?} {number1} {to} {number2} {pick?}",
+      "{from?} {number1} {to} {number2} {draw} {pick?}"
+    ],
+    "random number between 1 and {number}": [
+      "{pick?} {random} {upto} {number} {pick?}",
+      "{upto} {number} {pick?} {random}",
+      "{pick} {digits} {upto} {number}"
+    ],
+    "random number": [
+      "{pick?} {random} {pick?}",
+      "{pick} {draw?} {digits}",
+      "{draw} {digits}",
+      "{digits} {draw} {pick?}"
+    ],
+    "yes or no": ["({draw}|{pick})? {yesno} {draw?}"],
+    "magic 8 ball": ["{ball}"],
+    "should i {text} yes or no": [
+      "(est-ce que je dois|dois-je|devrais-je|je dois|est-ce que je devrais|je devrais|est-ce que je vais|vais-je|est-ce que) {text} oui ou non"
+    ]
+  },
+  "groups": {
+    "coin": [
+      "pile ou face", "face ou pile", "pile face", "à pile ou face", "croix ou pile",
+      "lancer de pièce", "lancer de pièces", "lancé de pièce", "pièce virtuelle",
+      "pil ou face", "pile ou fasse"
+    ],
+    "piece": ["pièce", "pièce de monnaie", "pièce en l'air", "pièce d'un euro"],
+    "throw": [
+      "lancer", "lance", "lancez", "lance-moi", "lançons", "on lance", "balance",
+      "jeter", "jette", "jetez", "tirer", "tire", "tirez", "on tire",
+      "rouler", "roule", "fais rouler", "fais tourner", "faire tourner", "fais sauter"
+    ],
+    "dice": [
+      "lancer de dé", "lancer de dés", "lancé de dé", "lancé de dés", "jet de dé", "jet de dés", "dé virtuel",
+      "dés virtuels", "dé à 6 faces", "dé 6 faces", "dé à six faces", "dé à jouer", "simulateur de dé",
+      "simulateur de dés", "simulateur dé", "lanceur de dé", "lanceur de dés"
+    ],
+    "die": ["dé", "dés", "dé normal", "dé classique"],
+    "twenty": [
+      "dé à 20 faces", "dé 20 faces", "dé de 20 faces", "dé à vingt faces", "dé d20", "d20 dé",
+      "lancer de dé 20 faces", "jet de d20"
+    ],
+    "dtwenty": ["d20", "1d20", "dé 20", "dé de 20"],
+    "random": [
+      "nombre aléatoire", "nombres aléatoires", "chiffre aléatoire", "chiffres aléatoires", "numéro aléatoire",
+      "nombre au hasard", "chiffre au hasard", "numéro au hasard", "nombre au pif", "chiffre au pif",
+      "nombre random", "chiffre random", "random nombre", "random chiffre",
+      "générateur de nombre", "générateur de nombres", "générateur de chiffre", "générateur de chiffres",
+      "générateur de numéro", "générateur aléatoire", "générateur de nombre aléatoire",
+      "générateur de nombres aléatoires", "générateur de chiffre aléatoire", "générateur de chiffres aléatoires",
+      "tirage au sort nombre", "tirage au sort de nombre", "tirage au sort chiffre", "tirage au sort numéro",
+      "tirage nombre aléatoire", "tirage aléatoire",
+      "nombre alétoire", "nombre alleatoire"
+    ],
+    "digits": ["nombre", "chiffre", "numéro", "nombre entier"],
+    "pick": [
+      "choisis", "choisis-moi", "choisir", "choisissez", "sélectionne", "trouve", "trouve-moi",
+      "donne", "donne-moi", "donner", "donnez-moi", "dis", "dis-moi", "propose-moi", "pense à",
+      "tire", "tire-moi", "tirer", "sors",
+      "génère", "génère-moi", "générer"
+    ],
+    "draw": [
+      "au hasard", "hasard", "aléatoire", "aléatoirement", "de façon aléatoire", "de manière aléatoire", "random",
+      "au pif", "au sort", "tirage au sort", "tirer au sort", "tiré au sort", "à tirer au sort", "quelconque",
+      "n'importe quel"
+    ],
+    "from": ["entre", "entre le", "de", "compris entre", "situé entre", "allant de", "à partir de", "dans l'intervalle"],
+    "to": ["et", "à", "jusqu'à"],
+    "upto": ["jusqu'à", "inférieur à", "max", "maximum"],
+    "yesno": ["oui ou non", "non ou oui", "oui non", "un oui ou un non", "tirage oui ou non"],
+    "ball": [
+      "boule magique 8", "boule 8 magique", "boule magique numéro 8", "boule numéro 8 magique",
+      "boule de billard magique", "boule magique oui ou non", "magic 8 ball français", "magic 8 ball en français"
+    ]
+  },
+  "extra": [
+    "s'il te plaît", "s'il vous plaît", "stp",
+    "je veux", "je voudrais", "il me faut", "j'ai besoin d'", "j'ai besoin de", "peux-tu", "tu peux", "peux-tu me",
+    "tu peux me", "fais", "fais-moi", "faire", "on", "on va", "on fait", "jouer", "jouer à", "on joue", "on joue à",
+    "jouons à", "simuler",
+    "pour moi", "pour nous", "ça", "juste", "maintenant", "vite", "encore", "encore une fois", "une fois",
+    "en l'air",
+    "un", "une", "le", "la", "les", "des",
+    "pour décider", "décider à", "décide", "décide pour moi", "réponse", "réponds", "réponds-moi", "par", "roue",
+    "roulette", "boule",
+    "en ligne", "gratuit", "virtuel", "google", "online", "simulateur", "générateur", "appli"
+  ]
+}

@@ -46,6 +46,19 @@ test("recognizes number ranges phrased with between/and", async () => {
   assert.match(html, /data-mode="number" data-min="1" data-max="10"/);
 });
 
+test("reads thousands separators in a range", async () => {
+  slot.init({ template: '<div data-mode="{{active_tab}}" data-min="{{num_min}}" data-max="{{num_max}}"></div>' });
+  for (const [query, min, max] of [
+    ["random number between 1 and 1,000", 1, 1000],
+    ["pick a number between 1,000 and 25,000", 1000, 25000],
+    ["1 to 1,000,000 random number", 1, 1000000],
+  ]) {
+    assert.equal(slot.trigger(query), true, query);
+    assert.match((await slot.execute(query, {})).html, new RegExp(`data-mode="number" data-min="${min}" data-max="${max}"`), query);
+  }
+  assert.equal(slot.trigger("random number between 1 and 1,00"), false);
+});
+
 test("keeps incidental decision wording out", () => {
   for (const query of [
     "random number generator algorithm",

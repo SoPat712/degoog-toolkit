@@ -1,0 +1,37 @@
+{
+  "asks": {
+    "metronome {number} bpm": [
+      "{metronome} {practise?} {number} {beats?} {practise?}",
+      "{metronome} ({beats}|{pulse}) {number}",
+      "{practise?} {number} {beats?} {metronome} {practise?}",
+      "{practise} {metronome} {number} {beats?}",
+      "{pulse} {number} {beats} {practise?}",
+      "{number} {beats} {pulse}",
+      "{practise} {number} {beats}",
+      "{number} {beats} {practise}"
+    ],
+    "metronome": ["{metronome} {practise?}", "{practise} {metronome}"]
+  },
+  "groups": {
+    "metronome": ["metronomo", "metrognomo", "marcatempo musicale", "battitempo"],
+    "beats": [
+      "bpm", "bpms", "b p m", "battiti", "battute", "pulsazioni", "battiti al minuto", "battiti per minuto",
+      "battute al minuto", "battute per minuto", "pulsazioni al minuto", "colpi al minuto"
+    ],
+    "pulse": [
+      "ritmo", "battito", "click", "clic", "tenere il tempo", "tieni il tempo", "battere il tempo",
+      "batti il tempo", "dammi il tempo", "un tempo di"
+    ],
+    "practise": ["suonare", "studiare", "esercitarsi", "esercitarmi", "provare", "allenarsi"]
+  },
+  "extra": [
+    "per favore",
+    "mi serve", "voglio", "vorrei", "dammi", "cerco", "dov'è", "dove trovo", "hai", "c'è", "puoi",
+    "avvia", "avviare", "apri", "aprire", "metti", "mettimi", "mettere", "imposta", "impostare", "impostato",
+    "attiva", "usa", "regola", "regolare", "accendi", "accendere", "fai partire", "configura", "suona",
+    "a", "ad", "al", "alla", "su", "sui", "di", "con", "un", "il", "la", "tempo", "velocità",
+    "per", "chitarra", "piano", "pianoforte", "batteria", "basso", "violino", "flauto", "scale", "musica",
+    "musicale", "musicisti", "canto", "correre", "ballare", "cantare",
+    "online", "gratis", "gratuito", "google", "app", "digitale"
+  ]
+}
