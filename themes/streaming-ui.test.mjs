@@ -235,6 +235,60 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         assert.deepEqual(off(2), [false, true], 'the last one only has a previous one');
     });
 
+    test(`${theme}: engine scores decide the order of pictures, however late they arrive`, () => {
+        const start = source.indexOf('/* Core never moves a picture that is on screen');
+        const code = source.slice(start, source.indexOf('/* Core packs the image columns', start));
+        assert.ok(start > 0 && code.length > 500);
+        const picture = (name, score) => ({ url: `https://example.com/${name}`, name, score });
+        let list = [], settled = false, search = 1, ranking = null, sets = 0, grid = {}, ready;
+        const results = {
+            current: () => ({ search, settled }),
+            list: () => [...list],
+            setRanking(id, value) { ranking = value; sets++; },
+        };
+        const context = vm.createContext({
+            window: {
+                degoog: { results },
+                addEventListener(type, listener, capture) {
+                    assert.equal(type, 'degoog-results-ready');
+                    assert.equal(capture, true, 'set before a plugin sets its own ranking, which then wins');
+                    ready = listener;
+                },
+            },
+            document: { querySelector: () => grid },
+            onReady: callback => callback(),
+        });
+        grid = null;
+        vm.runInContext(code, context);
+        assert.equal(sets, 0, 'the Web tab keeps its own order');
+        grid = {};
+        const show = next => {
+            list = next;
+            ready();
+            list = [...list].sort(ranking.compare);
+            return list.map(item => item.name).join(' ');
+        };
+        assert.equal(show([picture('a', 10), picture('b', 9)]), 'a b');
+        const late = [picture('late1', 100), picture('late2', 10)];
+        assert.equal(show([...list, ...late]), 'late1 a late2 b', 'a late engine with a high score goes on top');
+        settled = true;
+        assert.equal(show(list), 'late1 a late2 b');
+        assert.equal(show([...list, picture('next1', 50), picture('next2', 40)]), 'late1 a late2 b next1 next2',
+            'a later page stays behind the first');
+        assert.equal(show([...list, picture('last', 90)]), 'late1 a late2 b next1 next2 last');
+        const again = picture('again', 70);
+        assert.equal(show([list[0], again, ...list.slice(1)]), 'late1 again a late2 b next1 next2 last',
+            'an engine that is tried again takes its place too');
+        assert.equal(sets, 1, 'set once for each search');
+        search = 2; settled = false;
+        assert.equal(show([picture('next1', 1), picture('b', 2)]), 'b next1', 'a new search starts over');
+        assert.equal(sets, 2);
+        delete context.window.degoog;
+        search = 3;
+        ready();
+        assert.equal(sets, 2, 'an older degoog keeps its own order');
+    });
+
     test(`${theme}: streamed batches keep an open lightbox visible and keyboard-safe`, () => {
         let keydown;
         const counts = { zoom: 0, close: 0 };

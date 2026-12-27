@@ -409,6 +409,8 @@ The theme no longer folds the grid in script (`lg-image-grid-fold` and its `data
 
 **Phones (<480px): two columns, as on Google.** Core never uses fewer than three. The CSS hides every column after the second, and `scripts/search.js` (`dealImageCards`) watches the grid and deals each card core adds, in result order, to the shorter of the first two. Core reads its columns from the page each time, so streaming, endless scrolling and ranking go on as usual; turning the phone deals the cards into three columns and back. Core also turns the preview's arrows off by its own columns, so `syncPreviewArrows` sets them by what is really before and after the open picture. A card shows one title line and its site without `www.`.
 
+**Scores decide the order, also for late engines.** Core never moves a picture that is on screen, so what a slow engine finds lands below it however high it scores. The themes set a ranking through `window.degoog.results` that sorts by score each time an engine answers, even after scrolling. Results of a later page stay behind the pages before it. Core uses the ranking that was set last, so a plugin that ranks pictures itself wins.
+
 **Pictures keep their own shape** at every width (see "Image card load sequencing"). Heights are kept between 45% and 160% of the column's width, and a faint tint gives pictures on white an edge.
 
 **Videos:** YouTube thumbnails are 4:3 frames with letterbox bars; `.degoog-result--thumb--video` is a 16:9 box with `object-fit: cover`, which crops the bars.

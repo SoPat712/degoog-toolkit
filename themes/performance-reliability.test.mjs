@@ -69,7 +69,7 @@ test("theme behavior and style assets keep compressed size headroom", async () =
       const bytes = await readFile(path.join(themesDir, folder, file));
       const compressed = gzipSync(bytes).length;
       assert.ok(
-        compressed <= 50_000,
+        compressed <= 52_000,
         `${folder}/${file} gzips to ${compressed} bytes`,
       );
     }

@@ -3534,6 +3534,48 @@ document.addEventListener("click", event => {
 })();
 
 
+/* Core never moves a picture that is on screen, so what a slow engine finds lands
+   below it however high that engine scores. Here the scores decide the order
+   every time an engine answers. */
+(() => {
+    let search = null;
+    let pages = new Map();
+    let lastPage = 0;
+
+    // Each page has its own scores, so a later one stays behind the ones before.
+    // Endless scrolling adds it after everything else; what an engine finds when
+    // it is tried again is mixed in and counts as the first page.
+    function learnPages(api) {
+        const urls = api.list().map(result => result.url);
+        const firstNew = urls.findIndex(url => !pages.has(url));
+        if (firstNew < 0) return;
+        const added = pages.size > 0 && api.current().settled && urls.slice(firstNew).every(url => !pages.has(url));
+        if (added) lastPage++;
+        for (const url of urls) if (!pages.has(url)) pages.set(url, added ? lastPage : 0);
+    }
+
+    function sortByScore() {
+        const api = window.degoog?.results;
+        if (!api?.setRanking || !document.querySelector("#results-list .image-grid")) return;
+        const current = api.current().search;
+        if (current === search) return;
+        search = current;
+        pages = new Map();
+        lastPage = 0;
+        api.setRanking("theme-engine-scores", {
+            compare: (a, b) => {
+                if (!pages.has(a.url) || !pages.has(b.url)) learnPages(api);
+                return pages.get(a.url) - pages.get(b.url) || b.score - a.score;
+            },
+        });
+    }
+
+    // Core uses the ranking that was set last. Capturing makes this one early,
+    // so a plugin that ranks pictures itself still has the last word.
+    window.addEventListener("degoog-results-ready", sortByScore, true);
+    onReady(sortByScore);
+})();
+
 /* Core packs the image columns and handles preview-width changes, but never
    uses fewer than three, which leaves a phone with stamps. There the first two
    columns share all cards and the CSS hides the empty rest: whatever core puts
