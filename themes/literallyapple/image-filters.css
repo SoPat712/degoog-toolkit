@@ -158,6 +158,10 @@ body:has(> #lg-image-filter-control) > .degoog-img-sidebar-overlay { display: no
 #results-page.lg-image-fab-filters #tools-bar,
 #results-page.lg-image-fab-filters .degoog-img-filter-toggle { display: none !important; }
 body:has(#img-lightbox.open) #lg-image-filter-control { visibility: hidden; pointer-events: none; }
+/* The keyboard lifts the button on a phone, right onto the open suggestions. */
+@media (max-width: 999px) {
+    body:has(#results-search-bar.lg-ac-open) #lg-image-filter-control { visibility: hidden; pointer-events: none; }
+}
 /* The preview is a bottom sheet below 1000px. It slides over the Filter button,
    which then goes, so the keyboard cannot reach it underneath. */
 @media (max-width: 999px) {
