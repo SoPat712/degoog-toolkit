@@ -5724,3 +5724,18 @@ onReady(() => {
     }
     onReady(initAutocompleteObserver);
 })();
+
+/* ── 10. Source chips open with one tap ─────────────────────────────────── */
+(() => {
+    // Hovering a source chip in an AI summary shows a preview that takes no
+    // taps; clicking it shows the same list with working links. iOS sends a
+    // hover before the click, and drops the click when the hover made something
+    // appear, so a tap got stuck on the preview. A finger skips the hover.
+    let finger = false;
+    document.addEventListener("pointerover", (event) => {
+        finger = event.pointerType === "touch";
+    }, true);
+    document.addEventListener("mouseover", (event) => {
+        if (finger && event.target.closest?.(".glance-ai-cite")) event.stopPropagation();
+    }, true);
+})();

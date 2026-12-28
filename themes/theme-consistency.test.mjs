@@ -857,3 +857,29 @@ test("open suggestions are never covered by the Filter button, and their picture
     );
   }
 });
+
+test("a finger never opens the source preview that takes no taps", async () => {
+  for (const script of [GOOGLE_SCRIPT, APPLE_SCRIPT]) {
+    const source = await readFile(script, "utf8");
+    const part = source.slice(source.indexOf("/* ── 10. Source chips"));
+    const listeners = {};
+    new Function("document", part)({
+      addEventListener: (type, listener, capture) => {
+        assert.equal(capture, true);
+        listeners[type] = listener;
+      },
+    });
+    const stopped = (pointerType, inChip) => {
+      let stops = 0;
+      listeners.pointerover({ pointerType });
+      listeners.mouseover({
+        target: { closest: (selector) => (inChip && selector === ".glance-ai-cite" ? {} : null) },
+        stopPropagation: () => stops++,
+      });
+      return stops === 1;
+    };
+    assert.equal(stopped("touch", true), true);
+    assert.equal(stopped("touch", false), false);
+    assert.equal(stopped("mouse", true), false);
+  }
+});
