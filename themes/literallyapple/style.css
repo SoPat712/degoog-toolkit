@@ -4229,19 +4229,25 @@ label.lg-image-sources-row:hover {
 }
 
 /* The picture takes the magnifier's place, so the words line up with the other
-   rows, and is never cropped: many are logos wider than they are tall. */
+   rows, and is never cropped: many are logos wider than they are tall. The
+   white tile keeps dark logos visible in dark mode. */
 .ac-dropdown .ac-item:has(> .degoog-ac-rich-thumb)::before {
     content: none;
 }
 
 .ac-dropdown .ac-item > .degoog-ac-rich-thumb {
     position: absolute;
-    inset-inline-start: 0.4875rem;
+    inset-inline-start: 0.8rem;
     inset-block-start: 50%;
     transform: translateY(-50%);
-    width: 1.75rem;
-    height: 1.75rem;
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
     margin: 0;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-xs);
+    background: var(--white);
     object-fit: contain;
 }
 
