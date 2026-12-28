@@ -4228,6 +4228,23 @@ label.lg-image-sources-row:hover {
     font-size: 0.8125rem;
 }
 
+/* The picture takes the magnifier's place, so the words line up with the other
+   rows, and is never cropped: many are logos wider than they are tall. */
+.ac-dropdown .ac-item:has(> .degoog-ac-rich-thumb)::before {
+    content: none;
+}
+
+.ac-dropdown .ac-item > .degoog-ac-rich-thumb {
+    position: absolute;
+    inset-inline-start: 0.4875rem;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    object-fit: contain;
+}
+
 /* Touch screens: small links and chips get a 24px hit area without changing
    their size or the layout around them. */
 @media (pointer: coarse) {

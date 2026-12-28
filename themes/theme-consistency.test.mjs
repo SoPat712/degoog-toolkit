@@ -842,3 +842,18 @@ test("no stylesheet asks for almost-zero transitions", async () => {
     assert.doesNotMatch(css, /transition(-duration)?:[^;}]*\b0?\.(\d+ms|00\d*s)/, path);
   }
 });
+
+test("open suggestions are never covered by the Filter button, and their pictures are never cropped", async () => {
+  for (const theme of ["literallygoogle", "literallyapple"]) {
+    const read = (file) => readFile(new URL(`./${theme}/${file}`, import.meta.url), "utf8");
+    assert.match(
+      await read("image-filters.css"),
+      /body:has\(#results-search-bar\.lg-ac-open\) #lg-image-filter-control \{ visibility: hidden;/,
+    );
+    assert.match(await read("search-templates/header.html"), /id="results-search-bar"/);
+    assert.match(
+      await read("style.css"),
+      /\.ac-item > \.degoog-ac-rich-thumb \{[^}]*object-fit: contain;/,
+    );
+  }
+});
