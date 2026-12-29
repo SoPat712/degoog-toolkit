@@ -6264,3 +6264,13 @@ body:not(.degoog-search-image-dragging) .degoog-search-image-dropzone-icon,
 #pagination .pagination-nav > .fa-chevron-right::before {
     content: "›";
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .tools-lang-filter.degoog-input,
+    .settings-page .degoog-input:not([type="checkbox"]),
+    .ext-modal-body .degoog-input:not([type="checkbox"]),
+    .store-search-input {
+        font-size: 16px;
+    }
+}

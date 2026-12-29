@@ -413,3 +413,10 @@
     font-size: 1.125rem;
   }
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .ttt-select {
+        font-size: 16px;
+    }
+}

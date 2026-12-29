@@ -292,3 +292,12 @@
   font-weight: 400;
   line-height: 2rem;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .trc-provider-select,
+    .trc-source-select,
+    .trc-target-select {
+        font-size: 16px;
+    }
+}

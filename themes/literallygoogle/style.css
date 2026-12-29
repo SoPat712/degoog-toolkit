@@ -8848,3 +8848,14 @@ button.mp2-item[hidden] {
         padding-inline: 0.75rem;
     }
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    #results-page > .tools-panel.lg-filters-dropdown .tools-lang-filter.degoog-input,
+    .settings-page .settings-section:not(#indexer-tab-section) .degoog-input:not([type="checkbox"]),
+    #indexer-tab-section .degoog-input:not([type="checkbox"]),
+    .ext-modal-body .degoog-input:not([type="checkbox"]),
+    .store-search-input {
+        font-size: 16px;
+    }
+}

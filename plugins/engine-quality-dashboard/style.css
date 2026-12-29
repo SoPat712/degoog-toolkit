@@ -123,3 +123,11 @@
   .eq-dashboard__periods button { flex: 1; }
 }
 @media (prefers-reduced-motion: no-preference) { .eq-dashboard__button, .eq-dashboard__periods button { transition: background-color .15s; } }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .eq-dashboard select,
+    .eq-dashboard__search input {
+        font-size: 16px;
+    }
+}

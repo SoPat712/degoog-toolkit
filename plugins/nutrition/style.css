@@ -335,3 +335,10 @@
 .nutr-card[data-compact-state] .nutr-serving-select {
     min-height: 40px;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .nutr-serving-select {
+        font-size: 16px;
+    }
+}

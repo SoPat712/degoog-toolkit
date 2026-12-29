@@ -531,3 +531,10 @@
     height: 30px;
   }
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .calc-expression {
+        font-size: 16px;
+    }
+}

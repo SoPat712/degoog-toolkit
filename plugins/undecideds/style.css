@@ -656,3 +656,10 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .undecideds-slot__input-field input {
+        font-size: 16px;
+    }
+}

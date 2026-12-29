@@ -309,3 +309,10 @@
 .metro-hidden {
   display: none !important;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .metro-select {
+        font-size: 16px;
+    }
+}

@@ -190,6 +190,26 @@ try {
         const closed = await check(`${width}px closed again`);
         if (closed.height !== seen.height) problems.push(`${where}, ${width}px: ${seen.height}px became ${closed.height}px`);
       }
+      // What only an iPhone gets, which no engine here is: it zooms the page in on
+      // a field with text under 16px.
+      if (theme !== "default") {
+        const sheets = [`plugins/${card.folder}/style.css`, `themes/${theme}/style.css`];
+        const rules = (await Promise.all(sheets.map(optional))).flatMap((css) => [...css.matchAll(/@supports \(-webkit-touch-callout: none\) \{([\s\S]*?\n)\}/g)].map((found) => found[1]));
+        const sheet = await tab.addStyleTag({ content: rules.join("\n") });
+        for (const width of [320, 402]) {
+          await tab.setViewportSize({ width, height: 900 });
+          await settle(tab);
+          const row = tab.locator("[data-compact-state] .lg-row");
+          if (google && await row.count()) await row.click();
+          await settle(tab);
+          await check(`${width}px iPhone`);
+          const small = await tab.evaluate(() => [...document.querySelectorAll('[data-slot] :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="hidden"]), select, textarea)')]
+            .filter((node) => parseFloat(getComputedStyle(node).fontSize) < 16).map((node) => node.className || node.id));
+          if (small.length) problems.push(`${where}, ${width}px iPhone: text under 16px in ${[...new Set(small)].join(", ")}`);
+          if (google && await row.count()) await row.click();
+        }
+        await sheet.evaluate((node) => node.remove());
+      }
       await tab.setViewportSize({ width: 1440, height: 900 });
       await settle(tab);
       await tab.addStyleTag({ content: "*{transition:none!important}" });

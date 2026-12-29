@@ -872,3 +872,10 @@
 .cxs-wrap[data-compact-state="open"] .cxs-layout {
     margin-bottom: 16px;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .cxs-picker-search {
+        font-size: 16px;
+    }
+}

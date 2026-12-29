@@ -948,3 +948,10 @@
 .pt-card[data-compact-state="closed"]:not([data-default-element=""]) .pt-table-container {
   display: none;
 }
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .pt-search-input {
+        font-size: 16px;
+    }
+}
