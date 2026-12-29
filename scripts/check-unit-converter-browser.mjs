@@ -88,7 +88,7 @@ try {
       window.t=key=>key.replace('plugin-unit-slot.','').split('.').reduce((node,part)=>node?.[part],window.unitCatalog)||key;
       </script><script src="/script.js"></script>${mode === "classic" ? "" : `<script>
       const SEARCH_ACTIVITY_TEXT={streamingPattern:/streaming/i,searchingPattern:/searching/i,completePattern:/results/i,completeTimePattern:/seconds/i};
-      const onReady=fn=>fn(),getResultsList=()=>null,getResultsMeta=()=>null,getResultsSearchButton=()=>null,getResultsSearchInput=()=>null;
+      const onReady=fn=>fn(),isResultCard=()=>false,getResultsList=()=>null,getResultsMeta=()=>null,getResultsSearchButton=()=>null,getResultsSearchInput=()=>null;
       ${sidebarScript}</script>`}</body></html>` });
   }
   await page.route("**/*", fixtureRoute);

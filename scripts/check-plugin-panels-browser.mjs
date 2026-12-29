@@ -97,7 +97,7 @@ try {
         window.fixtureUnitRoot=document.querySelector('.uxs-wrap');
         window.fixtureUnitParent=window.fixtureUnitRoot.parentNode;
         const SEARCH_ACTIVITY_TEXT={streamingPattern:/streaming/i,searchingPattern:/searching/i,completePattern:/results/i,completeTimePattern:/seconds/i};
-        const onReady=fn=>fn(),getResultsList=()=>null,getResultsMeta=()=>null,getResultsSearchButton=()=>null,getResultsSearchInput=()=>null;
+        const onReady=fn=>fn(),isResultCard=()=>false,getResultsList=()=>null,getResultsMeta=()=>null,getResultsSearchButton=()=>null,getResultsSearchInput=()=>null;
         document.querySelectorAll('.sidebar-accordion-toggle').forEach(button=>{button.dataset.sidebarToggleWired='true';button.addEventListener('click',()=>button.closest('.sidebar-accordion').classList.toggle('open'));});
         ${script}` });
       await page.waitForSelector(".theme-plugin-panel[data-lg-sidebar-user-knowledge], .theme-plugin-panel .sidebar-accordion-toggle");
