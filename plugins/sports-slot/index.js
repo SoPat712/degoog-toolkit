@@ -136,7 +136,8 @@ const FALLBACK_STRINGS = {
 const PLUGIN_DESCRIPTION =
   "Shows live sports scores, schedules, and standings for soccer, NFL, NBA, and MLB above search results.";
 const BALLDONTLIE_FREE_REFRESH_MS = 12_000;
-const PROVIDER_TIMEOUT_MS = 10_000;
+// degoog drops a card after 10 s, and the other providers need time after the first one hangs.
+const PROVIDER_TIMEOUT_MS = 4_000;
 const UPCOMING_ONLY_WINDOW_MS = 12 * 60 * 60 * 1000;
 const RECENT_FINAL_FOCUS_MS = 24 * 60 * 60 * 1000;
 const EMBEDDED_TIMESTAMP_PATTERN =
@@ -4460,38 +4461,24 @@ function withProviderHeaders(options = {}, accept = "application/json") {
 }
 
 async function fetchUncachedJson(url, options = {}, fetcher = pluginFetch) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
-  try {
-    const response = await fetcher(url, {
-      ...withProviderHeaders(options),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    const data = await response.json();
-    if (data?.error || (Array.isArray(data?.errors) && data.errors.length)) {
-      throw new Error("Sports provider returned an error");
-    }
-    return data;
-  } finally {
-    clearTimeout(timer);
+  const response = await fetcher(url, {
+    ...withProviderHeaders(options),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  const data = await response.json();
+  if (data?.error || (Array.isArray(data?.errors) && data.errors.length)) {
+    throw new Error("Sports provider returned an error");
   }
+  return data;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = PROVIDER_TIMEOUT_MS) {
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : null;
-  const timeout = controller
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : null;
-  try {
-    return await pluginFetch(url, {
-      ...withProviderHeaders(options, "*/*"),
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-  } finally {
-    if (timeout) clearTimeout(timeout);
-  }
+  // The limit runs until the answer has been read, not only until it starts.
+  return pluginFetch(url, {
+    ...withProviderHeaders(options, "*/*"),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
 }
 
 async function getBalldontlieTeams(sport) {

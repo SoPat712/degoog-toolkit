@@ -9,7 +9,7 @@ function translate(key, context, values = {}) {
   return String(translations[locale]?.[key] || translations.en?.[key] || ({ timeIn: "Time in {place}", unknownPlace: 'Could not find a timezone for "{place}".' })[key] || key)
     .replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
 }
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 5000;
 const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 const settings = {
@@ -180,13 +180,16 @@ function configureSettings(nextSettings) {
   settings.defaultPlace = String(nextSettings?.defaultPlace || "").trim();
 }
 
+// The limit runs until the answer has been read, not only until it starts.
 async function fetchWithTimeout(fetcher, url, init = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const failed = (why) => console.warn(`[time] ${new URL(url).hostname} did not answer: ${why}`);
   try {
-    return await fetcher(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
+    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (response && !response.ok) failed(`HTTP ${response.status}`);
+    return response;
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${FETCH_TIMEOUT_MS / 1000} s` : error?.message || error);
+    throw error;
   }
 }
 

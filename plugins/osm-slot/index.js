@@ -669,13 +669,9 @@ function _jsonResponse(obj, status = 200) {
 }
 
 function _makeWrapFetch(doFetch, tag) {
-  return async (url, init = {}, timeoutMs = 15000) => {
-    const controller = init.signal ? null : new AbortController();
-    const timeoutId = controller
-      ? setTimeout(() => controller.abort(), timeoutMs)
-      : null;
-    const mergedInit = { ...init };
-    if (controller) mergedInit.signal = controller.signal;
+  return async (url, init = {}, timeoutMs = 5000) => {
+    // The limit runs until the answer has been read, not only until it starts.
+    const mergedInit = { ...init, signal: init.signal || AbortSignal.timeout(timeoutMs) };
     const startFetch = _settings.debugMode ? Date.now() : 0;
     const safeUrl = _settings.debugMode ? _redactRequestUrl(url) : "";
     _debugLog(`[Places Performance v${PLUGIN_VERSION}] Fetch starting${tag}: ${safeUrl} (Timeout: ${timeoutMs}ms)`);
@@ -684,14 +680,12 @@ function _makeWrapFetch(doFetch, tag) {
       _debugLog(`[Places Performance v${PLUGIN_VERSION}] Fetch completed${tag}: ${safeUrl} in ${Date.now() - startFetch}ms (Status: ${response.status})`);
       return response;
     } catch (err) {
-      if (err?.name === "AbortError") {
+      if (err?.name === "TimeoutError" || err?.name === "AbortError") {
         _debugWarn(`[Places Performance v${PLUGIN_VERSION}] Fetch timed out${tag}: ${safeUrl} (gave up after ${timeoutMs / 1000} seconds)`);
       } else {
         _debugWarn(`[Places Performance v${PLUGIN_VERSION}] Fetch failed${tag}: ${safeUrl} in ${Date.now() - startFetch}ms:`, err);
       }
       throw err;
-    } finally {
-      if (timeoutId !== null) clearTimeout(timeoutId);
     }
   };
 }
@@ -745,7 +739,7 @@ async function _ipGeolocate(doFetch, clientIp) {
 
   for (const provider of providers) {
     try {
-      const res = await doFetch(provider.url, {}, 5000);
+      const res = await doFetch(provider.url, {}, 3000);
       if (!res.ok) continue;
       const data = await res.json();
       const r = provider.pick(data);
@@ -936,7 +930,7 @@ async function _fetchHereGeocodeItems(hint, doFetch, types, options = {}) {
     url += `&at=${encodeURIComponent(`${biasLat},${biasLon}`)}`;
   }
 
-  const res = await doFetch(url, {}, 8000);
+  const res = await doFetch(url, {}, 4000);
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
     const err = new Error(`HTTP status ${res.status}${errText ? `: ${errText}` : ""}`);
@@ -1020,6 +1014,8 @@ async function _geocodeHere(hint, doFetch, apiStatus) {
       lastError = err;
       if (err.status === 400 && attempt.types) continue;
       _debugWarn(`[Places] HERE geocode (${attempt.mode}) failed for "${hint}":`, err);
+      // No answer at all: asking the same server again only costs the time the next one needs.
+      if (!err.status) break;
     }
   }
 
@@ -1073,7 +1069,7 @@ async function _discoverPlaceHintFallback(hint, doFetch, apiStatus) {
     _debugLog(
       `[Places Server v${PLUGIN_VERSION}] HERE discover fallback for "${hint}"`,
     );
-    const res = await doFetch(url, {}, 8000);
+    const res = await doFetch(url, {}, 4000);
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
       throw new Error(`HTTP status ${res.status}${errText ? `: ${errText}` : ""}`);
@@ -1337,7 +1333,7 @@ async function _searchHere(query, lat, lon, radiusM, limit, doFetch, apiStatus, 
     _debugLog(
       `[Places Performance v${PLUGIN_VERSION}] HERE API request (${mode}) for "${query}"`
     );
-    const res = await doFetch(url, {}, 10000);
+    const res = await doFetch(url, {}, 5000);
     if (!res.ok) {
       const errText = await res.text();
       const msg = `HTTP status ${res.status}: ${errText}`;

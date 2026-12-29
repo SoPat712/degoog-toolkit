@@ -561,6 +561,7 @@ async function cachedLookup(name, lang, fetcher, cache) {
       return found;
     }, (error) => {
       pausedUntil = Date.now() + FAILURE_PAUSE_MS;
+      console.warn(`[see-results-about] Wikipedia did not answer: ${error?.name === "AbortError" ? `nothing in ${LOOKUP_TIMEOUT_MS / 1000} s` : error?.message || error}`);
       throw error;
     })
     .finally(() => inflight.delete(key));

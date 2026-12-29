@@ -43,7 +43,7 @@
       "path": "plugins/weather-slot",
       "name": "Weather",
       "description": "Current conditions, hourly charts and a 7-day forecast with configurable units. Try !weather <city>, 'weather in rome' or 'rome weather'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.13.1",
+      "version": "1.13.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -51,7 +51,7 @@
       "path": "plugins/calculator",
       "name": "Calculator",
       "description": "Google-style scientific calculator with direct keyboard input, pill controls, expanded functions, and interactive multi-series graphing.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "type": "slot"
     },
     {
@@ -65,7 +65,7 @@
       "path": "plugins/currency-slot",
       "name": "Currency",
       "description": "Currency converter with live rates. Understands searches like '100 usd to eur' or '50 euros in yen'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.10.1",
+      "version": "1.10.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -73,21 +73,21 @@
       "path": "plugins/translate-slot",
       "name": "Translate",
       "description": "No-key server-side translation command with provider switching, romanization, speech, and leading natural-language triggers.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "type": "slot"
     },
     {
       "path": "plugins/define-slot",
       "name": "Dictionary",
       "description": "Shows definitions, pronunciation, synonyms, antonyms, and origin for explicit dictionary queries.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "type": "slot"
     },
     {
       "path": "plugins/osm-slot",
       "name": "Places",
       "description": "Nearby businesses and landmarks with hours, phone, directions and an interactive map, for queries like 'coffee near me'. Requires a free HERE API key.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "4.17.1",
+      "version": "4.17.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -95,7 +95,7 @@
       "path": "plugins/stocks",
       "name": "Stocks",
       "description": "No-key stock quotes with server-side Yahoo Finance data, Stooq fallback, and selectable chart ranges.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -103,7 +103,7 @@
       "path": "plugins/tmdb",
       "name": "TMDB",
       "description": "Shows rich movie, TV, and actor panels with compact rating logos, combined Rotten Tomatoes scores, and an available-service launcher.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "2.15.1",
+      "version": "2.15.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -111,7 +111,7 @@
       "path": "plugins/music",
       "name": "Music / Discography",
       "description": "MusicBrainz artist, album, and song cards with cover art, listening links and LRCLIB lyrics. Try 'mirrors lyrics'. Matching Spotify, Apple Music, and SoundCloud track results can also trigger song cards.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.10.1",
+      "version": "1.10.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -119,7 +119,7 @@
       "path": "plugins/books",
       "name": "Books / ISBN",
       "description": "Book details, ratings, synopses, author collections, and reading links. Optional Hardcover API with Open Library fallback.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -127,7 +127,7 @@
       "path": "plugins/see-results-about",
       "name": "See results about",
       "description": "Google-style chips for the other meanings of short, ambiguous searches like 'brave' or 'mercury', from Wikipedia disambiguation pages. No API key needed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -157,7 +157,7 @@
       "path": "plugins/speedtest",
       "name": "Speedtest",
       "description": "Internet speed test with server choice, latency and a live gauge. Search 'speed test' or use !speed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.9.1",
+      "version": "1.9.2",
       "type": "command"
     },
     {
@@ -172,21 +172,21 @@
       "path": "plugins/stopwatch",
       "name": "Timer / Stopwatch",
       "description": "Compact timer and stopwatch with smooth circular progress, editable durations, optional sound, and natural timer queries.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "type": "slot"
     },
     {
       "path": "plugins/time",
       "name": "Time",
       "description": "Google-style world clock for cities and countries. Supports natural phrases like \"time in France\" and trailing queries like \"Tokyo time\".\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "type": "slot"
     },
     {
       "path": "plugins/tip-calculator",
       "name": "Tip Calculator",
       "description": "Interactive tip calculator with real-time bill split, custom slider parameters, and animations.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -202,14 +202,14 @@
       "path": "plugins/undecideds",
       "name": "Undecideds",
       "description": "Decision tools for coin flips, dice rolls, number picks, and yes/no choices.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "type": "slot"
     },
     {
       "path": "plugins/metronome",
       "name": "Metronome",
       "description": "Metronome widget with tempo controls, tap tempo, beat signatures, and Web Audio ticks.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -255,7 +255,7 @@
       "path": "plugins/sports-slot",
       "name": "Sports",
       "description": "Live scores, schedules, and standings from ESPN, with optional backup providers. Try 'cowboys vs eagles' or 'premier league standings'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "0.11.1",
+      "version": "0.11.2",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -279,7 +279,7 @@
       "path": "plugins/package-tracking",
       "name": "Package Tracking",
       "description": "Recognizes UPS, USPS, FedEx, DHL Express, Amazon and international postal tracking numbers by their check digits, fully offline, and links to the carrier.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -287,7 +287,7 @@
       "path": "plugins/nutrition",
       "name": "Nutrition",
       "description": "Nutrition facts with servings, daily values, vitamins and minerals from USDA FoodData Central. Try 'calories in a banana' or 'protein in eggs'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     }

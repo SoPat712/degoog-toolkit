@@ -74,6 +74,10 @@ step is for the themes' compact files, which are committed (see "Build and test"
   `ctx.routeUrl()` on the server and `__PLUGIN_ID__` in `script.js`.
 - Keep triggers conservative: a missed niche query is better than a card on an unrelated search. Without a
   confident match, or when an upstream API fails, return `{ html: "" }` or a short error card.
+- Give every outside request a limit that also covers reading the answer (`signal: AbortSignal.timeout(ms)`), and log
+  one line when it fails, without the address when a key is in it. degoog drops a card after 10 seconds, so a card
+  with a second source has to give up on the first one well before that (`plugins/outside-services.test.mjs`).
+- A trigger looks at the length of the search before any pattern does (`plugins/oversized-searches.test.mjs`).
 - Plugin routes are public. Put `rateLimit: true` on routes that call upstream services, and check degoog's own
   settings session before serving admin data (see `plugins/engine-quality-dashboard/auth.js`).
 - Scope CSS under the plugin's own class or `[data-slot="<id>"]`, and use degoog's CSS variables rather than fixed

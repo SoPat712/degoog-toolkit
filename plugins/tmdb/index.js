@@ -339,6 +339,7 @@ const _parseQuery = (query) => {
 // Resolves with `fallback` instead of rejecting, so Promise.all never blows up
 // and the TMDB card still renders even when an external service is unreachable.
 const EXTERNAL_TIMEOUT_MS = 2500;
+const TMDB_TIMEOUT_MS = 5000;
 export const _withTimeout = async (
   task,
   ms = EXTERNAL_TIMEOUT_MS,
@@ -632,9 +633,20 @@ const _tmdb = async (path, ctx, language = contentLanguage(ctx)) => {
   const sep = path.includes("?") ? "&" : "?";
   const url = `${base}/${path}${sep}api_key=${encodeURIComponent(tmdbApiKey)}&language=${encodeURIComponent(language)}`;
   const fetchFn = _fetchFor(ctx);
-  const res = await fetchFn(url);
-  if (!res.ok) return null;
-  const data = await res.json();
+  // The address holds the key, so only the path is logged.
+  const failed = (why) => console.warn(`[tmdb] TMDB did not answer ${path.split("?")[0]}: ${why}`);
+  let data;
+  try {
+    const res = await fetchFn(url, { signal: AbortSignal.timeout(TMDB_TIMEOUT_MS) });
+    if (!res.ok) {
+      if (res.status !== 404) failed(res.status === 401 ? "the API key was refused" : `HTTP ${res.status}`);
+      return null;
+    }
+    data = await res.json();
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${TMDB_TIMEOUT_MS / 1000} s` : error?.message || error);
+    return null;
+  }
   // TMDB can return empty translated text; fill only missing descriptive fields.
   if (data && !language.toLowerCase().startsWith("en") && /^(movie|tv|person)\/\d+(?:\/season\/\d+)?$/.test(path)) {
     const fields = path.startsWith("person/") ? ["biography"] : ["overview", "tagline"];

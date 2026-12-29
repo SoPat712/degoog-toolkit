@@ -27,7 +27,11 @@ const DICTIONARY_API_BASE =
 const WIKTIONARY_API_BASE = "https://en.wiktionary.org/api/rest_v1/page/definition";
 const POWER_THESAURUS_API_URL = "https://api.powerthesaurus.org";
 const POWER_THESAURUS_WEB_URL = "https://www.powerthesaurus.org";
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 4000;
+// Word lists from Power Thesaurus are an extra: the definition doesn't wait longer than this for them.
+const RELATED_WAIT_MS = 1500;
+// A search for synonyms is about them, so that one waits longer.
+const RELATED_ASKED_WAIT_MS = 4000;
 const AUDIO_HOSTS = new Set([
   "api.dictionaryapi.dev",
   "ssl.gstatic.com",
@@ -572,7 +576,7 @@ async function answerInEnglish(parsed, context, lang = "") {
   const label = lang ? languageName(lang, pageLanguage(context)) : "";
   const [result, relatedTerms] = await Promise.all([
     lookupDictionary(parsed.word, context, parsed.intent),
-    lookupPowerThesaurus(parsed.word, context),
+    relatedInTime(parsed, context),
   ]);
 
   // Wiktionary's definitions carry no word lists, and Power Thesaurus often
@@ -897,6 +901,18 @@ function normalizeDictionaryData(data, requestedWord) {
       makeSimpleRelatedTerm(word, "antonym"),
     ),
   };
+}
+
+/** The word lists, or none when they take too long. The lookup goes on and fills the cache for the next search. */
+async function relatedInTime({ word, intent }, context) {
+  const wait = intent === "synonym" || intent === "antonym" ? RELATED_ASKED_WAIT_MS : RELATED_WAIT_MS;
+  let timer;
+  const tooLate = new Promise((resolve) => {
+    timer = setTimeout(resolve, wait);
+  });
+  const lists = await Promise.race([lookupPowerThesaurus(word, context).catch(() => null), tooLate]);
+  clearTimeout(timer);
+  return { synonyms: lists?.synonyms || [], antonyms: lists?.antonyms || [] };
 }
 
 async function lookupPowerThesaurus(word, context) {
@@ -1352,28 +1368,32 @@ function normalizeAudioUrl(value) {
   }
 }
 
+const loggedAt = new Map();
+
+// The limit runs until the answer has been read, not only until it starts.
 async function fetchWithTimeout(fetcher, url, init = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const failed = (why) => {
+    // Power Thesaurus often turns servers away, and one line an hour says so.
+    const line = `[define-slot] ${new URL(url).hostname} did not answer: ${why}`;
+    if (Date.now() - (loggedAt.get(line) || 0) < 60 * 60 * 1000) return;
+    loggedAt.set(line, Date.now());
+    console.warn(line);
+  };
   try {
-    return await fetcher(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
+    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (response && !response.ok && response.status !== 404) failed(`HTTP ${response.status}`);
+    return response;
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${FETCH_TIMEOUT_MS / 1000} s` : error?.message || error);
+    throw error;
   }
 }
 
 async function fetchDictionaryJson(fetcher, url, init) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetcher(url, { ...init, signal: controller.signal });
-    // Keep the existing deadline active through the JSON body, not just headers.
-    const data = response.ok ? await response.json() : null;
-    if (!response.ok) await response.body?.cancel();
-    return { ok: response.ok, status: response.status, data };
-  } finally {
-    clearTimeout(timeout);
-  }
+  const response = await fetchWithTimeout(fetcher, url, init);
+  const data = response.ok ? await response.json() : null;
+  if (!response.ok) await response.body?.cancel();
+  return { ok: response.ok, status: response.status, data };
 }
 
 function renderEntry(entry, intent, definitionStatus, language = "") {

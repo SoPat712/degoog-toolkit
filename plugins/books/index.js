@@ -18,7 +18,7 @@ const USER_AGENT =
   "degoog-toolkit/1.0 (https://github.com/SoPat712/degoog-toolkit)";
 const CACHE_TTL_MS = 6 * 60 * 60_000;
 const DESCRIPTION_TTL_MS = 7 * 24 * 60 * 60_000;
-const FETCH_TIMEOUT_MS = 8_000;
+const FETCH_TIMEOUT_MS = 6_000;
 // "book" as a verb: "book a cheap flight", "book train tickets", "book doctor appointment".
 const BOOKING_LEAD_RX =
   /^(?:a|an|my|our|your|cheap|cheapest|last[\s-]minute|online|now|direct|same[\s-]day)\b/i;
@@ -533,7 +533,8 @@ export const slot = {
       }
       const content = renderBook(doc || {}, parsed, context, description);
       return wrap(content);
-    } catch {
+    } catch (error) {
+      console.warn(`[books] Open Library did not answer: ${error?.name === "AbortError" ? `nothing in ${FETCH_TIMEOUT_MS / 1000} s` : error?.message || error}`);
       return { html: "" };
     }
   },

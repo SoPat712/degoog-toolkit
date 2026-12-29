@@ -576,11 +576,17 @@ async function cachedMusicBrainz(fetcher, key, url, { ttlMs = CACHE_TTL_MS, dead
       response = await fetchMusicBrainz(fetcher, url, deadline, left < tries ? RETRY_SHIFT_MS : 0);
       if (!MUSICBRAINZ_RETRY_STATUSES.has(response?.status) || !mayRetry()) break;
     } catch (error) {
-      if (!mayRetry()) throw error;
+      if (!mayRetry()) {
+        console.warn(`[music] MusicBrainz did not answer: ${error?.message || error}`);
+        throw error;
+      }
     }
     onBusy?.();
   }
-  if (!response?.ok) return null;
+  if (!response?.ok) {
+    console.warn(`[music] MusicBrainz did not answer: HTTP ${response?.status}`);
+    return null;
+  }
   const raw = await response.json();
   if (!raw || typeof raw !== "object") return null;
   const payload = select(raw);

@@ -18,7 +18,7 @@ let currencyCache = null;
 const FRANKFURTER_BASE = "https://api.frankfurter.dev/v2";
 const COINGECKO_SIMPLE_PRICE =
   "https://api.coingecko.com/api/v3/simple/price";
-const FETCH_TIMEOUT_MS = 8_000;
+const FETCH_TIMEOUT_MS = 4_000;
 const RATE_CACHE_TTL_MS = 5 * 60_000;
 const HISTORY_CACHE_TTL_MS = 15 * 60_000;
 const CRYPTO_CODES = new Set(["BTC", "ETH"]);
@@ -568,28 +568,25 @@ async function _fetchJson(url, init = {}) {
     Accept: "application/json",
     ...(init.headers || {}),
   };
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : null;
-  const timeout = controller
-    ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-    : null;
+  const failed = (why) => console.warn(`[currency-slot] ${new URL(url).hostname} did not answer: ${why}`);
 
   let response;
   try {
+    // The limit runs until the answer has been read, not only until it starts.
     response = await externalFetch(url, {
       ...init,
       headers,
-      ...(controller ? { signal: controller.signal } : {}),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-  } catch {
+    if (!response.ok) failed(`HTTP ${response.status}`);
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${FETCH_TIMEOUT_MS / 1000} s` : error?.message || error);
     return {
       ok: false,
       status: 502,
       error: "Provider request failed",
       data: null,
     };
-  } finally {
-    if (timeout) clearTimeout(timeout);
   }
 
   let data = null;

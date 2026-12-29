@@ -10,8 +10,8 @@ const DEMO_KEY = "DEMO_KEY";
 const FOOD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 24 * 60 * 60 * 1000;
 const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
-const SEARCH_TIMEOUT_MS = 7000;
-const DETAIL_TIMEOUT_MS = 5000;
+const SEARCH_TIMEOUT_MS = 5000;
+const DETAIL_TIMEOUT_MS = 3000;
 const PAGE_SIZE = 50;
 // Generic foods first; Branded products are never searched.
 const DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"];
@@ -102,13 +102,16 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+// Never logs the address: the API key is in it.
+const failed = (why) => console.warn(`[nutrition] USDA FoodData Central did not answer: ${why}`);
+
 async function fetchWithTimeout(fetcher, url, init, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetcher(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+    // The limit runs until the answer has been read, not only until it starts.
+    return await fetcher(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${timeoutMs / 1000} s` : error?.message || error);
+    throw error;
   }
 }
 
@@ -206,6 +209,9 @@ export function chooseFood(foods, words) {
 
 async function fetchJson(fetcher, url, init, timeoutMs) {
   const response = await fetchWithTimeout(fetcher, url, init, timeoutMs);
+  if (response && !response.ok) {
+    failed(({ 401: "the API key was refused", 403: "the API key was refused", 429: "the hourly limit is used up" })[response.status] || `HTTP ${response.status}`);
+  }
   if (response?.status === 429) {
     rateLimitedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
     return null;

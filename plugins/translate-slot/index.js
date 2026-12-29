@@ -13,7 +13,11 @@ const PLUGIN_DESCRIPTION =
   "Translate text with no-key server-side providers and natural language query matching.";
 const MAX_TEXT_LENGTH = 5000;
 const MAX_TTS_TEXT_LENGTH = 300;
-const FETCH_TIMEOUT_MS = 9000;
+// degoog drops a card after 10 s. A provider that hangs leaves the next one time to answer.
+const ALL_PROVIDERS_MS = 9000;
+const NEXT_PROVIDER_AFTER_MS = 4000;
+// A server of one's own can be slow, and is often picked so that text stays there.
+const OWN_SERVER_MS = 6000;
 const DEFAULT_LIBRETRANSLATE_URL = "https://libretranslate.de";
 const DEFAULT_PROVIDER = "google-unofficial";
 const GOOGLE_TTS_URL = "https://translate.google.com/translate_tts";
@@ -630,6 +634,7 @@ async function translateWithFallback(input, selectedProvider, options = {}) {
   const order = options.fallback ? providerOrder(preferred) : [preferred];
   const statuses = {};
   let lastError = "Translation unavailable";
+  const deadline = Date.now() + ALL_PROVIDERS_MS;
 
   if (input.source && input.source !== "auto" && input.source === input.target) {
     const provider = providerPayload(preferred, "success", "Source and target match");
@@ -645,7 +650,7 @@ async function translateWithFallback(input, selectedProvider, options = {}) {
     };
   }
 
-  for (const providerId of order) {
+  for (const [index, providerId] of order.entries()) {
     const availability = providerAvailability(providerId);
     if (availability.status === "disabled") {
       statuses[providerId] = availability;
@@ -654,7 +659,9 @@ async function translateWithFallback(input, selectedProvider, options = {}) {
     }
 
     try {
-      const result = await translateWithProvider(providerId, input);
+      const left = deadline - Date.now();
+      const isLast = !order.slice(index + 1).some((id) => providerAvailability(id).status !== "disabled");
+      const result = await translateWithProvider(providerId, input, isLast ? Math.max(left, 1) : Math.min(left, providerId === "libretranslate" ? OWN_SERVER_MS : NEXT_PROVIDER_AFTER_MS));
       const provider = providerPayload(providerId, "success", "Translated");
       statuses[providerId] = provider;
       return {
@@ -667,6 +674,7 @@ async function translateWithFallback(input, selectedProvider, options = {}) {
       };
     } catch (error) {
       lastError = shortError(error);
+      console.warn(`[translate-slot] ${providerId} did not answer: ${lastError}`);
       statuses[providerId] = providerPayload(providerId, "failed", lastError);
     }
   }
@@ -678,7 +686,7 @@ async function translateWithFallback(input, selectedProvider, options = {}) {
   };
 }
 
-async function translateWithProvider(providerId, input) {
+async function translateWithProvider(providerId, input, timeoutMs) {
   const key = [
     providerId,
     input.source,
@@ -691,11 +699,11 @@ async function translateWithProvider(providerId, input) {
 
   let result;
   if (providerId === "mymemory") {
-    result = await translateMyMemory(input);
+    result = await translateMyMemory(input, timeoutMs);
   } else if (providerId === "google-unofficial") {
-    result = await translateGoogleUnofficial(input);
+    result = await translateGoogleUnofficial(input, timeoutMs);
   } else if (providerId === "libretranslate") {
-    result = await translateLibreTranslate(input);
+    result = await translateLibreTranslate(input, timeoutMs);
   } else {
     throw new Error("Unknown provider");
   }
@@ -708,7 +716,7 @@ async function translateWithProvider(providerId, input) {
   return result;
 }
 
-async function translateMyMemory(input) {
+async function translateMyMemory(input, timeoutMs) {
   const source = providerLanguage(input.source, "mymemory");
   const target = providerLanguage(input.target, "mymemory");
   const url = new URL("https://api.mymemory.translated.net/get");
@@ -717,7 +725,7 @@ async function translateMyMemory(input) {
 
   const response = await fetchJson(url.toString(), {
     headers: { Accept: "application/json" },
-  });
+  }, timeoutMs);
   const translated = decodeEntities(response?.responseData?.translatedText || "");
   const status = Number(response?.responseStatus || 200);
   if (!translated || status >= 400) {
@@ -730,7 +738,7 @@ async function translateMyMemory(input) {
   };
 }
 
-async function translateGoogleUnofficial(input) {
+async function translateGoogleUnofficial(input, timeoutMs) {
   const source = providerLanguage(input.source, "google-unofficial");
   const target = providerLanguage(input.target, "google-unofficial");
   const url = new URL("https://translate.googleapis.com/translate_a/single");
@@ -743,7 +751,7 @@ async function translateGoogleUnofficial(input) {
 
   const data = await fetchJson(url.toString(), {
     headers: { Accept: "application/json" },
-  });
+  }, timeoutMs);
   const translated = Array.isArray(data?.[0])
     ? data[0].map((part) => part?.[0] || "").join("")
     : "";
@@ -774,7 +782,7 @@ function extractGoogleRomanization(data) {
   };
 }
 
-async function translateLibreTranslate(input) {
+async function translateLibreTranslate(input, timeoutMs) {
   const base = settings.libreTranslateUrl;
   if (!base) throw new Error("LibreTranslate endpoint is not configured");
 
@@ -790,7 +798,7 @@ async function translateLibreTranslate(input) {
       target: providerLanguage(input.target, "libretranslate"),
       format: "text",
     }),
-  });
+  }, timeoutMs);
 
   const translated = data?.translatedText || "";
   if (!translated) throw new Error(data?.error || "LibreTranslate request failed");
@@ -801,26 +809,17 @@ async function translateLibreTranslate(input) {
   };
 }
 
-async function fetchJson(url, init) {
-  const response = await fetchWithTimeout(url, init);
+async function fetchJson(url, init, timeoutMs) {
+  const response = await fetchWithTimeout(url, init, timeoutMs);
   if (!response?.ok) {
     throw new Error(`HTTP ${response?.status || "error"}`);
   }
   return await response.json();
 }
 
-async function fetchWithTimeout(url, init) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-  try {
-    return await externalFetch(url, {
-      ...init,
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
+// The limit runs until the answer has been read, not only until it starts.
+function fetchWithTimeout(url, init, timeoutMs = ALL_PROVIDERS_MS) {
+  return externalFetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 // The phrase files know whole sentences, so they go before the English parser's "<words> in <language>", which
@@ -1351,7 +1350,7 @@ function jsonResponse(body, status = 200) {
 
 function shortError(error) {
   const message = String(error?.message || "Translation request failed");
-  if (message.includes("aborted") || error?.name === "AbortError") {
+  if (message.includes("aborted") || error?.name === "AbortError" || error?.name === "TimeoutError") {
     return "Provider timed out";
   }
   return message.slice(0, 120);

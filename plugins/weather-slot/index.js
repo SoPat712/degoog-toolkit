@@ -13,7 +13,7 @@ let externalFetch = (...args) => fetch(...args);
 let weatherCache = null;
 let inOtherLanguages = () => [];
 let hasPhrases = false;
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 5000;
 const FORECAST_CACHE_TTL_MS = 5 * 60 * 1000;
 
 function createExtensionCache(ctx, namespace, ttlMs) {
@@ -1098,13 +1098,16 @@ function _pick(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 
+// The limit runs until the answer has been read, not only until it starts.
 async function _fetchWithTimeout(fetcher, url, init = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const failed = (why) => console.warn(`[weather-slot] ${new URL(url).hostname} did not answer: ${why}`);
   try {
-    return await fetcher(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
+    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (response && !response.ok) failed(`HTTP ${response.status}`);
+    return response;
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${FETCH_TIMEOUT_MS / 1000} s` : error?.message || error);
+    throw error;
   }
 }
 

@@ -16,7 +16,8 @@ const PLUGIN_NAME = "Stocks";
 const CACHE_TTL_MS = 60 * 1000;
 const LIVE_CACHE_TTL_MS = 9 * 1000;
 const DEFAULT_LIVE_INTERVAL_MS = 10 * 1000;
-const REQUEST_TIMEOUT_MS = 8_000;
+// Yahoo is asked twice in a row before Stooq gets its turn, and degoog drops a card after 10 s.
+const REQUEST_TIMEOUT_MS = 3_000;
 const YAHOO_SEARCH_URL = "https://query1.finance.yahoo.com/v1/finance/search";
 const YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote";
 const YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart";
@@ -378,19 +379,16 @@ const EXCHANGE_LABELS = {
   PNK: "OTC",
 };
 
+// The limit runs until the answer has been read, not only until it starts.
 async function fetchWithTimeout(doFetch, url, init = {}) {
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : null;
-  const timeout = controller
-    ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-    : null;
+  const failed = (why) => console.warn(`[stocks] ${new URL(url).hostname} did not answer: ${why}`);
   try {
-    return await doFetch(url, {
-      ...init,
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-  } finally {
-    if (timeout) clearTimeout(timeout);
+    const response = await doFetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    if (response && !response.ok) failed(`HTTP ${response.status}`);
+    return response;
+  } catch (error) {
+    failed(error?.name === "TimeoutError" ? `nothing in ${REQUEST_TIMEOUT_MS / 1000} s` : error?.message || error);
+    throw error;
   }
 }
 
