@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { load } from "cheerio";
+import { advise, compareEngines, ENOUGH, searchParts } from "./advice.js";
 import { createStore, sharedStore, HOUR, LATENCY_EDGES } from "./store.js";
 import { authorize, basePath, sessionHeaders } from "./auth.js";
-import { createClearHandler, createDataHandler, command, interceptor, routes } from "./index.js";
+import { createClearHandler, createDataHandler, command, interceptor, plugin, routes, slot } from "./index.js";
 
 const run = extra => ({ engine: "Example", engineId: "example-engine", searchType: "web", page: 1, time: 100, resultCount: 10, status: "ok", cached: false, at: Date.now(), ...extra });
 const request = (headers = {}, path = "snapshot") => new Request(`https://search.example/api/plugin/installed-id/${path}`, { headers });
@@ -425,7 +426,7 @@ test("native capability lifecycle loads saved configuration and can pause record
 test("localized labels preserve interactive controls and required dashboard elements", async () => {
   const $ = load(await readFile(new URL("./template.html", import.meta.url), "utf8"));
   assert.equal($("[data-eq-text]").find("button, input, select, textarea, a").length, 0);
-  for (const attr of ["refresh", "export", "clear", "type", "sort", "search", "live", "rows", "summary", "access", "locked", "content", "plot", "chart", "tooltip"]) {
+  for (const attr of ["refresh", "export", "clear", "type", "sort", "search", "live", "rows", "summary", "advice", "access", "locked", "content", "plot", "chart", "tooltip"]) {
     assert.equal($(`[data-eq-${attr}]`).length, 1, attr);
   }
   assert.equal($(".eq-dashboard__select").length, 2);
@@ -486,4 +487,155 @@ test('failure labels stay on one line and get the room for it', async () => {
   assert.match(css, /\.eq-dashboard__status \{[^}]*white-space: nowrap/);
   // Long labels ("Превышен лимит запросов · 429") need a phone row of their own.
   assert.match(css, /td:is\(:first-child, :last-child\) \{ grid-column: 1 \/ -1; \}/);
+});
+
+const found = (title, sources, extra) => ({ title, url: "https://example.com/page", snippet: "", sources, ...extra });
+
+test("a search is cut into the parts a fitting result would hold", () => {
+  assert.deepEqual(searchParts("how to season a cast iron pan"), ["seas", "cast", "iron"]);
+  assert.deepEqual(searchParts("ps5 vs xbox"), ["xbox"]);
+  assert.deepEqual(searchParts("uk vat"), ["uk", "vat"]);
+  assert.deepEqual(searchParts("Crème brûlée site:example.com -vanilla"), ["crem", "brul"]);
+  assert.deepEqual(searchParts("東京 天気"), ["東京", "天気"]);
+  assert.deepEqual(searchParts("  "), []);
+});
+
+test("engines are compared by what they share and what has nothing to do with the search", () => {
+  const counts = compareEngines("cast iron pan", [
+    found("Seasoning cast iron", ["Alpha", "Beta", "Degoog"]),
+    found("Irons and more", ["Alpha", "Degoog"]),
+    found("A singing contest", ["Gamma"]),
+    found("Video", ["Gamma"], { url: "https://example.com/cast%20iron" }),
+    found("Only remembered", ["Degoog"]),
+    { sources: null }, null,
+  ]);
+  assert.deepEqual(counts, [
+    { name: "Alpha", seen: 2, alone: 1, off: 0, shared: { Beta: 1 } },
+    { name: "Beta", seen: 1, alone: 0, off: 0, shared: { Alpha: 1 } },
+    { name: "Gamma", seen: 2, alone: 2, off: 1, shared: {} },
+  ]);
+  assert.deepEqual(compareEngines("pan", undefined), []);
+});
+
+const figures = (name, extra) => ({ name, live: 50, ok: 50, failRate: 0, emptyRate: 0, avgMs: 800, statuses: { ok: 50 }, ...extra });
+const counted = (name, extra) => ({ name, searches: 50, seen: 500, alone: 300, off: 10, shared: {}, ...extra });
+
+test("each kind of trouble gets one clear suggestion", () => {
+  const rows = [figures("Good"), figures("Fine"), figures("Blocked", { ok: 10, failRate: 80, statuses: { ok: 10, captcha: 30, timeout: 10 } }),
+    figures("Silent", { emptyRate: 90 }), figures("Late", { avgMs: 4000 }), figures("Astray")];
+  const engines = [counted("Good"), counted("Fine"), counted("Late"), counted("Astray", { off: 400 })];
+  assert.deepEqual(advise(rows, engines), [
+    { engine: "Blocked", kind: "failing", rate: 80, reason: "captcha" },
+    { engine: "Silent", kind: "empty", rate: 90 },
+    { engine: "Astray", kind: "unrelated", rate: 80, others: 2 },
+    { engine: "Late", kind: "slow", ms: 4000, others: 800 },
+  ]);
+  assert.deepEqual(advise([figures("Good"), figures("Fine")], [counted("Good"), counted("Fine")]), []);
+});
+
+test("nothing is suggested on too few searches, or when every engine misses", () => {
+  const few = ENOUGH - 1;
+  assert.deepEqual(advise([figures("Blocked", { live: few, failRate: 100, statuses: { blocked: few } })], [counted("Good"), counted("Astray", { searches: few, off: 500 })]), []);
+  assert.deepEqual(advise([], [counted("One", { off: 300 }), counted("Two", { off: 300 })]), []);
+});
+
+test("of engines that find the same, one always stays", () => {
+  const twins = [counted("One", { alone: 0, shared: { Two: 500 } }), counted("Two", { alone: 0, shared: { One: 500 } })];
+  assert.deepEqual(advise([figures("One"), figures("Two", { failRate: 10 })], twins), [{ engine: "Two", kind: "copy", rate: 100, other: "One" }]);
+  const three = ["A", "B", "C"].map((name, _, all) => counted(name, { alone: 0, shared: Object.fromEntries(all.filter(other => other !== name).map(other => [other, 500])) }));
+  assert.equal(advise([], three).length, 2);
+  // Covered by several others, none of which would be enough alone.
+  const circle = ["A", "B", "C", "D"].map((name, _, all) => counted(name, { alone: 0, shared: Object.fromEntries(all.filter(other => other !== name).map(other => [other, 200])) }));
+  assert.deepEqual(advise([], circle).map(item => item.kind), ["covered"]);
+});
+
+test("comparisons are added up per search type, saved as counts only, and cleared with the history", async t => {
+  const clock = { at: Date.UTC(2026, 11, 1, 12, 5) };
+  const { store, directory } = await fixture(t, { now: () => clock.at });
+  for (let i = 0; i < ENOUGH; i++) {
+    for (const engine of ["Alpha", "Beta", "Gamma"]) store.record(run({ engine, engineId: engine, searchType: "videos" }));
+    assert.equal(store.compare("PRIVATE_QUERY pans", [found("PRIVATE_TITLE pans", ["Alpha", "Beta"], { url: "https://secret.example/pans" }), found("Pans", ["Alpha"]), found("Songs", ["Gamma"]), found("Dances", ["Gamma"])]), true);
+    clock.at += 1000;
+  }
+  const { advice } = store.snapshot();
+  assert.equal(advice.searches, ENOUGH); assert.equal(advice.needed, ENOUGH);
+  assert.deepEqual(advice.items, [
+    { engine: "Gamma", kind: "unrelated", rate: 100, others: 0, type: "videos" },
+    { engine: "Beta", kind: "copy", rate: 100, other: "Alpha", type: "videos" },
+  ]);
+  assert.deepEqual(store.snapshot({ type: "images" }).advice, { items: [], searches: 0, needed: ENOUGH });
+  await store.flush();
+  assert.doesNotMatch(await readFile(store.file, "utf8"), /PRIVATE_|secret\.example|Songs/);
+  const copy = createStore({ directory, now: () => clock.at }); await copy.load();
+  assert.deepEqual(copy.snapshot().advice, advice);
+
+  // An engine that was turned off drops off the list once the others have moved on.
+  clock.at += 10 * 60_000;
+  for (const engine of ["Alpha", "Beta"]) copy.record(run({ engine, engineId: engine, searchType: "videos" }));
+  assert.deepEqual(copy.snapshot().advice.items.map(item => item.engine), ["Beta"]);
+  await copy.close();
+
+  assert.equal(store.compare("pans", [found("Pans", ["Alpha"])]), false, "one engine has nothing to be compared with");
+  await store.clear();
+  assert.equal(store.snapshot().advice.searches, 0);
+});
+
+test("comparisons follow the retention setting and stay few however long it is", async t => {
+  let clock = Date.UTC(2026, 11, 1);
+  const { store } = await fixture(t, { now: () => clock });
+  store.configure({ retentionHours: "336" });
+  for (let hour = 0; hour < 400; hour++) {
+    store.record(run({ engine: "Alpha" })); store.compare("pans", [found("Pans", ["Alpha", "Beta"])]);
+    clock += HOUR;
+  }
+  await store.flush();
+  const saved = JSON.parse(await readFile(store.file, "utf8")).compared;
+  assert.ok(saved.length <= 25, String(saved.length));
+  assert.ok(saved.every(part => part.at >= clock - 337 * HOUR));
+});
+
+test("an unreadable comparison is left out and the history still opens", async t => {
+  const { store, directory } = await fixture(t);
+  store.record(run({ engine: "Alpha" })); store.compare("pans", [found("Pans", ["Alpha", "Beta"])]); await store.flush();
+  const data = JSON.parse(await readFile(store.file, "utf8"));
+  data.compared.push({ type: "web", at: 5 }, null, { ...data.compared[0], engines: [{ name: "Broken", searches: -1 }] });
+  await writeFile(store.file, JSON.stringify(data));
+  const copy = createStore({ directory }); await copy.load();
+  assert.equal(copy.snapshot().storage.ready, true); assert.equal(copy.snapshot().summary.live, 1); assert.equal(copy.snapshot().advice.searches, 2);
+  // History saved before engines were compared.
+  delete data.compared; for (const entry of data.entries) delete entry.last;
+  await writeFile(store.file, JSON.stringify(data));
+  const older = createStore({ directory }); await older.load();
+  assert.equal(older.snapshot().summary.live, 1); assert.equal(older.snapshot().advice.searches, 0);
+  await copy.close(); await older.close();
+});
+
+test("the comparing card shows nothing, shares the recorder's row and stops with it", async t => {
+  const base = await mkdtemp(join(tmpdir(), "engine-quality-slot-"));
+  const previous = process.env.DEGOOG_DATA_DIR;
+  process.env.DEGOOG_DATA_DIR = base;
+  t.after(async () => {
+    interceptor.configure({ disabled: "" });
+    if (previous === undefined) delete process.env.DEGOOG_DATA_DIR; else process.env.DEGOOG_DATA_DIR = previous;
+    await rm(base, { recursive: true, force: true });
+  });
+  assert.equal(slot.id, plugin.id); assert.equal(slot.waitForResults, true); assert.equal(slot.isClientExposed, false);
+  assert.equal(slot.settingsSchema, undefined);
+  command.configure({}); interceptor.configure({ disabled: "" });
+  assert.equal(slot.trigger("cast iron pan"), true);
+  assert.equal(slot.trigger("!eq"), false); assert.equal(slot.trigger("x".repeat(5000)), false);
+  assert.deepEqual(await slot.execute("pans", { results: [found("Pans", ["Alpha", "Beta"])] }), { title: "", html: "" });
+  assert.deepEqual(await slot.execute("pans", {}), { title: "", html: "" });
+  interceptor.configure({ disabled: "true" }); assert.equal(slot.trigger("cast iron pan"), false);
+
+  // A recorder paused under its old name stays paused until the new switch is used.
+  const context = { pluginId: "installed-id", apiBase: "/api/plugin/installed-id", template: "" };
+  const settings = join(base, "plugin-settings.json");
+  await writeFile(settings, JSON.stringify({ "interceptor-installed-id": { disabled: "true" } }));
+  interceptor.configure({ disabled: "" });
+  await interceptor.init(context); interceptor.configure({});
+  assert.equal(slot.trigger("cast iron pan"), false);
+  interceptor.configure({ disabled: "" }); assert.equal(slot.trigger("cast iron pan"), true);
+  await writeFile(settings, JSON.stringify({ "interceptor-installed-id": { disabled: "true" }, [plugin.id]: { disabled: "" } }));
+  await interceptor.init(context); assert.equal(slot.trigger("cast iron pan"), true);
 });

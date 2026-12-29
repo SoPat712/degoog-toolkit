@@ -2,12 +2,16 @@ import { constants } from "node:fs";
 import { open, mkdir, lstat, rename, unlink, chmod } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { advise, compareEngines, ENOUGH } from "./advice.js";
 
 export const HOUR = 3_600_000;
 export const LATENCY_EDGES = [100, 250, 500, 1000, 1500, 2000, 3000, 5000, 10000, 30000, 60000, 600000];
 export const STATUSES = ["ok", "blocked", "rate_limited", "captcha", "parse_error", "timeout", "network", "interstitial", "unknown"];
 export const WINDOWS = { "1h": HOUR, "6h": 6 * HOUR, "24h": 24 * HOUR, "48h": 48 * HOUR, "7d": 168 * HOUR };
 const MAX_ENTRIES = 256;
+const MAX_COMPARED = 64;
+// An engine that sat out the searches of the last minutes was turned off; saying so again would be noise.
+const STILL_ON_MS = 5 * 60_000;
 const MAX_BYTES = 32 * 1024 * 1024;
 const FLUSH_MS = 5000;
 const shared = new Map();
@@ -51,6 +55,28 @@ function metrics(bucket) {
   };
 }
 
+// Comparisons are extra: an unreadable one is left out rather than stopping the history.
+function readComparison(saved) {
+  const type = clean(saved?.type, 64);
+  if (!type || !counter(saved.at) || saved.at % HOUR || !counter(saved.searches) || !Array.isArray(saved.engines)) return null;
+  const engines = new Map();
+  for (const engine of saved.engines.slice(0, MAX_COMPARED)) {
+    const name = clean(engine?.name, 160);
+    if (!name || !["searches", "seen", "alone", "off", "last"].every(key => counter(engine[key])) || engine.alone > engine.seen || engine.off > engine.seen) continue;
+    const shared = Object.fromEntries(Object.entries(engine.shared || {}).filter(([other, count]) => clean(other, 160) === other && counter(count) && count <= engine.seen).slice(0, MAX_COMPARED));
+    engines.set(name, { name, searches: engine.searches, seen: engine.seen, alone: engine.alone, off: engine.off, last: engine.last, shared });
+  }
+  return { type, at: saved.at, searches: saved.searches, engines };
+}
+
+function addComparison(target, engine) {
+  const sum = target.get(engine.name) || { name: engine.name, searches: 0, seen: 0, alone: 0, off: 0, last: 0, shared: {} };
+  for (const key of ["searches", "seen", "alone", "off"]) sum[key] += engine[key];
+  sum.last = Math.max(sum.last, engine.last);
+  for (const [name, count] of Object.entries(engine.shared)) sum.shared[name] = (sum.shared[name] || 0) + count;
+  target.set(engine.name, sum);
+}
+
 function validBucket(b) {
   return b && counter(b.at) && b.at % HOUR === 0 && fields.every(k => number(b[k])) && number(b.max)
     && ["live", "cached", "failed", "ok", "empty", "results"].every(k => counter(b[k]))
@@ -64,6 +90,7 @@ function validBucket(b) {
 export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = {}) {
   const file = join(directory, "history.json");
   const entries = new Map();
+  let compared = [];
   // Core loads history in init() and only then calls configure() with the saved
   // retention, so nothing is pruned until that setting has arrived (#23).
   let retentionHours = 48, configured = false, startedAt = now(), savedAt = null, loaded = false, loadPromise;
@@ -78,6 +105,8 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       if (entry.lastFailure?.at < cutoff) entry.lastFailure = null;
       if (!entry.buckets.size) entries.delete(key);
     }
+    const kept = compared.filter(part => part.at >= cutoff);
+    if (kept.length !== compared.length) { compared = kept; revision++; }
   }
 
   function schedule() {
@@ -112,8 +141,9 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
               ? { at: last.at, status: last.status, httpStatus: Number.isInteger(last.httpStatus) && last.httpStatus >= 100 && last.httpStatus <= 599 ? last.httpStatus : null } : null;
             const key = keyFor(entry.id, entry.type);
             if (entries.has(key)) throw new Error("duplicate engine history");
-            entries.set(key, { id: entry.id, name: clean(entry.name, 160), type: clean(entry.type, 64), buckets, lastFailure });
+            entries.set(key, { id: entry.id, name: clean(entry.name, 160), type: clean(entry.type, 64), last: counter(entry.last) ? entry.last : Math.max(...buckets.keys()), buckets, lastFailure });
           }
+          compared = (Array.isArray(data.compared) ? data.compared : []).map(readComparison).filter(Boolean);
           startedAt = data.startedAt; savedAt = data.savedAt;
           dropped = counter(data.dropped) ? data.dropped : 0;
         } catch (error) {
@@ -121,7 +151,7 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
         } finally { await handle?.close(); }
         loaded = true; prune(); schedule();
       } catch {
-        entries.clear(); storageError = "History could not be opened safely. Recording is paused; the existing file has been preserved.";
+        entries.clear(); compared = []; storageError = "History could not be opened safely. Recording is paused; the existing file has been preserved.";
       }
     })();
     return loadPromise;
@@ -134,9 +164,10 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
     prune(); schedule();
   }
 
-  function serialize(start = startedAt, saved = savedAt, droppedCount = dropped, history = entries) {
+  function serialize(start = startedAt, saved = savedAt, droppedCount = dropped, history = entries, comparisons = compared) {
     return JSON.stringify({ version: 1, startedAt: start, savedAt: saved, dropped: droppedCount,
-      entries: [...history.values()].map(e => ({ ...e, buckets: [...e.buckets.values()] })) });
+      entries: [...history.values()].map(e => ({ ...e, buckets: [...e.buckets.values()] })),
+      compared: comparisons.map(part => ({ ...part, engines: [...part.engines.values()] })) });
   }
 
   async function atomicWrite(body) {
@@ -170,8 +201,8 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
     let entry = entries.get(key);
     if (!entry && entries.size >= MAX_ENTRIES) { prune(); }
     if (!entry && entries.size >= MAX_ENTRIES) { dropped++; revision++; schedule(); return false; }
-    if (!entry) { entry = { id, name, type, buckets: new Map(), lastFailure: null }; entries.set(key, entry); }
-    entry.name = name;
+    if (!entry) { entry = { id, name, type, last: at, buckets: new Map(), lastFailure: null }; entries.set(key, entry); }
+    entry.name = name; entry.last = at;
     const hour = Math.floor(at / HOUR) * HOUR;
     let bucket = entry.buckets.get(hour);
     if (!bucket) { bucket = blank(hour); entry.buckets.set(hour, bucket); }
@@ -189,6 +220,55 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       }
     }
     revision++; schedule(); return true;
+  }
+
+  // degoog doesn't tell a card which tab it is on, but its engines have just reported in.
+  function typeOf(names) {
+    let latest = null;
+    for (const entry of entries.values()) if (names.has(entry.name) && entry.last >= (latest?.last ?? 0)) latest = entry;
+    return latest?.type || "web";
+  }
+
+  /** Adds up how the engines of one finished search compare. The search and its results are not kept. */
+  function compare(query, results) {
+    if (!loaded || clearing) return false;
+    const engines = compareEngines(query, results).map(engine => ({ ...engine, name: clean(engine.name, 160) })).filter(engine => engine.name);
+    if (engines.length < 2) return false;
+    const last = now(), type = typeOf(new Set(engines.map(engine => engine.name)));
+    // Never more than some 25 parts, however long the history is kept.
+    const span = Math.max(1, Math.floor(retentionHours / 24)) * HOUR, at = Math.floor(last / span) * span;
+    let part = compared.find(saved => saved.at === at && saved.type === type);
+    if (!part) { part = { type, at, searches: 0, engines: new Map() }; compared.push(part); }
+    part.searches++;
+    for (const engine of engines) {
+      if (part.engines.has(engine.name) || part.engines.size < MAX_COMPARED) addComparison(part.engines, { ...engine, searches: 1, last });
+    }
+    revision++; schedule(); return true;
+  }
+
+  // Suggestions look at everything that is kept: a short period rarely has enough searches.
+  function advice(type) {
+    const types = new Set([...entries.values()].map(entry => entry.type)), items = [];
+    let searches = 0;
+    for (const each of types) {
+      if (type !== "all" && each !== type) continue;
+      const parts = compared.filter(part => part.type === each), engines = new Map();
+      for (const part of parts) for (const engine of part.engines.values()) addComparison(engines, engine);
+      searches = Math.max(searches, parts.reduce((sum, part) => sum + part.searches, 0));
+      const own = [...entries.values()].filter(entry => entry.type === each);
+      const lastSearch = Math.max(...own.map(entry => entry.last)), lastCompared = Math.max(0, ...[...engines.values()].map(engine => engine.last));
+      const reported = new Map(own.map(entry => [entry.name, entry]));
+      const isOn = engine => reported.has(engine.name) ? reported.get(engine.name).last >= lastSearch - STILL_ON_MS : engine.last >= lastCompared - 24 * HOUR;
+      const rows = own.filter(isOn).map(entry => {
+        const bucket = blank(0);
+        for (const b of entry.buckets.values()) merge(bucket, b);
+        return { name: entry.name, ...metrics(bucket) };
+      });
+      const on = [...engines.values()].filter(isOn), names = new Set(on.map(engine => engine.name));
+      for (const engine of on) engine.shared = Object.fromEntries(Object.entries(engine.shared).filter(([name]) => names.has(name)));
+      items.push(...advise(rows, on).map(item => ({ ...item, type: each })));
+    }
+    return { items, searches, needed: ENOUGH };
   }
 
   async function flush() {
@@ -219,11 +299,11 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       if (!loaded) throw new Error("History is not loaded");
       const nextStartedAt = Math.max(now(), startedAt + 1);
       const timestamp = now();
-      const body = serialize(nextStartedAt, timestamp, 0, new Map());
+      const body = serialize(nextStartedAt, timestamp, 0, new Map(), []);
       if (Buffer.byteLength(body) > MAX_BYTES) throw new Error("history capacity exceeded");
       try { await atomicWrite(body); }
       catch { storageError = "History could not be saved. New statistics are still in memory; check the server storage."; throw new Error("history clear failed"); }
-      entries.clear();
+      entries.clear(); compared = [];
       startedAt = nextStartedAt;
       savedAt = timestamp;
       dropped = 0;
@@ -261,11 +341,11 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
     return { version: 1, generatedAt: now(), startedAt, savedAt, window: requested, retentionHours,
       windowClamped: WINDOWS[requested] > duration, type, types: [...types].sort(),
       storage: { ready: loaded, pending: revision !== savedRevision, error: storageError, errorCode: storageError ? loaded ? "write_error" : "read_error" : null, dropped },
-      summary: metrics(sum), rows,
+      summary: metrics(sum), rows, advice: advice(type),
       trend: [...trend.values()].sort((a, b) => a.at - b.at).map(b => ({ at: b.at, live: b.live, failed: b.failed, cached: b.cached })),
     };
   }
 
   async function close() { if (timer) { clearTimeout(timer); timer = null; } await flush(); if (timer) { clearTimeout(timer); timer = null; } }
-  return { load, configure, record, flush, clear, snapshot, close, file };
+  return { load, configure, record, compare, flush, clear, snapshot, close, file };
 }

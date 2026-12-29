@@ -59,7 +59,12 @@
 .eq-dashboard__metric { padding: 1.1rem; background: var(--eq-surface); border-radius: var(--eq-radius); min-width: 0; }
 .eq-dashboard__metric > * { display: block; }
 .eq-dashboard__metric-value { font-size: 1.75rem; font-weight: 400; line-height: 1.2; margin: .35rem 0 .2rem; font-variant-numeric: tabular-nums; }
-.eq-dashboard__activity { padding: 1rem 1.1rem; border-radius: var(--eq-radius); background: var(--eq-surface); margin-bottom: 1.5rem; }
+.eq-dashboard__activity, .eq-dashboard__advice { padding: 1rem 1.1rem; border-radius: var(--eq-radius); background: var(--eq-surface); margin-bottom: 1.5rem; }
+.eq-dashboard__advice .eq-dashboard__section-heading { margin-bottom: 0; }
+.eq-dashboard__advice ul { list-style: none; margin: 0; padding: 0; }
+.eq-dashboard__advice li { padding: .5rem 0; font-size: .875rem; overflow-wrap: anywhere; }
+.eq-dashboard__advice li + li { border-top: 1px solid var(--eq-divider); }
+.eq-dashboard__advice strong { font-weight: 500; }
 .eq-dashboard__section-heading { justify-content: space-between; gap: .4rem; margin-bottom: 1rem; }
 .eq-dashboard__section-heading h3 { color: var(--text-secondary); font-size: .75rem; font-weight: 400; }
 .eq-dashboard__legend { display: inline-block; height: .5rem; width: .5rem; border-radius: 50%; margin-inline: .35rem .2rem; background: var(--primary); }

@@ -67,6 +67,19 @@
     "connectionError": "Impossibile caricare la cronologia dei motori.",
     "storageReadError": "Impossibile aprire la cronologia in modo sicuro. La registrazione è in pausa; il file esistente è stato conservato.",
     "storageWriteError": "Impossibile salvare la cronologia. Le nuove statistiche sono ancora in memoria; controlla il sistema di archiviazione del server.",
+    "advice": {
+      "title": "Suggerimenti",
+      "turnOff": "Disattiva {engine}",
+      "check": "Controlla {engine}",
+      "failing": "Il {rate} delle sue richieste non riesce. Il motivo più comune: {reason}.",
+      "empty": "Risponde, ma il {rate} delle sue risposte è vuoto.",
+      "unrelated": "Il {rate} dei suoi risultati non ha nessuna parola in comune con la ricerca. Per gli altri motori è il {others}.",
+      "copy": "Il {rate} dei suoi risultati arriva anche da {other}.",
+      "covered": "Il {rate} dei suoi risultati arriva anche dagli altri tuoi motori.",
+      "slow": "Impiega in media {time}. Gli altri motori impiegano {others}.",
+      "waiting": "I suggerimenti iniziano dopo {needed} ricerche. Finora: {count}.",
+      "none": "Niente da cambiare. Ogni motore aggiunge qualcosa."
+    },
     "statuses": {
       "timeout": "Tempo scaduto",
       "blocked": "Bloccata",

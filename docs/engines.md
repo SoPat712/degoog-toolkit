@@ -161,7 +161,7 @@ Open **Engine Performance** beside the results. It names every engine, with its 
 
 An engine that answers with nothing isn't broken. The small ones simply don't know everything.
 
-The [Engine Quality Dashboard](plugins/searching.md#engine-quality-dashboard) shows the same over hours or days, so you can see which engine isn't worth keeping.
+The [Engine Quality Dashboard](plugins/searching.md#engine-quality-dashboard) shows the same over hours or days, and suggests which engine isn't worth keeping.
 
 ## Choosing a connection method
 

@@ -67,6 +67,19 @@
     "connectionError": "Impossible de charger l’historique des moteurs.",
     "storageReadError": "L’historique n’a pas pu être ouvert en toute sécurité. L’enregistrement est en pause ; le fichier existant a été conservé.",
     "storageWriteError": "L’historique n’a pas pu être enregistré. Les nouvelles statistiques sont toujours en mémoire ; vérifiez le stockage du serveur.",
+    "advice": {
+      "title": "Suggestions",
+      "turnOff": "Désactiver {engine}",
+      "check": "Vérifier {engine}",
+      "failing": "{rate} de ses requêtes échouent. Raison la plus fréquente : {reason}.",
+      "empty": "Il répond, mais {rate} de ses réponses sont vides.",
+      "unrelated": "{rate} de ses résultats n’ont aucun mot en commun avec la recherche. Pour les autres moteurs, c’est {others}.",
+      "copy": "{rate} de ses résultats viennent aussi de {other}.",
+      "covered": "{rate} de ses résultats viennent aussi de vos autres moteurs.",
+      "slow": "Il met {time} en moyenne. Les autres moteurs mettent {others}.",
+      "waiting": "Les suggestions commencent après {needed} recherches. Pour l’instant : {count}.",
+      "none": "Rien à changer. Chaque moteur apporte quelque chose."
+    },
     "statuses": {
       "timeout": "Délai d’attente dépassé",
       "blocked": "Bloquée",

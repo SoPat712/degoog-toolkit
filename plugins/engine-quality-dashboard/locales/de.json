@@ -67,6 +67,19 @@
     "connectionError": "Der Suchmaschinenverlauf konnte nicht geladen werden.",
     "storageReadError": "Der Verlauf konnte nicht sicher geöffnet werden. Die Aufzeichnung ist pausiert; die vorhandene Datei wurde beibehalten.",
     "storageWriteError": "Der Verlauf konnte nicht gespeichert werden. Neue Statistiken befinden sich weiterhin im Arbeitsspeicher; prüfe den Serverspeicher.",
+    "advice": {
+      "title": "Vorschläge",
+      "turnOff": "{engine} ausschalten",
+      "check": "{engine} prüfen",
+      "failing": "{rate} der Anfragen schlagen fehl. Häufigster Grund: {reason}.",
+      "empty": "Antwortet zwar, aber {rate} der Antworten sind leer.",
+      "unrelated": "{rate} der Ergebnisse haben kein Wort mit der Suche gemeinsam. Bei den anderen Suchmaschinen sind es {others}.",
+      "copy": "{rate} der Ergebnisse kommen auch von {other}.",
+      "covered": "{rate} der Ergebnisse kommen auch von deinen anderen Suchmaschinen.",
+      "slow": "Braucht im Schnitt {time}. Die anderen Suchmaschinen brauchen {others}.",
+      "waiting": "Vorschläge gibt es ab {needed} Suchen. Bisher: {count}.",
+      "none": "Nichts zu ändern. Jede Suchmaschine trägt etwas bei."
+    },
     "statuses": {
       "timeout": "Zeitüberschreitung",
       "blocked": "Blockiert",

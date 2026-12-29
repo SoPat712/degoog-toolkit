@@ -67,6 +67,19 @@
     "connectionError": "Não foi possível carregar o histórico dos motores.",
     "storageReadError": "Não foi possível abrir o histórico com segurança. O registro está pausado; o arquivo existente foi preservado.",
     "storageWriteError": "Não foi possível salvar o histórico. As novas estatísticas ainda estão na memória; verifique o armazenamento do servidor.",
+    "advice": {
+      "title": "Sugestões",
+      "turnOff": "Desative {engine}",
+      "check": "Verifique {engine}",
+      "failing": "{rate} dos seus pedidos falham. O motivo mais comum: {reason}.",
+      "empty": "Responde, mas {rate} das suas respostas vêm vazias.",
+      "unrelated": "{rate} dos seus resultados não têm nenhuma palavra em comum com a busca. Nos outros motores são {others}.",
+      "copy": "{rate} dos seus resultados também vêm de {other}.",
+      "covered": "{rate} dos seus resultados também vêm dos seus outros motores.",
+      "slow": "Demora {time} em média. Os outros motores demoram {others}.",
+      "waiting": "As sugestões começam após {needed} buscas. Até agora: {count}.",
+      "none": "Nada a mudar. Todos os motores acrescentam algo."
+    },
     "statuses": {
       "timeout": "Tempo esgotado",
       "blocked": "Bloqueada",

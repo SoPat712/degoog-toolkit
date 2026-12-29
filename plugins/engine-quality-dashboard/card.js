@@ -68,7 +68,7 @@
     function clearPrivateView(message, showLogin) {
       hideActivity();
       snapshot = null; content.hidden = true; updateActions();
-      find("[data-eq-rows]").replaceChildren(); find("[data-eq-summary]").replaceChildren();
+      find("[data-eq-rows]").replaceChildren(); find("[data-eq-summary]").replaceChildren(); find("[data-eq-advice]").replaceChildren();
       find("[data-eq-chart]").replaceChildren(); find("[data-eq-saved]").textContent = "";
       locked.hidden = !showLogin; accessMessage(message, !showLogin);
     }
@@ -87,6 +87,23 @@
         metric(t("averageResponse"), duration(s.avgMs), t("p95Detail", { time: percentile(s.p95) })),
         metric(t("emptyReplies"), integer(s.empty), t("emptyDetail", { rate: percent(s.emptyRate) })),
       );
+    }
+
+    // The two kinds of advice: engines that can go, and engines that need a look.
+    const LOOK_AT = ["failing", "empty", "slow"];
+    function renderAdvice({ items = [], searches = 0, needed = 0 } = {}) {
+      const list = find("[data-eq-advice]");
+      if (!items.length) {
+        list.replaceChildren(node("li", "eq-dashboard__detail", searches < needed ? t("advice.waiting", { needed: integer(needed), count: integer(searches) }) : t("advice.none")));
+        return;
+      }
+      list.replaceChildren(...items.map(item => {
+        const line = node("li"), look = LOOK_AT.includes(item.kind);
+        const others = item.kind === "slow" ? duration(item.others) : percent(Math.round(item.others ?? 0));
+        line.append(node("strong", "", t(look ? "advice.check" : "advice.turnOff", { engine: item.engine })), node("span", "eq-dashboard__detail",
+          `${typeLabel(item.type)} · ${t(`advice.${item.kind}`, { rate: percent(Math.round(item.rate ?? 0)), others, other: item.other, time: duration(item.ms), reason: item.reason && t(`statuses.${item.reason}`) })}`));
+        return line;
+      }));
     }
 
     function hideActivity() {
@@ -232,7 +249,7 @@
       typeSelect.replaceChildren(node("option", "", t("allTypes")), ...types.map(type => { const option = node("option", "", typeLabel(type)); option.value = type; return option; }));
       typeSelect.options[0].value = "all"; typeSelect.value = typeValue;
       for (const button of root.querySelectorAll("[data-eq-window]")) button.setAttribute("aria-pressed", String(button.dataset.eqWindow === windowValue));
-      renderSummary(data); renderChart(data); renderRows();
+      renderSummary(data); renderAdvice(data.advice); renderChart(data); renderRows();
       const warnings = [data.storage.error ? t(data.storage.errorCode === "read_error" ? "storageReadError" : "storageWriteError") : "", !data.recording ? t("recordingPaused") : "",
         data.storage.dropped ? t("dropped", { count: integer(data.storage.dropped) }) : "",
         data.windowClamped ? t("retentionLimited", { hours: data.retentionHours }) : ""].filter(Boolean);

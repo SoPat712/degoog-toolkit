@@ -67,6 +67,19 @@
     "connectionError": "无法加载搜索引擎历史记录。",
     "storageReadError": "无法安全打开历史记录。记录已暂停，原有文件已保留。",
     "storageWriteError": "无法保存历史记录。新统计数据仍保留在内存中，请检查服务器存储。",
+    "advice": {
+      "title": "建议",
+      "turnOff": "关闭 {engine}",
+      "check": "检查 {engine}",
+      "failing": "{rate} 的请求失败。最常见的原因：{reason}。",
+      "empty": "有响应，但 {rate} 的响应没有结果。",
+      "unrelated": "{rate} 的结果与搜索没有任何相同的词。其他引擎为 {others}。",
+      "copy": "{rate} 的结果也来自 {other}。",
+      "covered": "{rate} 的结果也来自其他引擎。",
+      "slow": "平均耗时 {time}。其他引擎为 {others}。",
+      "waiting": "完成 {needed} 次搜索后开始给出建议。目前：{count} 次。",
+      "none": "无需更改。每个引擎都有贡献。"
+    },
     "statuses": {
       "timeout": "超时",
       "blocked": "被拦截",

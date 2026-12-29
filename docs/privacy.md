@@ -57,7 +57,7 @@ In your browser:
 On your server:
 
 - your settings and keys, in degoog's data folder
-- how fast and how reliable your engines are, if you use the [Engine Quality Dashboard](plugins/searching.md#engine-quality-dashboard). No searches, results or IP addresses
+- how fast and how reliable your engines are, and how many of their results are the same or unrelated, if you use the [Engine Quality Dashboard](plugins/searching.md#engine-quality-dashboard). No searches, results or IP addresses
 - answers from the services above, for minutes up to a week, so the same question isn't asked twice
 
 Clearing your browser's data for the search page removes the first list.

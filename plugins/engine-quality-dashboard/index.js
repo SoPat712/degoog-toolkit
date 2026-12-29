@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { sharedStore, WINDOWS } from "./store.js";
 import { authorize, basePath, jsonResponse } from "./auth.js";
@@ -6,6 +7,7 @@ let template = "", apiBase = "", store, initialized;
 let catalogs = {};
 let defaultWindow = "24h";
 let dashboardActive = false, recorderActive = false;
+const MAX_QUERY_LENGTH = 400;
 let allowWithoutPassword = false;
 const guard = request => authorize(request, { allowWithoutPassword });
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -105,19 +107,47 @@ const metadata = {
   ],
 };
 
-// degoog lists this hook as its own row and only gives a row an on/off switch
-// when it has a setting, so the info field is what makes that switch appear.
-// The switch is the one way to pause recording; saved history stays.
-export const interceptor = {
-  name: "Engine quality recorder", isClientExposed: false, priority: -100,
+// The recorder and the comparison below share this row and its switch, which is
+// the one way to pause recording; saved history stays.
+export const plugin = {
+  id: "engine-quality-recorder",
+  name: "Engine quality recorder",
   description: "Records how each search engine performs for the Engine quality dashboard (!eq). Turn it off to stop recording; saved history stays.",
+};
+
+// Up to version 1.3 the recorder kept its switch under its own name. A recorder that was
+// paused there has to stay paused until its new switch is used.
+async function pausedBefore(ctx) {
+  try {
+    const file = process.env.DEGOOG_PLUGIN_SETTINGS_FILE || join(process.env.DEGOOG_DATA_DIR || join(process.cwd(), "data"), "plugin-settings.json");
+    const saved = JSON.parse(await readFile(file, "utf8"));
+    return !saved[plugin.id] && String(saved[`interceptor-${ctx.pluginId}`]?.disabled) === "true";
+  } catch { return false; }
+}
+
+export const interceptor = {
+  name: plugin.name, description: plugin.description, isClientExposed: false, priority: -100,
   settingsSchema: [
-    { key: "recorderHelp", label: "What it records", type: "info", description: "For each search: which engines answered, how long they took, failures and result counts. Queries and result URLs are never recorded. Retention and the default period are set on the Engine quality dashboard row." },
+    { key: "recorderHelp", label: "What it records", type: "info", description: "For each search: which engines answered, how long they took, failures, result counts, and how many results another engine found too or share no word with the search. Queries and result URLs are never recorded. Retention and the default period are set on the Engine quality dashboard row." },
   ],
-  async init(ctx) { await init(ctx); recorderActive = true; },
-  configure(settings = {}) { recorderActive = settings.disabled !== "true"; },
+  async init(ctx) { await init(ctx); recorderActive = !(await pausedBefore(ctx)); },
+  // Without a saved switch, what init() found out about the old one stands.
+  configure(settings = {}) { if (settings.disabled !== undefined) recorderActive = String(settings.disabled) !== "true"; },
   async intercept(query) { return { query }; },
   observe(report) { if (dashboardActive && recorderActive) store?.record(report); },
+};
+
+// degoog hands the finished results to cards only, so this is a card that never
+// shows anything. Images are left out because degoog has no cards there.
+export const slot = {
+  id: plugin.id, name: plugin.name, description: plugin.description, isClientExposed: false,
+  position: "below-results", searchTypes: ["web", "news", "videos"], waitForResults: true,
+  init,
+  trigger(query) { return dashboardActive && recorderActive && query.length <= MAX_QUERY_LENGTH && !query.startsWith("!"); },
+  async execute(query, context) {
+    store?.compare(query, context?.results);
+    return { title: "", html: "" };
+  },
 };
 
 export const command = {

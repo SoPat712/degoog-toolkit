@@ -55,6 +55,8 @@ Shows how your search engines are doing: which ones answer, how fast, how many r
 
 You have to be signed in to degoog's settings to see it. **Clear history** starts from zero, and **Download JSON** saves a copy.
 
+**Suggestions** names the engines to turn off or look at, and says why: one that mostly fails, answers with nothing, is much slower than the others, finds the same as another engine, or brings results that share no word with your search. It starts after 20 searches and uses everything that is kept, whatever period you picked. Picture searches are only checked for failures and speed. An engine called `SearXNG:` and a name is turned off in your SearXNG, not in degoog.
+
 It has two rows under **Settings**, **Plugins**. The one called **Engine quality recorder** has a switch that pauses the counting.
 
 | Setting | What it does | Default |
@@ -63,4 +65,4 @@ It has two rows under **Settings**, **Plugins**. The one called **Engine quality
 | Default period | What you see first | 24h |
 | Open without an admin password | Only for a degoog that has no password at all. Anyone who can open your search page can then see and clear the numbers | Off |
 
-**Outside services:** none. Your server keeps counts and times. It never records what was searched, which results came back, or who asked.
+**Outside services:** none. Your server looks at each search's results to compare the engines, and keeps only counts and times. It never records what was searched, which results came back, or who asked.

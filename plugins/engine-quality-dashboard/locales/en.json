@@ -67,6 +67,19 @@
     "connectionError": "Could not load engine history.",
     "storageReadError": "History could not be opened safely. Recording is paused; the existing file has been preserved.",
     "storageWriteError": "History could not be saved. New statistics are still in memory; check the server storage.",
+    "advice": {
+      "title": "Suggestions",
+      "turnOff": "Turn off {engine}",
+      "check": "Check {engine}",
+      "failing": "{rate} of its requests fail. The most common reason: {reason}.",
+      "empty": "It answers, but {rate} of its answers are empty.",
+      "unrelated": "{rate} of its results share no word with the search. For the other engines it’s {others}.",
+      "copy": "{rate} of its results also come from {other}.",
+      "covered": "{rate} of its results also come from your other engines.",
+      "slow": "It takes {time} on average. The other engines take {others}.",
+      "waiting": "Suggestions start after {needed} searches. So far: {count}.",
+      "none": "Nothing to change. Every engine adds something."
+    },
     "statuses": {
       "timeout": "Timed out",
       "blocked": "Blocked",
