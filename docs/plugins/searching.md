@@ -57,7 +57,7 @@ You have to be signed in to degoog's settings to see it. **Clear history** start
 
 **Suggestions** names the engines to turn off or look at, and says why: one that mostly fails, answers with nothing, is much slower than the others, finds the same as another engine, or brings results that share no word with your search. It starts after 20 searches and uses everything that is kept, whatever period you picked. Picture searches are only checked for failures and speed. An engine called `SearXNG:` and a name is turned off in your SearXNG, not in degoog.
 
-It has two rows under **Settings**, **Plugins**. The one called **Engine quality recorder** has a switch that pauses the counting.
+To pause the counting, switch it off under **Settings**, **Plugins**. The numbers so far are kept, and `!eq` works again once you switch it back on. degoog 1.3 and older shows it there twice, and either switch pauses the counting.
 
 | Setting | What it does | Default |
 | --- | --- | --- |

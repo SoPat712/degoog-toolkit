@@ -43,16 +43,16 @@ An unsafe/corrupt history file is preserved and cannot be cleared through this U
 
 Settings
 --------
-Settings → Plugins shows two rows. The Engine quality recorder row's on/off
-switch pauses and resumes collection without deleting history; degoog keeps
-that hook on its own row, and only shows a switch on a row with a setting, so
-the row carries a short "What it records" note. The recorder is a passive
-interceptor: it never rewrites a query, changes settings, or runs searches.
-The Engine quality dashboard row holds the rest. Retention defaults to 48
+Settings → Plugins shows one Engine quality dashboard row. Its on/off switch
+pauses and resumes collection without deleting history, and turns !eq off with
+it. degoog 1.3 and older shows two rows with that name: one with a "What it
+records" note, whose switch leaves !eq on, and one with the settings below.
+The recorder is a passive interceptor: it never rewrites a query, changes
+settings, or runs searches. Retention defaults to 48
 hours and is capped at 336 hours; history is only pruned once the saved
 retention is known, so a restart keeps everything inside it. Default period
 controls the opening view. Open without an admin password is described under
-Access. Turning the dashboard row off also stops recording.
+Access. Turning off either row stops recording.
 
 Metrics
 -------

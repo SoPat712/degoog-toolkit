@@ -107,12 +107,13 @@ const metadata = {
   ],
 };
 
-// The recorder and the comparison below share this row and its switch, which is
-// the one way to pause recording; saved history stays.
+// The dashboard, the recorder and the comparison below share this row and its switch.
+// degoog 1.3 and older keeps the dashboard on a row of its own. The id is from when the
+// recorder had this row to itself; a new one would lose what people saved.
 export const plugin = {
   id: "engine-quality-recorder",
-  name: "Engine quality recorder",
-  description: "Records how each search engine performs for the Engine quality dashboard (!eq). Turn it off to stop recording; saved history stays.",
+  name: "Engine quality dashboard",
+  description: "Records how each search engine performs and shows it when you search !eq. Turn it off to stop recording; saved history stays.",
 };
 
 // Up to version 1.3 the recorder kept its switch under its own name. A recorder that was
