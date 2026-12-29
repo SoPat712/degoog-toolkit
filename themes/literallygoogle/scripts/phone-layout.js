@@ -6,6 +6,7 @@
     if (!page) return;
 
     const PHONE = window.matchMedia("(max-width: 767px)");
+    const CALM = window.matchMedia("(prefers-reduced-motion: reduce)");
     const HEAD_CLASS = "lg-phone";
     const ON_CLASS = "lg-compact";
     const SPLIT_CLASS = "lg-compact-split";
@@ -14,6 +15,7 @@
     const OPEN = "data-lg-open";
     const PLACE = "data-lg-row-place";
     const STATE = "data-compact-state";
+    const MOVING = "data-lg-moving";
     const LABEL = "data-compact-label";
     // search.js: what the visitor did with Engine Performance, and its setting.
     const ENGINES_CHOICE = "data-lg-sidebar-user-engine";
@@ -197,17 +199,71 @@
         panel.append(makeRow(text("readAll"), false));
     }
 
-    function toggle(row) {
-        const panel = row.closest(`[${KIND}]`);
-        if (!panel) return;
-        const open = !panel.hasAttribute(OPEN);
+    const heightOf = panel => panel.getBoundingClientRect().height;
+    const moves = new WeakMap();
+
+    function stopMove(panel) {
+        const move = moves.get(panel);
+        moves.delete(panel);
+        move?.cancel();
+        panel.removeAttribute(MOVING);
+    }
+
+    // The panel grows or shrinks to its new height. A closing one keeps its
+    // details in view on the way, so `done` is what hides them.
+    function startMove(panel, from, to, open, done) {
+        if (CALM.matches || Math.abs(from - to) < 1) {
+            done();
+            return;
+        }
+        const [time, easing] = getComputedStyle(page).getPropertyValue(open ? "--lg-sheet-in" : "--lg-sheet-out").trim().split(" ");
+        const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+        const move = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing, fill: "forwards" });
+        moves.set(panel, move);
+        panel.setAttribute(MOVING, open ? "open" : "closed");
+        move.onfinish = () => {
+            if (moves.get(panel) !== move) return;
+            done();
+            stopMove(panel);
+            // A closed answer's source takes the place of its last visible line.
+            if (!open) panel.querySelectorAll(".glance-link").forEach(link => link.animate([{ opacity: 0 }, { opacity: 1 }], 120));
+        };
+    }
+
+    function unfold(panel, row, open) {
         panel.toggleAttribute(OPEN, open);
-        row.setAttribute("aria-expanded", String(open));
         const kind = panel.getAttribute(KIND);
         if (kind === "answer") panel.querySelector(`[${LABEL}]`)?.setAttribute(STATE, open ? "open" : "closed");
         if (kind === "glance") row.firstElementChild.textContent = text(open ? "showLess" : "readAll");
+    }
+
+    function toggle(row) {
+        const panel = row.closest(`[${KIND}]`);
+        if (!panel) return;
+        const open = row.getAttribute("aria-expanded") !== "true";
+        const from = heightOf(panel);
+        stopMove(panel);
+        row.setAttribute("aria-expanded", String(open));
+        unfold(panel, row, open);
+        const to = heightOf(panel);
+        if (!open) unfold(panel, row, true);
+        startMove(panel, from, to, open, () => unfold(panel, row, open));
         // Charts, maps and carousels had no size while they were hidden.
         if (open) window.dispatchEvent(new Event("resize"));
+    }
+
+    // Core opens its own accordions, so those are measured around its click.
+    function followAccordion(event) {
+        const panel = event.target?.closest?.(".sidebar-accordion-toggle")?.parentElement;
+        if (!panel?.hasAttribute(KIND)) return;
+        const from = heightOf(panel);
+        const was = panel.classList.contains("open");
+        requestAnimationFrame(() => {
+            const open = panel.classList.contains("open");
+            if (open === was) return;
+            stopMove(panel);
+            startMove(panel, from, heightOf(panel), open, () => {});
+        });
     }
 
     /* ── Pictures ── */
@@ -347,6 +403,7 @@
         });
         page.querySelectorAll(`[${STATE}]`).forEach(node => node.removeAttribute(STATE));
         page.querySelectorAll(`[${KIND}]`).forEach(node => {
+            stopMove(node);
             for (const name of [KIND, OPEN, PLACE]) node.removeAttribute(name);
         });
     }
@@ -359,6 +416,7 @@
         const row = event.target?.closest?.(".lg-row");
         if (row) toggle(row);
     });
+    page.addEventListener("click", followAccordion, true);
 
     // The finger lands a moment before the tap counts.
     page.addEventListener("pointerdown", event => {
@@ -384,7 +442,7 @@
         const keyOf = node => node.getAttribute("data-slot-order") || node.getAttribute("data-slot");
         const all = kind => records.flatMap(record => [...record[kind]]).filter(node => node.nodeType === 1);
         for (const gone of all("removedNodes")) {
-            if (!gone.hasAttribute(OPEN) || gone.isConnected || !keyOf(gone)) continue;
+            if (!gone.hasAttribute(OPEN) || gone.getAttribute(MOVING) === "closed" || gone.isConnected || !keyOf(gone)) continue;
             all("addedNodes").find(next => next.isConnected && keyOf(next) === keyOf(gone))?.setAttribute(OPEN, "");
         }
     }

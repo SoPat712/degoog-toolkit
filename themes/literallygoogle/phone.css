@@ -593,6 +593,20 @@
     outline-offset: -2px;
 }
 
+/* On its way open or closed, a panel cuts off what doesn't fit yet. Core sizes
+   some panels by their flex basis, which would win over the moving height. */
+#results-page.lg-compact [data-lg-kind][data-lg-moving] {
+    box-sizing: border-box !important;
+    flex: none !important;
+    overflow: clip !important;
+}
+
+/* Core hides its panel's body on the tap; it stays until the panel has closed. */
+#results-page.lg-compact [data-lg-kind][data-lg-moving="closed"] > .sidebar-accordion-body {
+    display: block !important;
+    max-height: none !important;
+}
+
 /* The row that ends a card: a full-width line above, details below. */
 #results-page.lg-compact [data-compact-state] {
     padding-bottom: 0 !important;

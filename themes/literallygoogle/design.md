@@ -444,8 +444,8 @@ Slow or failed images must not hide result text or collapse its reserved space.
 | --- | --- | --- |
 | `--lg-motion-state` (`120ms`) | ease | Hover, toggle, chevron, pill state |
 | `--lg-motion-appear` (`180ms`) | ease | Toasts, lightbox |
-| `--lg-sheet-in` (`220ms`) | ease-out | Bottom sheets and their scrim, opening |
-| `--lg-sheet-out` (`200ms`) | ease-in | Bottom sheets and their scrim, closing |
+| `--lg-sheet-in` (`220ms`) | ease-out | Bottom sheets and their scrim, phone rows, opening |
+| `--lg-sheet-out` (`200ms`) | ease-in | Bottom sheets and their scrim, phone rows, closing |
 | `280ms` | ease | Docked image preview, closing |
 | `320ms` | cubic-bezier(.2, .8, .2, 1) | Single image-filter surface width/height |
 | `140–240ms` | ease | Filter content opacity/translation |
@@ -453,6 +453,8 @@ Slow or failed images must not hide result text or collapse its reserved space.
 New rules use these variables instead of their own times. LiterallyApple uses `--la-duration` and `--la-ease` for the first two and has the same sheet variables.
 
 **Bottom sheets:** Sources and About this result (phones) and the image preview (below 1000px) are the same kind of sheet: a grab handle, a slide up and down with no fade, and a drag down from the top of their content that closes them. `search.js` owns this (`setSheetScrim`, `wireSheetSwipe`) and shares it with `result-about.js` through `window.LgSheets`. A long drag slides on from the finger; a short one springs back. The image preview has no scrim, so the grid behind it stays usable.
+
+**Phone rows:** a row, a card's details and the quick answer grow to their new height and shrink back, and what is below moves along. `phone-layout.js` measures both heights and animates the panel between them (`data-lg-moving` while it does, which also cuts off what doesn't fit yet). A closing panel keeps its details until it has closed. A second tap turns it round from where it is. Core opens its own accordions, so those are measured around its click. Reduced motion skips all of it.
 
 Philosophy: quick feedback on controls; slower only for spatial hierarchy (drawers, FAB morph). Motion should support hierarchy, not call attention to itself.
 

@@ -106,8 +106,10 @@ try {
   assert.match(await tab.locator(`${other} > .lg-row`).innerText(), /^Release feed/);
   assert.equal(await height(tab, other), 44);
   await tab.locator(`${other} > .lg-row`).click();
+  await settle(tab);
   assert.ok((await height(tab, other)) > 600);
   await tab.locator(`${other} > .lg-row`).press("Enter");
+  await settle(tab);
   assert.equal(await height(tab, other), 44);
   assert.ok(await tab.locator("#small").isVisible());
 
@@ -266,8 +268,55 @@ try {
   }));
   assert.ok(link.right <= button.left + 8, `the source runs under its button: ${link.right}, ${button.left}`);
   await answer.locator("#at-a-glance .lg-row").click();
+  await settle(answer);
   assert.ok((await height(answer, "#at-a-glance > *")) > closed + 60);
   assert.equal(await answer.locator("#at-a-glance .lg-row").innerText(), "Show less");
+
+  // Rows grow and shrink to their new height, turn round on a second tap, and
+  // switch at once for people who asked for less motion. Core sizes some panels
+  // by their flex basis and opens its own accordions.
+  const moving = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
+  await moving.setContent(page.replace("</style>", ".results-slot-panel { flex: 1 1 100%; } .sidebar-accordion:not(.open) > .sidebar-accordion-body { display: none; }</style>"));
+  await moving.addScriptTag({ content: script });
+  await moving.evaluate(() => {
+    const toggle = document.querySelector(".sidebar-accordion-toggle");
+    toggle.addEventListener("click", () => toggle.parentElement.classList.toggle("open"));
+  });
+  const accordion = "#results-sidebar > .sidebar-accordion";
+  // Heights halfway through each step, and once it is over.
+  const tap = (panel, row, taps = 1) => moving.evaluate(async ([query, button, times]) => {
+    const node = document.querySelector(query);
+    const heightOf = () => Math.round(node.getBoundingClientRect().height);
+    const heights = [heightOf()];
+    for (let count = 0; count < times; count += 1) {
+      node.querySelector(button).click();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const move = node.getAnimations()[0];
+      if (!move) break;
+      move.pause();
+      move.currentTime = move.effect.getTiming().duration / 2;
+      heights.push(heightOf());
+    }
+    const move = node.getAnimations()[0];
+    move?.finish();
+    await move?.finished;
+    await new Promise((done) => setTimeout(done, 50));
+    return [...heights, heightOf()];
+  }, [panel, row, taps]);
+  const between = ([from, half, to], at) => assert.ok(half > Math.min(from, to) + 4 && half < Math.max(from, to) - 4, `${at}: ${from}, ${half}, ${to}`);
+  for (const [panel, row] of [[other, ".lg-row"], [labelled, ".lg-row"], [accordion, ".sidebar-accordion-toggle"]]) {
+    const opening = await tap(panel, row);
+    between(opening, `${panel} opening`);
+    const closing = await tap(panel, row);
+    between(closing, `${panel} closing`);
+    assert.equal(closing[2], opening[0], `${panel} closes to where it began`);
+    const [start, , , end] = await tap(panel, row, 2);
+    assert.equal(end, start, `${panel} after two taps`);
+    assert.equal(await moving.evaluate(() => document.querySelectorAll("[data-lg-moving]").length), 0);
+  }
+  await moving.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal((await tap(other, ".lg-row")).length, 2, "less motion: the row opens at once");
+  await moving.close();
 
   // An AI answer's own "Show less" hangs half out of the bottom edge: clear of
   // the question box above it, and as far from the card's edge below it.
