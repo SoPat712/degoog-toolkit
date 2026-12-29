@@ -148,6 +148,24 @@
     cursor: default;
 }
 
+/* The time is up, also for a phone on silent. */
+.timer-widget[data-alarming="true"] .timer-display {
+    color: var(--danger);
+    animation: timer-time-up 1s steps(2, jump-none) infinite;
+}
+
+@keyframes timer-time-up {
+    to {
+        opacity: 0.25;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timer-widget[data-alarming="true"] .timer-display {
+        animation: none;
+    }
+}
+
 /* Edited in place: an underline instead of a boxed field. */
 .timer-display-input {
     position: relative;
@@ -281,4 +299,11 @@
 .timer-widget :where(button, input, select, [role="button"]):focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+}
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .timer-tone-select {
+        font-size: 16px;
+    }
 }

@@ -31,6 +31,8 @@
   var currentWidget = null;
   var audioCtx = null;
   var alarmAudio = null;
+  // The player a tap has started before, which Safari then lets the alarm use.
+  var readyAudio = null;
   var ALARM_TONE_KEY = "degoog-stopwatch-alarm-tone";
 
   var state = {
@@ -364,7 +366,8 @@
     if (!audioCtx || audioCtx.state === "closed") {
       audioCtx = new AudioContextClass();
     }
-    if (audioCtx.state === "suspended") {
+    // An iPhone calls it "interrupted" after a call or a locked screen.
+    if (audioCtx.state !== "running") {
       var resumed = audioCtx.resume();
       if (resumed && typeof resumed.catch === "function") {
         resumed.catch(function () {});
@@ -437,6 +440,31 @@
     alarmAudio = null;
   }
 
+  // Safari only plays sound that a tap started, and an alarm starts by itself.
+  // So a tap anywhere while the timer runs plays the tone without sound, and
+  // the alarm later uses that same player.
+  function unlockSound() {
+    if (!soundEnabled || !state.running || state.mode !== "timer") return;
+    try {
+      if (!audioCtx || audioCtx.state !== "running") getAudioContext();
+      var url = resolveAlarmUrl();
+      if (!url || (readyAudio && readyAudio.alarmUrl === url)) return;
+      var audio = new Audio(url);
+      audio.alarmUrl = url;
+      audio.muted = true;
+      readyAudio = audio;
+      audio.play().then(function () {
+        if (audio !== alarmAudio) audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      }).catch(function () {
+        if (readyAudio === audio) readyAudio = null;
+      });
+    } catch {
+      // Audio support is optional.
+    }
+  }
+
   /** Short lap tick — stopwatch only, each ring cycle from settings. */
   function playStopwatchTick() {
     if (!soundEnabled || state.mode !== "stopwatch") return;
@@ -488,12 +516,18 @@
     if (url) {
       try {
         stopAlarmAudio();
-        alarmAudio = new Audio(url);
-        alarmAudio.addEventListener("ended", function () {
+        if (!readyAudio || readyAudio.alarmUrl !== url) {
+          readyAudio = new Audio(url);
+          readyAudio.alarmUrl = url;
+        }
+        alarmAudio = readyAudio;
+        alarmAudio.muted = false;
+        alarmAudio.onended = function () {
           if (state.alarming) scheduleTimerAlarm(500);
-        });
+        };
         alarmAudio.play().catch(function () {
           stopAlarmAudio();
+          readyAudio = null;
           playTimerFallbackBeep();
           scheduleTimerAlarm(1400);
         });
@@ -543,7 +577,10 @@
     var input = document.createElement("input");
     input.className = "timer-display-input";
     input.type = "text";
-    input.inputMode = "numeric";
+    // Not the number pad: an iPhone's has no colon, and "1:30" and "90s" both work here.
+    input.inputMode = "text";
+    input.autocomplete = "off";
+    input.setAttribute("autocapitalize", "none");
     input.value = display.textContent.trim().replace(/\.\d+$/, "");
     input.setAttribute("data-timer-display", "");
     input.setAttribute("aria-label", getStTranslation("timerDuration"));
@@ -698,6 +735,8 @@
   }
 
   document.addEventListener("click", handleClick);
+  document.addEventListener("click", unlockSound);
+  document.addEventListener("touchend", unlockSound, { passive: true });
 
   document.addEventListener("visibilitychange", function () {
     if (!state.running) return;
