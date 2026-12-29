@@ -105,7 +105,8 @@
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === Node.ELEMENT_NODE) scan(node);
+        // Cards are never inside a result, and a search adds hundreds of those.
+        if (node.nodeType === Node.ELEMENT_NODE && !node.matches(".result-item, .image-card, .video-card")) scan(node);
       }
     }
   }).observe(document.documentElement, { childList: true, subtree: true });

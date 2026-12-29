@@ -51,6 +51,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
 - `plugins/<folder>/phrases/<lang>.json`: how people ask for that card in another language, described in
   `docs/help-with-your-language.md`. `npm run try -- "<search>"` lists the cards a search opens. The code that reads
   them is copied into every plugin that uses it, because Store plugins install one by one; change all copies together.
+- A heavy card keeps its browser code in `card.js`; a small `script.js` loads that once such a card is on the page. The
+  loaders share one watcher, copied into every plugin the same way (`plugins/client-performance.test.mjs` compares them).
 - `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings).
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
   `themes/literallygoogle/design.md` holds the results-layout contract.

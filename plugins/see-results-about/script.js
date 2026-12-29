@@ -17,7 +17,8 @@
   }
 
   function scan(node) {
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    // Cards are never inside a result, and a search adds hundreds of those.
+    if (node.nodeType !== Node.ELEMENT_NODE || node.matches(".result-item, .image-card, .video-card")) return;
     var images = node.matches(THUMB) ? [node] : node.querySelectorAll(THUMB);
     images.forEach(function (image) {
       if (image.complete && !image.naturalWidth) toTile(image);

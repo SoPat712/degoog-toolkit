@@ -88,6 +88,8 @@
     if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) {
       return;
     }
+    // Cards are never inside a result, and a search adds hundreds of those.
+    if (root.matches?.(".result-item, .image-card, .video-card")) return;
 
     if (root.matches?.(CARD_SELECTOR)) initCard(root);
     root.querySelectorAll?.(CARD_SELECTOR).forEach(initCard);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 import { gzipSync } from "node:zlib";
 
 const pluginsDir = path.resolve("plugins");
@@ -205,4 +206,51 @@ test("always-loaded plugin scripts stay within a compressed transfer budget", as
     styleLargest <= 15_000,
     `largest plugin style gzips to ${styleLargest} bytes`,
   );
+});
+
+const loaders = [];
+for (const { name } of (await readdir(pluginsDir, { withFileTypes: true })).filter((entry) => entry.isDirectory())) {
+  const source = await readPlugin(name).catch(() => "");
+  if (source.includes("function makeWatcher()")) loaders.push({ name, source });
+}
+
+test("every card loader has the same shared watcher", () => {
+  assert.ok(loaders.length >= 25);
+  const shared = ({ source }) => source.slice(source.indexOf("  var attempts = 0;")).replace(/warn\("\[[^\]]+\]/, "warn(\"[name]");
+  for (const loader of loaders) assert.equal(shared(loader), shared(loaders[0]), loader.name);
+});
+
+test("all loaders share one watcher, which skips results and loads only the card that came", () => {
+  const imports = [];
+  const observers = [];
+  let looks = 0;
+  const context = vm.createContext({
+    console,
+    document: { documentElement: {}, querySelector: () => null },
+    MutationObserver: class {
+      constructor(callback) { this.notify = callback; observers.push(this); }
+      observe() { this.on = true; }
+      disconnect() { this.on = false; }
+    },
+  });
+  for (const { name, source } of loaders) {
+    context[`load_${name.replaceAll("-", "_")}`] = (url) => { imports.push(`${name} ${url}`); return Promise.resolve({}); };
+    vm.runInContext(source.replace("import(url)", `load_${name.replaceAll("-", "_")}(url)`), context);
+  }
+  assert.equal(observers.length, 1);
+
+  const node = (own) => ({
+    nodeType: 1,
+    matches: (selector) => selector.split(",").some((part) => part.trim() === own),
+    querySelector: () => { looks++; return null; },
+  });
+  observers[0].notify([{ addedNodes: [node(".result-item"), node(".image-card"), { nodeType: 3 }] }]);
+  assert.equal(looks, 0, "results are not looked through");
+  assert.deepEqual(imports, []);
+
+  observers[0].notify([{ addedNodes: [node(".tmdb-result")] }, { addedNodes: [node(".tmdb-result")] }]);
+  assert.deepEqual(imports, ["tmdb ./card.js"]);
+  observers[0].notify([{ addedNodes: [node(".tmdb-result"), node("[data-snake-widget]")] }]);
+  assert.deepEqual(imports, ["tmdb ./card.js", "snake ./card.js"]);
+  assert.equal(observers[0].on, true, "the others are still waiting");
 });

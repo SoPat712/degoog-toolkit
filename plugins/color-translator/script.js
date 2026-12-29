@@ -4,25 +4,35 @@
 (function () {
   var CARD = "[data-color-translator-card]";
   var attempts = 0;
-  var observer = new MutationObserver(function (records) {
-    for (var i = 0; i < records.length; i++) {
-      var added = records[i].addedNodes;
-      for (var j = 0; j < added.length; j++) {
-        var node = added[j];
-        if (node.nodeType === 1 && (node.matches(CARD) || node.querySelector(CARD))) {
-          load();
-          return;
-        }
-      }
-    }
-  });
 
+  // One watcher serves all toolkit plugins: what a search adds is looked
+  // through once, not once per plugin. Every plugin has this same copy.
   function watch() {
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    (globalThis.degoogToolkitCards ||= makeWatcher())(CARD, load);
+  }
+
+  function makeWatcher() {
+    var waiting = [];
+    var has = (node, card) => node.matches(card) || node.querySelector(card);
+    var observer = new MutationObserver((records) => {
+      var any = waiting.map((entry) => entry.card).join();
+      var found = new Set();
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        // Cards are never inside a result, and a search adds hundreds of those.
+        if (node.nodeType !== 1 || node.matches(".result-item, .image-card, .video-card") || !has(node, any)) return;
+        waiting.forEach((entry) => has(node, entry.card) && found.add(entry));
+      }));
+      waiting = waiting.filter((entry) => !found.has(entry));
+      if (!waiting.length) observer.disconnect();
+      found.forEach((entry) => entry.load());
+    });
+    return (card, load) => {
+      waiting.push({ card, load });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    };
   }
 
   function load() {
-    observer.disconnect();
     // Browsers cache a failed module fetch per URL, so a retry varies it.
     var url = attempts ? "./card.js?retry=" + attempts : "./card.js";
     attempts += 1;
