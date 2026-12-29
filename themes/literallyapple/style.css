@@ -4156,6 +4156,11 @@ label.lg-image-sources-row:hover {
     border-radius: var(--theme-radius-search);
 }
 
+/* The name overlaps the preview picture, which showed through the light card color. */
+.store-card .store-card-name {
+    background: linear-gradient(var(--bg-light), var(--bg-light)), var(--bg);
+}
+
 /* Store catalog: same as degoog core (style_002) — use semantic vars only, no theme-local store-* tokens. */
 .store-repo-detail {
     border-radius: var(--theme-radius-xl);

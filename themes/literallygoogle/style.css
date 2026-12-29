@@ -7162,7 +7162,8 @@ label.lg-image-sources-row:hover {
 [data-theme="light"] .ext-card:not(.settings-section):not(.settings-desc),
 [data-theme="light"] .store-repo-detail,
 [data-theme="light"] .store-repo-detail .store-repo-img,
-[data-theme="light"] .store-card {
+[data-theme="light"] .store-card,
+[data-theme="light"] .store-card .store-card-name {
     background: #ffffff;
 }
 
@@ -7181,7 +7182,8 @@ label.lg-image-sources-row:hover {
         .ext-card:not(.settings-section):not(.settings-desc),
     :root:not([data-theme="dark"]):not([data-theme="light"]) .store-repo-detail,
     :root:not([data-theme="dark"]):not([data-theme="light"]) .store-repo-detail .store-repo-img,
-    :root:not([data-theme="dark"]):not([data-theme="light"]) .store-card {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) .store-card,
+    :root:not([data-theme="dark"]):not([data-theme="light"]) .store-card .store-card-name {
         background: #ffffff;
     }
 
