@@ -210,3 +210,31 @@ for (const folder of ["literallygoogle", "literallyapple"]) {
     assert.equal(classes.has("lg-preview-pending"), false, "a failed original/fallback must not leave a stale pending photo");
   });
 }
+
+// "#page:has(.x) > *" makes the browser look at every element again whenever
+// anything on the page changes. Naming what the rule is about keeps that small.
+test("no theme rule looks inside the page to style an unnamed element", async () => {
+  const split = (text, isEnd) => {
+    const parts = [""];
+    let depth = 0;
+    for (const char of text) {
+      if ("([".includes(char)) depth++;
+      if (")]".includes(char)) depth--;
+      if (depth === 0 && isEnd(char)) parts.push("");
+      else parts[parts.length - 1] += char;
+    }
+    return parts.map((part) => part.trim()).filter(Boolean);
+  };
+  const named = (compound) => /[.#[]|^[a-z]/i.test(compound.replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/g, ""));
+  const unnamed = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").split(/[{};]/)
+    .flatMap((rule) => (rule.includes(":has(") ? split(rule, (char) => char === ",") : []))
+    .filter((selector) => {
+      const compounds = split(selector, (char) => /[\s>+~]/.test(char));
+      return compounds.slice(0, -1).some((part) => part.includes(":has(")) && !named(compounds.at(-1));
+    });
+
+  assert.equal(unnamed("#a:has(.b) > *{} .row:has(> .c) > :not(.c){} #a:has(.b) .c{} .c:has(.d){}").length, 2);
+  for (const file of ["literallygoogle/style.css", "literallygoogle/phone.css", "literallyapple/style.css"]) {
+    assert.deepEqual(unnamed(await readFile(path.join(themesDir, file), "utf8")), [], file);
+  }
+});

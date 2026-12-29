@@ -2669,12 +2669,12 @@ label.lg-image-sources-row:hover {
    sidebar slots follow the results instead of pushing them down. The sidebar
    wrappers drop their boxes so each panel takes its own place in the column. */
 @media (max-width: 1023px) {
-    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+    #results-page:not(.lg-command-mode) #results-layout:not(.media-mode)
         :is(#sidebar-col, #sidebar-col > .sticky, #results-sidebar) {
         display: contents;
     }
 
-    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+    #results-page:not(.lg-command-mode) #results-layout:not(.media-mode)
         :is(#slot-above-sidebar, #slot-below-sidebar, #results-sidebar > *) {
         order: 1;
         align-self: stretch;
@@ -2683,7 +2683,7 @@ label.lg-image-sources-row:hover {
         margin-block: 0 !important;
     }
 
-    #results-page:not(:has(#results-layout.media-mode)):not(.lg-command-mode)
+    #results-page:not(.lg-command-mode) #results-layout:not(.media-mode)
         #results-sidebar
         > .lg-sidebar-knowledge {
         order: -1;
