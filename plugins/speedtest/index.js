@@ -208,6 +208,10 @@ const command = {
   },
 };
 
+// Nobody asks for a speed test in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "speedtest",
   name: PLUGIN_NAME,
@@ -216,6 +220,7 @@ export const slot = {
   position: "at-a-glance",
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
     return Boolean(pickSearch(query, readings, isSpeedSearch));
   },

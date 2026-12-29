@@ -482,6 +482,10 @@ function readQuery(query, language) {
   return inOtherLanguages(query, language).find(({ search, place }) => place?.isKnown || isWeatherQuery(search)) || null;
 }
 
+// Nobody asks for the weather in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 const slotDef = {
   id: "weather",
   name: "Weather",
@@ -565,6 +569,7 @@ const slotDef = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (readQuery(query)) return true;
     // With the phrase files at hand these words are only about the weather in a phrase from them.
     return !(hasPhrases && OTHER_LANGUAGE_WORD_RX.test(query)) && isWeatherQuery(query);

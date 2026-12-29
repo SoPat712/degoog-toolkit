@@ -191,6 +191,10 @@ function _resetNominatimGeocoder() {
   });
 }
 
+// Nobody asks for a place in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "osm-slot",
   name: PLUGIN_NAME,
@@ -382,6 +386,7 @@ export const slot = {
   waitForResults: true,
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return _classifyPlaceQuery(query) !== null || analyzeBareName(query) !== null;
   },
 

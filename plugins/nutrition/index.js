@@ -357,6 +357,10 @@ export function renderNutritionCard(food, parsed) {
   return source.replace(/\{\{per100\}\}/g, per100Json).replace(/\{\{content\}\}/g, content);
 }
 
+// Nobody asks for nutrition facts in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "nutrition",
   name: "Nutrition",
@@ -389,6 +393,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return Boolean(readQuery(query));
   },
 

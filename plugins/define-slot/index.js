@@ -359,6 +359,10 @@ const FALLBACK_TEMPLATE = `
   <div class="dslot-source">Data: {{dictionary_source}}{{related_source}}</div>
 </div>`;
 
+// Nobody asks for a word in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "define-slot",
   name: "Dictionary",
@@ -442,6 +446,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return Boolean(parseDictionaryQuery(query)) || readOtherLanguages(query).length > 0;
   },
 

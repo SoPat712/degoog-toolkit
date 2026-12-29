@@ -46,6 +46,10 @@ function readQuery(query, lang) {
   return asked && { ...parseTipQuery(asked.search), currency: asked.lang ? asked.values.currency || "$" : currencySign(typed) };
 }
 
+// Nobody asks for a tip in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "tip-calculator",
   name: "Tip Calculator",
@@ -79,6 +83,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return enabled && Boolean(readQuery(query));
   },
 

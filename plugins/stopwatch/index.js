@@ -387,6 +387,10 @@ function renderTemplate(request) {
     .replaceAll("{{alarm_tone_bar}}", renderAlarmToneBar());
 }
 
+// Nobody asks for a timer in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "stopwatch",
   name: "Timer / Stopwatch",
@@ -417,6 +421,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (!enabled) return false;
     return Boolean(readRequest(query));
   },

@@ -458,7 +458,7 @@ function plainSum(typed) {
 // The phrase reader takes brackets and minus signs for punctuation, so a formula comes back without the ones at its ends.
 function withEnds(query, formula) {
   const at = query.indexOf(formula);
-  const before = query.slice(0, at).match(/(?:-?\s*\(\s*)*(?:-\s*)?$/)[0];
+  const before = query.slice(0, at).match(/(?:(?:-\s*)?\(\s*)*(?:-\s*)?$/)[0];
   const after = query.slice(at + formula.length).match(/^[)\s]*/)[0];
   return `${before}${formula}${after}`.trim();
 }

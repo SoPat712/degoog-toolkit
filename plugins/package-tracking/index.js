@@ -73,6 +73,10 @@ export function renderTrackingCard(parsed, locale) {
   return source.replace(/\{\{content\}\}/g, content);
 }
 
+// Nobody asks for a parcel in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "package-tracking",
   name: "Package Tracking",
@@ -86,6 +90,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return Boolean(parseTrackingQuery(query));
   },
 

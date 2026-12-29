@@ -6,8 +6,9 @@ let defaultBpmSetting = 120;
 let inOtherLanguages = () => [];
 
 const METRONOME_CMD_RX = /^!(?:metronome|bpm|tempo)\b/i;
+// A number is taken whole: with 70 digits in a row, every way to cut them up would be tried.
 // "120 bpm" asks for the beat; "60 bpm heart rate" and "120 bpm songs" ask about something else.
-const TEMPO_ONLY_RX = /^(?:(?:set|start|play|tap|click|track|at|to|the|tempo|bpm|\d{2,3})\s*)+[?!.]*$/;
+const TEMPO_ONLY_RX = /^(?:(?:set|start|play|tap|click|track|at|to|the|tempo|bpm|\d{2,3}(?!\d))\s*)+[?!.]*$/;
 
 function parseRequest(query) {
   const q = (query || "").trim().toLowerCase();
@@ -81,6 +82,10 @@ function renderTemplate(request, _context) {
     .replaceAll("{{default_bpm}}", String(bpm));
 }
 
+// Nobody asks for a beat in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export const slot = {
   id: "metronome",
   name: "Metronome",
@@ -103,6 +108,7 @@ export const slot = {
   },
 
   trigger(query) {
+    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     if (!enabled) return false;
     return Boolean(readRequest(query));
   },
