@@ -891,11 +891,13 @@ export const routes = [
   {
     path: "rate",
     method: "get",
+    rateLimit: true,
     handler: _handleRateRoute,
   },
   {
     path: "history",
     method: "get",
+    rateLimit: true,
     handler: _handleHistoryRoute,
   },
   {

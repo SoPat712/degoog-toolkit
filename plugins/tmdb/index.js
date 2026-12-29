@@ -2867,26 +2867,31 @@ export const routes = [
   {
     path: "movie",
     method: "get",
+    rateLimit: true,
     handler: _entityHandler((id, ctx) => _buildMoviePanel(id, ctx)),
   },
   {
     path: "tv",
     method: "get",
+    rateLimit: true,
     handler: _entityHandler((id, ctx) => _buildTvPanel(id, ctx)),
   },
   {
     path: "person",
     method: "get",
+    rateLimit: true,
     handler: _entityHandler((id, ctx) => _buildPersonPanel(id, ctx)),
   },
   {
     path: "season",
     method: "get",
+    rateLimit: true,
     handler: _seasonHandler,
   },
   {
     path: "cast",
     method: "get",
+    rateLimit: true,
     handler: _castHandler,
   },
 ];

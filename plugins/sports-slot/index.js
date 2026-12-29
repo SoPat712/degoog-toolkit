@@ -8665,6 +8665,7 @@ async function handleLogoRoute(request) {
 
 export const routes = [
   {
+    // No rate limit on either: a page of logos and a live match both ask often. Answers are cached.
     path: "logo",
     method: "get",
     handler: handleLogoRoute,

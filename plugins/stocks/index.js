@@ -489,9 +489,11 @@ export const routes = [
   {
     path: "chart",
     method: "get",
+    rateLimit: true,
     handler: handleChartRoute,
   },
   {
+    // No rate limit: an open card asks every few seconds, which would use it up within the hour.
     path: "quote",
     method: "get",
     handler: handleQuoteRoute,

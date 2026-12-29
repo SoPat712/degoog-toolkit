@@ -640,6 +640,7 @@ export const routes = [
   {
     method: "get",
     path: "audio",
+    rateLimit: true,
     handler: async (request) => {
       const url = new URL(request.url);
       const source = normalizeAudioUrl(decodeAudioUrl(url.searchParams.get("src")));

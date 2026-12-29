@@ -515,6 +515,7 @@ export const routes = [
   {
     method: "post",
     path: "refresh",
+    rateLimit: true,
     handler: async (request) => {
       try {
         if (!_settings.hereApiKey) {

@@ -391,11 +391,13 @@ export const routes = [
   {
     method: "post",
     path: "translate",
+    rateLimit: true,
     handler: handleTranslateRoute,
   },
   {
     method: "get",
     path: "tts",
+    rateLimit: true,
     handler: handleTtsRoute,
   },
 ];

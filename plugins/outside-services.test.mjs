@@ -136,3 +136,12 @@ test("no card stops its time limit before the answer has been read", () => {
     if (folder !== "music") assert.equal(early, null, `${folder}: ${early?.[0]}`);
   }
 });
+
+test("routes that ask outside services share the instance's rate limit", async () => {
+  // Asked every few seconds by an open card, many times on one page, or nothing outside at all.
+  const free = new Set(["stocks/quote", "sports-slot/refresh", "sports-slot/logo", "tmdb/asset", "tmdb/brand-icon", "currency-slot/search-index"]);
+  for (const folder of ["tmdb", "translate-slot", "stocks", "currency-slot", "sports-slot", "define-slot", "osm-slot"]) {
+    const { routes } = await import(new URL(`${folder}/index.js`, PLUGINS));
+    for (const route of routes) assert.equal(route.rateLimit === true, !free.has(`${folder}/${route.path}`), `${folder}/${route.path}`);
+  }
+});
