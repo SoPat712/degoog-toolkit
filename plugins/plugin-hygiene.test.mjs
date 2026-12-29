@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
@@ -246,6 +247,28 @@ test("Snake default export preserves command registration and settings", async (
     ["enabled", "boardSize", "initialSpeed"],
   );
   assert.equal(module.slot.settingsSchema, undefined);
+});
+
+test("a plugin with a card and a command shares one Settings row", async (t) => {
+  const installed = await mkdtemp(path.join(tmpdir(), "degoog-shared-row-"));
+  t.after(() => rm(installed, { recursive: true, force: true }));
+  const sharing = [];
+  for (const folder of pluginFolders) {
+    const module = await import(pathToFileURL(path.join(pluginsDir, folder, "index.js")));
+    const command = module.command ?? module.default;
+    if (!module.slot || typeof command?.trigger !== "string") continue;
+    sharing.push(folder);
+    assert.equal(module.plugin?.name, module.slot.name, `${folder}: export plugin`);
+    if (folder === "engine-quality-dashboard") continue;
+
+    // Any other id would leave the settings people saved for the card behind.
+    const store = `Author-Repo-${folder}`;
+    await cp(path.join(pluginsDir, folder), path.join(installed, store), { recursive: true });
+    const copy = await import(pathToFileURL(path.join(installed, store, "index.js")));
+    const id = store.toLowerCase();
+    assert.equal(copy.plugin.id, id.endsWith("-slot") ? id : `${id}-slot`);
+  }
+  assert.deepEqual(sharing.sort(), ["engine-quality-dashboard", "snake", "speedtest", "weather-slot"]);
 });
 
 test("Time initializes late cards with one teardown-aware ticker", async () => {

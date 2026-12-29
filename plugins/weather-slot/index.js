@@ -1070,9 +1070,8 @@ const slotDef = {
 
 // Bangs never reach slots, so `!weather <city>` needs a command; it renders the
 // slot's card. The slot keeps the settings schema (and the values users already
-// saved) and this command shares its module state, so Settings shows one
-// Configure row. No naturalLanguagePhrases: they would add a second row for the
-// Natural language toggle, and the slot already matches "weather in tokyo".
+// saved) and this command shares its module state. No naturalLanguagePhrases: they
+// would add a Natural language toggle, and the slot already matches "weather in tokyo".
 const command = {
   name: "Weather",
   description: "Shows weather forecast. Usage: `!weather <city>`",
@@ -1088,6 +1087,16 @@ const command = {
     const result = await slotDef.execute(`!weather ${args || ""}`, context);
     return { ...result, title: "" };
   },
+};
+
+// The card and its command share one row in Settings, on degoog versions that can do that.
+// The id is the one degoog gives the card anyway, so saved settings stay where they are.
+const installedAs = decodeURIComponent(new URL(".", import.meta.url).pathname).split("/").filter(Boolean).pop().toLowerCase();
+
+export const plugin = {
+  id: installedAs.endsWith("-slot") ? installedAs : `${installedAs}-slot`,
+  name: slotDef.name,
+  description: slotDef.description,
 };
 
 export const slot = slotDef;

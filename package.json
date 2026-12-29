@@ -43,7 +43,7 @@
       "path": "plugins/weather-slot",
       "name": "Weather",
       "description": "Current conditions, hourly charts and a 7-day forecast with configurable units. Try !weather <city>, 'weather in rome' or 'rome weather'.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.13.2",
+      "version": "1.14.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },
@@ -157,7 +157,7 @@
       "path": "plugins/speedtest",
       "name": "Speedtest",
       "description": "Internet speed test with server choice, latency and a live gauge. Search 'speed test' or use !speed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.9.3",
+      "version": "1.10.0",
       "type": "command"
     },
     {
@@ -217,7 +217,7 @@
       "path": "plugins/snake",
       "name": "Snake Game",
       "description": "A snake game plugin with mobile support and full screen mode.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "minDegoogVersion": "0.24.0",
       "type": "slot"
     },

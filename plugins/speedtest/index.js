@@ -238,4 +238,14 @@ export const slot = {
   },
 };
 
+// The card and its command share one row in Settings, on degoog versions that can do that.
+// The id is the one degoog gives the card anyway, so saved settings stay where they are.
+const installedAs = decodeURIComponent(new URL(".", import.meta.url).pathname).split("/").filter(Boolean).pop().toLowerCase();
+
+export const plugin = {
+  id: installedAs.endsWith("-slot") ? installedAs : `${installedAs}-slot`,
+  name: slot.name,
+  description: slot.description,
+};
+
 export default command;
