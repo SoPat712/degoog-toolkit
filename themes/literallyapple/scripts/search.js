@@ -4573,6 +4573,170 @@ onReady(() => {
     onReady(init);
 })();
 
+/* ── 5f. The page stays put while it fills in ───────────────────────────── */
+(() => {
+    const HEIGHTS_KEY = "lg-glance-heights";
+    const SETTLED_MS = 600;
+    const ASKED_MS = 400;
+    const PHONE_GAP = 12;
+    // The box often fills in two steps: it doesn't shrink between them.
+    const KEEPS = "data-lg-keeps-space";
+    const SLIDE = { duration: 180, easing: "ease-out" };
+    const BLOCKS = [
+        "#slot-full-width-above-results > *", "#at-a-glance > *", "#slot-above-results > *",
+        "#slot-above-sidebar > *", "#results-sidebar > *", "#slot-below-sidebar > *", "#results-list", "#pagination",
+    ].join();
+    // The same lines as core's own placeholder, which takes over from this one.
+    const PLACEHOLDER = '<div class="glance-box" data-lg-placeholder><div class="skeleton-glance">' +
+        ["title", "snippet", "snippet", "snippet-short"].map(line => '<div class="skeleton-line skeleton-line--' + line + '"></div>').join("") +
+        "</div></div>";
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    /* The box above the results comes after them, and on most searches it ends
+       up as tall as last time. That much room is kept from the first paint. */
+    function holdGlanceSpace(page, box, list) {
+        const size = () => (PHONE_SHEET_QUERY.matches ? "phone" : wide.matches ? "wide" : "tablet");
+        let earlier = [];
+        let settled = 0;
+        let asked = 0;
+
+        const heights = () => {
+            try {
+                return JSON.parse(localStorage.getItem(HEIGHTS_KEY)) || {};
+            } catch {
+                return {};
+            }
+        };
+        const held = () => box.querySelector(":scope > [data-lg-placeholder]");
+
+        function hold() {
+            earlier = (heights()[size()] || []).slice(-4);
+            const usual = [...earlier].sort((a, b) => a - b)[earlier.length >> 1];
+            if (!usual || getActiveSearchType() !== "web") {
+                page.style.removeProperty("--lg-glance-space");
+                box.removeAttribute(KEEPS);
+                return;
+            }
+            page.style.setProperty("--lg-glance-space", `${usual}px`);
+            box.setAttribute(KEEPS, "");
+            if (!box.childElementCount) box.insertAdjacentHTML("beforeend", PLACEHOLDER);
+        }
+
+        function remember() {
+            if (getActiveSearchType() !== "web" || box.querySelector(".skeleton-glance")) return;
+            box.removeAttribute(KEEPS);
+            // The phone layout spreads the panels out: there the box has no height itself.
+            const panels = [...box.children].map(panel => panel.getBoundingClientRect().height).filter(Boolean);
+            const height = box.getBoundingClientRect().height ||
+                panels.reduce((sum, panel) => sum + panel + PHONE_GAP, -PHONE_GAP * Boolean(panels.length));
+            try {
+                localStorage.setItem(HEIGHTS_KEY, JSON.stringify({ ...heights(), [size()]: [...earlier, Math.round(height)] }));
+            } catch {
+                /* Without storage every search starts from the placeholder's own height. */
+            }
+        }
+
+        new MutationObserver(() => {
+            if (box.childElementCount > 1) held()?.remove();
+            if (!box.childElementCount) box.removeAttribute(KEEPS);
+            clearTimeout(settled);
+            settled = setTimeout(remember, SETTLED_MS);
+        }).observe(box, { childList: true });
+
+        new MutationObserver(mutations => {
+            clearTimeout(asked);
+            if (mutationsStartSearch(mutations)) hold();
+            // Results are in and core never asked for the box: nothing is coming.
+            else if (held()) asked = setTimeout(() => held()?.remove(), ASKED_MS);
+        }).observe(list, { childList: true });
+    }
+
+    /* Cards that need the results can only come after them. What they push down
+       slides to its new place, so that reads as arriving and not as a jump. */
+    function slideLateCards(page, list) {
+        const places = new WeakMap();
+        const slides = new WeakMap();
+        let width = 0;
+        let seenScroll = 0;
+        let pressed = -Infinity;
+        for (const type of ["click", "keydown"]) {
+            document.addEventListener(type, event => { pressed = event.timeStamp; }, { capture: true, passive: true });
+        }
+
+        // How far a block still is from its place while it slides there.
+        function ahead(block) {
+            const slide = slides.get(block);
+            return slide ? slide.from * (1 - (slide.animation.effect.getComputedTiming().progress ?? 1)) : 0;
+        }
+
+        // The phone layout can place results one by one, with a card between them.
+        const shownResults = () => [...list.children].filter(item => !item.classList.contains("lg-client-page-hidden"));
+
+        function sync() {
+            const scrolled = window.scrollY;
+            const sameWidth = width === window.innerWidth;
+            width = window.innerWidth;
+            const moves = [];
+            const added = [];
+            const apart = !list.offsetHeight;
+            const items = shownResults();
+            // The page has just been laid out here, so reading it costs nothing.
+            for (const block of [...page.querySelectorAll(BLOCKS), ...items]) {
+                const rect = block.getBoundingClientRect();
+                const was = places.get(block);
+                if (!rect.height) {
+                    places.delete(block);
+                    continue;
+                }
+                const left = ahead(block);
+                const top = rect.top - left + scrolled;
+                places.set(block, top);
+                if (!apart && block.parentElement === list) continue;
+                if (was === undefined) added.push(block);
+                else if (Math.abs(was - top) >= 4) moves.push({ block, top, was, from: was + left - top });
+            }
+            const results = moves.find(({ block }) => block === (apart ? items[0] : list));
+            if (!results || !sameWidth || performance.now() - pressed < 800) return;
+            if (scrolled > 2) {
+                // Browsers keep a reader's place when something lands above it, but
+                // Safari not always. By now it would have scrolled along.
+                if (results.was < scrolled && Math.abs(scrolled - seenScroll) < 1) {
+                    window.scrollBy({ top: results.top - results.was, behavior: "instant" });
+                }
+                return;
+            }
+            if (calm.matches || getActiveSearchType() === "images") return;
+            const below = window.innerHeight;
+            for (const { block, top, from } of moves) {
+                if (Math.min(top, top + from) > below) continue;
+                slides.get(block)?.animation.cancel();
+                slides.set(block, { from, animation: block.animate([{ transform: `translateY(${from}px)` }, { transform: "none" }], SLIDE) });
+            }
+            for (const block of added) {
+                if (block.parentElement !== list && !block.matches("[data-lg-placeholder]")) block.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
+            }
+        }
+
+        window.addEventListener("scroll", () => {
+            seenScroll = window.scrollY;
+            // Where the browser did follow, the results have moved by now as well.
+            const first = list.offsetHeight ? list : shownResults()[0];
+            if (places.has(first)) places.set(first, first.getBoundingClientRect().top - ahead(first) + seenScroll);
+        }, { passive: true });
+        const observer = new ResizeObserver(sync);
+        for (const node of [page, getResultsLayout(), document.getElementById("results-main")]) if (node) observer.observe(node);
+    }
+
+    // Not on ready: core has painted its first placeholders by then.
+    const page = getResultsPage();
+    const box = document.getElementById("at-a-glance");
+    const list = getResultsList();
+    if (!page || !box || !list) return;
+    holdGlanceSpace(page, box, list);
+    slideLateCards(page, list);
+})();
+
 /* ── 6. Immediate search-type state for theme layout ───────────────────── */
 (() => {
     const TYPE_ATTR = "data-la-search-type";

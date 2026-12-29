@@ -479,7 +479,8 @@
 /* The placeholders are as tall as what usually replaces them, so nothing
    jumps: an answer of three lines and its source, then results. */
 #results-page.lg-compact #at-a-glance > .glance-box:has(> .skeleton-glance) {
-    height: 118px;
+    flex: none;
+    height: var(--lg-glance-space, 118px);
     padding: 16px;
 }
 

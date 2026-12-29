@@ -359,6 +359,13 @@ Theme JS (`scripts/search.js`) hoists the notice into `#results-meta` **only on 
 - **Expanding image filters:** the same button remains visible at the bottom anchor. Only the filter content scrolls when it exceeds the visual viewport; there is no overlay or body scroll lock.
 - Skeleton / loading rows: no scroll hijacking.
 
+### The page stays put while it fills in (`scripts/search.js`, 5f)
+
+- **Held room.** The height the At a glance box ended up with on the last five searches is kept per layout (phone, tablet, wide) in `localStorage` (`lg-glance-heights`). From the first paint of a web search the placeholder takes the middle one of those (`--lg-glance-space`), and core's own placeholder replaces it at the same height. While the box fills in several steps, `data-lg-keeps-space` keeps it from shrinking in between. Nothing is held before a box was ever seen, on other tabs, or once results are in and core never asked for the box.
+- **Late cards slide.** Cards that need the results land after them. What they push down slides from where it was (180ms, transform only) and the card fades in. Nothing slides within 0.8s of a click or key, so something a visitor opens moves at once, nor with reduced motion.
+- **A reader keeps their place.** Below the top of the page nothing slides. Browsers scroll along when something lands above the reader; where one didn't, the script does.
+- Browsers' own layout-shift score still counts a slide as a shift. Judge this by whether anything moves within a single frame. `scripts/check-late-cards-browser.mjs` checks all of it in both themes.
+
 ### Sticky sidebar scroll chaining (`scripts/search.js`)
 
 The Web sidebar can be `position: sticky` and taller than the viewport. Without care, wheel events over that rail trap scroll momentum inside it and the page feels “stuck” until the pointer moves. The theme keeps chaining only for the sidebar.

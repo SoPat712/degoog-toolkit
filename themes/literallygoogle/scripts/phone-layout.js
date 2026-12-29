@@ -287,8 +287,8 @@
         }
     }
 
-    // Several cards often land together, and each pass asks the browser which of
-    // them show. One pass before the next paint covers them all.
+    // Each pass asks the browser which cards show. What changes nothing a visitor
+    // sees unfolded waits for the next frame, so one pass covers it all.
     let frame = 0;
     function syncSoon() {
         frame ||= requestAnimationFrame(sync);
@@ -405,7 +405,8 @@
         const changes = new MutationObserver(records => {
             if (!wanted()) return;
             carryOpen(records);
-            if (records.some(matters)) syncSoon();
+            // At once: waiting for a frame could paint a card unfolded first.
+            if (records.some(matters)) sync();
             else fetchAheadSoon();
         });
         const hosts = PANELS.replaceAll(" > *", "").split(",");

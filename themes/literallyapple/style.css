@@ -3273,24 +3273,29 @@ label.lg-image-sources-row:hover {
     padding: 0 0 0.25rem;
 }
 
-/* The loading placeholder takes the usual height of a glance answer at each
-   width, so the results below it barely move when the answer replaces it. */
+/* The loading placeholder takes the height the box had on the last searches
+   (scripts/search.js), or a usual one, so the results below it stay put when
+   the answer replaces it. */
 #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
     box-sizing: border-box;
-    height: 8.75rem;
+    height: var(--lg-glance-space, 8.75rem);
     overflow: hidden;
 }
 
 @media (max-width: 1023px) {
     #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
-        height: 9.25rem;
+        height: var(--lg-glance-space, 9.25rem);
     }
 }
 
 @media (max-width: 599px) {
     #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
-        height: 11.5rem;
+        height: var(--lg-glance-space, 11.5rem);
     }
+}
+
+#results-page #at-a-glance[data-lg-keeps-space] {
+    min-height: var(--lg-glance-space);
 }
 
 /* "About 0 results" adds nothing to the no-results message. */
