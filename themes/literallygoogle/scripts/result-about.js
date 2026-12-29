@@ -165,7 +165,12 @@ function getLgTranslation(key) {
         return wrap;
     }
 
+    // A search returns well over a hundred results and shows ten. The others are
+    // dressed when their page opens (search.js says when).
+    const LATER_PAGE = "lg-client-page-hidden";
+
     function enhanceResult(item) {
+        if (item.classList.contains(LATER_PAGE)) return;
         const link = item.querySelector("a.result-title");
         const url = link && parseResultUrl(link.href);
         if (!url) return;
@@ -409,6 +414,7 @@ function getLgTranslation(key) {
             attributeFilter: ["hidden", "href"],
         });
         enhanceAll(list);
+        window.addEventListener("lg-client-page-change", () => enhanceAll(list));
         document.addEventListener("click", onClick);
         document.addEventListener("keydown", onKeydown, true);
         document.addEventListener("pointerdown", onPointerDown, true);

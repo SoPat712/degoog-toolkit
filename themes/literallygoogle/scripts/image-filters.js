@@ -5,7 +5,6 @@
             this.page = page;
             this.sidebar = sidebar;
             this.open = false;
-            this.frame = 0;
             this.destroyed = false;
             this.events = new AbortController();
             this.originalRole = sidebar.getAttribute("role");
@@ -88,13 +87,14 @@
                 // disclosure state instead of unexpectedly opening the control.
                 this.reclaim();
                 this.syncState();
-                this.scheduleMeasure();
             });
             this.observer.observe(sidebar, {
                 childList: true, subtree: true, attributes: true,
                 attributeFilter: ["class", "aria-checked"],
             });
-            this.resizeObserver = new ResizeObserver(() => this.scheduleMeasure());
+            // The browser hands over the height, so nothing has to be laid out
+            // early while pictures stream in.
+            this.resizeObserver = new ResizeObserver(([entry]) => this.setHeight(entry.borderBoxSize[0].blockSize));
             this.resizeObserver.observe(sidebar);
             listen(window, "resize", () => this.updateViewport());
             if (window.visualViewport) {
@@ -173,7 +173,6 @@
             this.reclaim();
             this.shell.classList.toggle("anchor-right", right);
             this.syncState();
-            this.scheduleMeasure();
         }
 
         updateViewport() {
@@ -183,20 +182,15 @@
             this.shell.style.setProperty("--lg-filter-viewport-width", `${document.documentElement.clientWidth}px`);
             this.shell.style.setProperty("--lg-filter-viewport-height", `${height}px`);
             this.shell.style.setProperty("--lg-filter-viewport-bottom", `${bottom}px`);
-            this.scheduleMeasure();
-        }
-
-        scheduleMeasure() {
-            if (this.destroyed || this.frame) return;
-            this.frame = requestAnimationFrame(() => {
-                this.frame = 0;
-                this.measure();
-            });
         }
 
         measure() {
-            const height = Math.ceil(this.sidebar.getBoundingClientRect().height);
-            if (height === this.contentHeight) return;
+            this.setHeight(this.sidebar.getBoundingClientRect().height);
+        }
+
+        setHeight(value) {
+            const height = Math.ceil(value);
+            if (this.destroyed || height === this.contentHeight) return;
             this.contentHeight = height;
             this.shell.style.setProperty("--lg-filter-content-height", `${height}px`);
         }
@@ -206,7 +200,6 @@
             this.events.abort();
             this.observer.disconnect();
             this.resizeObserver.disconnect();
-            cancelAnimationFrame(this.frame);
             // An open sidebar left in the page would show as core's own
             // full-height drawer, so hand it back closed.
             this.sidebar.classList.remove("open");

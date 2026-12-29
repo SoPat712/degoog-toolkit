@@ -3,9 +3,9 @@
   <img class="image-thumb" decoding="async" src="{{ thumbnail_url }}" data-fallback="{{ fallback_url }}" alt="{{ title }}" loading="lazy">
 </div>
 <div class="image-info">
-  <span class="image-title">{{ title }}</span>
-  <span class="image-source-row">
+  <a class="image-title lg-image-meta-link lg-image-meta-link--title" href="{{ url }}" draggable="false">{{ title }}</a>
+  <a class="image-source-row lg-image-meta-link lg-image-meta-link--source" href="{{ url }}" draggable="false">
     <img class="image-favicon" alt="" loading="lazy" hidden>
     <span class="image-source">{{ hostname }}</span>
-  </span>
+  </a>
 </div>

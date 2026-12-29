@@ -84,13 +84,13 @@ for (const theme of THEMES) {
     let frames = 0;
     let requested = "";
     const context = vm.createContext({
-      window: { __DEGOOG_BASE_URL__: "/base", requestAnimationFrame: () => { frames++; } },
+      window: { __DEGOOG_BASE_URL__: "/base" },
+      schedulePagination: () => { frames++; },
       document: { querySelector: (selector) => (selector === "#results-main .degoog-infinite" ? sentinel : null) },
       fetch: async (url) => {
         requested = url;
         return { ok: true, json: async () => ({ infiniteScroll: true }) };
       },
-      syncPagination() {},
       isWebTab: () => true,
       getUrlPage: () => 1,
       RESULTS_PER_PAGE_HINT: 10,

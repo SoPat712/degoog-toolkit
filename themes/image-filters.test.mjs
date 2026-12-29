@@ -65,7 +65,7 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
         };
         Object.assign(control, {
             sidebar, shell, open: true, destroyed: false,
-            syncState() {}, scheduleMeasure() {},
+            syncState() {},
         });
 
         control.update({ right: false });

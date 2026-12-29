@@ -258,7 +258,7 @@
     const boxes = new ResizeObserver(entries => {
         if (entries.some(({ target }) => target.isConnected && target.getAttribute(KIND) === "box" && kindOf(target) === "row")) {
             // Next frame: changing the layout here would make the observer loop.
-            requestAnimationFrame(sync);
+            syncSoon();
         }
     });
 
@@ -287,7 +287,16 @@
         }
     }
 
+    // Several cards often land together, and each pass asks the browser which of
+    // them show. One pass before the next paint covers them all.
+    let frame = 0;
+    function syncSoon() {
+        frame ||= requestAnimationFrame(sync);
+    }
+
     function sync() {
+        cancelAnimationFrame(frame);
+        frame = 0;
         page.classList.toggle(HEAD_CLASS, wanted());
         const on = isOn();
         if (!on) {
@@ -396,7 +405,7 @@
         const changes = new MutationObserver(records => {
             if (!wanted()) return;
             carryOpen(records);
-            if (records.some(matters)) sync();
+            if (records.some(matters)) syncSoon();
             else fetchAheadSoon();
         });
         const hosts = PANELS.replaceAll(" > *", "").split(",");
@@ -406,7 +415,7 @@
         }
         // Strips fill in, and tabs and commands switch, without new panels.
         const above = document.getElementById("slot-above-results");
-        const flags = new MutationObserver(() => sync());
+        const flags = new MutationObserver(syncSoon);
         if (above) flags.observe(above, { attributes: true, attributeFilter: ["hidden"], subtree: true });
         flags.observe(page, { attributes: true, attributeFilter: ["data-lg-search-type"] });
         let command = page.classList.contains("lg-command-mode");
@@ -418,7 +427,7 @@
             }
         }).observe(page, { attributes: true, attributeFilter: ["class"] });
         PHONE.addEventListener("change", sync);
-        window.addEventListener("degoog-results-ready", sync);
+        window.addEventListener("degoog-results-ready", syncSoon);
         sync();
     }
 
