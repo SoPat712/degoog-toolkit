@@ -275,13 +275,17 @@ try {
   // Rows grow and shrink to their new height, turn round on a second tap, and
   // switch at once for people who asked for less motion. Core sizes some panels
   // by their flex basis and opens its own accordions.
-  const moving = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
-  await moving.setContent(page.replace("</style>", ".results-slot-panel { flex: 1 1 100%; } .sidebar-accordion:not(.open) > .sidebar-accordion-body { display: none; }</style>"));
-  await moving.addScriptTag({ content: script });
-  await moving.evaluate(() => {
-    const toggle = document.querySelector(".sidebar-accordion-toggle");
-    toggle.addEventListener("click", () => toggle.parentElement.classList.toggle("open"));
-  });
+  const openMoving = async (reducedMotion) => {
+    const tab = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true, reducedMotion });
+    await tab.setContent(page.replace("</style>", ".results-slot-panel { flex: 1 1 100%; } .sidebar-accordion:not(.open) > .sidebar-accordion-body { display: none; }</style>"));
+    await tab.addScriptTag({ content: script });
+    await tab.evaluate(() => {
+      const toggle = document.querySelector(".sidebar-accordion-toggle");
+      toggle.addEventListener("click", () => toggle.parentElement.classList.toggle("open"));
+    });
+    return tab;
+  };
+  let moving = await openMoving("no-preference");
   const accordion = "#results-sidebar > .sidebar-accordion";
   // Heights halfway through each step, and once it is over.
   const tap = (panel, row, taps = 1) => moving.evaluate(async ([query, button, times]) => {
@@ -314,7 +318,9 @@ try {
     assert.equal(end, start, `${panel} after two taps`);
     assert.equal(await moving.evaluate(() => document.querySelectorAll("[data-lg-moving]").length), 0);
   }
-  await moving.emulateMedia({ reducedMotion: "reduce" });
+  await moving.close();
+  // Asked for from the start: WebKit tells an open page a frame late.
+  moving = await openMoving("reduce");
   assert.equal((await tap(other, ".lg-row")).length, 2, "less motion: the row opens at once");
   await moving.close();
 
