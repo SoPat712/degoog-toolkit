@@ -4984,6 +4984,27 @@ label.lg-image-sources-row:hover {
     inset-inline-end: calc(100% + 0.35rem);
 }
 
+/* A phone has no room beside the panel, so a list opens inside it, under its own row. */
+#results-page > .tools-panel.lg-filters-dropdown[data-lg-submenu-side="below"] {
+    width: min(18rem, calc(100vw - 2rem));
+}
+
+#results-page > .tools-panel.lg-filters-dropdown[data-lg-submenu-side="below"] .tools-field-menu {
+    position: static;
+    min-width: 0;
+    max-width: none;
+    max-height: min(24rem, 50vh);
+    padding-inline: 0;
+    box-shadow: none;
+}
+
+#results-page
+    > .tools-panel.lg-filters-dropdown[data-lg-submenu-side="below"]
+    .tools-field-toggle[aria-expanded="true"]
+    .tools-field-chevron {
+    transform: none;
+}
+
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu .tools-option,
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-list .tools-option,
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu .tools-option.degoog-menu-item,

@@ -1666,12 +1666,12 @@ document.addEventListener("click", event => {
         const submenuWidth = Math.min(288, window.innerWidth - viewportGutter * 2);
         const submenuSpaceRight = window.innerWidth - panelRight - viewportGutter;
         const submenuSpaceLeft = pageRect.left + clampedLeft - viewportGutter;
-        const openSubmenuToLeft =
-            submenuSpaceRight < submenuWidth && submenuSpaceLeft > submenuSpaceRight;
+        const side = submenuSpaceRight >= submenuWidth ? "right"
+            : submenuSpaceLeft >= submenuWidth ? "left" : "below";
 
         panel.style.setProperty("--lg-filters-top", `${toggleRect.bottom - pageRect.top + 4}px`);
         panel.style.setProperty("--lg-filters-left", `${clampedLeft}px`);
-        panel.dataset.lgSubmenuSide = openSubmenuToLeft ? "left" : "right";
+        panel.dataset.lgSubmenuSide = side;
     }
 
     function ensureFiltersClosed(panel, toggle) {
@@ -1730,8 +1730,10 @@ document.addEventListener("click", event => {
     function wireFiltersHover(panel) {
         if (!markWired(panel, "lgFiltersHoverWired")) return;
 
-        panel.addEventListener("mouseover", e => {
-            if (panel.style.display === "none") return;
+        // A finger also sends "mouseover", right before its click, which would
+        // open the list and then close it again.
+        panel.addEventListener("pointerover", e => {
+            if (e.pointerType !== "mouse" || panel.style.display === "none") return;
             const field = e.target.closest(".tools-field");
             if (!field || !panel.contains(field)) return;
             const toggle = field.querySelector(".tools-field-toggle");
