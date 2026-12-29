@@ -134,6 +134,81 @@ test("Google Lens explains what went wrong", async () => {
   assert.equal(large.calls.length, 0);
 });
 
+// Node has no picture tools, so there a stand-in returns the sizes a real picture would.
+async function withPictureTools(sizes, run) {
+  const steps = [];
+  class Image {
+    resize(...size) { steps.push(size); return this; }
+    jpeg({ quality }) { steps.push(quality); return this; }
+    async bytes() {
+      const size = sizes.shift();
+      if (!size) throw new Error("unreadable");
+      return new Uint8Array(size);
+    }
+  }
+  const before = Object.getOwnPropertyDescriptor(globalThis, "Bun");
+  Object.defineProperty(globalThis, "Bun", { value: { Image }, configurable: true, writable: true });
+  try { await run(steps); } finally {
+    if (before) Object.defineProperty(globalThis, "Bun", before);
+    else delete globalThis.Bun;
+  }
+}
+
+test("Google Lens makes a picture smaller when it's over SerpApi's limit", { skip: Boolean(globalThis.Bun) }, async () => {
+  const LIMIT = 500 * 1024;
+  const search = (size) => make(lens, { apiKey: "example-key" }, [json({ image_id: "a" }), json({ visual_matches: [match(1)] })], {
+    image: { ...picture, bytes: new Uint8Array(size), mime: "image/png" },
+  });
+
+  await withPictureTools([], async (steps) => {
+    const fits = search(LIMIT);
+    assert.equal((await fits.run()).length, 1);
+    assert.deepEqual(steps, [], "a picture that fits goes out as it is");
+    assert.match(fits.calls[0].body, /filename="image\.png"/);
+  });
+  await withPictureTools([LIMIT + 1, LIMIT], async (steps) => {
+    const large = search(LIMIT + 1);
+    assert.equal((await large.run()).length, 1);
+    assert.deepEqual(steps.filter(Number.isInteger), [85, 70], "it stops at the first size that fits");
+    assert.match(large.calls[0].body, /filename="image\.jpg"\r\nContent-Type: image\/jpeg/);
+    assert.ok(large.calls[0].init.body.length < LIMIT + 1024);
+  });
+  for (const sizes of [[LIMIT + 1, LIMIT + 1, LIMIT + 1], []]) {
+    await withPictureTools(sizes, async () => {
+      const stuck = search(LIMIT + 1);
+      await assert.rejects(stuck.run(), { message: /over 500 KB/ });
+      assert.equal(stuck.calls.length, 0);
+    });
+  }
+});
+
+test("Google Lens makes a real picture smaller", { skip: !globalThis.Bun?.Image }, async () => {
+  // Noise barely compresses, so this 24-bit bitmap stays large at first.
+  const side = 1200;
+  const bitmap = new Uint8Array(54 + side * side * 3);
+  const view = new DataView(bitmap.buffer);
+  bitmap.set([0x42, 0x4d]);
+  view.setUint32(2, bitmap.length, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, side, true);
+  view.setInt32(22, side, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  let seed = 1;
+  for (let index = 54; index < bitmap.length; index += 1) bitmap[index] = (seed = (seed * 48271) % 2147483647) & 255;
+  const bytes = await new globalThis.Bun.Image(bitmap).jpeg({ quality: 90 }).bytes();
+  assert.ok(bytes.length > 500 * 1024);
+
+  const { calls, run } = make(lens, { apiKey: "example-key" }, [json({ image_id: "a" }), json({ visual_matches: [match(1)] })], { image: { ...picture, bytes } });
+  assert.equal((await run()).length, 1);
+  const sent = calls[0].init.body;
+  assert.ok(sent.length < 501 * 1024);
+  const start = calls[0].body.lastIndexOf("image/jpeg\r\n\r\n") + 14;
+  const { width, height, format } = await new globalThis.Bun.Image(sent.slice(start)).metadata();
+  assert.deepEqual({ width, height, format }, { width: 1024, height: 1024, format: "jpeg" });
+});
+
 const pin = (id, extra = {}) => ({
   type: "pin", id: String(id), title: null, description: null, link: null, domain: "Uploaded by user", promoter: null,
   image_medium_url: `https://example.test/474/${id}.jpg`, image_large_url: `https://example.test/1200/${id}.jpg`, ...extra,

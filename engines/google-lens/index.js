@@ -23,6 +23,23 @@ function httpUrl(value) {
   } catch { return ""; }
 }
 
+// degoog already shrinks a picture to 1024 pixels, but the file can still be over the limit, most often from
+// Safari. An older Bun has no Image, and then the picture stays as it is.
+async function shrink(image) {
+  const Picture = globalThis.Bun?.Image;
+  if (image.bytes.length <= MAX_BYTES || !Picture) return image;
+  try {
+    for (const quality of [85, 70, 50]) {
+      const bytes = await new Picture(image.bytes)
+        .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality })
+        .bytes();
+      if (bytes.length <= MAX_BYTES) return { bytes, mime: "image/jpeg" };
+    }
+  } catch { /* the size check below explains it */ }
+  return image;
+}
+
 // Built by hand, because not every connection method can send a FormData.
 function multipart(fields, image) {
   const boundary = `----degoog${crypto.randomUUID().replaceAll("-", "")}`;
@@ -123,8 +140,9 @@ export default class GoogleLensEngine {
 
   async executeSearch(query, page = 1, _timeFilter, context) {
     context?.pagination?.({ total: 1 });
-    const image = context?.image;
-    if (!image || !this.#apiKey || page > 1) return [];
+    if (!context?.image || !this.#apiKey || page > 1) return [];
+    const image = await shrink(context.image);
+    context.signal?.throwIfAborted();
     if (image.bytes.length > MAX_BYTES) {
       throw failure(context, "blocked", "The picture is over 500 KB, which is all SerpApi takes; crop it and try again");
     }
