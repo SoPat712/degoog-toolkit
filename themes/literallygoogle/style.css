@@ -7433,7 +7433,21 @@ select.settings-server-preset-select:hover,
     background: var(--lg-settings-select-light-hover);
 }
 
-.store-updates-toggle {
+/* In settings the warning color is used for words, and the light theme's own is too
+   pale to read there. */
+[data-theme="light"] .settings-page {
+    --warning: #a05500;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .settings-page {
+        --warning: #a05500;
+    }
+}
+
+/* degoog up to 1.0 had a panel here whose header did the padding; since then the
+   button pads itself. */
+.store-updates-toggle:has(.store-updates-header) {
     padding: 0;
 }
 

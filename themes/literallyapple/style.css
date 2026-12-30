@@ -4144,7 +4144,21 @@ label.lg-image-sources-row:hover {
     }
 }
 
-.store-updates-toggle {
+/* In settings the warning color is used for words, and the light theme's own is too
+   pale to read there. */
+[data-theme="light"] .settings-page {
+    --warning: #a05500;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .settings-page {
+        --warning: #a05500;
+    }
+}
+
+/* degoog up to 1.0 had a panel here whose header did the padding; since then the
+   button pads itself. */
+.store-updates-toggle:has(.store-updates-header) {
     padding: 0;
 }
 
@@ -4156,8 +4170,10 @@ label.lg-image-sources-row:hover {
     border-radius: var(--theme-radius-search);
 }
 
-/* The name overlaps the preview picture, which showed through the light card color. */
-.store-card .store-card-name {
+/* The light card color is see-through: the preview picture showed behind the name,
+   and the page behind the Store's own menus. */
+.store-card .store-card-name,
+.settings-page .degoog-dropdown {
     background: linear-gradient(var(--bg-light), var(--bg-light)), var(--bg);
 }
 

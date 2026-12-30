@@ -886,6 +886,21 @@ test("one tap opens a filter list, and a mouse opens it by pointing", async () =
   }
 });
 
+test("the Store's updates button and menus stay readable, and so do warnings in light settings", async () => {
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const theme of ["literallygoogle", "literallyapple"]) {
+    const css = await readFile(new URL(`./${theme}/style.css`, import.meta.url), "utf8");
+    assert.doesNotMatch(css, /\.store-updates-toggle\s*\{/, `${theme}: only the old panel's button goes without padding`);
+    if (/--bg-light: rgba\(/.test(css)) assert.match(css, /\.settings-page \.degoog-dropdown \{\s*background: linear-gradient\(var\(--bg-light\), var\(--bg-light\)\), var\(--bg\);/, `${theme}: a menu the page doesn't show through`);
+    const colors = [...css.matchAll(/\.settings-page \{\s*--warning: (#[0-9a-f]{6});/g)].map((match) => match[1]);
+    assert.equal(colors.length, 2, `${theme}: chosen light mode and the system's`);
+    for (const color of colors) assert.ok((light("#f0f4f9") + 0.05) / (light(color) + 0.05) >= 4.5, `${theme}: ${color}`);
+  }
+});
+
 test("a filter list opens where the screen has room for it", async () => {
   for (const script of [GOOGLE_SCRIPT, APPLE_SCRIPT]) {
     const source = await readFile(script, "utf8");
