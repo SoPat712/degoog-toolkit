@@ -26,7 +26,7 @@ const top = (page) => page.evaluate(() => Math.round(document.querySelector("#re
 const rest = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => {}))));
 // What core does when a search starts, when it waits for the box, and when things arrive.
 const startSearch = () => { document.querySelector("#results-list").innerHTML = '<div class="skeleton-results"><div class="skeleton-card" style="height:120px"></div></div>'; };
-const askForBox = () => { document.querySelector("#at-a-glance").insertAdjacentHTML("beforeend", '<div class="glance-box" id="core"><div class="skeleton-glance"><div class="skeleton-line"></div></div></div>'); };
+const askForBox = () => { document.querySelector("#at-a-glance").insertAdjacentHTML("beforeend", `<div class="glance-box" id="core"><div class="skeleton-glance">${["title", "snippet", "snippet", "snippet-short"].map((line) => `<div class="skeleton-line skeleton-line--${line}"></div>`).join("")}</div></div>`); };
 const boxLands = (height) => { document.querySelector("#at-a-glance").innerHTML = `<div class="results-slot-panel" data-slot="someone-answer"><div class="results-slot-panel-body"><div class="glance-snippet" style="height:${height}px;max-height:none">Answer</div></div></div>`; };
 const resultsLand = (count) => {
   document.querySelector("#results-list").innerHTML = Array.from({ length: count }, (_, index) => `<div class="result-item" style="height:140px"><a class="result-title" href="https://example.com/${index}">Result ${index}</a></div>`).join("");
@@ -71,6 +71,34 @@ try {
       await frames(page);
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#at-a-glance > *")].map((node) => node.id)), ["core"], `${name}: core's own placeholder takes over`);
       assert.ok(Math.abs(await top(page) - held) <= 2, `${name}: core's placeholder is as tall as the held one`);
+      // The room for a long answer is a few small cards full of loading lines, not a big empty one.
+      const remember = (height) => page.evaluate((height) => localStorage.setItem("lg-glance-heights", JSON.stringify({ phone: [height], tablet: [height], wide: [height] })), height);
+      const kept = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("lg-glance-heights"))).flat()[0]);
+      for (const ask of [false, true]) {
+        await remember(460);
+        await page.visit();
+        await page.evaluate(startSearch);
+        if (ask) await page.evaluate(askForBox);
+        await frames(page);
+        const space = await page.evaluate(() => {
+          const box = document.querySelector("#at-a-glance > .glance-box").getBoundingClientRect();
+          const cards = [...document.querySelectorAll("#at-a-glance .skeleton-glance")].map((card) => {
+            const room = card.getBoundingClientRect();
+            const lines = [...card.children].map((line) => line.getBoundingClientRect());
+            return { height: Math.round(room.height), lines: lines.length, above: Math.round(lines[0].top - room.top), below: Math.round(room.bottom - lines.at(-1).bottom), step: Math.round(lines[1].top - lines[0].top) };
+          });
+          return { height: Math.round(box.height), cards };
+        });
+        const what = `${name}: small cards full of lines fill the held room, ${JSON.stringify(space)}`;
+        assert.ok(space.height === 460 && space.cards.length === 3, what);
+        // Four lines spread by up to 35px: with more room than that a fifth one fits.
+        assert.ok(space.cards.every((card) => card.height < 160 && card.lines > 3 && Math.abs(card.below - card.above) <= 1 && card.step <= 35), what);
+      }
+      await remember(kept);
+      await page.visit();
+      await page.evaluate(startSearch);
+      await page.evaluate(askForBox);
+      await frames(page);
       await page.evaluate(resultsLand, 20);
       await page.evaluate(boxLands, 60);
       await rest(page);

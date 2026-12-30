@@ -27,7 +27,7 @@
         "#at-a-glance > *",
         "#slot-above-results > *",
         "#slot-above-sidebar > *",
-        "#results-sidebar > *",
+        "#results-sidebar > :not(.skeleton-sidebar)",
         "#slot-below-sidebar > *",
     ].join();
     // Something to type in, pick from or play: the tool itself is the answer.

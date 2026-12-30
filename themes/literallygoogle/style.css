@@ -1122,9 +1122,9 @@ body:not(.degoog-search-image-dragging) .degoog-search-image-dropzone-icon,
     border-radius: 0 !important;
 }
 
-/* The native loading placeholder is itself a direct glance box, so it needs
-   to retain the card surface even though rendered glance content is flattened. */
-#results-page #at-a-glance > .glance-box:has(.skeleton-glance),
+/* A loading placeholder needs to retain the card surface even though rendered
+   glance content is flattened. */
+#results-page #at-a-glance > .glance-box > .skeleton-glance,
 #results-page #at-a-glance > .glance-box:has(.glance-ai-skeleton) {
     background: var(--bg-light) !important;
     border-radius: var(--theme-radius-lg) !important;
@@ -3777,6 +3777,11 @@ label.lg-image-sources-row:hover {
         > .lg-sidebar-knowledge {
         order: -2;
     }
+
+    /* The panels arrive closed here, so one line each holds their room. */
+    #results-sidebar .skeleton-sidebar-panel > .skeleton-line:not(:first-child) {
+        display: none;
+    }
 }
 
 /* Mobile results */
@@ -5697,8 +5702,22 @@ label.lg-image-sources-row:hover {
    (scripts/search.js), or a usual one, so the results below it stay put when
    the answer replaces it. */
 #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     box-sizing: border-box;
     height: var(--lg-glance-space, 8.5rem);
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Tall room is split into a few of these (scripts/search.js). */
+#results-page #at-a-glance > .glance-box > .skeleton-glance {
+    flex: 1 1 0;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 1rem;
     overflow: hidden;
 }
 
@@ -6372,14 +6391,15 @@ label.lg-image-sources-row:hover {
     gap: 0.75rem;
 }
 
-#at-a-glance .skeleton-line {
+/* On a card of the lines' own color they would not show. */
+:is(#at-a-glance, .skeleton-sidebar-panel) .skeleton-line {
     position: relative;
     overflow: hidden;
     margin-bottom: 0;
     background: color-mix(in srgb, var(--bg-hover) 55%, var(--bg-light));
 }
 
-#at-a-glance .skeleton-line::after {
+:is(#at-a-glance, .skeleton-sidebar-panel) .skeleton-line::after {
     content: "";
     position: absolute;
     inset: 0;

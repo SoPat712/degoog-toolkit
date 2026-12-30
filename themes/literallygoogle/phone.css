@@ -499,16 +499,18 @@
    jumps: an answer of three lines and its source, then results. */
 #results-page.lg-compact #at-a-glance > .glance-box:has(> .skeleton-glance) {
     flex: none;
+    gap: 12px;
     height: var(--lg-glance-space, 118px);
-    padding: 16px;
-}
-
-#results-page.lg-compact #at-a-glance .skeleton-glance {
     padding: 0;
 }
 
 #results-page.lg-compact #at-a-glance .skeleton-line {
     height: 12px;
+}
+
+/* The side column comes after the results here, so there is no room to keep. */
+#results-page.lg-compact #results-sidebar > .skeleton-sidebar {
+    display: none;
 }
 
 #results-page.lg-compact #results-list .skeleton-card {

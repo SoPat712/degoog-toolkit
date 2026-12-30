@@ -481,7 +481,7 @@ test("LiterallyGoogle preserves the native glance skeleton surface", async () =>
 
   assert.match(
     googleStyle,
-    /#results-page #at-a-glance > \.glance-box:has\(\.skeleton-glance\),\s*#results-page #at-a-glance > \.glance-box:has\(\.glance-ai-skeleton\)\s*\{[^}]*background:\s*var\(--bg-light\) !important;[^}]*border-radius:\s*var\(--theme-radius-lg\) !important;/,
+    /#results-page #at-a-glance > \.glance-box > \.skeleton-glance,\s*#results-page #at-a-glance > \.glance-box:has\(\.glance-ai-skeleton\)\s*\{[^}]*background:\s*var\(--bg-light\) !important;[^}]*border-radius:\s*var\(--theme-radius-lg\) !important;/,
   );
 });
 

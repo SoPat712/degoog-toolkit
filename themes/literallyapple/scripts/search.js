@@ -4641,9 +4641,11 @@ onReady(() => {
         "#slot-above-sidebar > *", "#results-sidebar > *", "#slot-below-sidebar > *", "#results-list", "#pagination",
     ].join();
     // The same lines as core's own placeholder, which takes over from this one.
-    const PLACEHOLDER = '<div class="glance-box" data-lg-placeholder><div class="skeleton-glance">' +
-        ["title", "snippet", "snippet", "snippet-short"].map(line => '<div class="skeleton-line skeleton-line--' + line + '"></div>').join("") +
-        "</div></div>";
+    const textLines = count => ["title", ...Array(count - 2).fill("snippet"), "snippet-short"]
+        .map(line => '<div class="skeleton-line skeleton-line--' + line + '"></div>').join("");
+    const PLACEHOLDER = '<div class="glance-box" data-lg-placeholder><div class="skeleton-glance">' + textLines(4) + "</div></div>";
+    // About as tall as a short answer.
+    const CARD_PX = 136;
     const wide = window.matchMedia("(min-width: 1024px)");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -4675,6 +4677,22 @@ onReady(() => {
             page.style.setProperty("--lg-glance-space", `${usual}px`);
             box.setAttribute(KEEPS, "");
             if (!box.childElementCount) box.insertAdjacentHTML("beforeend", PLACEHOLDER);
+            fill();
+        }
+
+        // One box with room for a long answer looks big and empty. A few small ones,
+        // each full of lines, read as answers on their way.
+        function fill() {
+            const holder = box.querySelector(":scope > .glance-box:has(> .skeleton-glance:only-child)");
+            const card = holder?.firstElementChild;
+            const line = card?.firstElementChild?.getBoundingClientRect();
+            if (!line?.height) return;
+            const gapOf = node => parseFloat(getComputedStyle(node).rowGap) || 0;
+            const gap = gapOf(holder);
+            const cards = Math.max(1, Math.round((holder.clientHeight + gap) / (CARD_PX + gap)));
+            const room = (holder.clientHeight + gap) / cards - gap - 2 * (line.top - card.getBoundingClientRect().top);
+            card.innerHTML = textLines(Math.max(2, Math.floor((room + gapOf(card)) / (line.height + gapOf(card)))));
+            for (let more = 1; more < cards; more++) card.after(card.cloneNode(true));
         }
 
         function remember() {
@@ -4694,6 +4712,7 @@ onReady(() => {
         new MutationObserver(() => {
             if (box.childElementCount > 1) held()?.remove();
             if (!box.childElementCount) box.removeAttribute(KEEPS);
+            fill();
             clearTimeout(settled);
             settled = setTimeout(remember, SETTLED_MS);
         }).observe(box, { childList: true });

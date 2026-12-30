@@ -163,6 +163,15 @@ try {
     assert.ok(!(await plain.locator("#short").isVisible()));
   }
 
+  // The side column's loading placeholder is no card: it gets no button to read it with.
+  const { tab: loading } = await open(402);
+  await loading.evaluate(() => {
+    document.querySelector("#results-sidebar").innerHTML = '<div class="skeleton-sidebar" aria-hidden="true"><div class="sidebar-panel skeleton-sidebar-panel degoog-panel" style="height:300px"></div></div>';
+  });
+  await settle(loading);
+  assert.deepEqual(await loading.evaluate(() => [document.querySelectorAll("#results-sidebar .lg-row").length, document.querySelector(".skeleton-sidebar").getClientRects().length]), [0, 0]);
+  await loading.close();
+
   // The tab row: nothing overlaps, scrolls or leaves the screen, whatever the
   // phone's width and however long the words are.
   const extra = (names) => names.map((name) => `<div class="results-tab" data-type="tab:engine:${name.toLowerCase()}">${name}</div>`).join("");

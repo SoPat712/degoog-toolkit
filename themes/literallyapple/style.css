@@ -3289,8 +3289,28 @@ label.lg-image-sources-row:hover {
    (scripts/search.js), or a usual one, so the results below it stay put when
    the answer replaces it. */
 #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     box-sizing: border-box;
     height: var(--lg-glance-space, 8.75rem);
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Tall room is split into a few of these (scripts/search.js). */
+#results-page #at-a-glance > .glance-box > .skeleton-glance {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.75rem;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--theme-radius-xl);
+    background: var(--la-card);
     overflow: hidden;
 }
 
@@ -3304,6 +3324,13 @@ label.lg-image-sources-row:hover {
     #results-page #at-a-glance > .glance-box:has(> .skeleton-glance) {
         height: var(--lg-glance-space, 11.5rem);
     }
+}
+
+/* On a card of the lines' own color they would not show, and its gap already
+   keeps them apart. */
+:is(#at-a-glance, .skeleton-sidebar-panel) .skeleton-line {
+    margin-bottom: 0;
+    background: color-mix(in srgb, var(--bg-hover) 55%, var(--la-card));
 }
 
 #results-page #at-a-glance[data-lg-keeps-space] {
