@@ -4882,10 +4882,10 @@ label.lg-image-sources-row:hover {
     transform: rotate(-135deg) translateY(1px);
 }
 
-/* The same look as the More menu: rows run from edge to edge, so a pressed, open
-   or chosen row has no outline or corners of its own. */
+/* The same rows as "People also search for" beside the results: one surface each,
+   a hairline of page color between them, and round corners around the group. */
 #results-page > .tools-panel.lg-filters-dropdown {
-    --lg-menu-inset: 1.125rem;
+    --lg-menu-inset: 0.875rem;
     position: absolute;
     top: var(--lg-filters-top, 7.5rem);
     inset-inline-start: var(--lg-filters-left, 0);
@@ -4893,14 +4893,14 @@ label.lg-image-sources-row:hover {
     flex-direction: column;
     align-items: stretch;
     flex-wrap: nowrap;
-    gap: 0;
+    gap: 2px;
     min-width: 13.75rem;
     max-width: min(18rem, calc(100vw - 2rem));
     margin: 0;
-    padding: 0.5rem 0;
-    background: var(--lg-popover-bg);
+    padding: 0;
+    background: var(--bg);
     border: 0;
-    border-radius: var(--theme-radius-md);
+    border-radius: var(--theme-radius-lg);
     box-shadow: var(--lg-popover-shadow);
 }
 
@@ -4915,10 +4915,10 @@ label.lg-image-sources-row:hover {
     justify-content: space-between;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.75rem var(--lg-menu-inset);
+    padding: 0.875rem var(--lg-menu-inset);
     border: 0;
-    border-radius: 0;
-    background: none;
+    border-radius: var(--theme-radius-xs);
+    background: var(--lg-sidebar-row-surface);
     color: var(--text-primary);
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -4926,16 +4926,27 @@ label.lg-image-sources-row:hover {
     cursor: pointer;
 }
 
+/* The lists stick out of the panel, so its own corners can't clip the rows. */
+#results-page > .tools-panel.lg-filters-dropdown .tools-field:nth-child(1 of .tools-field) > .tools-field-toggle {
+    border-start-start-radius: var(--theme-radius-lg);
+    border-start-end-radius: var(--theme-radius-lg);
+}
+
+#results-page > .tools-panel.lg-filters-dropdown .tools-field:nth-last-child(1 of .tools-field) > .tools-field-toggle {
+    border-end-start-radius: var(--theme-radius-lg);
+    border-end-end-radius: var(--theme-radius-lg);
+}
+
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-toggle[aria-expanded="true"],
 #results-page > .tools-panel.lg-filters-dropdown :is(.tools-field-toggle, .tools-option):is(:active, :focus-visible) {
-    background: var(--bg-hover);
+    background: var(--lg-row-hover-bg);
     outline: none;
 }
 
 /* A finger leaves :hover behind on the row it tapped. */
 @media (hover: hover) {
     #results-page > .tools-panel.lg-filters-dropdown :is(.tools-field-toggle, .tools-option):hover {
-        background: var(--bg-hover);
+        background: var(--lg-row-hover-bg);
     }
 }
 
@@ -4958,23 +4969,32 @@ label.lg-image-sources-row:hover {
 /* Beside the panel, its first option level with the row it belongs to. */
 #results-page > .tools-panel.lg-filters-dropdown .tools-field-menu {
     position: absolute;
-    top: -0.5rem;
+    top: 0;
     inset-inline-start: calc(100% + 0.35rem);
     z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 2px;
     min-width: 13.75rem;
     max-width: min(18rem, calc(100vw - 2rem));
     max-height: min(24rem, 70vh);
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
-    padding: 0.5rem 0;
-    background: var(--lg-popover-bg);
+    padding: 0;
+    background: var(--bg);
     border: 0;
-    border-radius: var(--theme-radius-md);
+    border-radius: var(--theme-radius-lg);
     box-shadow: var(--lg-popover-shadow);
+}
+
+/* Core opens a list as a block, where the rows would touch. */
+#results-page > .tools-panel.lg-filters-dropdown .tools-field-menu:not([style*="display: none"]) {
+    display: flex !important;
+}
+
+#results-page > .tools-panel.lg-filters-dropdown .tools-field-menu > * {
+    flex-shrink: 0;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown[data-lg-submenu-side="left"] .tools-field-menu {
@@ -5011,12 +5031,12 @@ label.lg-image-sources-row:hover {
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-filter.degoog-input {
     display: block;
     flex-shrink: 0;
-    width: calc(100% - 1.5rem);
-    margin: 0.25rem 0.75rem 0.5rem;
-    padding: 0.625rem 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.875rem var(--lg-menu-inset);
     border: 0;
-    border-radius: var(--theme-radius-sm);
-    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+    border-radius: var(--theme-radius-xs);
+    background: var(--lg-sidebar-row-surface);
     box-shadow: none;
     color: var(--text-primary);
     font-size: 0.875rem;
@@ -5028,15 +5048,17 @@ label.lg-image-sources-row:hover {
     opacity: 1;
 }
 
+/* The first row of its list, so it lights up like the others. */
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-filter:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--primary);
+    background: var(--lg-row-hover-bg);
+    box-shadow: none;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown .tools-lang-list {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 2px;
     max-height: min(16.25rem, 55vh);
     overflow: hidden auto;
     scrollbar-width: thin;
@@ -5047,17 +5069,19 @@ label.lg-image-sources-row:hover {
     flex-direction: column;
     gap: 0.5rem;
     margin: 0;
-    padding: 0.5rem var(--lg-menu-inset) 0.75rem;
+    padding: 0.875rem var(--lg-menu-inset);
+    border-radius: var(--theme-radius-xs);
+    background: var(--lg-sidebar-row-surface);
 }
 
 /* On phones the panel is a bottom sheet like Sources: both filters by name, and
-   a list opens under its own name, between two lines. */
+   a list opens between them as more rows of the same group. */
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet {
-    --lg-menu-inset: 1.25rem;
+    --lg-menu-inset: 1rem;
     flex-wrap: nowrap;
     bottom: var(--lg-sheet-bottom, 0px);
     max-height: calc(85dvh - var(--lg-sheet-bottom, 0px));
-    padding-block: 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
     outline: none;
 }
 
@@ -5072,13 +5096,14 @@ label.lg-image-sources-row:hover {
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet > .lg-filters-head {
     flex: none;
-    padding-block-end: 0.625rem;
+    padding: 0 0.25rem 0.625rem;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field {
     display: flex;
     flex: none;
     flex-direction: column;
+    gap: 2px;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field:has(> [aria-expanded="true"]) {
@@ -5095,6 +5120,7 @@ label.lg-image-sources-row:hover {
     flex: 1 1 auto;
     color: var(--text-primary);
     font-size: 0.875rem;
+    font-weight: 500;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-value {
@@ -5106,7 +5132,18 @@ label.lg-image-sources-row:hover {
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-toggle[aria-expanded="true"]:not(:active) {
-    background: none;
+    background: var(--lg-sidebar-row-surface);
+}
+
+/* An open list carries on from its row, down to the group's last corners. */
+#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field:nth-last-child(1 of .tools-field) > .tools-field-toggle[aria-expanded="true"] {
+    border-end-start-radius: var(--theme-radius-xs);
+    border-end-end-radius: var(--theme-radius-xs);
+}
+
+#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field:nth-last-child(1 of .tools-field) > .tools-field-menu {
+    border-end-start-radius: var(--theme-radius-lg);
+    border-end-end-radius: var(--theme-radius-lg);
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-toggle[aria-expanded="true"] .tools-field-chevron {
@@ -5119,10 +5156,8 @@ label.lg-image-sources-row:hover {
     min-width: 0;
     max-width: none;
     min-height: 0;
-    max-height: 20rem;
-    padding: 0;
-    border-block: 1px solid var(--border-light);
-    border-radius: 0;
+    max-height: 22rem;
+    border-radius: var(--theme-radius-xs);
     box-shadow: none;
     overscroll-behavior: contain;
     animation: lg-filter-list-in var(--lg-sheet-in);
@@ -5131,13 +5166,12 @@ label.lg-image-sources-row:hover {
 
 /* The two dates and their button come after the last option. */
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu:has(> .tools-option.active[data-time="custom"]) {
-    max-height: 27rem;
+    max-height: 30rem;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-custom-date {
     flex-flow: row wrap;
     align-items: center;
-    padding-block: 0.25rem 1rem;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-date-input {
@@ -5159,10 +5193,6 @@ label.lg-image-sources-row:hover {
     max-height: 34rem;
 }
 
-#results-page > .tools-panel.lg-filters-dropdown.lg-sheet #tools-submenu-lang:not([style*="display: none"]) {
-    display: flex !important;
-}
-
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu[style*="display: none"] {
     max-height: 0;
 }
@@ -5173,16 +5203,7 @@ label.lg-image-sources-row:hover {
     }
 }
 
-#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field:last-child .tools-field-menu {
-    border-block-end: 0;
-}
-
-#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-lang-filter.degoog-input {
-    width: calc(100% - 2 * var(--lg-menu-inset));
-    margin: 0.75rem var(--lg-menu-inset) 0.5rem;
-}
-
-#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-lang-list {
+#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu > .tools-lang-list {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;

@@ -1788,9 +1788,10 @@ document.addEventListener("click", event => {
         if (!markWired(panel, "lgFiltersHoverWired")) return;
 
         // A finger also sends "mouseover", right before its click, which would
-        // open the list and then close it again.
+        // open the list and then close it again. In a sheet a list pushes the rows
+        // below it away, so there it waits for a click.
         panel.addEventListener("pointerover", e => {
-            if (e.pointerType !== "mouse" || panel.style.display === "none") return;
+            if (e.pointerType !== "mouse" || panel.style.display === "none" || panel.classList.contains("lg-sheet")) return;
             const field = e.target.closest(".tools-field");
             if (!field || !panel.contains(field)) return;
             const toggle = field.querySelector(".tools-field-toggle");

@@ -871,7 +871,8 @@ test("one tap opens a filter list, and a mouse opens it by pointing", async () =
     const toggle = { getAttribute: () => "menu", click: () => clicks++ };
     const field = { querySelector: () => toggle };
     const listeners = {};
-    const panel = { style: { display: "flex" }, contains: () => true, addEventListener: (type, listener) => { listeners[type] = listener; } };
+    let sheet = false;
+    const panel = { style: { display: "flex" }, classList: { contains: (name) => sheet && name === "lg-sheet" }, contains: () => true, addEventListener: (type, listener) => { listeners[type] = listener; } };
     new Function("markWired", "document", `${filterPart(source, "wireFiltersHover")} return wireFiltersHover;`)(() => true, { getElementById: () => menu })(panel);
     assert.deepEqual(Object.keys(listeners), ["pointerover"], "a finger's mouseover comes right before its click");
     const target = { closest: () => field };
@@ -879,6 +880,9 @@ test("one tap opens a filter list, and a mouse opens it by pointing", async () =
     assert.equal(clicks, 0);
     listeners.pointerover({ pointerType: "mouse", target });
     assert.equal(clicks, 1);
+    sheet = true;
+    listeners.pointerover({ pointerType: "mouse", target });
+    assert.equal(clicks, 1, "in a small window's sheet a list would push the rows away under the mouse");
   }
 });
 

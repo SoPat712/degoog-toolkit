@@ -196,7 +196,7 @@ try {
   }));
 
   // The filter button marks itself with a circle, not the browser's grey box. Its
-  // sheet names both filters, and every row runs from edge to edge.
+  // sheet names both filters, and its rows are one group of the related searches' kind.
   for (const [width, dir] of [[402, "ltr"], [320, "rtl"]]) {
     const { tab: menu } = await openTabs(width, "", 0);
     const look = await menu.evaluate((direction) => {
@@ -215,7 +215,9 @@ try {
       const mark = getComputedStyle(button, "::before");
       const end = direction === "rtl" ? box(button).left + parseFloat(mark.left) : box(button).left + parseFloat(mark.left) + parseFloat(mark.width);
       return {
-        rows: [...panel.querySelectorAll(".tools-field-toggle, .tools-option")].map((row) => [box(row).left - box(panel).left, box(panel).right - box(row).right, box(row).height, getComputedStyle(row).borderRadius, getComputedStyle(row).boxShadow]),
+        rows: [...panel.querySelectorAll(".tools-field-toggle, .tools-option")].map((row) => [box(row).left - box(panel).left, box(panel).right - box(row).right, box(row).height, getComputedStyle(row).borderStartStartRadius, getComputedStyle(row).borderEndEndRadius]),
+        steps: [...panel.querySelectorAll(".tools-field-toggle, .tools-option")].map((row, index, all) => index ? Math.round((box(row).top - box(all[index - 1]).bottom) * 10) / 10 : 2),
+        colors: [getComputedStyle(panel).backgroundColor, ...new Set([...panel.querySelectorAll(".tools-field-toggle, .tools-option")].map((row) => getComputedStyle(row).backgroundColor))],
         mark: [mark.width, mark.height, mark.borderRadius, mark.backgroundColor], room: direction === "rtl" ? end : innerWidth - end,
         sheet: [box(panel).left, innerWidth - box(panel).right, innerHeight - box(panel).bottom],
         labels: [...panel.querySelectorAll(".tools-field-label")].map((label) => label.getClientRects().length),
@@ -225,7 +227,9 @@ try {
     const at = `filter menu at ${width}px, ${dir}: ${JSON.stringify(look)}`;
     assert.equal(look.rows.length, 4, at);
     assert.ok(look.sheet.every((gap) => Math.abs(gap) < 0.5) && look.labels.join() === "1,1", at);
-    for (const [start, end, height, radius, shadow] of look.rows) assert.ok(Math.abs(start) < 0.5 && Math.abs(end) < 0.5 && height >= 44 && radius === "0px" && shadow === "none", at);
+    for (const [start, end, height] of look.rows) assert.ok(Math.abs(start - 16) < 0.5 && Math.abs(end - 16) < 0.5 && height >= 44, at);
+    assert.ok(look.rows[0][3] === "16px" && look.rows.at(-1)[4] === "16px" && look.rows.slice(1).every((row) => row[3] === "4px"), at);
+    assert.ok(look.steps.every((step) => step === 2) && look.colors.length === 2 && look.colors[0] !== look.colors[1], at);
     assert.ok(look.mark[0] === "36px" && look.mark[1] === "36px" && look.mark[2] === "50%" && look.mark[3] !== "rgba(0, 0, 0, 0)" && look.room >= 0, at);
     assert.ok(look.flash.every((color) => color === "none" || color === "rgba(0, 0, 0, 0)"), at);
     await menu.close();
