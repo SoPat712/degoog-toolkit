@@ -210,8 +210,16 @@
     }
 
     // The panel grows or shrinks to its new height. A closing one keeps its
-    // details in view on the way, so `done` is what hides them.
-    function startMove(panel, from, to, open, done) {
+    // details in view on the way, so `done` is what hides them. Only the part on
+    // screen slides: all of a long answer would rush past too fast to see. Safari
+    // shows the page under its bottom bar as well, hence the room to spare.
+    const BELOW_SCREEN = 60;
+
+    function startMove(panel, before, after, way, done) {
+        const open = way === "open";
+        const edge = Math.max(window.innerHeight + BELOW_SCREEN - panel.getBoundingClientRect().top, Math.min(before, after));
+        const from = Math.min(before, edge);
+        const to = Math.min(after, edge);
         if (CALM.matches || Math.abs(from - to) < 1) {
             done();
             return;
@@ -220,7 +228,7 @@
         const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
         const move = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing, fill: "forwards" });
         moves.set(panel, move);
-        panel.setAttribute(MOVING, open ? "open" : "closed");
+        panel.setAttribute(MOVING, way);
         move.onfinish = () => {
             if (moves.get(panel) !== move) return;
             done();
@@ -247,22 +255,26 @@
         unfold(panel, row, open);
         const to = heightOf(panel);
         if (!open) unfold(panel, row, true);
-        startMove(panel, from, to, open, () => unfold(panel, row, open));
+        startMove(panel, from, to, open ? "open" : "closed", () => unfold(panel, row, open));
         // Charts, maps and carousels had no size while they were hidden.
         if (open) window.dispatchEvent(new Event("resize"));
     }
 
-    // Core opens its own accordions, so those are measured around its click.
-    function followAccordion(event) {
-        const panel = event.target?.closest?.(".sidebar-accordion-toggle")?.parentElement;
-        if (!panel?.hasAttribute(KIND)) return;
+    // Core opens its own accordions, and an AI answer its own "Read more", so
+    // those are measured around the click.
+    function followOwnButton(event) {
+        const button = event.target?.closest?.(".sidebar-accordion-toggle, .glance-ai-expand, .glance-ai-collapse");
+        const panel = button?.closest(`[${KIND}]`);
+        if (!panel) return;
+        const accordion = button.matches(".sidebar-accordion-toggle");
+        const isOpen = () => (accordion ? panel.classList.contains("open") : button.matches(".glance-ai-expand"));
         const from = heightOf(panel);
-        const was = panel.classList.contains("open");
+        const was = accordion && isOpen();
         requestAnimationFrame(() => {
-            const open = panel.classList.contains("open");
-            if (open === was) return;
+            const open = isOpen();
+            if (accordion && open === was) return;
             stopMove(panel);
-            startMove(panel, from, heightOf(panel), open, () => {});
+            startMove(panel, from, heightOf(panel), open ? "open" : accordion ? "closed" : "less", () => {});
         });
     }
 
@@ -416,7 +428,7 @@
         const row = event.target?.closest?.(".lg-row");
         if (row) toggle(row);
     });
-    page.addEventListener("click", followAccordion, true);
+    page.addEventListener("click", followOwnButton, true);
 
     // The finger lands a moment before the tap counts.
     page.addEventListener("pointerdown", event => {

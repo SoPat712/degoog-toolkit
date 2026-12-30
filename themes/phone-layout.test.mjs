@@ -48,5 +48,5 @@ test("row words exist in every theme language and reach the page", async () => {
 
 test("the phone layout stays small", async () => {
   assert.ok(gzipSync(await read("phone.css")).length <= 6_000);
-  assert.ok(gzipSync(await read("scripts/phone-layout.js")).length <= 7_000);
+  assert.ok(gzipSync(await read("scripts/phone-layout.js")).length <= 7_300);
 });

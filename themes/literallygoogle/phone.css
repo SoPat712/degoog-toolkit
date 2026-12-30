@@ -628,6 +628,13 @@
     max-height: none !important;
 }
 
+/* An AI answer cuts its text short on "Show less"; that waits too. */
+#results-page.lg-compact [data-lg-moving="less"] .glance-ai-body--clamped {
+    max-height: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
 /* The row that ends a card: a full-width line above, details below. */
 #results-page.lg-compact [data-compact-state] {
     padding-bottom: 0 !important;

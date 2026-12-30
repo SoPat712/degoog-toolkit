@@ -368,6 +368,31 @@ try {
     assert.equal(await moving.evaluate(() => document.querySelectorAll("[data-lg-moving]").length), 0);
   }
   await moving.close();
+  // An AI answer far taller than the screen: the row, "Read more" and "Show less"
+  // all slide, and only over what the screen shows, or it would rush past.
+  moving = await openMoving("no-preference");
+  const answered = '[data-slot="long-ai"]';
+  await moving.evaluate((html) => {
+    document.querySelector("#at-a-glance").innerHTML = html;
+    const [body, more, less] = ["body", "expand", "collapse"].map((part) => document.querySelector(`.glance-ai-${part}`));
+    const cut = (short) => {
+      body.classList.toggle("glance-ai-body--clamped", short);
+      more.hidden = !short;
+      less.hidden = short;
+    };
+    more.addEventListener("click", () => cut(false));
+    less.addEventListener("click", () => cut(true));
+  }, `<style>.glance-ai-body--clamped { max-height: 160px; overflow: hidden; }</style>${slot("long-ai", `<div class="glance-ai"><div class="glance-ai-title">AI Summary</div>
+    <div class="glance-ai-body glance-ai-body--clamped"><div class="glance-snippet" style="height:2400px">Answer</div></div>
+    <button class="glance-ai-expand">Read more</button><button class="glance-ai-collapse" hidden>Show less</button></div>`)}`);
+  await moving.locator(`${answered} > .lg-row`).waitFor();
+  between(await tap(answered, ".lg-row"), "an AI answer opening");
+  for (const [button, at] of [[".glance-ai-expand", "Read more"], [".glance-ai-collapse", "Show less"], [".glance-ai-expand", "Read more again"], [".lg-row", "a long answer closing"], [".lg-row", "a long answer opening"]]) {
+    const steps = await tap(answered, button);
+    between(steps, at);
+    assert.ok(Math.max(steps[0], steps[2]) > 2400 && steps[1] < 764 + 60, `${at} slides over the screen only: ${steps}`);
+  }
+  await moving.close();
   // Asked for from the start: WebKit tells an open page a frame late.
   moving = await openMoving("reduce");
   assert.equal((await tap(other, ".lg-row")).length, 2, "less motion: the row opens at once");
