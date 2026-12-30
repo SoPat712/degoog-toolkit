@@ -4,7 +4,7 @@ import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 import { launchBrowser } from "./browser-engine.mjs";
 
 // The bottom sheets of both themes: Sources, About this result and the picture
-// preview, and the filters of LiterallyGoogle's phone layout. A tap beside one with a scrim only closes it, all of them slide in and
+// preview, and the filters of LiterallyGoogle's phone layout, with their lists. A tap beside one with a scrim only closes it, all of them slide in and
 // out, and a drag down closes them from where the finger let go.
 const core = await loadCoreFixtureStyles();
 const themes = await Promise.all([["literallygoogle", "lg"], ["literallyapple", "la"]].map(async ([folder, prefix]) => {
@@ -23,7 +23,7 @@ const page = ({ prefix, style, preview }, type) => `<!doctype html><html data-th
     <div class="results-tab${type === "images" ? " active" : ""}" data-type="images">Images</div>
     <div class="tools-wrap" id="tools-bar"><button type="button" class="tools-toggle" id="tools-toggle">Filter</button></div></div>
   <div id="tools-panel" class="tools-panel" style="display: none"><div class="tools-field"><button type="button" class="tools-field-toggle" aria-expanded="false">
-    <span class="tools-field-label">Time</span><span class="tools-field-value">Any time</span></button></div>
+    <span class="tools-field-label">Time</span><span class="tools-field-value">Any time</span></button><div class="tools-field-menu" style="display: none"><button type="button" class="tools-option">Hour</button></div></div>
     <div class="tools-field"><button type="button" class="tools-field-toggle" aria-expanded="false">
     <span class="tools-field-label">Language</span><span class="tools-field-value">Any language</span></button></div></div>
   <div id="results-meta">About 24 results (0.46 seconds)</div>
@@ -77,8 +77,6 @@ const drag = (tab, query, distance, duration, from = "h2, .mp2-host") => tab.eva
 }, { query, distance, duration, from });
 
 const browser = await launchBrowser();
-// Firefox can't hold back `display: none` yet, so there a sheet closes at once.
-const slides = browser.browserType().name() !== "firefox";
 try {
   const check = async (theme, type, opener, sheet, shut = "[hidden]") => {
     const at = `${theme.folder}, ${sheet}`;
@@ -118,15 +116,15 @@ try {
     await tap("#below");
     await tab.waitForFunction(() => window.tops);
     assert.equal(await tab.evaluate(() => window.pressed), 0, `${at}: the tap reached the button below`);
-    assert.equal(await tab.evaluate(() => new Set(window.tops).size > 1), slides, `${at}: slides out`);
-    await tab.waitForFunction(() => !document.querySelector("#lg-sheet-scrim").getClientRects().length);
+    assert.ok(await tab.evaluate(() => new Set(window.tops).size > 2), `${at}: slides out`);
+    await tab.waitForFunction(() => getComputedStyle(document.querySelector("#lg-sheet-scrim")).visibility === "hidden");
     await tap("#below");
     assert.equal(await tab.evaluate(() => window.pressed), 1, `${at}: the page works again`);
 
     // The button that opened the sheet lies under the scrim as well.
     await open();
     await tap(opener);
-    await tab.waitForFunction(() => !document.querySelector("#lg-sheet-scrim").getClientRects().length);
+    await tab.waitForFunction(() => getComputedStyle(document.querySelector("#lg-sheet-scrim")).visibility === "hidden");
     assert.equal(await shown.count(), 0, `${at}: opened again by the tap that closed it`);
 
     await open();
@@ -136,7 +134,7 @@ try {
     assert.equal(back.rest, rest, `${at}: a short drag springs back`);
     const gone = await drag(tab, up, 130, 300);
     assert.equal(await shown.count(), 0, `${at}: a long drag closes it`);
-    if (slides) assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
+    assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
     await tab.close();
   };
   // The picture preview has no scrim, so it opens and closes with core's class.
@@ -211,6 +209,37 @@ try {
     assert.ok(menu.left < more.right && menu.right > more.left && menu.left >= 0 && menu.right <= width, `${at}: beside nothing else, ${where}`);
     await tab.close();
   };
+  // With reduced motion a sheet and its lists switch at once, both ways.
+  const checkCalm = async (theme, type, opener, sheet, list) => {
+    const at = `${theme.folder}, ${sheet} with reduced motion`;
+    const context = await browser.newContext({ viewport: { width: 402, height: 764 }, hasTouch: true, reducedMotion: "reduce" });
+    const tab = await context.newPage();
+    await tab.setContent(page(theme, type));
+    for (const script of [theme.search, theme.about]) await tab.addScriptTag({ content: `(() => {${script}\n})();` });
+    await tab.locator(opener).first().waitFor();
+    const press = (query, node) => tab.evaluate(([query, node]) => {
+      document.querySelector(query).click();
+      const target = document.querySelector(node);
+      const { visibility, display } = getComputedStyle(target);
+      return [target.getAnimations().length, visibility === "visible" && display !== "none"];
+    }, [query, node]);
+    assert.deepEqual(await press(opener, sheet), [0, true], `${at}: opens`);
+    if (list) {
+      const toggleList = (display) => tab.evaluate(([list, display]) => {
+        document.querySelector(list).style.display = display;
+        return document.querySelector(list).getAnimations().length;
+      }, [list, display]);
+      assert.equal(await toggleList("block"), 0, `${at}: a list opens`);
+      assert.equal(await toggleList("none"), 0, `${at}: a list closes`);
+    }
+    assert.deepEqual(await press("#lg-sheet-scrim", sheet), [0, false], `${at}: closes`);
+    await context.close();
+  };
+  await Promise.all(themes.flatMap((theme) => [
+    checkCalm(theme, "images", "#lg-image-sources-pill", "#lg-image-sources-panel"),
+    checkCalm(theme, "web", ".lg-result-about-toggle", "#results-list .lg-result-about-panel"),
+    ...(theme.prefix === "lg" ? [checkCalm(theme, "web", "#tools-toggle", "#tools-panel", ".tools-field-menu")] : []),
+  ]));
   await Promise.all(themes.flatMap((theme) => [402, 820, 1280].map((width) => checkMore(theme, width))));
   await Promise.all(themes.flatMap((theme) => [checkPreview(theme, 402), checkPreview(theme, 820)]));
   await Promise.all(themes.flatMap((theme) => [

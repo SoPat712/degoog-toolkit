@@ -1704,11 +1704,17 @@ html[dir="rtl"] #image-filters-bar.open {
     z-index: 290;
     background: var(--overlay-bg);
     animation: lg-scrim-in var(--lg-sheet-in);
-    transition: opacity var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+    transition: opacity var(--lg-sheet-in);
 }
 
+/* What is closed stays in the layout, invisible: Firefox can't delay `display`, so
+   a scrim, sheet or list that left with it would be gone before it moved. The
+   animations are for the first time one opens, when it has no place to come from. */
 .lg-sheet-scrim[hidden] {
+    display: block !important;
+    visibility: hidden;
     opacity: 0;
+    transition: opacity var(--lg-sheet-out), visibility var(--lg-sheet-out);
 }
 
 @keyframes lg-scrim-in {
@@ -1752,13 +1758,19 @@ html[dir="rtl"] #image-filters-bar.open {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
     animation: lg-sheet-in var(--lg-sheet-in);
-    /* On the way out. A browser that can't delay `display` closes it at once. */
-    transition: transform var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+    transition: transform var(--lg-sheet-in);
 }
 
 .lg-image-sources-panel.lg-sheet[hidden],
 #results-list .lg-result-about-panel.lg-sheet[hidden] {
+    display: flex !important;
+    visibility: hidden;
     transform: translateY(100%);
+    transition: transform var(--lg-sheet-out), visibility var(--lg-sheet-out);
+}
+
+.lg-image-sources-panel.lg-sheet[hidden] {
+    display: block !important;
 }
 
 .lg-image-sources-panel.lg-sheet::before,
@@ -1783,8 +1795,8 @@ html[dir="rtl"] #image-filters-bar.open {
     .lg-sheet-scrim,
     .lg-image-sources-panel.lg-sheet,
     #results-list .lg-result-about-panel.lg-sheet {
-        animation: none;
-        transition: none;
+        animation: none !important;
+        transition: none !important;
     }
 }
 

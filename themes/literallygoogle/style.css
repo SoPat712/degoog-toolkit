@@ -2253,11 +2253,17 @@ html[dir="rtl"] #image-filters-bar.open {
     z-index: 290;
     background: var(--overlay-bg);
     animation: lg-scrim-in var(--lg-sheet-in);
-    transition: opacity var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+    transition: opacity var(--lg-sheet-in);
 }
 
+/* What is closed stays in the layout, invisible: Firefox can't delay `display`, so
+   a scrim, sheet or list that left with it would be gone before it moved. The
+   animations are for the first time one opens, when it has no place to come from. */
 .lg-sheet-scrim[hidden] {
+    display: block !important;
+    visibility: hidden;
     opacity: 0;
+    transition: opacity var(--lg-sheet-out), visibility var(--lg-sheet-out);
 }
 
 @keyframes lg-scrim-in {
@@ -2300,14 +2306,20 @@ html[dir="rtl"] #image-filters-bar.open {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--theme-radius-xl) var(--theme-radius-xl) 0 0;
     animation: lg-sheet-in var(--lg-sheet-in);
-    /* On the way out. A browser that can't delay `display` closes it at once. */
-    transition: transform var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+    transition: transform var(--lg-sheet-in);
 }
 
 .lg-image-sources-panel.lg-sheet[hidden],
 #results-list .lg-result-about-panel.lg-sheet[hidden],
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet[style*="display: none"] {
+    display: flex !important;
+    visibility: hidden;
     transform: translateY(100%);
+    transition: transform var(--lg-sheet-out), visibility var(--lg-sheet-out);
+}
+
+.lg-image-sources-panel.lg-sheet[hidden] {
+    display: block !important;
 }
 
 .lg-image-sources-panel.lg-sheet::before,
@@ -2335,8 +2347,8 @@ html[dir="rtl"] #image-filters-bar.open {
     #results-list .lg-result-about-panel.lg-sheet,
     #results-page > .tools-panel.lg-filters-dropdown.lg-sheet,
     #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu {
-        animation: none;
-        transition: none;
+        animation: none !important;
+        transition: none !important;
     }
 }
 
@@ -4989,7 +5001,8 @@ label.lg-image-sources-row:hover {
 }
 
 /* Core opens a list as a block, where the rows would touch. */
-#results-page > .tools-panel.lg-filters-dropdown .tools-field-menu:not([style*="display: none"]) {
+#results-page > .tools-panel.lg-filters-dropdown .tools-field-menu:not([style*="display: none"]),
+#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu {
     display: flex !important;
 }
 
@@ -5103,7 +5116,6 @@ label.lg-image-sources-row:hover {
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: 2px;
 }
 
 #results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field:has(> [aria-expanded="true"]) {
@@ -5157,11 +5169,12 @@ label.lg-image-sources-row:hover {
     max-width: none;
     min-height: 0;
     max-height: 22rem;
+    margin-block-start: 2px;
     border-radius: var(--theme-radius-xs);
     box-shadow: none;
     overscroll-behavior: contain;
     animation: lg-filter-list-in var(--lg-sheet-in);
-    transition: max-height var(--lg-sheet-out), display var(--lg-sheet-out) allow-discrete;
+    transition: max-height var(--lg-sheet-in), margin var(--lg-sheet-in);
 }
 
 /* The two dates and their button come after the last option. */
@@ -5193,13 +5206,18 @@ label.lg-image-sources-row:hover {
     max-height: 34rem;
 }
 
-#results-page > .tools-panel.lg-filters-dropdown.lg-sheet .tools-field-menu[style*="display: none"] {
+/* With the language list's own name, whose height would win over this. */
+#results-page > .tools-panel.lg-filters-dropdown.lg-sheet :is(#tools-submenu-lang, .tools-field-menu)[style*="display: none"] {
+    visibility: hidden;
     max-height: 0;
+    margin-block-start: 0;
+    transition: max-height var(--lg-sheet-out), margin var(--lg-sheet-out), visibility var(--lg-sheet-out);
 }
 
 @keyframes lg-filter-list-in {
     from {
         max-height: 0;
+        margin-block-start: 0;
     }
 }
 
