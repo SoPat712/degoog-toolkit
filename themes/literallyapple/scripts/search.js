@@ -1627,30 +1627,92 @@ document.addEventListener("click", event => {
         imageFilterControl?.update({ right: imageControlUsesRightAnchor() });
     }
 
-    function syncCustomDateMenuState(panel) {
-        panel.querySelectorAll(".tools-field-menu").forEach(menu => {
-            const customDate = menu.querySelector(".tools-custom-date");
-            if (!customDate) return;
-            const visible =
-                customDate.style.display !== "none" && !customDate.hidden;
-            menu.classList.toggle("lg-custom-date-open", visible);
-        });
+    /** The line under the tabs, or the button's own edge where that is lower: menus open below both. */
+    function tabsRowBottom(button) {
+        const row = button.closest("#results-tabs") || button;
+        return Math.max(row.getBoundingClientRect().bottom, button.getBoundingClientRect().bottom);
     }
 
-    function wireCustomDateMenuState(panel) {
-        if (!markWired(panel, "lgCustomDateWired")) return;
-        panel.querySelectorAll(".tools-custom-date").forEach(customDate => {
-            new MutationObserver(() => syncCustomDateMenuState(panel)).observe(
-                customDate,
-                { attributes: true, attributeFilter: ["style", "hidden", "class"] },
-            );
+    /** Under "Any time", a plain "Any" doesn't say that it means the language. */
+    function nameAnyLanguage(panel) {
+        const value = panel.querySelector("#tools-lang-val");
+        if (!value || !markWired(value, "lgAnyLanguageWired")) return;
+        const list = panel.querySelector("#tools-lang-list");
+        const sync = () => {
+            const any = list?.querySelector('.tools-option.active[data-lang=""]')?.textContent.trim();
+            if (any && value.textContent !== any) value.textContent = any;
+        };
+        for (const node of [value, list]) if (node) new MutationObserver(sync).observe(node, { childList: true });
+        sync();
+    }
+
+    /** The phone layout, which marks the page and only one of the two themes has, opens the filters as a bottom sheet. */
+    function isFiltersSheet(page) {
+        return page.classList.contains("lg-phone") && !isImageDrawerMode(page);
+    }
+
+    // The keyboard covers the bottom of the page, so a sheet with a field in use sits on top of it.
+    function fitFiltersSheet(panel) {
+        const view = window.visualViewport;
+        const typing = view && panel.contains(document.activeElement) && document.activeElement.matches("input");
+        const covered = typing ? Math.max(0, Math.round(document.documentElement.clientHeight - view.offsetTop - view.height)) : 0;
+        panel.style.setProperty("--lg-sheet-bottom", `${covered}px`);
+        panel.classList.toggle("lg-sheet-typing", covered > 100);
+    }
+
+    function wireFiltersSheet(panel, toggle) {
+        if (!markWired(panel, "lgFiltersSheetWired")) return;
+        const close = restoreFocus => {
+            closeFiltersDropdown(panel, toggle);
+            if (restoreFocus) toggle.focus({ preventScroll: true });
+        };
+        const head = document.createElement("div");
+        head.className = "lg-filters-head";
+        head.innerHTML = `<h2 class="lg-filters-title"></h2><button type="button" class="lg-filters-close">${CLOSE_ICON}</button>`;
+        head.firstChild.textContent = getLaTranslation("filters");
+        head.lastChild.setAttribute("aria-label", getLaTranslation("close"));
+        panel.prepend(head);
+        panel.tabIndex = -1;
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-label", getLaTranslation("filters"));
+        wireSheetSwipe(panel, PHONE_SHEET_QUERY, () => close(false));
+        panel.addEventListener("click", event => {
+            if (!panel.classList.contains("lg-sheet")) return;
+            const option = event.target.closest(".tools-option");
+            const custom = option?.matches('.active[data-time="custom"]');
+            const search = panel.querySelector("#tools-lang-filter");
+            if (event.target.closest(".lg-filters-close")) {
+                close(true);
+            } else if (event.target.closest("#tools-date-apply") || (option && !custom)) {
+                // Core has started the search by now; its results are under the sheet.
+                close(false);
+            } else if (custom) {
+                // The dates come after the last option.
+                option.parentElement.scrollTop = option.parentElement.scrollHeight;
+            } else if (search && event.target.closest("#tools-field-lang-btn")) {
+                // Core puts the cursor in the search field, and the keyboard would cover the list.
+                search.inert = true;
+                setTimeout(() => { search.inert = false; }, 100);
+            }
         });
-        syncCustomDateMenuState(panel);
+        panel.addEventListener("keydown", event => {
+            if (event.key === "Escape" && panel.classList.contains("lg-sheet")) close(true);
+        });
+        // Never during the tap itself: it would end beside the sheet and close it.
+        const fit = () => requestAnimationFrame(() => fitFiltersSheet(panel));
+        panel.addEventListener("focusin", fit);
+        panel.addEventListener("focusout", fit);
+        window.visualViewport?.addEventListener("resize", fit);
+        window.visualViewport?.addEventListener("scroll", fit);
     }
 
     function positionFiltersPanel(panel, toggle, page) {
-        if (isImageDrawerMode(page)) return;
-        if (panel.style.display === "none") return;
+        const open = panel.style.display !== "none";
+        const sheet = isFiltersSheet(page);
+        panel.classList.toggle("lg-sheet", sheet);
+        setSheetScrim("filters", open && sheet, () => closeFiltersDropdown(panel, toggle));
+        if (sheet) wireFiltersSheet(panel, toggle);
+        if (!open || sheet || isImageDrawerMode(page)) return;
         const toggleRect = toggle.getBoundingClientRect();
         const pageRect = page.getBoundingClientRect();
         const viewportGutter = 12;
@@ -1662,16 +1724,11 @@ document.addEventListener("click", event => {
             : toggleRect.right - pageRect.left - panelWidth;
         const maxLeft = Math.max(0, pageRect.width - panelWidth);
         const clampedLeft = Math.max(0, Math.min(preferredLeft, maxLeft));
-        const panelRight = pageRect.left + clampedLeft + panelWidth;
-        const submenuWidth = Math.min(288, window.innerWidth - viewportGutter * 2);
-        const submenuSpaceRight = window.innerWidth - panelRight - viewportGutter;
-        const submenuSpaceLeft = pageRect.left + clampedLeft - viewportGutter;
-        const side = submenuSpaceRight >= submenuWidth ? "right"
-            : submenuSpaceLeft >= submenuWidth ? "left" : "below";
+        const submenuSpaceRight = window.innerWidth - pageRect.left - clampedLeft - panelWidth - viewportGutter;
 
-        panel.style.setProperty("--lg-filters-top", `${toggleRect.bottom - pageRect.top + 4}px`);
+        panel.style.setProperty("--lg-filters-top", `${tabsRowBottom(toggle) - pageRect.top + 4}px`);
         panel.style.setProperty("--lg-filters-left", `${clampedLeft}px`);
-        panel.dataset.lgSubmenuSide = side;
+        panel.dataset.lgSubmenuSide = submenuSpaceRight >= 288 ? "right" : "left";
     }
 
     function ensureFiltersClosed(panel, toggle) {
@@ -1860,13 +1917,8 @@ document.addEventListener("click", event => {
         panel.style.display = "flex";
         toggle.classList.add("is-open");
         toggle.setAttribute("aria-expanded", "true");
-        try {
-            localStorage.setItem("degoog-tools-open", "true");
-        } catch {
-            /* Persisting the transient tools-panel state is optional. */
-        }
         positionFiltersPanel(panel, toggle, page);
-        syncCustomDateMenuState(panel);
+        if (panel.classList.contains("lg-sheet")) panel.focus({ preventScroll: true });
     }
 
     function wireFiltersToggleFallback(panel, toggle, page) {
@@ -1922,7 +1974,6 @@ document.addEventListener("click", event => {
         toggle.addEventListener("click", () => {
             requestAnimationFrame(() => {
                 positionFiltersPanel(panel, toggle, page);
-                syncCustomDateMenuState(panel);
                 syncFloatingFiltersLauncher(toggle, page);
             });
         });
@@ -1978,13 +2029,13 @@ document.addEventListener("click", event => {
             deactivateImageDrawerMode(page);
         }
 
+        if (!drawerMode && markWired(toggle, "lgFiltersInitClosed")) {
+            ensureFiltersClosed(panel, toggle);
+            ensureFiltersClosedAfterCore(panel, toggle);
+        }
         positionFiltersPanel(panel, toggle, page);
-        wireCustomDateMenuState(panel);
+        nameAnyLanguage(panel);
         if (!drawerMode) {
-            if (toggle.dataset.lgFiltersInitClosed !== "1") {
-                toggle.dataset.lgFiltersInitClosed = "1";
-                ensureFiltersClosedAfterCore(panel, toggle);
-            }
             wireFiltersDismiss(panel, toggle);
             wireFiltersHover(panel);
         }
@@ -2464,7 +2515,7 @@ document.addEventListener("click", event => {
     function placeMoreMenu() {
         const menu = document.getElementById("lg-tabs-more-menu");
         const more = document.getElementById("lg-tabs-more");
-        if (menu && more && !menu.hidden) placeBelowAnchor(menu, more, false, 4);
+        if (menu && more && !menu.hidden) placeBelowAnchor(menu, more, false, tabsRowBottom(more) - more.getBoundingClientRect().bottom + 4);
     }
 
     function closeMoreMenu(restoreFocus) {

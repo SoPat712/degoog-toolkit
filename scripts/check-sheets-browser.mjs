@@ -4,7 +4,7 @@ import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 import { launchBrowser } from "./browser-engine.mjs";
 
 // The bottom sheets of both themes: Sources, About this result and the picture
-// preview. A tap beside one with a scrim only closes it, all of them slide in and
+// preview, and the filters of LiterallyGoogle's phone layout. A tap beside one with a scrim only closes it, all of them slide in and
 // out, and a drag down closes them from where the finger let go.
 const core = await loadCoreFixtureStyles();
 const themes = await Promise.all([["literallygoogle", "lg"], ["literallyapple", "la"]].map(async ([folder, prefix]) => {
@@ -18,9 +18,14 @@ const result = (index) => `<div class="result-item"><div class="result-item-inne
     <div class="lg-result-site-line"><cite class="result-cite">example.com › page</cite></div></div></div>
   <a class="result-title" href="https://example.com/page-${index}">Result ${index}</a><p class="result-snippet">Words</p></div></div></div>`;
 const page = ({ prefix, style, preview }, type) => `<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width">
-<style>${core.css}\n${style}\n${core.fontsCss}</style></head><body class="has-results" style="margin:0"><div id="results-page" data-${prefix}-search-type="${type}">
+<style>${core.css}\n${style}\n${core.fontsCss}</style></head><body class="has-results" style="margin:0"><div id="results-page" class="${prefix === "lg" ? "lg-phone" : ""}" data-${prefix}-search-type="${type}">
   <div id="results-tabs" style="padding:0 16px"><div class="results-tab${type === "web" ? " active" : ""}" data-type="web">Web</div>
-    <div class="results-tab${type === "images" ? " active" : ""}" data-type="images">Images</div></div>
+    <div class="results-tab${type === "images" ? " active" : ""}" data-type="images">Images</div>
+    <div class="tools-wrap" id="tools-bar"><button type="button" class="tools-toggle" id="tools-toggle">Filter</button></div></div>
+  <div id="tools-panel" class="tools-panel" style="display: none"><div class="tools-field"><button type="button" class="tools-field-toggle" aria-expanded="false">
+    <span class="tools-field-label">Time</span><span class="tools-field-value">Any time</span></button></div>
+    <div class="tools-field"><button type="button" class="tools-field-toggle" aria-expanded="false">
+    <span class="tools-field-label">Language</span><span class="tools-field-value">Any language</span></button></div></div>
   <div id="results-meta">About 24 results (0.46 seconds)</div>
   <div id="results-layout" class="${type === "images" ? "media-mode" : ""}"><div id="results-main"><button id="below" style="display:block;width:100%;height:120px">Below</button>
     <div id="results-list">${type === "web" ? [1, 2, 3].map(result).join("") : ""}</div></div>
@@ -75,7 +80,7 @@ const browser = await launchBrowser();
 // Firefox can't hold back `display: none` yet, so there a sheet closes at once.
 const slides = browser.browserType().name() !== "firefox";
 try {
-  const check = async (theme, type, opener, sheet) => {
+  const check = async (theme, type, opener, sheet, shut = "[hidden]") => {
     const at = `${theme.folder}, ${sheet}`;
     const tab = await browser.newPage({ viewport: { width: 402, height: 764 }, hasTouch: true });
     tab.setDefaultTimeout(15_000);
@@ -88,7 +93,8 @@ try {
       window.pressed = 0;
       document.querySelector("#below").addEventListener("click", () => window.pressed++);
     });
-    const shown = tab.locator(`${sheet}:not([hidden])`);
+    const up = `${sheet}:not(${shut})`;
+    const shown = tab.locator(up);
     const tap = async (query) => {
       const box = await tab.locator(query).first().boundingBox();
       await tab.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -96,19 +102,19 @@ try {
     const open = async () => {
       await tab.locator(opener).first().tap();
       await shown.waitFor();
-      await tab.waitForFunction((query) => document.querySelector(`${query}:not([hidden])`).getAnimations().length === 0, sheet);
+      await tab.waitForFunction((query) => document.querySelector(query).getAnimations().length === 0, up);
     };
 
     await open();
-    await tab.evaluate((query) => {
-      const node = document.querySelector(`${query}:not([hidden])`);
+    await tab.evaluate(([query, shut]) => {
+      const node = document.querySelector(query);
       const closed = new MutationObserver(() => {
-        if (!node.hidden) return;
+        if (!node.matches(shut)) return;
         closed.disconnect();
         window.tops = window.steps(node);
       });
-      closed.observe(node, { attributes: true, attributeFilter: ["hidden"] });
-    }, sheet);
+      closed.observe(node, { attributes: true, attributeFilter: ["hidden", "style"] });
+    }, [up, shut]);
     await tap("#below");
     await tab.waitForFunction(() => window.tops);
     assert.equal(await tab.evaluate(() => window.pressed), 0, `${at}: the tap reached the button below`);
@@ -124,11 +130,11 @@ try {
     assert.equal(await shown.count(), 0, `${at}: opened again by the tap that closed it`);
 
     await open();
-    const rest = await tab.evaluate((query) => Math.round(document.querySelector(`${query}:not([hidden])`).getBoundingClientRect().top), sheet);
-    const back = await drag(tab, `${sheet}:not([hidden])`, 60, 400);
+    const rest = await tab.evaluate((query) => Math.round(document.querySelector(query).getBoundingClientRect().top), up);
+    const back = await drag(tab, up, 60, 400);
     assert.equal(back.held, rest + 60, `${at}: follows the finger`);
     assert.equal(back.rest, rest, `${at}: a short drag springs back`);
-    const gone = await drag(tab, `${sheet}:not([hidden])`, 130, 300);
+    const gone = await drag(tab, up, 130, 300);
     assert.equal(await shown.count(), 0, `${at}: a long drag closes it`);
     if (slides) assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
     await tab.close();
@@ -189,6 +195,7 @@ try {
   await Promise.all(themes.flatMap((theme) => [
     check(theme, "images", "#lg-image-sources-pill", "#lg-image-sources-panel"),
     check(theme, "web", ".lg-result-about-toggle", "#results-list .lg-result-about-panel"),
+    ...(theme.prefix === "lg" ? [check(theme, "web", "#tools-toggle", "#tools-panel", '[style*="display: none"]')] : []),
   ]));
   console.log("The bottom sheets close on one tap or a drag, slide both ways and leave the page below alone.");
 } finally {

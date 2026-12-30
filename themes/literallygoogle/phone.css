@@ -177,7 +177,9 @@
 #results-page.lg-phone #results-tabs .lg-results-tabs__scroll {
     height: 43px;
     gap: clamp(16px, 5.5vw, 24px);
-    padding-inline-end: 0;
+    /* Room for the circle around the filter icon, which the row would cut off. */
+    margin-inline-end: -8px;
+    padding-inline-end: 8px;
     mask-image: none;
 }
 
@@ -214,6 +216,7 @@
 
 #results-page.lg-phone #results-tabs .tools-toggle {
     position: relative;
+    isolation: isolate;
     flex: none;
     justify-content: flex-end;
     width: 44px;
@@ -221,6 +224,22 @@
     height: 43px;
     margin-inline-start: -16px;
     padding: 0;
+}
+
+/* Pressed or open: a circle around the icon, as wide as the row's end margin allows. */
+#results-page.lg-phone #results-tabs .tools-toggle::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(50% - 18px);
+    inset-inline-end: -8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+}
+
+#results-page.lg-phone #results-tabs .tools-toggle:is(:active, .is-open)::before {
+    background: var(--bg-hover);
 }
 
 #results-page.lg-phone #results-tabs .tools-toggle > * {

@@ -885,17 +885,20 @@ test("one tap opens a filter list, and a mouse opens it by pointing", async () =
 test("a filter list opens where the screen has room for it", async () => {
   for (const script of [GOOGLE_SCRIPT, APPLE_SCRIPT]) {
     const source = await readFile(script, "utf8");
-    const side = (innerWidth, toggleLeft) => {
-      const panel = { style: { display: "flex", setProperty() {} }, offsetWidth: 200, dataset: {} };
-      new Function("isImageDrawerMode", "window", `${filterPart(source, "positionFiltersPanel")} return positionFiltersPanel;`)(() => false, { innerWidth })(
-        panel, { getBoundingClientRect: () => ({ left: toggleLeft, right: toggleLeft + 40, bottom: 90 }) }, { getBoundingClientRect: () => ({ left: 0, top: 0, width: innerWidth }) });
-      return panel.dataset.lgSubmenuSide;
+    const parts = ["tabsRowBottom", "isFiltersSheet", "positionFiltersPanel"].map((name) => filterPart(source, name)).join("\n");
+    const open = (innerWidth, toggleLeft, layout = "") => {
+      const seen = { scrim: false };
+      const panel = { style: { display: "flex", setProperty() {} }, offsetWidth: 200, dataset: {}, classList: { toggle: (name, on) => { seen[name] = on; } } };
+      const box = (rect) => ({ closest: () => null, classList: { contains: (name) => name === layout }, getBoundingClientRect: () => rect });
+      new Function("isImageDrawerMode", "window", "setSheetScrim", "wireFiltersSheet", `${parts} return positionFiltersPanel;`)(
+        () => false, { innerWidth }, (owner, on) => { seen.scrim = on; }, () => {})(
+        panel, box({ left: toggleLeft, right: toggleLeft + 40, bottom: 90 }), box({ left: 0, top: 0, width: innerWidth }));
+      return { ...seen, side: panel.dataset.lgSubmenuSide };
     };
-    assert.equal(side(390, 340), "below");
-    assert.equal(side(820, 760), "left");
-    assert.equal(side(1440, 500), "right");
+    assert.deepEqual(open(820, 760), { scrim: false, "lg-sheet": false, side: "left" });
+    assert.deepEqual(open(1440, 500), { scrim: false, "lg-sheet": false, side: "right" });
+    assert.deepEqual(open(390, 340, "lg-phone"), { scrim: true, "lg-sheet": true, side: undefined }, "a phone gets the bottom sheet");
   }
-  assert.match(await readFile(new URL("literallygoogle/style.css", import.meta.url), "utf8"), /\[data-lg-submenu-side="below"\] \.tools-field-menu \{\s*position: static;/);
 });
 
 test("a finger never opens the source preview that takes no taps", async () => {

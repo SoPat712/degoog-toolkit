@@ -258,7 +258,7 @@ gap: 2px;  /* between stacked rows */
 | Default | `--lg-settings-row-bg` (`#303134`) | `#ffffff` on `.ext-card`, `.store-card`, and `.store-repo-detail` only — not `.store-repos-section` (transparent section, same as dark). Do not use `--bg-light` (`#f7f8fa`) on light-mode card surfaces |
 | Hover (nav items) | `--bg-hover` (`#3c4043`) | `--bg-hover` (`#e8eaed`) |
 | Active nav item | default hover | `white`, no border/shadow |
-| Selected / active (filters) | Blue-tinted `--lg-selection-active-bg` + inset ring | same |
+| Selected / active (sidebar engines, image filters) | Blue-tinted `--lg-selection-active-bg` + inset ring | same |
 
 ### Store update rows
 
@@ -323,7 +323,7 @@ Preset dropdowns and theme selectors share the same fill tokens as list rows in 
 - Results tabs are a roving-tabindex tab list (`role=tab`, `aria-selected` mirrors core's `.active`, arrows/Home/End move, Enter/Space dispatch core's click). Plugin tabs added later are picked up by the same observer.
 - More is a menu button after the tab list: Arrow Down/Up open it on the first/last item, arrows/Home/End move inside, Enter/Space click the original tab (focus then follows to that tab, which core blurs on search), Escape returns to More, Tab closes.
 - Toggle switches: inset `box-shadow` ring on track, not border (avoids knob gap).
-- Filter / sidebar selection: `--lg-selection-accent` blue tint + `--lg-selection-active-ring`.
+- Sidebar engine / image filter selection: `--lg-selection-accent` blue tint + `--lg-selection-active-ring`. In the web filters menu the chosen option only gets a check mark at its end.
 - Links: `var(--text-link)`; visited `var(--text-link-visited)`.
 
 ## Spell-check (theme behavior)
@@ -452,7 +452,7 @@ Slow or failed images must not hide result text or collapse its reserved space.
 
 New rules use these variables instead of their own times. LiterallyApple uses `--la-duration` and `--la-ease` for the first two and has the same sheet variables.
 
-**Bottom sheets:** Sources and About this result (phones) and the image preview (below 1000px) are the same kind of sheet: a grab handle, a slide up and down with no fade, and a drag down from the top of their content that closes them. `search.js` owns this (`setSheetScrim`, `wireSheetSwipe`) and shares it with `result-about.js` through `window.LgSheets`. A long drag slides on from the finger; a short one springs back. The image preview has no scrim, so the grid behind it stays usable.
+**Bottom sheets:** Sources, About this result and LiterallyGoogle's web filters (phones) and the image preview (below 1000px) are the same kind of sheet: a grab handle, a slide up and down with no fade, and a drag down from the top of their content that closes them. `search.js` owns this (`setSheetScrim`, `wireSheetSwipe`) and shares it with `result-about.js` through `window.LgSheets`. A long drag slides on from the finger; a short one springs back. The image preview has no scrim, so the grid behind it stays usable.
 
 **Phone rows:** a row, a card's details and the quick answer grow to their new height and shrink back, and what is below moves along. `phone-layout.js` measures both heights and animates the panel between them (`data-lg-moving` while it does, which also cuts off what doesn't fit yet). A closing panel keeps its details until it has closed. A second tap turns it round from where it is. Core opens its own accordions, so those are measured around its click. Reduced motion skips all of it.
 
@@ -475,6 +475,8 @@ cannot move the glyph during rotation. Reduced-motion preferences skip the spin.
 ## Menus, drawers, and sidebars
 
 - Menus and popovers (More tabs, Sources, About this result, web filters, the image preview's ⋮ menu): one look, `--lg-popover-bg` and `--lg-popover-shadow` without a border.
+- More tabs and web filters open 4px below the line under the tabs. Their rows run from edge to edge without corners, outlines or gaps, and a hovered, pressed or open row fills with `--bg-hover`. None of them shows the browser's own tap flash.
+- Web filters on phones: the same bottom sheet as Sources, opened by `search.js` where `phone-layout.js` has set `lg-phone`. Each row has the filter's name and its value (`--lg-accent` when set), and its list opens under it between two lines. Choosing an option closes the sheet, because the new results are behind it; Custom stays open for its dates. The language search gets the cursor only when it is tapped, and the sheet then moves above the keyboard (`--lg-sheet-bottom`). The filter button shows a 36px circle while pressed or open.
 - Mobile image filters: content-sized expanding button; physical left/right placement follows the selected setting (auto follows language/direction).
 - Drawer headers: title, close control, bottom border — no extra decoration.
 - Engine performance, related searches, and knowledge cards share the same card shell language.

@@ -195,6 +195,42 @@ try {
     while (rows.length) await checkRow(rows.pop());
   }));
 
+  // The filter button marks itself with a circle, not the browser's grey box. Its
+  // sheet names both filters, and every row runs from edge to edge.
+  for (const [width, dir] of [[402, "ltr"], [320, "rtl"]]) {
+    const { tab: menu } = await openTabs(width, "", 0);
+    const look = await menu.evaluate((direction) => {
+      document.documentElement.dir = direction;
+      const field = (name, value, open, options) => `<div class="tools-field"><button type="button" class="tools-field-toggle" aria-expanded="${open}"><span class="tools-field-label">${name}</span><span class="tools-field-value">${value}</span></button>
+        <div class="tools-field-menu" style="display:${open ? "block" : "none"}">${options}</div></div>`;
+      const panel = document.querySelector("#tools-panel");
+      panel.className = "tools-panel lg-filters-dropdown lg-sheet";
+      panel.hidden = false;
+      panel.style.display = "flex";
+      panel.innerHTML = field("Time", "Any time", true, '<button class="tools-option active">Any time</button><button class="tools-option">Hour</button>') + field("Language", "Any language", false, "");
+      const button = document.querySelector("#tools-toggle");
+      button.classList.add("is-open");
+      for (const move of panel.getAnimations({ subtree: true })) move.finish();
+      const box = (node) => node.getBoundingClientRect();
+      const mark = getComputedStyle(button, "::before");
+      const end = direction === "rtl" ? box(button).left + parseFloat(mark.left) : box(button).left + parseFloat(mark.left) + parseFloat(mark.width);
+      return {
+        rows: [...panel.querySelectorAll(".tools-field-toggle, .tools-option")].map((row) => [box(row).left - box(panel).left, box(panel).right - box(row).right, box(row).height, getComputedStyle(row).borderRadius, getComputedStyle(row).boxShadow]),
+        mark: [mark.width, mark.height, mark.borderRadius, mark.backgroundColor], room: direction === "rtl" ? end : innerWidth - end,
+        sheet: [box(panel).left, innerWidth - box(panel).right, innerHeight - box(panel).bottom],
+        labels: [...panel.querySelectorAll(".tools-field-label")].map((label) => label.getClientRects().length),
+        flash: [button, panel.querySelector(".tools-option")].map((node) => getComputedStyle(node).webkitTapHighlightColor ?? "none"),
+      };
+    }, dir);
+    const at = `filter menu at ${width}px, ${dir}: ${JSON.stringify(look)}`;
+    assert.equal(look.rows.length, 4, at);
+    assert.ok(look.sheet.every((gap) => Math.abs(gap) < 0.5) && look.labels.join() === "1,1", at);
+    for (const [start, end, height, radius, shadow] of look.rows) assert.ok(Math.abs(start) < 0.5 && Math.abs(end) < 0.5 && height >= 44 && radius === "0px" && shadow === "none", at);
+    assert.ok(look.mark[0] === "36px" && look.mark[1] === "36px" && look.mark[2] === "50%" && look.mark[3] !== "rgba(0, 0, 0, 0)" && look.room >= 0, at);
+    assert.ok(look.flash.every((color) => color === "none" || color === "rgba(0, 0, 0, 0)"), at);
+    await menu.close();
+  }
+
   // The top is one row, with or without Apps Pocket's launcher, and typing
   // gives the bar the room of the buttons beside it.
   const launcher = '<div class="apps-pocket-wrapper"><button type="button" class="header-link apps-pocket-launcher" aria-label="Apps">A</button>$1</div>';
