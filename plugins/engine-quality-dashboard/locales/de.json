@@ -77,7 +77,8 @@
       "copy": "{rate} der Ergebnisse kommen auch von {other}.",
       "covered": "{rate} der Ergebnisse kommen auch von deinen anderen Suchmaschinen.",
       "slow": "Braucht im Schnitt {time}. Die anderen Suchmaschinen brauchen {others}.",
-      "waiting": "Vorschläge gibt es ab {needed} Suchen. Bisher: {count}.",
+      "steady": "Keine Suchmaschine fällt durch Fehler oder Tempo auf.",
+      "waiting": "Keine Suchmaschine fällt durch Fehler oder Tempo auf. Ihre Ergebnisse werden ab {needed} Suchen verglichen, bisher sind es {count}.",
       "none": "Nichts zu ändern. Jede Suchmaschine trägt etwas bei."
     },
     "statuses": {

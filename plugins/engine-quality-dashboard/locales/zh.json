@@ -77,7 +77,8 @@
       "copy": "{rate} 的结果也来自 {other}。",
       "covered": "{rate} 的结果也来自其他引擎。",
       "slow": "平均耗时 {time}。其他引擎为 {others}。",
-      "waiting": "完成 {needed} 次搜索后开始给出建议。目前：{count} 次。",
+      "steady": "没有引擎在失败率或速度上特别突出。",
+      "waiting": "没有引擎在失败率或速度上特别突出。完成 {needed} 次搜索后开始比较结果，目前 {count} 次。",
       "none": "无需更改。每个引擎都有贡献。"
     },
     "statuses": {

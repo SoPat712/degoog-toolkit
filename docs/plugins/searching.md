@@ -55,7 +55,7 @@ Shows how your search engines are doing: which ones answer, how fast, how many r
 
 You have to be signed in to degoog's settings to see it. **Clear history** starts from zero, and **Download JSON** saves a copy.
 
-**Suggestions** names the engines to turn off or look at, and says why: one that mostly fails, answers with nothing, is much slower than the others, finds the same as another engine, or brings results that share no word with your search. It starts after 20 searches and uses everything that is kept, whatever period you picked. Picture searches are only checked for failures and speed. An engine called `SearXNG:` and a name is turned off in your SearXNG, not in degoog.
+**Suggestions** names the engines to turn off or look at, and says why: one that mostly fails, answers with nothing, is much slower than the others, finds the same as another engine, or brings results that share no word with your search. Failures and speed are checked once an engine has had 20 requests, and results are compared after 20 searches. Everything that is kept counts, whatever period you picked. Picture searches are only checked for failures and speed. An engine called `SearXNG:` and a name is turned off in your SearXNG, not in degoog.
 
 To pause the counting, switch it off under **Settings**, **Plugins**. The numbers so far are kept, and `!eq` works again once you switch it back on. degoog 1.3 and older shows it there twice, and either switch pauses the counting.
 

@@ -77,7 +77,8 @@
       "copy": "El {rate} de sus resultados también vienen de {other}.",
       "covered": "El {rate} de sus resultados también vienen de tus otros motores.",
       "slow": "Tarda {time} de media. Los demás motores tardan {others}.",
-      "waiting": "Las sugerencias empiezan tras {needed} búsquedas. Hasta ahora: {count}.",
+      "steady": "Ningún motor destaca por fallos ni por velocidad.",
+      "waiting": "Ningún motor destaca por fallos ni por velocidad. Sus resultados se comparan a partir de {needed} búsquedas; hasta ahora: {count}.",
       "none": "No hay nada que cambiar. Todos los motores aportan algo."
     },
     "statuses": {

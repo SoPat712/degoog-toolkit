@@ -94,7 +94,8 @@
     function renderAdvice({ items = [], searches = 0, needed = 0 } = {}) {
       const list = find("[data-eq-advice]");
       if (!items.length) {
-        list.replaceChildren(node("li", "eq-dashboard__detail", searches < needed ? t("advice.waiting", { needed: integer(needed), count: integer(searches) }) : t("advice.none")));
+        list.replaceChildren(node("li", "eq-dashboard__detail", !needed ? t("advice.steady")
+          : searches < needed ? t("advice.waiting", { needed: integer(needed), count: integer(searches) }) : t("advice.none")));
         return;
       }
       list.replaceChildren(...items.map(item => {

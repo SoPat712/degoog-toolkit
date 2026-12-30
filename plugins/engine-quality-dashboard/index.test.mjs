@@ -563,7 +563,7 @@ test("comparisons are added up per search type, saved as counts only, and cleare
     { engine: "Gamma", kind: "unrelated", rate: 100, others: 0, type: "videos" },
     { engine: "Beta", kind: "copy", rate: 100, other: "Alpha", type: "videos" },
   ]);
-  assert.deepEqual(store.snapshot({ type: "images" }).advice, { items: [], searches: 0, needed: ENOUGH });
+  assert.deepEqual(store.snapshot({ type: "images" }).advice, { items: [], searches: 0, needed: 0 });
   await store.flush();
   assert.doesNotMatch(await readFile(store.file, "utf8"), /PRIVATE_|secret\.example|Songs/);
   const copy = createStore({ directory, now: () => clock.at }); await copy.load();

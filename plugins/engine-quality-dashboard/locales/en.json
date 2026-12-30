@@ -77,7 +77,8 @@
       "copy": "{rate} of its results also come from {other}.",
       "covered": "{rate} of its results also come from your other engines.",
       "slow": "It takes {time} on average. The other engines take {others}.",
-      "waiting": "Suggestions start after {needed} searches. So far: {count}.",
+      "steady": "No engine stands out for failures or speed.",
+      "waiting": "No engine stands out for failures or speed. Comparing their results starts after {needed} searches: {count} so far.",
       "none": "Nothing to change. Every engine adds something."
     },
     "statuses": {

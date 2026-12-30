@@ -77,7 +77,8 @@
       "copy": "{rate} de ses résultats viennent aussi de {other}.",
       "covered": "{rate} de ses résultats viennent aussi de vos autres moteurs.",
       "slow": "Il met {time} en moyenne. Les autres moteurs mettent {others}.",
-      "waiting": "Les suggestions commencent après {needed} recherches. Pour l’instant : {count}.",
+      "steady": "Aucun moteur ne se distingue par ses échecs ou sa vitesse.",
+      "waiting": "Aucun moteur ne se distingue par ses échecs ou sa vitesse. Leurs résultats sont comparés à partir de {needed} recherches ; pour l’instant : {count}.",
       "none": "Rien à changer. Chaque moteur apporte quelque chose."
     },
     "statuses": {

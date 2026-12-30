@@ -268,7 +268,8 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       for (const engine of on) engine.shared = Object.fromEntries(Object.entries(engine.shared).filter(([name]) => names.has(name)));
       items.push(...advise(rows, on).map(item => ({ ...item, type: each })));
     }
-    return { items, searches, needed: ENOUGH };
+    // degoog keeps picture results from plugins, so there is no comparison to wait for.
+    return { items, searches, needed: type === "images" ? 0 : ENOUGH };
   }
 
   async function flush() {
