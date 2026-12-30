@@ -94,13 +94,32 @@ try {
         // Four lines spread by up to 35px: with more room than that a fifth one fits.
         assert.ok(space.cards.every((card) => card.height < 160 && card.lines > 3 && Math.abs(card.below - card.above) <= 1 && card.step <= 35), what);
       }
-      // An AI answer shows loading lines of its own while it thinks. The room it doesn't
-      // fill is given back all the same, and the next search keeps the new height.
+      // From the first card on, the results follow the last one, with no empty room below it.
+      const below = () => page.evaluate(() => {
+        const list = document.querySelector("#results-list");
+        return Math.round((list.offsetHeight ? list : list.firstElementChild).getBoundingClientRect().top - document.querySelector("#at-a-glance").lastElementChild.getBoundingClientRect().bottom);
+      });
+      await page.evaluate(resultsLand, 20);
+      await page.evaluate(boxLands, 60);
+      await page.waitForTimeout(200);
+      await rest(page);
+      const one = await below();
+      await page.evaluate(() => document.querySelector("#at-a-glance").insertAdjacentHTML("beforeend", document.querySelector("#at-a-glance").innerHTML));
+      await frames(page);
+      await rest(page);
+      const two = await below();
+      assert.ok(one >= 0 && one <= 32 && Math.abs(one - two) <= 2, `${name}: results follow the last card, ${one}px then ${two}px below it`);
+
+      // An AI answer shows loading lines of its own while it thinks. It counts as a card
+      // all the same, and the next search keeps the new height.
+      await remember(460);
+      await page.visit();
+      await page.evaluate(startSearch);
       await page.evaluate(resultsLand, 20);
       await page.evaluate(boxLands, 60);
       await page.evaluate(() => document.querySelector("#at-a-glance .glance-snippet").insertAdjacentHTML("beforeend", '<div class="skeleton-glance glance-ai-skeleton"><div class="skeleton-line"></div></div>'));
       await page.waitForFunction(() => !document.querySelector("#at-a-glance").matches("[data-lg-keeps-space]"), null, { timeout: 3000 }).catch(() => assert.fail(`${name}: a card's own loading lines hold the room`));
-      await rest(page);
+      await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem("lg-glance-heights"))).flat().length > 3, null, { timeout: 3000 }).catch(() => assert.fail(`${name}: the height isn't remembered`));
       assert.ok(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("lg-glance-heights"))).flat().some((height) => height < 200)), `${name}: the new height is remembered`);
       await remember(kept);
       await page.visit();

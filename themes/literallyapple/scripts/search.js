@@ -4633,8 +4633,10 @@ onReady(() => {
     const SETTLED_MS = 600;
     const ASKED_MS = 400;
     const PHONE_GAP = 12;
-    // The box often fills in two steps: it doesn't shrink between them.
+    // The room is only kept while loading lines fill it. Cards that land this close
+    // together move the results once.
     const KEEPS = "data-lg-keeps-space";
+    const TOGETHER_MS = 120;
     const SLIDE = { duration: 180, easing: "ease-out" };
     const BLOCKS = [
         "#slot-full-width-above-results > *", "#at-a-glance > *", "#slot-above-results > *",
@@ -4655,6 +4657,7 @@ onReady(() => {
         const size = () => (PHONE_SHEET_QUERY.matches ? "phone" : wide.matches ? "wide" : "tablet");
         let earlier = [];
         let settled = 0;
+        let landed = 0;
         let asked = 0;
 
         const heights = () => {
@@ -4667,6 +4670,8 @@ onReady(() => {
         const held = () => box.querySelector(":scope > [data-lg-placeholder]");
 
         function hold() {
+            clearTimeout(landed);
+            landed = 0;
             earlier = (heights()[size()] || []).slice(-4);
             const usual = [...earlier].sort((a, b) => a - b)[earlier.length >> 1];
             if (!usual || getActiveSearchType() !== "web") {
@@ -4699,7 +4704,6 @@ onReady(() => {
             // Only the page's own placeholder: a card can show loading lines of its own for
             // as long as it likes, and keeps its height while it does.
             if (getActiveSearchType() !== "web" || box.querySelector(":scope > .glance-box > .skeleton-glance")) return;
-            box.removeAttribute(KEEPS);
             // The phone layout spreads the panels out: there the box has no height itself.
             const panels = [...box.children].map(panel => panel.getBoundingClientRect().height).filter(Boolean);
             const height = box.getBoundingClientRect().height ||
@@ -4715,6 +4719,13 @@ onReady(() => {
             if (box.childElementCount > 1) held()?.remove();
             if (!box.childElementCount) box.removeAttribute(KEEPS);
             fill();
+            // From the first card on, the results follow the last one: no empty room between them.
+            if (!landed && box.querySelector(":scope > :not(.glance-box:has(> .skeleton-glance))")) {
+                landed = setTimeout(() => {
+                    landed = 0;
+                    box.removeAttribute(KEEPS);
+                }, TOGETHER_MS);
+            }
             clearTimeout(settled);
             settled = setTimeout(remember, SETTLED_MS);
         }).observe(box, { childList: true });
