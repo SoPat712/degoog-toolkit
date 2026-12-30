@@ -904,7 +904,10 @@ test("the Store's updates button and menus stay readable, and so do warnings in 
 test("a filter list opens where the screen has room for it", async () => {
   for (const script of [GOOGLE_SCRIPT, APPLE_SCRIPT]) {
     const source = await readFile(script, "utf8");
-    const parts = ["tabsRowBottom", "isFiltersSheet", "positionFiltersPanel"].map((name) => filterPart(source, name)).join("\n");
+    // More's menu asks for the same line from another part of the script, so this one is for all of them.
+    const shared = source.match(/^function tabsRowBottom\([\s\S]*?^\}\n/m)?.[0];
+    assert.ok(shared, "tabsRowBottom is out of reach for the More menu");
+    const parts = [shared, ...["isFiltersSheet", "positionFiltersPanel"].map((name) => filterPart(source, name))].join("\n");
     const open = (innerWidth, toggleLeft, layout = "") => {
       const seen = { scrim: false };
       const panel = { style: { display: "flex", setProperty() {} }, offsetWidth: 200, dataset: {}, classList: { toggle: (name, on) => { seen[name] = on; } } };

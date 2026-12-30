@@ -465,6 +465,12 @@ function placeBelowAnchor(panel, anchor, alignEnd, gap = 8) {
     panel.style.left = `${Math.round(left + window.scrollX)}px`;
 }
 
+/** The line under the tabs, or the button's own edge where that is lower: menus open below both. */
+function tabsRowBottom(button) {
+    const row = button.closest("#results-tabs") || button;
+    return Math.max(row.getBoundingClientRect().bottom, button.getBoundingClientRect().bottom);
+}
+
 function wrapResultsStats(meta) {
     if (!meta) return;
     const nodes = [...meta.childNodes].filter(node => {
@@ -1625,12 +1631,6 @@ document.addEventListener("click", event => {
             return;
         }
         imageFilterControl?.update({ right: imageControlUsesRightAnchor() });
-    }
-
-    /** The line under the tabs, or the button's own edge where that is lower: menus open below both. */
-    function tabsRowBottom(button) {
-        const row = button.closest("#results-tabs") || button;
-        return Math.max(row.getBoundingClientRect().bottom, button.getBoundingClientRect().bottom);
     }
 
     /** Under "Any time", a plain "Any" doesn't say that it means the language. */

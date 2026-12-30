@@ -191,6 +191,27 @@ try {
     assert.ok(new Set(gone.tops).size > 2 && gone.tops.every((top) => top >= gone.held - 1), `${at}: slides on from the finger, ${gone.held}: ${gone.tops}`);
     await tab.close();
   };
+  // The tabs that don't fit wait in More's menu, which opens right under its button.
+  const checkMore = async (theme, width) => {
+    const at = `${theme.folder}, More at ${width}px`;
+    const tab = await browser.newPage({ viewport: { width, height: 764 } });
+    const errors = [];
+    tab.on("pageerror", (error) => errors.push(error.message));
+    const names = ["Videos", "News", "File", "Music", "Science", "Podcasts", "Recipes", "Software", "Dictionaries", "Encyclopedias"];
+    await tab.setContent(page(theme, "web").replace('<div class="tools-wrap"', `${names.map((name) => `<div class="results-tab" data-type="tab:${name}">${name}</div>`).join("")}<div class="tools-wrap"`));
+    await tab.addScriptTag({ content: `(() => {${theme.search}\n})();` });
+    await tab.locator("#lg-tabs-more").click();
+    const { menu, more, row } = await tab.evaluate(() => {
+      const box = (query) => { const { top, bottom, left, right, height } = document.querySelector(query).getBoundingClientRect(); return { top, bottom, left, right, height }; };
+      return { menu: box(".lg-tabs-more-menu"), more: box("#lg-tabs-more"), row: box("#results-tabs") };
+    });
+    const where = JSON.stringify({ menu, more, row });
+    assert.deepEqual(errors, [], at);
+    assert.ok(menu.height > 40 && menu.top >= more.bottom && menu.top - Math.max(more.bottom, row.bottom) <= 12, `${at}: opens under its button, ${where}`);
+    assert.ok(menu.left < more.right && menu.right > more.left && menu.left >= 0 && menu.right <= width, `${at}: beside nothing else, ${where}`);
+    await tab.close();
+  };
+  await Promise.all(themes.flatMap((theme) => [402, 820, 1280].map((width) => checkMore(theme, width))));
   await Promise.all(themes.flatMap((theme) => [checkPreview(theme, 402), checkPreview(theme, 820)]));
   await Promise.all(themes.flatMap((theme) => [
     check(theme, "images", "#lg-image-sources-pill", "#lg-image-sources-panel"),
