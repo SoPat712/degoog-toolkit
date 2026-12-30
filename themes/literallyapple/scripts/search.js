@@ -4696,7 +4696,9 @@ onReady(() => {
         }
 
         function remember() {
-            if (getActiveSearchType() !== "web" || box.querySelector(".skeleton-glance")) return;
+            // Only the page's own placeholder: a card can show loading lines of its own for
+            // as long as it likes, and keeps its height while it does.
+            if (getActiveSearchType() !== "web" || box.querySelector(":scope > .glance-box > .skeleton-glance")) return;
             box.removeAttribute(KEEPS);
             // The phone layout spreads the panels out: there the box has no height itself.
             const panels = [...box.children].map(panel => panel.getBoundingClientRect().height).filter(Boolean);
