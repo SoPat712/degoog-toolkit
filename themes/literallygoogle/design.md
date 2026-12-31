@@ -232,12 +232,12 @@ Images show one pill instead of an engine row: "7 sources · 1 failed" (the fail
 
 Selecting an engine (Sources checkboxes or sidebar stat row) sets `data-lg-engine-filter` on `#results-page` and hides non-matching cards via `.lg-engine-filtered-out`.
 
-When the filter **changes** and at least one engine remains selected, the theme dispatches `lg-engine-filter-change`:
+When the filter **changes**, cleared included, the theme dispatches `lg-engine-filter-change`:
 
-- **Web client pagination:** reset to page 1 and rebuild the pager from the filtered set.
-- **Server pagination (Images, etc.):** navigate to page 1 if URL or pager shows page &gt; 1; filter re-applies on `degoog-results-ready`.
+- **Web client pagination:** the list starts over at its first page and the pager is rebuilt from the filtered set.
+- **Server pagination (Images, a later page of results):** the page stays, and only its own results are filtered.
 
-Clearing all engine filters does **not** reset the page (user keeps their place).
+The reader stays at the engines either way. The pressed row keeps its place on the screen while the results around it get shorter or longer, also where the engines come after the results (phones). A new search drops the filter without the event.
 
 **Pager on phones:** in the narrow pager container (≤34rem), LiterallyGoogle keeps Previous and Next beside a compact `degoooog` wordmark. Up to five page numbers surround the current page (the first/last five at either end), with a matching visible `o` for each and a tap area at least `1.5rem` (24px) wide and `2.75rem` tall. The letters are sized from that pitch, so the wordmark reads as one word at every width; containers up to 19rem show the arrows without their words. Ten-page jump controls are hidden in this layout; ordinary Previous/Next still reach every page. The pager fits the rail without clipping its controls or focus rings. Desktop rails above 34rem retain the full page strip and jump controls. Single-column pages (<1024px) end with `2.5rem` plus the safe-area inset of room under the last block. Desktop pages have no extra bottom padding: that space would lift the sticky sidebar above the viewport bottom when the document reaches its end.
 

@@ -1238,29 +1238,11 @@ document.addEventListener("click", event => {
         window.addEventListener("degoog-results-ready", schedulePagination);
         window.addEventListener("lg-results-layout-changed", schedulePagination);
 
+        // Other results are left, so the list starts over. The reader stays at the
+        // engines, and on a later page only that page's results are filtered.
         window.addEventListener("lg-engine-filter-change", () => {
-            const resultCount = getResultCount();
-            if (clientPager.enabled || shouldEnableClientPagination(resultCount)) {
-                applyClientPage(1);
-                return;
-            }
-
-            const pagination = document.getElementById("pagination");
-            let activePage = getUrlPage();
-            const pager = pagination?.querySelector(":scope > .lg-pager");
-            if (pager) {
-                activePage =
-                    parseInt(pager.dataset.lgActivePage || String(activePage), 10) || activePage;
-            } else if (pagination) {
-                const coreWrapper = pagination.querySelector(":scope > .pagination");
-                const pageNodes = coreWrapper ? getPageNodes(coreWrapper) : getPageNodes(pagination);
-                if (pageNodes.length) {
-                    activePage = classifyControls(pageNodes).activePage;
-                }
-            }
-
-            if (getUrlPage() > 1 || activePage > 1) {
-                navigateToPage(1);
+            if (clientPager.enabled || shouldEnableClientPagination(getResultCount())) {
+                applyClientPage(1, { preserveScroll: true });
             } else {
                 schedulePagination();
             }
@@ -4100,7 +4082,7 @@ onReady(() => {
         });
     }
 
-    function setSelectedEngines(engines) {
+    function setSelectedEngines(engines, { newSearch = false } = {}) {
         const page = getPage();
         if (!page) return;
         const previousEngines = getSelectedEngines();
@@ -4126,7 +4108,7 @@ onReady(() => {
         syncRowHighlights(unique);
         applyFilter(unique);
 
-        if (filterChanged && unique.length > 0) {
+        if (filterChanged && !newSearch) {
             window.dispatchEvent(new CustomEvent("lg-engine-filter-change"));
         }
     }
@@ -4146,7 +4128,22 @@ onReady(() => {
         } else {
             selected.push(name);
         }
+        // On a phone the engines come after the results, which are about to get
+        // shorter or longer. Safari doesn't make up for that by itself. Results
+        // new on the screen only get their real height as the page is drawn, so
+        // the row is kept in place for that moment too.
+        const top = row.getBoundingClientRect().top;
+        const stay = () => {
+            const moved = row.getBoundingClientRect().top - top;
+            if (row.isConnected && moved) window.scrollBy({ top: moved, behavior: "instant" });
+        };
         setSelectedEngines(selected);
+        stay();
+        const list = getResultsList();
+        if (!list) return;
+        const settling = new ResizeObserver(stay);
+        settling.observe(list);
+        window.setTimeout(() => settling.disconnect(), 100);
     }
 
     function decorateRows() {
@@ -4219,7 +4216,7 @@ onReady(() => {
     function clearFilter() {
         resetSourceEngineLearner();
         sourcesSeen = new Set();
-        setSelectedEngines([]);
+        setSelectedEngines([], { newSearch: true });
     }
 
     function scheduleApply() {
