@@ -547,7 +547,8 @@ function _buildHistoryUrl(from, to, days) {
   if (days === "max") {
     startDate = "1999-01-04";
   } else {
-    const numDays = parseInt(days, 10) || 30;
+    // Today's rate may not be out yet, so one day asks further back and keeps the last two.
+    const numDays = days === "1" ? 7 : parseInt(days, 10) || 30;
     const dt = new Date(Date.now() - numDays * 86400000);
     startDate = dt.toISOString().slice(0, 10);
   }
@@ -819,17 +820,6 @@ async function _handleHistoryRoute(request) {
       );
     }
 
-    if (CRYPTO_CODES.has(from) || CRYPTO_CODES.has(to)) {
-      return _jsonResponse(
-        {
-          ok: false,
-          status: 422,
-          error: "Chart history is not available for crypto pairs",
-        },
-        422,
-      );
-    }
-
     const cacheKey = `history:${from}:${to}:${days}`;
     let data = await cacheGet(currencyCache, cacheKey);
     if (!data) {
@@ -864,6 +854,7 @@ async function _handleHistoryRoute(request) {
           rate: Number(entry?.rate),
         }))
         .filter((entry) => entry.date && Number.isFinite(entry.rate));
+      if (days === "1") data = data.slice(-2);
       await cacheSet(currencyCache, cacheKey, data, HISTORY_CACHE_TTL_MS);
     }
 

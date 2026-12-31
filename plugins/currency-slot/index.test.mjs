@@ -282,3 +282,31 @@ test("metals, ounces and years are not amounts of money", async () => {
     assert.equal(slot.trigger(query), true, query);
   }
 });
+
+test("the chart has a history for Bitcoin and Ether too", async () => {
+  const plugin = await import("./index.js");
+  const asked = [];
+  const answer = async (url) => {
+    asked.push(new URL(url));
+    return new Response(JSON.stringify([{ date: "2026-01-01", rate: 87000 }, { date: "2026-01-02", rate: 88000 }]), { headers: { "Content-Type": "application/json" } });
+  };
+  await plugin.slot.init?.({ template: "", fetch: answer, pluginId: "test", apiBase: "/api/plugin/test" });
+  const route = plugin.routes.find(({ path }) => path === "history");
+  for (const [from, to] of [["BTC", "USD"], ["EUR", "ETH"], ["BTC", "ETH"]]) {
+    const response = await route.handler(new Request(`https://example.com/api/plugin/test/history?from=${from}&to=${to}&days=30`));
+    assert.equal(response.status, 200, `${from} to ${to}`);
+    assert.equal((await response.json()).data.length, 2);
+    const url = asked.pop();
+    assert.equal(`${url.searchParams.get("base")} ${url.searchParams.get("quotes")}`, `${from} ${to}`);
+  }
+
+  // The last two days with a rate, even while today's isn't out yet.
+  const old = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  await plugin.slot.init?.({ template: "", fetch: async (url) => {
+    asked.push(new URL(url));
+    return Response.json([4, 3, 2].map((days) => ({ date: old(days), rate: 87000 - days })));
+  }, pluginId: "test", apiBase: "/api/plugin/test" });
+  const day = await route.handler(new Request("https://example.com/api/plugin/test/history?from=BTC&to=GBP&days=1"));
+  assert.deepEqual((await day.json()).data.map(({ rate }) => rate), [86997, 86998]);
+  assert.ok(asked.pop().searchParams.get("from") <= old(6));
+});

@@ -822,8 +822,6 @@
 
   async function fetchHistory(from, to, days) {
     try {
-      if (from === "BTC" || from === "ETH" || to === "BTC" || to === "ETH")
-        return null;
       const key = historyKey(from, to, days);
       if (historyCache.has(key)) return historyCache.get(key);
       if (historyInFlight.has(key)) return historyInFlight.get(key);
@@ -869,7 +867,9 @@
 
     /* ── helpers ── */
     function fmtRate(n) {
-      return n >= 100 ? n.toFixed(2) : n >= 1 ? n.toFixed(4) : n.toFixed(6);
+      // One dollar is about 0.00002 BTC, one bitcoin millions of yen.
+      if (n >= 100000) return n.toFixed(0);
+      return n >= 100 ? n.toFixed(2) : n >= 1 ? n.toFixed(4) : n.toFixed(n >= 0.001 ? 6 : 8);
     }
 
     var numericDays = days === "max" ? 10000 : parseInt(days, 10) || 30;
@@ -940,7 +940,8 @@
     container._cxsDrawnW = W;
     /* Keep in sync with .cxs-chart-body / .cxs-chart-loading min-height in style.css */
     var H = 212;
-    var padL = 60,
+    /* 10px digits are ~6px wide, and the labels end 8px before the lines */
+    var padL = Math.max(60, Math.max(fmtRate(min).length, fmtRate(max).length) * 6 + 8),
       padR = 10,
       padT = 15,
       padB = 40;
