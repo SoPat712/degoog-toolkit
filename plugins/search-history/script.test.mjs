@@ -43,7 +43,8 @@ class FakeInput extends FakeElement {
   }
 }
 
-function loadScript(elements = {}) {
+function loadScript(elements = {}, { stored = entries, confirm = () => false } = {}) {
+  const storage = new Map([["search_history", JSON.stringify(stored)]]);
   const observers = [];
   class FakeMutationObserver {
     constructor(callback) {
@@ -68,7 +69,7 @@ function loadScript(elements = {}) {
     HTMLInputElement: FakeInput,
     Node: FakeElement,
     MutationObserver: FakeMutationObserver,
-    window: {},
+    window: { confirm },
     document: {
       readyState: "loading",
       body: new FakeElement(),
@@ -78,13 +79,13 @@ function loadScript(elements = {}) {
       getElementById: (id) => elements[id] ?? null,
       querySelector: () => null,
     },
-    localStorage: { getItem: () => JSON.stringify(entries), setItem() {} },
+    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
   });
   vm.runInContext(
     `${source}\nglobalThis.__history = { initHistoryPage, bindHistorySearchInput, renderHistoryDropdown };`,
     context,
   );
-  return { api: context.__history, observers };
+  return { api: context.__history, observers, storage };
 }
 
 function keyEvent(key) {
@@ -122,6 +123,25 @@ test("renders every !history root inserted during the session", () => {
   wrapper.inner = second;
   observer.insert(wrapper, second);
   assert.match(second.innerHTML, /query 2/);
+});
+
+test("Clear history asks first, then empties the whole list", () => {
+  const asked = [], answers = [false, true];
+  const { api, observers, storage } = loadScript({}, { confirm: (text) => { asked.push(text); return answers.shift(); } });
+  api.initHistoryPage();
+  const root = new FakeElement("history-plugin-root"), button = new FakeInput("clear");
+  root.querySelector = (selector) => (selector === "[data-history-clear]" && root.innerHTML.includes("data-history-clear") ? button : null);
+  observers[0].insert(root);
+
+  button.listeners.click();
+  assert.equal(JSON.parse(storage.get("search_history")).length, 3, "Cancel keeps everything");
+  assert.match(root.innerHTML, /query 2/);
+
+  button.listeners.click();
+  assert.deepEqual(JSON.parse(storage.get("search_history")), []);
+  assert.match(root.innerHTML, /No history yet/);
+  assert.doesNotMatch(root.innerHTML, /data-history-clear|query/);
+  assert.deepEqual(asked, Array(2).fill("Are you sure you want to clear your search history?"));
 });
 
 test("Tab leaves the history dropdown without submitting a search", () => {

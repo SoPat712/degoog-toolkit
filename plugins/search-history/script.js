@@ -148,6 +148,11 @@ function deleteHistoryEntry(id) {
   return true;
 }
 
+function clearHistory() {
+  saveHistory([]);
+  refreshHistoryCache();
+}
+
 function listEntries(limit) {
   const entries = loadHistory();
   const newestFirst = [...entries].reverse();
@@ -201,12 +206,18 @@ function renderHistoryPage(root, requestedPage = 1) {
         </nav>`
       : "";
 
-  root.innerHTML = `<div class="search-history-result__shell"><h2 class="search-history-result__heading">${escapeHtml(historyText("name"))}</h2><div class="search-history-result__list">${items}</div>${pagerMarkup}</div><div class="search-history-result__pager-info" hidden>${escapeHtml(historyText("showing", { start: startIndex + 1, end: endIndex, count: entries.length }))}</div>`;
+  root.innerHTML = `<div class="search-history-result__shell"><div class="search-history-result__top"><h2 class="search-history-result__heading">${escapeHtml(historyText("name"))}</h2><button type="button" class="search-history-result__clear" data-history-clear>${escapeHtml(historyText("clearHistory"))}</button></div><div class="search-history-result__list">${items}</div>${pagerMarkup}</div><div class="search-history-result__pager-info" hidden>${escapeHtml(historyText("showing", { start: startIndex + 1, end: endIndex, count: entries.length }))}</div>`;
 
   const statusLabel = root.querySelector(".search-history-result__pager-status");
   if (statusLabel) {
     statusLabel.textContent = `${historyText("showing", { start: startIndex + 1, end: endIndex, count: entries.length })} • ${historyText("pageStatus", { page: currentPage, total: totalPages })}`;
   }
+
+  root.querySelector("[data-history-clear]")?.addEventListener("click", () => {
+    if (!window.confirm(historyText("confirmClear"))) return;
+    clearHistory();
+    renderHistoryPage(root);
+  });
 
   root.querySelectorAll(".history-delete-btn").forEach((button) => {
     button.addEventListener("click", (event) => {
