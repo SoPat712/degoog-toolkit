@@ -38,19 +38,19 @@ The plugins speak English, German, Spanish, French, Italian, Portuguese, Russian
 
 ## Thanks
 
-This repository is forked from and based on the work by [SiaoZeng](https://github.com/SiaoZeng) (from [degoog-searxng-extensions](https://github.com/SiaoZeng/degoog-searxng-extensions)).
+This started as a fork of [SiaoZeng](https://github.com/SiaoZeng)'s [degoog-searxng-extensions](https://github.com/SiaoZeng/degoog-searxng-extensions).
 
 We are incredibly grateful to the original authors and contributors in the `degoog` community whose tools, plugins, themes, and examples laid the foundation for this repository, including:
 
-- **[Arkmind](https://github.com/Arkmind)** (creator of the Trankil plugin suite under the author name *arky*, including `calculator`, `stopwatch`, `tmdb`, etc.)
-- **[Georgvwt](https://github.com/Georgvwt)** (creator of various slots and plugins like `osm-slot`, `define-slot`, etc.)
-- **[TheAnnoying](https://github.com/TheAnnoying)** (creator of the original `LiterallyGoogle` theme)
-- **[Federico Dossena](https://github.com/adolfintel)** (creator of the underlying Speedtest)
-- **Ben Ng** (creator of the unit/convert-units code)
-- **[fccview](https://github.com/fccview)** (creator of degoog and various extensions)
+- **[Arkmind](https://github.com/Arkmind)**, who wrote the Trankil plugins (as *arky*), including `calculator`, `stopwatch` and `tmdb`
+- **[Georgvwt](https://github.com/Georgvwt)**, who wrote `osm-slot`, `define-slot` and a few others
+- **[TheAnnoying](https://github.com/TheAnnoying)**, who made the original `LiterallyGoogle` theme
+- **[Federico Dossena](https://github.com/adolfintel)**, who made LibreSpeed, which the Speedtest plugin is built atop
+- **Ben Ng**, who wrote `convert-units`, the code behind the Unit Converter
+- **[fccview](https://github.com/fccview)**, who is the primary developer of degoog itself and a bunch of its extensions
 
-Ideas for the book card came from [degoog-bao-home](https://codeberg.org/caiocdcs/degoog-bao-home). The holiday calendars come from [date-holidays](plugins/until/vendor/date-holidays/README.md).
+The book card borrows ideas from [degoog-bao-home](https://codeberg.org/caiocdcs/degoog-bao-home), and the holiday calendars come from [date-holidays](plugins/until/vendor/date-holidays/README.md).
 
 ## AI Usage Awareness
 
-Before I started this repository, I forked it from https://github.com/SiaoZeng/degoog-searxng-extensions, which was coded alongside Claude, and as such, Claude is a contributor on this repo. I myself don't "vibe code", but AI was used in the making of these extensions, with a combination of Github Copilot used for autocompletions, and a local llm running on my own machine for longer completions.
+Before I started this repository, I forked it from https://github.com/SiaoZeng/degoog-searxng-extensions, which was coded alongside Claude, and as such, Claude is a contributor on this repo. AI is utilized in the making of these extensions, to the extent I am comfortable with it.
