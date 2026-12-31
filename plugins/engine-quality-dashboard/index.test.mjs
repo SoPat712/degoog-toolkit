@@ -549,6 +549,24 @@ test("of engines that find the same, one always stays", () => {
   assert.deepEqual(advise([], circle).map(item => item.kind), ["covered"]);
 });
 
+test("two engines with one name are told apart, and nothing is guessed about them", async t => {
+  const clock = { at: Date.UTC(2026, 11, 1, 12, 5) };
+  const { store } = await fixture(t, { now: () => clock.at });
+  const twins = [["Purili", "store-purili-engine", "web"], ["Purili", "4get-purili-engine", "videos"], ["Brave", "store-brave-engine", "web"], ["Brave", "4get-brave-engine", "web"], ["Alpha", "alpha-engine", "web"]];
+  for (let i = 0; i < ENOUGH; i++) {
+    for (const [engine, engineId, searchType] of twins) store.record(run({ engine, engineId, searchType, ...(engineId === "4get-brave-engine" && { status: "captcha", resultCount: 0 }) }));
+    // Both Braves only repeat what Alpha finds, and nothing says which of them did.
+    store.compare("pans", [found("Pans", ["Alpha", "Brave"]), found("More pans", ["Alpha", "Purili"]), found("Pans again", ["Purili"])]);
+    clock.at += 1000;
+  }
+  const { rows, advice } = store.snapshot();
+  assert.deepEqual(rows.filter(row => row.twin).map(row => `${row.id} ${row.type}`).sort(), ["4get-brave-engine web", "4get-purili-engine videos", "store-brave-engine web", "store-purili-engine web"]);
+  assert.equal("twin" in rows.find(row => row.name === "Alpha"), false);
+  assert.deepEqual(advice.items.filter(item => item.engine === "Brave"), [{ engine: "Brave", id: "4get-brave-engine", kind: "failing", rate: 100, reason: "captcha", type: "web", twin: true }]);
+  // A name stays marked when only one of its engines is on show.
+  assert.equal(store.snapshot({ type: "videos" }).rows[0].twin, true);
+});
+
 test("comparisons are added up per search type, saved as counts only, and cleared with the history", async t => {
   const clock = { at: Date.UTC(2026, 11, 1, 12, 5) };
   const { store, directory } = await fixture(t, { now: () => clock.at });
@@ -560,8 +578,8 @@ test("comparisons are added up per search type, saved as counts only, and cleare
   const { advice } = store.snapshot();
   assert.equal(advice.searches, ENOUGH); assert.equal(advice.needed, ENOUGH);
   assert.deepEqual(advice.items, [
-    { engine: "Gamma", kind: "unrelated", rate: 100, others: 0, type: "videos" },
-    { engine: "Beta", kind: "copy", rate: 100, other: "Alpha", type: "videos" },
+    { engine: "Gamma", id: "Gamma", kind: "unrelated", rate: 100, others: 0, type: "videos" },
+    { engine: "Beta", id: "Beta", kind: "copy", rate: 100, other: "Alpha", type: "videos" },
   ]);
   assert.deepEqual(store.snapshot({ type: "images" }).advice, { items: [], searches: 0, needed: 0 });
   await store.flush();

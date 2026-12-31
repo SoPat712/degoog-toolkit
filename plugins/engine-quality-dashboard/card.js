@@ -89,6 +89,23 @@
       );
     }
 
+    // Where engines come from, asked for once two of them share a name. The ID tells
+    // them apart until degoog answers, and when both come from the same place.
+    let origins = null;
+    async function loadOrigins() {
+      if (origins) return;
+      origins = new Map();
+      try {
+        const response = await fetch(`${window.__DEGOOG_BASE_URL__ || ""}/api/engines`, { credentials: "same-origin", signal: AbortSignal.timeout(8000) });
+        const { engines } = await response.json(), same = (a, b) => a.displayName === b.displayName && a.origin?.label === b.origin?.label;
+        for (const engine of engines) {
+          if (engine.origin?.label && engines.filter(other => same(engine, other)).length === 1) origins.set(engine.id, String(engine.origin.label));
+        }
+        if (snapshot && root.isConnected) { renderAdvice(snapshot.advice); renderRows(); }
+      } catch {}
+    }
+    const kindOf = ({ id, twin, type }) => (twin && id ? `${origins?.get(id) || id.replace(/-engine$/, "")} · ` : "") + typeLabel(type);
+
     // The two kinds of advice: engines that can go, and engines that need a look.
     const LOOK_AT = ["failing", "empty", "slow"];
     function renderAdvice({ items = [], searches = 0, needed = 0 } = {}) {
@@ -102,7 +119,7 @@
         const line = node("li"), look = LOOK_AT.includes(item.kind);
         const others = item.kind === "slow" ? duration(item.others) : percent(Math.round(item.others ?? 0));
         line.append(node("strong", "", t(look ? "advice.check" : "advice.turnOff", { engine: item.engine })), node("span", "eq-dashboard__detail",
-          `${typeLabel(item.type)} · ${t(`advice.${item.kind}`, { rate: percent(Math.round(item.rate ?? 0)), others, other: item.other, time: duration(item.ms), reason: item.reason && t(`statuses.${item.reason}`) })}`));
+          `${kindOf(item)} · ${t(`advice.${item.kind}`, { rate: percent(Math.round(item.rate ?? 0)), others, other: item.other, time: duration(item.ms), reason: item.reason && t(`statuses.${item.reason}`) })}`));
         return line;
       }));
     }
@@ -201,7 +218,7 @@
     function renderRows() {
       if (!snapshot) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const rows = snapshot.rows.filter(r => `${r.name} ${r.type}`.toLocaleLowerCase().includes(query));
+      const rows = snapshot.rows.filter(r => `${r.name} ${r.type} ${kindOf(r)}`.toLocaleLowerCase().includes(query));
       const sorting = sortSelect.value;
       rows.sort((a, b) => {
         if (sorting === "name") return a.name.localeCompare(b.name) || a.type.localeCompare(b.type);
@@ -219,9 +236,9 @@
         const icon = chevron.cloneNode(true); icon.setAttribute("width", "16"); icon.setAttribute("height", "16");
         // Engines with only cache hits have no rate; the empty span keeps the chevron in its column.
         toggle.append(node("span", "eq-dashboard__engine-name", r.name), " ", r.failRate == null ? node("span") : node("span", `eq-dashboard__status ${severity}`, t("successRate", { rate: percent(100 - r.failRate) })),
-          " ", icon, node("span", "eq-dashboard__detail", t("compactDetail", { type: typeLabel(r.type), requests: integer(r.live), time: duration(r.avgMs) })));
+          " ", icon, node("span", "eq-dashboard__detail", t("compactDetail", { type: kindOf(r), requests: integer(r.live), time: duration(r.avgMs) })));
         const engine = node("td"); engine.dataset.label = t("engine");
-        engine.append(toggle, node("span", "eq-dashboard__engine-name", r.name), node("span", "eq-dashboard__detail", `${typeLabel(r.type)} · ${t("cacheHits", { count: integer(r.cached) })}`));
+        engine.append(toggle, node("span", "eq-dashboard__engine-name", r.name), node("span", "eq-dashboard__detail", `${kindOf(r)} · ${t("cacheHits", { count: integer(r.cached) })}`));
         const failures = cell(t("failed"), integer(r.failed), percent(r.failRate), severity);
         failures.title = Object.entries(r.statuses).filter(([s]) => s !== "ok").map(([s, n]) => `${t(`statuses.${s}`)}: ${n}`).join("; ") || t("noFailures");
         const last = r.lastFailure;
@@ -251,6 +268,7 @@
       typeSelect.options[0].value = "all"; typeSelect.value = typeValue;
       for (const button of root.querySelectorAll("[data-eq-window]")) button.setAttribute("aria-pressed", String(button.dataset.eqWindow === windowValue));
       renderSummary(data); renderAdvice(data.advice); renderChart(data); renderRows();
+      if (data.rows.some(r => r.twin)) void loadOrigins();
       const warnings = [data.storage.error ? t(data.storage.errorCode === "read_error" ? "storageReadError" : "storageWriteError") : "", !data.recording ? t("recordingPaused") : "",
         data.storage.dropped ? t("dropped", { count: integer(data.storage.dropped) }) : "",
         data.windowClamped ? t("retentionLimited", { hours: data.retentionHours }) : ""].filter(Boolean);

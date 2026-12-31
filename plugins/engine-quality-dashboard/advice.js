@@ -59,43 +59,50 @@ const share = (part, whole) => whole ? part / whole * 100 : 0;
 /**
  * What to do about the engines of one search type, at most one thing each.
  * `rows` are the dashboard's figures per engine, `engines` the added-up counts of compareEngines().
+ * A result only names its engines. Where two engines share a name, their counts are `mixed` and
+ * can't say anything about one of them.
  */
 export function advise(rows, engines) {
   const found = new Map();
-  const say = (name, kind, details) => { if (!found.has(name)) found.set(name, { engine: name, kind, ...details }); };
+  const row = (name) => rows.find((entry) => entry.name === name);
+  const say = ({ id, name }, kind, details) => {
+    const key = id || name;
+    if (!found.has(key)) found.set(key, { engine: name, ...(id && { id }), kind, ...details });
+  };
+  const sayOf = (name, kind, details) => say({ id: row(name)?.id, name }, kind, details);
+  const isFound = (name) => [...found.values()].some((item) => item.engine === name);
 
-  for (const row of rows) {
-    if (row.live >= ENOUGH && row.failRate >= 50) {
-      const [reason] = Object.entries(row.statuses).filter(([status]) => status !== "ok").sort((a, b) => b[1] - a[1])[0] || ["unknown"];
-      say(row.name, "failing", { rate: row.failRate, reason });
-    } else if (row.ok >= ENOUGH && row.emptyRate >= 80) say(row.name, "empty", { rate: row.emptyRate });
+  for (const entry of rows) {
+    if (entry.live >= ENOUGH && entry.failRate >= 50) {
+      const [reason] = Object.entries(entry.statuses).filter(([status]) => status !== "ok").sort((a, b) => b[1] - a[1])[0] || ["unknown"];
+      say(entry, "failing", { rate: entry.failRate, reason });
+    } else if (entry.ok >= ENOUGH && entry.emptyRate >= 80) say(entry, "empty", { rate: entry.emptyRate });
   }
 
-  const known = engines.filter((engine) => engine.searches >= ENOUGH && engine.seen >= ENOUGH);
+  const known = engines.filter((engine) => !engine.mixed && engine.searches >= ENOUGH && engine.seen >= ENOUGH);
   const all = engines.reduce((sum, engine) => ({ seen: sum.seen + engine.seen, off: sum.off + engine.off }), { seen: 0, off: 0 });
   for (const engine of known) {
     // Some searches share no word with any good answer, so the others have to do clearly better.
     const rate = share(engine.off, engine.seen), others = share(all.off - engine.off, all.seen - engine.seen);
-    if (rate >= 40 && all.seen > engine.seen && others <= rate / 2) say(engine.name, "unrelated", { rate, others });
+    if (rate >= 40 && all.seen > engine.seen && others <= rate / 2) sayOf(engine.name, "unrelated", { rate, others });
   }
 
   // Of two engines that find the same, the one to drop fails more, brings less, or is slower.
-  const row = (name) => rows.find((entry) => entry.name === name);
   const weakest = [...known].sort((a, b) => (row(b.name)?.failRate || 0) - (row(a.name)?.failRate || 0)
     || a.seen - b.seen || (row(b.name)?.avgMs || 0) - (row(a.name)?.avgMs || 0) || a.name.localeCompare(b.name));
   for (const engine of weakest) {
-    const twin = Object.entries(engine.shared).filter(([name]) => !found.has(name)).sort((a, b) => b[1] - a[1])[0];
-    if (twin && share(twin[1], engine.seen) >= 90) say(engine.name, "copy", { rate: share(twin[1], engine.seen), other: twin[0] });
+    const twin = Object.entries(engine.shared).filter(([name]) => !isFound(name)).sort((a, b) => b[1] - a[1])[0];
+    if (twin && share(twin[1], engine.seen) >= 90) sayOf(engine.name, "copy", { rate: share(twin[1], engine.seen), other: twin[0] });
   }
   // Only one at a time: engines that cover each other must not all be turned off.
   const covered = found.size ? null : weakest.find((engine) => share(engine.alone, engine.seen) <= 5);
-  if (covered) say(covered.name, "covered", { rate: 100 - share(covered.alone, covered.seen) });
+  if (covered) sayOf(covered.name, "covered", { rate: 100 - share(covered.alone, covered.seen) });
 
   const timed = rows.filter((entry) => entry.live >= ENOUGH);
   for (const entry of timed) {
     const rest = timed.filter((other) => other !== entry).map((other) => other.avgMs);
     const others = median(rest);
-    if (rest.length >= 2 && entry.avgMs >= 2500 && entry.avgMs >= others * 3) say(entry.name, "slow", { ms: entry.avgMs, others });
+    if (rest.length >= 2 && entry.avgMs >= 2500 && entry.avgMs >= others * 3) say(entry, "slow", { ms: entry.avgMs, others });
   }
   return [...found.values()];
 }

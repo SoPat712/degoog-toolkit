@@ -246,9 +246,16 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
     revision++; schedule(); return true;
   }
 
+  // Engines from two sources can share a name, such as one from the Store and one from 4get.
+  function sharedNames(list) {
+    const ids = new Map();
+    for (const { id, name } of list) ids.set(name, (ids.get(name) || new Set()).add(id));
+    return new Set([...ids].filter(([, own]) => own.size > 1).map(([name]) => name));
+  }
+
   // Suggestions look at everything that is kept: a short period rarely has enough searches.
   function advice(type) {
-    const types = new Set([...entries.values()].map(entry => entry.type)), items = [];
+    const types = new Set([...entries.values()].map(entry => entry.type)), items = [], twins = sharedNames(entries.values());
     let searches = 0;
     for (const each of types) {
       if (type !== "all" && each !== type) continue;
@@ -257,16 +264,17 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       searches = Math.max(searches, parts.reduce((sum, part) => sum + part.searches, 0));
       const own = [...entries.values()].filter(entry => entry.type === each);
       const lastSearch = Math.max(...own.map(entry => entry.last)), lastCompared = Math.max(0, ...[...engines.values()].map(engine => engine.last));
-      const reported = new Map(own.map(entry => [entry.name, entry]));
+      const reported = new Map([...own].sort((a, b) => a.last - b.last).map(entry => [entry.name, entry])), mixed = sharedNames(own);
       const isOn = engine => reported.has(engine.name) ? reported.get(engine.name).last >= lastSearch - STILL_ON_MS : engine.last >= lastCompared - 24 * HOUR;
-      const rows = own.filter(isOn).map(entry => {
+      const rows = own.filter(entry => entry.last >= lastSearch - STILL_ON_MS).map(entry => {
         const bucket = blank(0);
         for (const b of entry.buckets.values()) merge(bucket, b);
-        return { name: entry.name, ...metrics(bucket) };
+        return { id: entry.id, name: entry.name, ...metrics(bucket) };
       });
       const on = [...engines.values()].filter(isOn), names = new Set(on.map(engine => engine.name));
       for (const engine of on) engine.shared = Object.fromEntries(Object.entries(engine.shared).filter(([name]) => names.has(name)));
-      items.push(...advise(rows, on).map(item => ({ ...item, type: each })));
+      for (const engine of on) engine.mixed = mixed.has(engine.name);
+      items.push(...advise(rows, on).map(item => ({ ...item, type: each, ...(twins.has(item.engine) && { twin: true }) })));
     }
     // degoog keeps picture results from plugins, so there is no comparison to wait for.
     return { items, searches, needed: type === "images" ? 0 : ENOUGH };
@@ -323,7 +331,7 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
     const requested = Object.hasOwn(WINDOWS, window) ? window : "24h";
     const duration = Math.min(WINDOWS[requested], retentionHours * HOUR);
     const since = Math.floor((now() - duration) / HOUR) * HOUR;
-    const sum = blank(0), trend = new Map(), rows = [], types = new Set();
+    const sum = blank(0), trend = new Map(), rows = [], types = new Set(), twins = sharedNames(entries.values());
     for (const entry of entries.values()) {
       types.add(entry.type);
       if (type !== "all" && entry.type !== type) continue;
@@ -336,7 +344,7 @@ export function createStore({ directory, now = Date.now, flushMs = FLUSH_MS } = 
       }
       if (!bucket.live && !bucket.cached) continue;
       merge(sum, bucket);
-      rows.push({ id: entry.id, name: entry.name, type: entry.type, ...metrics(bucket),
+      rows.push({ id: entry.id, name: entry.name, type: entry.type, ...(twins.has(entry.name) && { twin: true }), ...metrics(bucket),
         lastFailure: entry.lastFailure?.at >= since ? { ...entry.lastFailure } : null });
     }
     return { version: 1, generatedAt: now(), startedAt, savedAt, window: requested, retentionHours,
