@@ -34,8 +34,8 @@
     {
       "path": "plugins/engine-quality-dashboard",
       "name": "Engine Quality Dashboard",
-      "description": "Admin-only engine reliability, speed, failures and result counts, with shared server-side history.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.4.3",
+      "description": "Shows which of your search engines answer, how fast, how many results they bring and why they fail, so you know which to keep. Search !eq to open it. Only someone signed in to degoog's settings can, and it never records what was searched.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.4.4",
       "minDegoogVersion": "0.26.0",
       "type": "command"
     },
@@ -134,23 +134,23 @@
     {
       "path": "plugins/search-history",
       "name": "Search History",
-      "description": "Keeps your past searches in this browser and suggests them from the search bar. Use !history to review or delete them.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.3.14",
+      "description": "Click into the search box and your past searches are there. They stay in this browser, not on the server, so your phone and your computer each have their own list. !history lets you look through them or delete them.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.3.15",
       "type": "command"
     },
     {
       "path": "plugins/spell-check",
       "name": "Spell Check",
-      "description": "Suggests spelling fixes (Did you mean) without slowing searches down, and can fix clear typos for you.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.6.0",
+      "description": "Shows 'Did you mean' when you mistype, without holding up your results. It can also search the corrected words right away, if you turn that on. Your searches go to Yandex to be checked.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.6.1",
       "minDegoogVersion": "0.24.0",
       "type": "interceptor"
     },
     {
       "path": "plugins/auto-bang",
       "name": "Auto Bang",
-      "description": "Autocomplete !bang commands in the search bar as you type, using the same autocomplete dropdown panel as search history.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
-      "version": "1.0.17",
+      "description": "Type ! in the search box and pick from the list, so you don't have to remember every !bang you've installed.\n\nIf you love [degoog-toolkit](https://github.com/SoPat712/degoog-toolkit), leave a star!",
+      "version": "1.0.18",
       "type": "command"
     },
     {
