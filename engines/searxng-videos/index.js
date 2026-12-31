@@ -69,6 +69,7 @@ function mapResults(results) {
     });
 }
 
+export const description = "Videos from your own SearXNG, on the Videos tab.";
 export const type = "videos";
 export const outgoingHosts = ["*"];
 

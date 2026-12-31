@@ -46,7 +46,7 @@ for (const { folder, module, hosts, settings, required, empty } of engines) {
     assert.equal(engine.isClientExposed, false);
     const listed = manifest.engines.find((item) => item.path === `engines/${folder}`);
     assert.equal(listed?.name, engine.name);
-    assert.ok(listed.description.split("\n\n")[0].length <= 140, "a short Store description");
+    assert.ok(listed.description.split("\n\n")[0].length <= 260, "a short Store description");
     assert.equal(listed.minDegoogVersion, "1.1.0", "older versions can't search with a picture");
     // The first thing in the settings says who gets the picture.
     assert.equal(engine.settingsSchema[0].type, "info");

@@ -1,3 +1,4 @@
+export const description = "Search with a photo: products, places, plants, artworks, or pages that have the same picture. Google doesn't offer an API for this, so it goes through SerpApi. Needs their free key, sadly. I recommend using a Google Voice number for signing up.";
 export const type = "images";
 export const input = "image";
 export const site = "https://lens.google.com";

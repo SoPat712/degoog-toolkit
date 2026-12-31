@@ -71,6 +71,7 @@ const scoreIcon = (icon, terms) => {
   }, 0);
 };
 
+export const description = "Logos for the things you self-host (Jellyfin, Immich and so on) as SVG, PNG or WebP, on the Images tab. Handy if you're building a dashboard, or just an avid self-hoster who likes icons!";
 export const type = "images";
 export const outgoingHosts = ["cdn.jsdelivr.net"];
 

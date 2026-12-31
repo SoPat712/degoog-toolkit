@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 
+export const description = "Search with a picture to find the artist or source of art, anime and manga. No key needed.";
 export const type = "images";
 export const input = "image";
 export const site = "https://saucenao.com";

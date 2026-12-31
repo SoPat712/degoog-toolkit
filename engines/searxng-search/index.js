@@ -64,6 +64,7 @@ function mapResults(results) {
     });
 }
 
+export const description = "Already run SearXNG? This brings its results into degoog. Without your own instance it does nothing, and that instance has to allow the JSON format (psst see here: https://github.com/community-scripts/ProxmoxVE/discussions/14394).";
 export const type = "web";
 export const outgoingHosts = ["*"];
 

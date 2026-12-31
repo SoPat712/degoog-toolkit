@@ -53,7 +53,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
   them is copied into every plugin that uses it, because Store plugins install one by one; change all copies together.
 - A heavy card keeps its browser code in `card.js`; a small `script.js` loads that once such a card is on the page. The
   loaders share one watcher, copied into every plugin the same way (`plugins/client-performance.test.mjs` compares them).
-- `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings).
+- `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings). `export const description` is what
+  degoog shows on Settings → Engines; it repeats the Store text, and `engines/descriptions.test.mjs` compares them.
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
   `themes/literallygoogle/design.md` holds the results-layout contract.
 - `scripts/`: the verifier, browser checks and vendor builders.

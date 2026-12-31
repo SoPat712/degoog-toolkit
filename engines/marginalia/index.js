@@ -1,3 +1,4 @@
+export const description = "Finds the small, old and personal websites that big search engines bury. Works without a key, but the shared one is often busy, so ask to get your own free one if you like it.";
 export const type = "web";
 export const site = "https://marginalia-search.com";
 export const outgoingHosts = ["api2.marginalia-search.com"];

@@ -1,3 +1,4 @@
+export const description = "Web results from a European index, for the country and language you pick. It does nothing until you add a free Staan key.";
 export const type = "web";
 export const site = "https://staan.ai";
 export const outgoingHosts = ["api.staan.ai"];

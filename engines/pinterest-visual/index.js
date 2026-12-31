@@ -1,3 +1,4 @@
+export const description = "Search with a photo of clothes, furniture or crafts and get pins that look like it. Works right after installing, no key.";
 export const type = "images";
 export const input = "image";
 export const site = "https://www.pinterest.com";

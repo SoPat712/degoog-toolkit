@@ -1,3 +1,4 @@
+export const description = "Scientific papers on their own tab, with authors, abstracts and free copies when there are any. The key is optional and only gets you more searches.";
 export const type = "scientific publications";
 export const site = "https://openalex.org";
 export const outgoingHosts = ["api.openalex.org"];

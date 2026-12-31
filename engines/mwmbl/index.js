@@ -107,6 +107,7 @@ function mapNativeResults(html, query, context, httpStatus) {
   return mapResults(rows);
 }
 
+export const description = "Web results from an index that volunteers build. The full mode adds Wikipedia and can be slower, the native one skips it.";
 export const type = "web";
 export const site = "https://mwmbl.org";
 export const outgoingHosts = ["*"];

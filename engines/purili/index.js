@@ -1,3 +1,4 @@
+export const description = "Web results from Purili's own index instead of Google's or Bing's. No key needed. It also has a setting that turns off Purili's spelling correction.";
 export const type = "web";
 export const site = "https://puri.li";
 export const outgoingHosts = ["puri.li"];

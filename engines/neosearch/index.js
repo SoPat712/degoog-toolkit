@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 import { solveChallenge } from "./challenge.js";
 
+export const description = "Web results from neosearch.org. No key needed, but it only allows about 100 searches a day, so I'd turn it off for normal searches and type !neo when you want it.";
 export const type = "web";
 export const site = "https://neosearch.org";
 export const outgoingHosts = ["neosearch.org"];

@@ -64,6 +64,7 @@ function mapResults(results) {
     });
 }
 
+export const description = "News from your own SearXNG, on the News tab. The Top Stories plugin from this repo can use it too.";
 export const type = "news";
 export const outgoingHosts = ["*"];
 
