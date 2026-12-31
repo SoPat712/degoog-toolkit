@@ -1,8 +1,7 @@
 import {
-  UNIVERSAL_TRACKER,
+  UNIVERSAL_TRACKERS,
   formatTrackingNumber,
   parseTrackingQuery,
-  universalUrl,
 } from "./tracking-numbers.js";
 
 export { parseTrackingQuery } from "./tracking-numbers.js";
@@ -40,15 +39,14 @@ function trackPill(name, url, primary) {
   return `<a class="pkgtrack-pill${primary ? " pkgtrack-pill-primary" : ""}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${OPEN_ICON}<span>{{ t:plugin-package-tracking.trackOn }} ${escapeHtml(name)}</span></a>`;
 }
 
-/** The card for a parsed query; only the first carrier gets the filled pill. */
+/** The card for a parsed query. Only the first pill is filled: the carrier's own site when it has one here. */
 export function renderTrackingCard(parsed, locale) {
   const [first, ...others] = parsed.carriers;
   const display = formatTrackingNumber(parsed.number);
-  const universal = universalUrl(parsed.number);
   const actions = [
-    first.url ? trackPill(first.name, first.url, true) : "",
-    trackPill(UNIVERSAL_TRACKER, universal, !first.url),
-  ].join("");
+    ...(first.url ? [first] : []),
+    ...UNIVERSAL_TRACKERS.map(({ name, url }) => ({ name, url: url(parsed.number) })),
+  ].map(({ name, url }, index) => trackPill(name, url, index === 0)).join("");
   const alternatives = others.length
     ? `<div class="pkgtrack-alternatives">
         <div class="pkgtrack-note">{{ t:plugin-package-tracking.ambiguous }}</div>

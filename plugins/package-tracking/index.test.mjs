@@ -7,6 +7,8 @@ import {
   parseTrackingQuery,
 } from "./tracking-numbers.js";
 
+const pillsOf = (html) => [...html.matchAll(/class="(pkgtrack-pill[^"]*)" href="([^"]+)"/g)]
+  .map(([, classes, href]) => ({ host: new URL(href).hostname, primary: classes.includes("pkgtrack-pill-primary") }));
 const carriersOf = (query) => parseTrackingQuery(query)?.carriers.map(({ carrier }) => carrier) ?? null;
 
 // Real-format samples whose check digits follow each carrier's published algorithm.
@@ -90,7 +92,7 @@ test("formats numbers the way carriers print them", () => {
   assert.equal(formatTrackingNumber("TBA123456789012"), "TBA 1234 5678 9012");
 });
 
-test("renders a self-contained card with the official and universal links", async () => {
+test("renders a self-contained card: the carrier's site, then Parcels, then 17TRACK", async () => {
   slot.init({});
   const { title, html } = await slot.execute("track 1Z5R89390357567127", {});
   assert.equal(title, "");
@@ -98,7 +100,13 @@ test("renders a self-contained card with the official and universal links", asyn
   assert.match(html, /pkgtrack-carrier">UPS</);
   assert.match(html, />1Z 5R8 939 03 5756 7127</);
   assert.match(html, /class="pkgtrack-pill pkgtrack-pill-primary" href="https:\/\/www\.ups\.com\/track\?tracknum=1Z5R89390357567127"/);
+  assert.match(html, /href="https:\/\/parcelsapp\.com\/en\/tracking\/1Z5R89390357567127"/);
   assert.match(html, /href="https:\/\/t\.17track\.net\/en#nums=1Z5R89390357567127"/);
+  assert.deepEqual(pillsOf(html), [
+    { host: "www.ups.com", primary: true },
+    { host: "parcelsapp.com", primary: false },
+    { host: "t.17track.net", primary: false },
+  ]);
   assert.match(html, /\{\{ t:plugin-package-tracking\.trackOn \}\} UPS/);
   assert.match(html, /<button type="button" class="pkgtrack-copy" data-pkgtrack-copy="1Z5R89390357567127"/);
   assert.doesNotMatch(html, /pkgtrack-alternatives/);
@@ -111,12 +119,15 @@ test("ambiguous and unmapped postal numbers render their alternatives", async ()
   assert.match(ambiguous, /fedextrack\/\?trknbr=9261292700768711948021/);
   assert.match(ambiguous, /ups\.com\/track\?tracknum=9261292700768711948021/);
 
-  // China Post has no deep link here, so 17TRACK becomes the primary pill.
+  // China Post has no deep link here, so Parcels becomes the primary pill.
   const post = (await slot.execute("RR123456785CN", { locale: "en" })).html;
   // The runtime names the country: "China" in Node, "China mainland" in Bun on a Mac.
   const country = new Intl.DisplayNames(["en"], { type: "region" }).of("CN");
   assert.match(country, /^China/);
   assert.ok(post.includes(`postalService }} · ${country}<`));
-  assert.match(post, /pkgtrack-pill-primary" href="https:\/\/t\.17track\.net/);
+  assert.deepEqual(pillsOf(post), [
+    { host: "parcelsapp.com", primary: true },
+    { host: "t.17track.net", primary: false },
+  ]);
   assert.equal((await slot.execute("hello world", {})).html, "");
 });

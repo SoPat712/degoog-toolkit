@@ -3,8 +3,11 @@
  * carrier's own check digit, so overlapping lengths resolve without a network call.
  */
 
-const UNIVERSAL_TRACKER = "17TRACK";
-const universalUrl = (number) => `https://t.17track.net/en#nums=${encodeURIComponent(number)}`;
+// Sites that follow parcels from many carriers, in the order the card offers them.
+export const UNIVERSAL_TRACKERS = Object.freeze([
+  { name: "Parcels", url: (n) => `https://parcelsapp.com/en/tracking/${encodeURIComponent(n)}` },
+  { name: "17TRACK", url: (n) => `https://t.17track.net/en#nums=${encodeURIComponent(n)}` },
+]);
 
 export const CARRIERS = Object.freeze({
   ups: { name: "UPS", url: (n) => `https://www.ups.com/track?tracknum=${encodeURIComponent(n)}` },
@@ -232,5 +235,3 @@ export function parseTrackingQuery(value) {
     .map(({ carrier }) => carrier);
   return carriers.length ? { number, carriers, intent } : null;
 }
-
-export { UNIVERSAL_TRACKER, universalUrl };
