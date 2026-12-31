@@ -6334,3 +6334,22 @@ body:not(.degoog-search-image-dragging) .degoog-search-image-dropzone-icon,
         font-size: 16px;
     }
 }
+
+/* A side box on its way open or closed cuts off what doesn't fit yet. */
+#results-page .sidebar-accordion[data-lg-sliding][data-lg-sliding],
+#results-page #results-sidebar .sidebar-accordion[data-lg-sliding],
+#image-engine-panel .sidebar-accordion[data-lg-sliding][data-lg-sliding] {
+    box-sizing: border-box !important;
+    flex: none !important;
+    overflow: clip !important;
+    border-end-start-radius: var(--theme-radius-xl) !important;
+    border-end-end-radius: var(--theme-radius-xl) !important;
+}
+
+.sidebar-accordion[data-lg-sliding] > * {
+    flex-shrink: 0;
+}
+
+.sidebar-accordion[data-lg-sliding="closed"] > .sidebar-accordion-toggle .accordion-chevron {
+    transform: none;
+}

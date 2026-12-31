@@ -5364,6 +5364,7 @@ onReady(() => {
     }
 
     function syncKnowledgeAccordion(accordion) {
+        if (slides.has(accordion)) return;
         const selfContained = isSelfContainedKnowledgePanel(accordion);
         accordion.classList.toggle("lg-sidebar-knowledge-self-contained", selfContained);
         if (!accordion.classList.contains("lg-sidebar-knowledge")) {
@@ -5467,19 +5468,79 @@ onReady(() => {
         return false;
     }
 
+    // A box slides open and closed. While it closes it stays "open", so that its
+    // contents keep their looks until they are out of sight. Only the part on
+    // screen slides: all of a long box would rush past.
+    const SLIDING = "data-lg-sliding";
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const slides = new WeakMap();
+    const heightOf = box => box.getBoundingClientRect().height;
+    // The compact phone layout moves its own rows.
+    const slidesHere = box => !calm.matches && !box.closest("[data-lg-kind]");
+
+    function endSlide(box) {
+        const slide = slides.get(box);
+        if (!slide) return;
+        slides.delete(box);
+        box.classList.toggle("open", slide.open);
+        box.querySelector(":scope > .sidebar-accordion-toggle")?.setAttribute("aria-expanded", String(slide.open));
+        box.removeAttribute(SLIDING);
+        slide.animation.cancel();
+    }
+
+    function startSlide(box, before, open) {
+        const after = heightOf(box);
+        const edge = Math.max(window.innerHeight - box.getBoundingClientRect().top, Math.min(before, after));
+        const from = Math.min(before, edge);
+        const to = Math.min(after, edge);
+        if (Math.abs(from - to) < 1) return;
+        const [time, easing] = getComputedStyle(document.documentElement)
+            .getPropertyValue(open ? "--lg-sheet-in" : "--lg-sheet-out").trim().split(" ");
+        const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+        const animation = box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing, fill: "forwards" });
+        slides.set(box, { animation, open });
+        box.classList.add("open");
+        box.setAttribute(SLIDING, open ? "open" : "closed");
+        animation.onfinish = () => {
+            if (slides.get(box)?.animation === animation) endSlide(box);
+        };
+    }
+
+    // Core, plugins and this script each switch their own boxes, so the box is
+    // measured around the click.
+    document.addEventListener("click", event => {
+        const box = event.target?.closest?.(".sidebar-accordion-toggle")?.closest(".sidebar-accordion");
+        if (!box || !slidesHere(box)) return;
+        const before = heightOf(box);
+        endSlide(box);
+        const was = box.classList.contains("open");
+        window.requestAnimationFrame(() => {
+            const open = box.classList.contains("open");
+            if (open !== was) startSlide(box, before, open);
+        });
+    }, true);
+
+    // Whether the engines were open the last time each side was drawn. Core
+    // replaces their box while engines answer, so the box itself can't tell.
+    const enginesShown = new WeakMap();
+
     function syncEngineAccordion(accordion, root) {
+        if (slides.has(accordion)) return;
         const override = root.getAttribute(USER_ATTR_ENGINE);
         const shouldBeOpen = override === null
             ? shouldEngineBeOpen(getEngineMode(root), isSearching())
             : override === "true";
         if (accordion.classList.contains("open") !== shouldBeOpen) {
+            const before = heightOf(accordion);
             accordion.classList.toggle("open", shouldBeOpen);
+            if (!shouldBeOpen && enginesShown.get(root) && slidesHere(accordion)) startSlide(accordion, before, false);
         }
+        enginesShown.set(root, shouldBeOpen);
         accordion.querySelector(".sidebar-accordion-toggle")?.setAttribute("aria-expanded", String(shouldBeOpen));
     }
 
     function syncRelatedAccordion(accordion) {
-        if (accordion.hasAttribute(USER_ATTR_RELATED)) return;
+        if (slides.has(accordion) || accordion.hasAttribute(USER_ATTR_RELATED)) return;
         const shouldBeOpen = getRelatedMode() === "open";
         if (accordion.classList.contains("open") !== shouldBeOpen) {
             accordion.classList.toggle("open", shouldBeOpen);
@@ -5552,7 +5613,7 @@ onReady(() => {
                 }, true);
             }
             syncKnowledgeAccordion(accordion);
-            toggle.setAttribute("aria-expanded", String(accordion.classList.contains("open")));
+            toggle.setAttribute("aria-expanded", String(slides.get(accordion)?.open ?? accordion.classList.contains("open")));
         });
     }
 

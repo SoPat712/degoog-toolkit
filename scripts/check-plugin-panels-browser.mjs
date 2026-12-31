@@ -157,7 +157,8 @@ try {
         await page.waitForFunction(({ button, expected }) => button.getAttribute("aria-expanded") === expected, { button: await toggle.elementHandle(), expected: String(wasOpen) });
         await toggle.press("Enter");
         assert.equal(await toggle.getAttribute("aria-expanded"), String(!wasOpen));
-        assert.equal(await panel.locator(":scope > .sidebar-accordion-body").isVisible(), !wasOpen);
+        // A box shows its contents until it has slid closed.
+        await panel.locator(":scope > .sidebar-accordion-body").waitFor({ state: wasOpen ? "hidden" : "visible", timeout: 2000 });
         assert.equal(await panel.evaluate(el => getComputedStyle(el).rowGap), "2px");
         // Closing the panel moves the page; let that settle before the next key.
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));

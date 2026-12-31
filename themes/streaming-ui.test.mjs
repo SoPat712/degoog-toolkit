@@ -90,6 +90,7 @@ for (const theme of ['literallygoogle', 'literallyapple']) {
             USER_ATTR_ENGINE:'engine-choice', USER_ATTR_RELATED:'related-choice', USER_ATTR_KNOWLEDGE:'knowledge-choice',
             isEnginePerformancePanel:()=>true, isRelatedSearchesPanel:()=>false, isKnowledgePanel:()=>false,
             getEngineMode:()=> 'open', isSearching:()=>true, shouldEngineBeOpen:()=>true,
+            slides:new WeakMap(), enginesShown:new WeakMap(), slidesHere:()=>false, heightOf:()=>0,
             MutationObserver:class {observe() {}},
         });
         vm.runInContext(section('    function syncEngineAccordion(', '    function syncRelatedAccordion(') + section('    function bindSidebar(', '    function observeSearchLifecycle('), context);
