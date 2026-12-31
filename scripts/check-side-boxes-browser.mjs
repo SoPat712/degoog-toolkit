@@ -67,6 +67,25 @@ const state = (page, selector) => page.evaluate((selector) => {
 const OPEN = { open: true, said: "true", body: true, moving: false, left: 0 };
 const CLOSED = { open: false, said: "false", body: false, moving: false, left: 0 };
 const shown = (page) => page.evaluate(() => [...document.querySelectorAll("#results-list .result-item")].filter((item) => item.getClientRects().length).map((item) => Number(item.textContent.match(/Result (\d+)/)[1])));
+// Results only get their real height as they come on the screen, so a long jump
+// down the page moves everything for a moment. A reader who scrolled there
+// presses a page that is still, and so does this check, however busy the machine.
+const still = (page, selector, index = 0) => page.evaluate(async ([selector, index]) => {
+  const node = document.querySelectorAll(selector)[index];
+  const look = () => JSON.stringify([Math.round(node.getBoundingClientRect().top), node.getAnimations().length, node.hasAttribute("data-lg-sliding")]);
+  const until = performance.now() + 5000;
+  for (let same = 0, last = look(); same < 6 && performance.now() < until;) {
+    await new Promise(requestAnimationFrame);
+    const now = look();
+    same = now === last && !node.getAnimations().length ? same + 1 : 0;
+    last = now;
+  }
+}, [selector, index]);
+const reach = async (page, name) => {
+  const index = ENGINES.indexOf(name);
+  await page.evaluate((index) => document.querySelectorAll(".engine-stat-row")[index].scrollIntoView({ block: "center", behavior: "instant" }), index);
+  await still(page, ".engine-stat-row", index);
+};
 const press = async (page, name) => {
   const row = page.locator(".engine-stat-row", { hasText: name });
   const top = () => row.evaluate((node) => Math.round(node.getBoundingClientRect().top));
@@ -101,7 +120,8 @@ try {
       const full = (await page.locator(selector).boundingBox()).height;
       const closing = await slide(page, selector);
       assert.ok(between(closing), `${name}: ${selector} slides closed: ${JSON.stringify(closing)}`);
-      assert.deepEqual(await state(page, selector), CLOSED, `${name}: ${selector} ends closed`);
+      const ended = await state(page, selector);
+      assert.deepEqual(ended, CLOSED, `${name}: ${selector} ends closed: ${JSON.stringify(ended)}`);
       const opening = await slide(page, selector);
       assert.ok(between(opening), `${name}: ${selector} slides open: ${JSON.stringify(opening)}`);
       assert.deepEqual(await state(page, selector), OPEN, `${name}: ${selector} ends open`);
@@ -114,14 +134,13 @@ try {
             await new Promise((done) => setTimeout(done, 60));
           }
         }, [selector, times]);
-        await page.waitForTimeout(400);
+        await still(page, selector);
         assert.deepEqual(await state(page, selector), times === 2 ? OPEN : CLOSED, `${name}: ${selector} after ${times} quick presses`);
       }
       await slide(page, selector);
     }
 
-    await page.evaluate(() => document.querySelectorAll(".engine-stat-row")[4].scrollIntoView({ block: "center" }));
-    await page.waitForTimeout(150);
+    await reach(page, "Epsilon");
     assert.equal((await shown(page)).length, 10, `${name}: ten results on a page`);
     assert.ok(await press(page, "Epsilon") <= 1, `${name}: a pressed engine stays under the pointer`);
     assert.deepEqual(await shown(page), [0, 5, 10, 15, 20, 25, 30, 35], `${name}: only that engine's results are left`);
@@ -133,6 +152,7 @@ try {
     await page.context().close();
 
     const later = await open("?q=example&page=2");
+    await reach(later, "Epsilon");
     await press(later, "Epsilon");
     assert.equal(await later.locator(".engine-stat-row[aria-pressed=true]").count(), 1, `${name}: a later page keeps the filter`);
     assert.equal(new URL(later.url()).searchParams.get("page"), "2", `${name}: and stays on that page`);
