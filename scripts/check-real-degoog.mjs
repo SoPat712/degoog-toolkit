@@ -159,7 +159,7 @@ const ours = (id) => String(id).startsWith(STORE) || Object.values(SHORT_IDS).in
 // Clocks, prices and games change between two runs; words and markup shouldn't.
 const wording = (html) => html
   .replace(/sig=[^"&]+/g, "sig")
-  .replace(/<[^>]+>|&[a-z]+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
+  .replace(/<[^>]+>|&#?\w+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
 
 async function readRows(site) {
   const { plugins, engines, themes } = await json(`${site}/api/extensions`);
@@ -253,17 +253,31 @@ async function operate(control) {
   return control.click({ timeout: 1000 });
 }
 
+// In the sidebar and the box on top degoog doesn't write whose card it is. The new version is in an element
+// with its name, and both start with the same class.
+async function findCard(page, folder, rootClass) {
+  const mine = page.locator(`[data-ext^="${STORE}${folder}"] [class]`).first();
+  const root = rootClass ?? ((await mine.count()) ? await mine.evaluate((node) => node.classList[0]) : null);
+  const named = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
+  if (!root || (await named.count())) return { card: named, root };
+  const panel = page.locator("[data-slot-order]").filter({ has: page.locator(`.${root}`) }).first();
+  // On a phone the sidebar starts folded.
+  const fold = panel.locator("[data-sidebar-toggle-wired][aria-expanded=false]");
+  if (await fold.count()) await fold.click();
+  return { card: panel.locator(".sidebar-accordion-body, .results-slot-panel-body").first(), root };
+}
+
 // Presses everything there is to press in a card, one after another, and notes what it shows each time.
-async function useCard(browser, site, { folder, query }, width) {
+async function useCard(browser, site, { folder, query, width, locale, root }) {
   // All pages of a context share one clock.
-  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, locale, colorScheme: "dark", reducedMotion: "reduce" });
   await context.grantPermissions(["clipboard-write"]).catch(() => {});
   await context.addInitScript(sameLuck);
   const page = await context.newPage();
   await page.clock.install({ time: START });
   await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
   await settle(page);
-  const card = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
+  const { card, root: found } = await findCard(page, folder, root);
   const steps = [];
   const note = async (after) => steps.push({
     after,
@@ -287,7 +301,7 @@ async function useCard(browser, site, { folder, query }, width) {
     }
   }
   await context.close();
-  return steps;
+  return { steps, root: found };
 }
 
 // A slider's fraction of a pixel may be rounded the other way. Nobody sees two shades in 255.
@@ -302,12 +316,40 @@ const looksTheSame = (page, one, other) => one.equals(other) || page.evaluate(as
   return a.every((shade, at) => Math.abs(shade - b[at]) <= limit);
 }, [[one, other].map((file) => file.toString("base64")), SAME_SHADE]);
 
+// Every search on a computer and a phone, and the first of each plugin in German and in every other
+// place its settings offer. Where a card sits is one setting for everybody, so those take turns.
+async function viewsOf(site, pages) {
+  const { plugins } = await json(`${site}/api/extensions`);
+  const firsts = pages.filter(({ folder }, at) => pages.findIndex((page) => page.folder === folder) === at);
+  const rounds = [[
+    ...pages.flatMap((page) => WIDTHS.map((width) => ({ ...page, width, locale: "en-US" }))),
+    ...firsts.map((page) => ({ ...page, width: WIDTHS[0], locale: "de-DE" })),
+  ]];
+  for (const page of firsts) {
+    const row = plugins.find(({ id, settingsSchema }) => id.startsWith(`${STORE}${page.folder}`) && settingsSchema?.some(({ key }) => key === "slotPosition"));
+    const places = row?.settingsSchema.find(({ key }) => key === "slotPosition").options ?? [];
+    places.filter((place) => place !== row.settings.slotPosition).forEach((place, at) => {
+      (rounds[at + 1] ??= []).push({ ...page, width: WIDTHS[0], locale: "en-US", place, row: row.id });
+    });
+  }
+  return rounds;
+}
+
+const viewName = ({ folder, query, width, locale, place }) => `${folder} "${query}" (${[`${width}px`, locale !== "en-US" && locale, place].filter(Boolean).join(", ")})`;
+
 async function compareCards(browser, site, pages) {
   const seen = new Map();
-  for (const id of [null, OLD_LOOK]) {
-    await json(`${site}/api/theme/active`, { id });
-    for (const width of WIDTHS) {
-      await inTurns(pages, async (page) => seen.set(`${page.folder} "${page.query}" (${width}px) ${id}`, await useCard(browser, site, page, width)));
+  const rounds = await viewsOf(site, pages);
+  const views = rounds.flat();
+  for (const round of rounds) {
+    for (const { row, place } of round) if (place) await json(`${site}/api/extensions/${row}/settings`, { slotPosition: place });
+    for (const id of [null, OLD_LOOK]) {
+      await json(`${site}/api/theme/active`, { id });
+      await inTurns(round, async (view) => {
+        const { steps, root } = await useCard(browser, site, view);
+        seen.set(`${viewName(view)} ${id}`, steps);
+        view.root = root;
+      });
     }
   }
   const keep = option("--pictures");
@@ -315,30 +357,30 @@ async function compareCards(browser, site, pages) {
   const size = ({ box }) => `${Math.round(box.width)}x${Math.round(box.height)}`;
   let presses = 0;
   const judge = await browser.newPage();
-  for (const { folder, query } of pages) {
-    for (const width of WIDTHS) {
-      const name = `${folder} "${query}" (${width}px)`;
-      const [now, before] = [null, OLD_LOOK].map((id) => seen.get(`${name} ${id}`));
-      if (!now.length || !before.length) continue;
-      presses += now.length - 1;
-      for (const [at, step] of before.entries()) {
-        const mine = now[at];
-        const where = `${name}, after ${step.after}`;
-        if (!mine || mine.after !== step.after) {
-          problems.push(`${where}: the new version has ${mine ? `"${mine.after}"` : "nothing"} to press there`);
-          break;
-        }
-        const found = mine.text !== step.text ? [problems, `says "${difference(mine.text, step.text)}", the old one "${difference(step.text, mine.text)}"`]
-          : size(mine) !== size(step) ? [problems, `the card is ${size(mine)}, the old one is ${size(step)}`]
-          : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
-        if (!found) continue;
-        found[0].push(`${where}: ${found[1]}`);
-        if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${name} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
+  for (const view of views) {
+    const name = viewName(view);
+    const [now, before] = [null, OLD_LOOK].map((id) => seen.get(`${name} ${id}`));
+    if (!now.length && !before.length) changes.push(`${name}: no card in either version`);
+    else if (!now.length || !before.length) problems.push(`${name}: only the ${now.length ? "new" : "old"} version has a card on the page`);
+    if (!now.length || !before.length) continue;
+    presses += now.length - 1;
+    for (const [at, step] of before.entries()) {
+      const mine = now[at];
+      const where = `${name}, after ${step.after}`;
+      if (!mine || mine.after !== step.after) {
+        problems.push(`${where}: the new version has ${mine ? `"${mine.after}"` : "nothing"} to press there`);
         break;
       }
+      const found = mine.text !== step.text ? [problems, `says "${difference(mine.text, step.text)}", the old one "${difference(step.text, mine.text)}"`]
+        : size(mine) !== size(step) ? [problems, `the card is ${size(mine)}, the old one is ${size(step)}`]
+        : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
+      if (!found) continue;
+      found[0].push(`${where}: ${found[1]}`);
+      if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${name} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
+      break;
     }
   }
-  console.log(`${pages.length} cards used the same way in both versions: ${presses} presses.`);
+  console.log(`${views.length} views of ${pages.length} cards used the same way in both versions: ${presses} presses.`);
   await json(`${site}/api/theme/active`, { id: null });
 }
 
