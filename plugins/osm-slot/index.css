@@ -1,0 +1,926 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* -- Places Slot ------------------------------------------------ */
+
+.places-wrap {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  --places-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --places-divider: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  /* Edge of the selected place: the accent, moved toward the text color so
+     it stands out from the tile in any theme. */
+  --places-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+}
+
+/* Core draws no panel around native full-width slots, so here the root stands
+   in for the theme's slot panel. Other positions get the theme panel itself. */
+[class~="results-slot-panel-full-width"] .places-wrap {
+  padding: 16px;
+  border-radius: var(--theme-radius-lg, 16px);
+  background: var(--bg-light);
+}
+
+.places-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  row-gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* One header label line: "Places near Home". */
+.places-label {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.places-subhead {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.places-geo-btn {
+  min-height: 28px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 4px 14px;
+  border-radius: var(--theme-radius-pill, 999px);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-link);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.places-geo-btn:hover {
+  background: var(--places-hover);
+}
+
+.places-geo-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.places-layout {
+  display: grid;
+  gap: 12px;
+}
+
+/* Source line */
+.places-osm-attribution {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.places-osm-attribution a {
+  color: var(--text-link);
+}
+
+@container (min-width: 780px) {
+  .places-layout {
+    grid-template-columns: minmax(300px, 0.85fr) minmax(420px, 1.15fr);
+    align-items: stretch;
+  }
+}
+
+.places-wrap :where(button, input, select, textarea, a[href], [role="button"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Scroll lives on the list column — scrollbar sits on the outer edge, not over cards */
+.places-list-col {
+  min-height: 0;
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  padding-right: 2px;
+}
+
+.places-list-col::-webkit-scrollbar {
+  width: 8px;
+}
+
+.places-list-col::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.places-list-col::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--theme-radius-pill, 999px);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.places-list-col::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+  background-clip: padding-box;
+}
+
+.places-grid {
+  display: grid;
+  gap: 8px;
+}
+
+/* Single-column layout (list above the map): a fixed-height vertical scroller
+   sliced the third card through its title. Cards become a swipeable row
+   instead, with the next card peeking in as the "more" cue. */
+@container (max-width: 779px) {
+  .places-list-col {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    scrollbar-gutter: auto;
+    padding: 2px 2px 8px;
+  }
+
+  .places-list-col::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .places-grid {
+    grid-auto-flow: column;
+    grid-auto-columns: min(84%, 320px);
+  }
+
+  .places-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .places-card-main {
+    flex: 1 1 auto;
+  }
+}
+
+/* -- Result tiles (Google local-pack inspired) ------------------- */
+
+.places-card {
+  border-radius: var(--theme-radius-md, 12px);
+  padding: 12px 14px;
+  background: var(--bg-hover);
+  cursor: pointer;
+  transition: box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.places-card:hover,
+.places-card:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--border);
+  outline: none;
+}
+
+/* The place whose pin is active on the map. */
+.places-card-selected,
+.places-card-selected:hover {
+  background: color-mix(in srgb, var(--primary) 10%, var(--bg-hover));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--places-selected) 65%, transparent);
+}
+
+.places-card-main {
+  margin-bottom: 10px;
+}
+
+.places-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.places-name {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-link);
+  margin: 0;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.places-distance {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Inline meta: "Category · Open · Closes 9 PM" */
+.places-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  overflow: hidden;
+}
+
+.places-meta-type {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.places-meta-sep {
+  color: var(--text-secondary);
+  opacity: 0.65;
+  padding: 0 0.35em;
+}
+
+.places-hours {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Open/closed text is pulled toward the text color so it reads on both themes. */
+.places-hours-open {
+  color: color-mix(in srgb, var(--success) 55%, var(--text-primary));
+}
+
+.places-hours-closed {
+  color: color-mix(in srgb, var(--danger) 60%, var(--text-primary));
+}
+
+.places-today-hours {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.places-address {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.places-hours-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.places-hours-toggle:hover {
+  text-decoration: underline;
+}
+
+.places-hours-toggle::after {
+  content: " ▾";
+  font-size: 0.7em;
+}
+
+.places-hours-toggle.places-hours-toggle-open::after {
+  content: " ▴";
+}
+
+.places-week {
+  margin-top: 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.places-week[hidden] {
+  display: none !important;
+}
+
+.places-week-row {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Compact icon action row */
+.places-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--places-divider);
+}
+
+.places-action-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-link);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  text-decoration: none;
+  padding: 0;
+}
+
+.places-action-btn:hover:not(.places-disabled) {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: var(--primary);
+  text-decoration: none;
+}
+
+.places-action-btn.places-disabled {
+  color: var(--text-secondary);
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* -- Map -------------------------------------------------------- */
+
+.places-map {
+  min-height: 280px;
+  border-radius: var(--theme-radius-md, 12px);
+  background: var(--bg-hover);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Map controls float over the imagery in the page theme's colors... */
+.places-tile-map {
+  --places-map-control-bg: color-mix(in srgb, var(--bg) 94%, transparent);
+  --places-map-control-hover: var(--bg-hover);
+  --places-map-control-text: var(--text-primary);
+  --places-map-control-border: var(--border);
+  position: relative;
+  min-height: 280px;
+  flex: 1;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: grab;
+  user-select: none;
+}
+
+/* ...unless the map resolved its own light or dark imagery (a dark map on a
+   light page, say): then the controls follow the map, which theme variables
+   cannot express. */
+.places-tile-map[data-map-theme="light"] {
+  --places-map-control-bg: rgba(255, 255, 255, 0.94);
+  --places-map-control-hover: #f1f3f4;
+  --places-map-control-text: #202124;
+  --places-map-control-border: rgba(60, 64, 67, 0.14);
+}
+
+.places-tile-map[data-map-theme="dark"] {
+  --places-map-control-bg: rgba(48, 49, 52, 0.94);
+  --places-map-control-hover: #3c4043;
+  --places-map-control-text: #e8eaed;
+  --places-map-control-border: rgba(255, 255, 255, 0.14);
+}
+
+.places-tile-map:active {
+  cursor: grabbing;
+}
+
+.places-map-extlinks {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.places-map-ext-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--places-map-control-border);
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.places-map-extlinks a.places-map-ext-btn,
+.places-map-extlinks a.places-map-ext-btn:visited,
+.places-map-extlinks a.places-map-ext-btn:hover,
+.places-map-extlinks a.places-map-ext-btn:focus-visible {
+  color: var(--places-map-control-text);
+  text-decoration: none;
+}
+
+.places-map-ext-btn:hover {
+  background: var(--places-map-control-hover);
+  text-decoration: none;
+}
+
+.places-map-ext-btn svg.places-map-ext-icon,
+.places-map-ext-btn svg {
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* OSM: icon is the full green tile — flush inside the chip */
+.places-map-ext-osm {
+  padding: 0;
+  overflow: hidden;
+}
+
+.places-map-ext-osm svg {
+  width: 22px;
+  height: 22px;
+  max-width: 22px;
+  max-height: 22px;
+  border-radius: var(--theme-radius-sm, 8px);
+}
+
+.places-map-ext-apple svg path {
+  fill: var(--places-map-control-text);
+}
+
+/* Round buttons the map draws itself: my location, light or dark. */
+.places-map-btn {
+  position: relative;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: 50%;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* A 44px touch area around the 32px circle. */
+.places-map-btn::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.places-map-btn:hover {
+  background: var(--places-map-control-hover);
+}
+
+.places-map-switch {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+}
+
+/* The icon shows what a press gives: a moon on a light map, a sun on a dark one. */
+.places-map-switch[aria-pressed="false"] .places-map-icon-sun,
+.places-map-switch[aria-pressed="true"] .places-map-icon-moon {
+  display: none;
+}
+
+.places-map-icon-dot {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+}
+
+/* Filled while the map is centered on the visitor. */
+.places-tile-map[data-map-centered="true"] .places-map-locate {
+  color: color-mix(in srgb, var(--primary) 80%, var(--places-map-control-text));
+}
+
+.places-tile-map[data-map-centered="true"] .places-map-icon-dot {
+  opacity: 1;
+}
+
+.places-map-locate[aria-busy="true"] {
+  cursor: progress;
+}
+
+.places-map-locate[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid transparent;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: places-map-busy 0.8s linear infinite;
+}
+
+@keyframes places-map-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-map-locate[aria-busy="true"]::after {
+    animation: none;
+    border-color: var(--primary);
+  }
+}
+
+/* Read out by screen readers, and shown when something went wrong. */
+.places-map-status {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.places-map-status-shown {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  /* Clear of the buttons and credits in the other corner. */
+  max-width: min(320px, calc(100% - 128px));
+  padding: 8px 12px;
+  border: 1px solid var(--places-map-control-border);
+  border-radius: var(--theme-radius-md, 12px);
+  clip-path: none;
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.places-tile-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Only recolor standard OSM imagery, never pins, links, attribution or controls. */
+.places-tile-map[data-map-darkened="true"] .places-tile-layer {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
+}
+
+.places-map-corner {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.places-map-corner :is(a, button) {
+  pointer-events: auto;
+}
+
+.places-map-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 4px;
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+/* Credits sit straight on the map imagery: white with a dark halo reads on
+   any tile, light or dark. */
+.places-map-attribution {
+  text-align: right;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 1px #000;
+}
+
+.places-map-attribution a {
+  color: inherit;
+  font-size: inherit;
+  text-decoration: none;
+}
+
+.places-map-attribution a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.places-tile {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.places-pin-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.places-pin {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--bg);
+  border-radius: 50% 50% 50% 0;
+  background: var(--primary);
+  transform: translate(-50%, -100%) rotate(-45deg);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.15s ease, transform 0.12s ease;
+  z-index: 2;
+}
+
+.places-pin:hover {
+  background: color-mix(in srgb, var(--primary) 82%, var(--text-primary));
+  z-index: 4;
+}
+
+/* The visitor's own position: a round dot, so it never reads as a result. */
+.places-here {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--white, #fff);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent), 0 1px 4px rgb(0 0 0 / 40%);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.places-pin-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--bg);
+  pointer-events: none;
+}
+
+.places-pin-active {
+  width: 30px;
+  height: 30px;
+  background: var(--danger);
+  z-index: 5;
+}
+
+.places-pin-active .places-pin-label {
+  font-size: 0.74rem;
+}
+
+.places-zoom-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.places-zoom-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--theme-radius-sm, 8px);
+  border: 1px solid var(--places-map-control-border);
+  background: var(--places-map-control-bg);
+  color: var(--places-map-control-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  line-height: 1;
+  padding: 0;
+}
+
+.places-zoom-btn:hover {
+  background: var(--places-map-control-hover);
+  border-color: var(--primary);
+}
+
+.places-zoom-btn:active {
+  background: var(--places-map-control-hover);
+}
+
+/* -- Directions modal ------------------------------------------- */
+
+.places-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.places-modal[hidden] {
+  display: none;
+}
+
+.places-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-bg);
+  cursor: pointer;
+}
+
+.places-modal-content {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-light);
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius-lg, 16px);
+  min-width: 280px;
+  max-width: 360px;
+  overflow: hidden;
+}
+
+.places-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--places-divider, var(--border-light));
+}
+
+.places-modal-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.places-modal-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+  padding: 0;
+  line-height: 1;
+}
+
+.places-modal-close-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.places-modal-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.places-modal-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--theme-radius-pill, 999px);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.places-modal-option:hover {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  text-decoration: none;
+}
+
+/* -- Mobile ----------------------------------------------------- */
+
+@media (max-width: 520px) {
+  .places-card {
+    padding: 11px 12px;
+  }
+
+  .places-card-title-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .places-distance {
+    align-self: flex-start;
+  }
+
+  .places-map,
+  .places-tile-map {
+    min-height: 220px;
+  }
+
+  .places-map-extlinks {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .places-map-switch {
+    top: 8px;
+    left: 8px;
+  }
+
+  .places-map-ext-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .places-modal-content {
+    min-width: 240px;
+    max-width: 300px;
+    margin: 0 16px;
+  }
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.places-wrap[data-compact-state] .places-layout {
+  gap: 0;
+}
+
+.places-wrap[data-compact-state] .places-list-col {
+  padding-bottom: 2px;
+}
+
+.places-wrap[data-compact-state] .places-geo-btn {
+  min-height: 40px;
+}

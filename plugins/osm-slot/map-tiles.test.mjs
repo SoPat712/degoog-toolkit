@@ -126,8 +126,18 @@ test("custom tile maps share corner styling without inventing a provider credit"
   }
 });
 
-const client = await readFile(new URL("card.js", import.meta.url), "utf8");
-function browserHarness({ theme = null, systemDark = false, settings = {}, points = [], here } = {}) {
+const read = (name) => readFile(new URL(name, import.meta.url), "utf8");
+const client = await read("card.js");
+// The new version's map, as one script.
+const newClient = (await Promise.all(["mercator", "map-links", "map"].map((name) => read(`${name}.client.js`)))).join("\n")
+  .replace(/^import .*$/gm, "").replace(/^export (?:default )?/gm, "");
+
+/** The same test for the old version's map and for the new one's. */
+function inBoth(name, run) {
+  for (const isNew of [false, true]) test(`${isNew ? "new" : "old"} version: ${name}`, () => run((options) => browserHarness({ ...options, isNew })));
+}
+
+function browserHarness({ isNew, theme = null, systemDark = false, settings = {}, points = [], here } = {}) {
   const root = { getAttribute: () => theme };
   const callbacks = [];
   const media = { matches: systemDark, addEventListener: (_name, callback) => { media.change = callback; } };
@@ -138,7 +148,7 @@ function browserHarness({ theme = null, systemDark = false, settings = {}, point
   const map = {
     _placesHere: here,
     dataset: { tileTemplate: tiles.light, darkTileTemplate: tiles.dark, filterDark: String(tiles.filterDark), baseMapDark: String(tiles.baseDark), mapAppearance: settings.mapAppearance || "auto", lat: "41.9", lon: "12.5", zoom: "13", fitBounds: "1", placesPoints: JSON.stringify(points) },
-    clientWidth: 512, clientHeight: 280,
+    clientWidth: 512, clientHeight: 280, closest: () => null,
     querySelector: (selector) => ({ ".places-tile-layer": layer, ".places-pin-layer": pins })[selector] || null,
   };
   let ready = false;
@@ -148,15 +158,26 @@ function browserHarness({ theme = null, systemDark = false, settings = {}, point
     MutationObserver: class { constructor(callback) { this.callback = callback; } observe(target, options) { if (target === root) { assert.deepEqual(Array.from(options.attributeFilter), ["data-theme"]); root.changed = this.callback; } } },
     requestAnimationFrame: (callback) => { callbacks.push(callback); return callbacks.length; },
   };
-  vm.runInNewContext(client.replace(/\}\)\(\);\s*$/, "globalThis.testMap = { render: _renderTiles, state: _getMapState, isDark: _mapIsDark };})();"), context);
-  ready = true;
-  const state = context.testMap.state(map);
-  const render = () => context.testMap.render(map, state);
+  const { state, render } = isNew ? newMap() : oldMap();
   const flush = () => { while (callbacks.length) callbacks.shift()(); };
+
+  function oldMap() {
+    vm.runInNewContext(client.replace(/\}\)\(\);\s*$/, "globalThis.testMap = { render: _renderTiles, state: _getMapState };})();"), context);
+    ready = true;
+    const state = context.testMap.state(map);
+    return { state, render: () => context.testMap.render(map, state) };
+  }
+
+  function newMap() {
+    vm.runInNewContext(newClient, context);
+    const { state, draw } = context.mapOf(map, { say: () => "You are here", here, signal: new AbortController().signal });
+    return { state, render: draw };
+  }
+
   return { map, layer, pins, state, render, renders: () => renders, system: (dark) => { media.matches = dark; media.change(); flush(); }, theme: (value) => { theme = value; root.changed(); flush(); } };
 }
 
-test("default dark switching reuses loaded tiles, keeps pan/zoom, and follows system only when unforced", () => {
+inBoth("default dark switching reuses loaded tiles, keeps pan/zoom, and follows system only when unforced", (browserHarness) => {
   const h = browserHarness();
   h.render();
   assert.equal(h.map.dataset.mapDarkened, "false");
@@ -180,7 +201,7 @@ test("default dark switching reuses loaded tiles, keeps pan/zoom, and follows sy
   assert.equal(h.map.dataset.mapDarkened, "true");
 });
 
-test("the visitor's position is marked only when the browser gave one, and framed only when nearby", () => {
+inBoth("the visitor's position is marked only when the browser gave one, and framed only when nearby", (browserHarness) => {
   const points = [{ index: 0, lat: 41.9, lon: 12.5, name: "Example Coffee" }];
   const without = browserHarness({ points });
   without.render();
@@ -204,7 +225,7 @@ test("refreshed cards never carry the position they were searched from", async (
   assert.doesNotMatch(html, /41\.98765|12\.54321|places-here/);
 });
 
-test("MapTiler theme switches replace tile URLs but preserve map state", () => {
+inBoth("MapTiler theme switches replace tile URLs but preserve map state", (browserHarness) => {
   const h = browserHarness({ settings: { customTileUrl: "https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=test" } });
   h.render();
   h.state.activeIndex = 3;
@@ -219,7 +240,7 @@ test("MapTiler theme switches replace tile URLs but preserve map state", () => {
   assert.equal(h.renders(), 3);
 });
 
-test("forced appearance wins over both page and system modes", () => {
+inBoth("forced appearance wins over both page and system modes", (browserHarness) => {
   for (const appearance of ["light", "dark"]) {
     const h = browserHarness({ theme: "dark", systemDark: true, settings: { mapAppearance: appearance } });
     h.render(); h.theme("light"); h.system(false);
@@ -228,7 +249,7 @@ test("forced appearance wins over both page and system modes", () => {
   }
 });
 
-test("system dark and a known dark base URL also give controls a dark appearance", () => {
+inBoth("system dark and a known dark base URL also give controls a dark appearance", (browserHarness) => {
   const system = browserHarness({ systemDark: true });
   system.render();
   assert.equal(system.map.dataset.mapTheme, "dark");

@@ -6,7 +6,17 @@ import { load } from "cheerio";
 import { mapTiles } from "./map-tiles.ts";
 import { slot } from "./index.js";
 
-const client = await readFile(new URL("card.js", import.meta.url), "utf8");
+const read = (name) => readFile(new URL(name, import.meta.url), "utf8");
+const client = await read("card.js");
+// The new version's map, as one script.
+const newClient = (await Promise.all(["mercator", "map-links", "map"].map((name) => read(`${name}.client.js`)))).join("\n")
+  .replace(/^import .*$/gm, "").replace(/^export (?:default )?/gm, "");
+const words = JSON.parse(await read("locales/en.json"))["plugin-osm-slot"];
+
+/** The same test for the old version's map and for the new one's. */
+function inBoth(name, run) {
+  for (const isNew of [false, true]) test(`${isNew ? "new" : "old"} version: ${name}`, () => run((options) => page({ ...options, isNew })));
+}
 const HERE = { lat: 41.95123, lon: 12.55987 };
 
 async function renderedMap(settings = {}) {
@@ -34,7 +44,7 @@ const element = (more = {}) => {
 };
 
 // A page with one map. Geolocation answers when a test calls allow() or refuse().
-function page({ theme = null, settings = {}, stored = {}, storage, hasSwitch = true, window: more = {}, navigator } = {}) {
+function page({ isNew, theme = null, settings = {}, stored = {}, storage, hasSwitch = true, window: more = {}, navigator } = {}) {
   const frames = [], timers = [], asked = [], sent = [];
   const root = element({ getAttribute: () => theme });
   const layer = element(), pins = element(), status = element(), button = element(), mapSwitch = element();
@@ -61,16 +71,30 @@ function page({ theme = null, settings = {}, stored = {}, storage, hasSwitch = t
     MutationObserver: class { constructor(run) { this.run = run; } observe(target) { if (target === root) root.changed = this.run; } },
     requestAnimationFrame: (run) => frames.push(run), cancelAnimationFrame() {},
   };
-  vm.runInNewContext(client.replace(/\}\)\(\);\s*$/, "globalThis.testMap = { _renderTiles, _getMapState, _locate, _switchAppearance, _updateMapLinksFromState };})();"), context);
-  ready = true;
-  const { _renderTiles, _getMapState, _locate, _switchAppearance, _updateMapLinksFromState } = context.testMap;
-  const state = _getMapState(map);
-  _renderTiles(map, state);
+  const { state, draw, locate, switchAppearance, updateLinks } = isNew ? newMap() : oldMap();
+  draw();
+
+  function oldMap() {
+    vm.runInNewContext(client.replace(/\}\)\(\);\s*$/, "globalThis.testMap = { _renderTiles, _getMapState, _locate, _switchAppearance, _updateMapLinksFromState };})();"), context);
+    ready = true;
+    const { _renderTiles, _getMapState, _locate, _switchAppearance, _updateMapLinksFromState } = context.testMap;
+    const state = _getMapState(map);
+    return {
+      state, draw: () => _renderTiles(map, state), locate: (from) => _locate(map, state, from),
+      switchAppearance: () => _switchAppearance(map), updateLinks: () => _updateMapLinksFromState(map, state),
+    };
+  }
+
+  function newMap() {
+    vm.runInNewContext(newClient, context);
+    return context.mapOf(map, { say: (key) => words[key], signal: new AbortController().signal });
+  }
+
   const flush = () => { while (frames.length) frames.shift()(0); };
   return {
     map, layer, pins, status, button, mapSwitch, link, state, asked, sent, stored, timers,
-    locate: () => _locate(map, state, button), updateLinks: () => _updateMapLinksFromState(map, state),
-    toggle: () => { _switchAppearance(map); flush(); }, theme: (value) => { theme = value; root.changed(); flush(); },
+    locate: () => locate(button), updateLinks,
+    toggle: () => { switchAppearance(); flush(); }, theme: (value) => { theme = value; root.changed(); flush(); },
   };
 }
 
@@ -93,7 +117,7 @@ test("the map has a location button for everyone, and a switch only where a dark
   }
 });
 
-test("the location is asked on a press, centers the map with the dot, and is sent nowhere", () => {
+inBoth("the location is asked on a press, centers the map with the dot, and is sent nowhere", (page) => {
   const p = page();
   p.updateLinks();
   const linkBefore = p.link.href;
@@ -117,7 +141,7 @@ test("the location is asked on a press, centers the map with the dot, and is sen
   assert.doesNotMatch(p.link.href, /41\.95|12\.55/);
 });
 
-test("pressing again while centered redraws nothing; a closer zoom is kept", () => {
+inBoth("pressing again while centered redraws nothing; a closer zoom is kept", (page) => {
   const p = page();
   p.state.zoomFloat = 16;
   p.locate(); p.asked[0].allow();
@@ -128,7 +152,7 @@ test("pressing again while centered redraws nothing; a closer zoom is kept", () 
   assert.equal(p.map.dataset.mapCentered, "true");
 });
 
-test("every way it can fail is said on the map and leaves the button usable", () => {
+inBoth("every way it can fail is said on the map and leaves the button usable", (page) => {
   for (const [code, words] of [[1, /blocked for this site/], [2, /could not be found/], [3, /Timed out/]]) {
     const p = page();
     p.locate(); p.asked[0].refuse(code);
@@ -148,7 +172,7 @@ test("every way it can fail is said on the map and leaves the button usable", ()
   assert.match(missing.status.textContent, /could not be found/);
 });
 
-test("an unanswered prompt stops the wait; a late answer counts unless a newer press replaced it", () => {
+inBoth("an unanswered prompt stops the wait; a late answer counts unless a newer press replaced it", (page) => {
   const p = page();
   p.locate();
   p.timers.find(({ delay }) => delay === 30000).run();
@@ -167,7 +191,7 @@ test("an unanswered prompt stops the wait; a late answer counts unless a newer p
   assert.equal(again.status.textContent, "You are here");
 });
 
-test("the switch starts from the page, changes the map only, and is remembered", () => {
+inBoth("the switch starts from the page, changes the map only, and is remembered", (page) => {
   const p = page({ theme: "light" });
   assert.equal(p.map.dataset.mapTheme, "light");
   assert.equal(p.mapSwitch.attributes["aria-pressed"], "false");
@@ -183,7 +207,7 @@ test("the switch starts from the page, changes the map only, and is remembered",
   assert.equal(p.map.dataset.mapTheme, "dark");
 });
 
-test("the switch wins over the plugin's own setting, and changes the tiles where they differ", () => {
+inBoth("the switch wins over the plugin's own setting, and changes the tiles where they differ", (page) => {
   const p = page({ settings: { mapAppearance: "dark", customTileUrl: "https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=test" } });
   assert.match(p.layer.innerHTML, /streets-v4-dark/);
   p.toggle();
@@ -191,7 +215,7 @@ test("the switch wins over the plugin's own setting, and changes the tiles where
   assert.doesNotMatch(p.layer.innerHTML, /streets-v4-dark/);
 });
 
-test("a remembered choice needs the switch on the map, a known value and working storage", () => {
+inBoth("a remembered choice needs the switch on the map, a known value and working storage", (page) => {
   const stored = { "places-map-appearance": "dark" };
   assert.equal(page({ theme: "light", stored, hasSwitch: false }).map.dataset.mapTheme, "light");
   assert.equal(page({ theme: "light", stored: { "places-map-appearance": "pink" } }).map.dataset.mapTheme, "light");

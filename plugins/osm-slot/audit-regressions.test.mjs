@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import slot, { routes, testNameResultRelevance } from "./index.js";
 import { analyzePlaceIntent } from "./intent-engine.ts";
+import { showToday } from "./places.client.js";
 
 const refresh = routes.find((route) => route.path === "refresh").handler;
 const client = await readFile(new URL("card.js", import.meta.url), "utf8");
@@ -352,6 +353,16 @@ test("the client picks today's hours from the browser weekday", () => {
   harness.setTodayEls([el]);
   harness.run();
   assert.equal(el.textContent, "Closes 10 PM");
+});
+
+test("the new version picks today's hours from the browser weekday", (t) => {
+  t.mock.method(Date.prototype, "getDay", () => 5);
+  const line = (friday) => ({ dataset: { hoursByDay: JSON.stringify(["Closed today", "", "", "", "", friday, "Closed today"]) }, textContent: "Closed today" });
+  const [known, unknown] = [line("Closes 10 PM"), line("")];
+  showToday(known);
+  showToday(unknown);
+  assert.equal(known.textContent, "Closes 10 PM");
+  assert.equal(unknown.textContent, "Closed today");
 });
 
 test("the single-column list scrolls sideways instead of slicing cards vertically", async () => {
