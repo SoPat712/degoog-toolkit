@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CODE_FORMATS, CSS_FORMATS } from "./formats.client.js";
 import { slot } from "./index.js";
 
 test("everyday words that are also color names need color intent", () => {
@@ -71,11 +72,29 @@ test("unnamed colors show the nearest name instead of None", async () => {
 
 test("platform code rows wrap, fold on narrow cards and use a modern mono face", async () => {
   const { readFile } = await import("node:fs/promises");
-  const [template, css] = await Promise.all(["./template.html", "./style.css"].map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+  const [template, ...styles] = await Promise.all(["./template.html", "./style.css", "./index.css"].map((f) => readFile(new URL(f, import.meta.url), "utf8")));
   const more = template.slice(template.indexOf("data-clrtr-more-rows"), template.indexOf("data-clrtr-more "));
   assert.equal((more.match(/<textarea class="clrtr-value clrtr-value--code"/g) || []).length, 6);
   assert.doesNotMatch(more, /<input/);
-  assert.match(css, /\.clrtr-card:not\(\.clrtr-show-more\) \.clrtr-more-rows \{\s*display: none;/);
-  assert.doesNotMatch(css, /var\(--font-mono, monospace\)/);
-  assert.match(css, /ui-monospace, "Roboto Mono", SFMono-Regular, Menlo, monospace/);
+  for (const css of styles) {
+    assert.match(css, /\.clrtr-card:not\(\.clrtr-show-more\) \.clrtr-more-rows \{\s*display: none;/);
+    assert.doesNotMatch(css, /var\(--font-mono, monospace\)/);
+    assert.match(css, /ui-monospace, "Roboto Mono", SFMono-Regular, Menlo, monospace/);
+  }
+});
+
+test("one color in every format", () => {
+  const write = (color) => Object.values({ ...CSS_FORMATS, ...CODE_FORMATS }).map((format) => format(color));
+  assert.deepEqual(write({ r: 26, g: 115, b: 232, a: 1 }), [
+    "#1A73E8", "rgb(26, 115, 232)", "rgb(10%, 45%, 91%)", "hsl(214, 82%, 51%)", "hsv(214, 89%, 91%)", "cmyk(89%, 50%, 0%, 9%)",
+    "[NSColor colorWithCalibratedRed:0.102 green:0.451 blue:0.91 alpha:1]",
+    "[NSColor colorWithCalibratedHue:0.594 saturation:0.89 brightness:0.91 alpha:1]",
+    "[NSColor colorWithDeviceRed:0.102 green:0.451 blue:0.91 alpha:1]",
+    "[NSColor colorWithDeviceHue:0.594 saturation:0.89 brightness:0.91 alpha:1]",
+    "[UIColor colorWithRed:0.102 green:0.451 blue:0.91 alpha:1]",
+    "[UIColor colorWithHue:0.594 saturation:0.89 brightness:0.91 alpha:1]",
+  ]);
+  const glass = { r: 255, g: 0, b: 0, a: 0.5 };
+  assert.deepEqual(write(glass).slice(0, 5), ["#FF000080", "rgba(255, 0, 0, 0.5)", "rgba(100%, 0%, 0%, 0.5)", "hsla(0, 100%, 50%, 0.5)", "hsva(0, 100%, 100%, 0.5)"]);
+  assert.equal(CSS_FORMATS.cmyk({ ...glass, sourceCmyk: [1, 2, 3, 4] }), "cmyk(1%, 2%, 3%, 4%)");
 });

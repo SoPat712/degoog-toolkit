@@ -1,4 +1,5 @@
 import { parseColor, parseColorForTrigger } from "../color-parse.ts";
+import { CODE_FORMATS, CSS_FORMATS, namesFrom } from "../formats.client.js";
 import { HEX_TO_NAME } from "../named-colors.js";
 
 let template = "";
@@ -187,212 +188,7 @@ const FALLBACK_TEMPLATE = `<div class="clrtr-card" data-color-translator-card da
   </div>
 </div>`;
 
-function rgbToHsl(r, g, b) {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h, s, l = (max + min) / 2;
-
-  if (max === min) {
-    h = s = 0;
-  } else {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
-    }
-    h /= 6;
-  }
-
-  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
-}
-
-
-
-function rgbToHsb(r, g, b) {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-  let h;
-  const s = max === 0 ? 0 : d / max;
-  const v = max;
-
-  if (max === min) {
-    h = 0;
-  } else {
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
-    }
-    h /= 6;
-  }
-
-  return [Math.round(h * 360), Math.round(s * 100), Math.round(v * 100)];
-}
-
-
-
-function rgbToCmyk(r, g, b) {
-  let c = 1 - (r / 255);
-  let m = 1 - (g / 255);
-  let y = 1 - (b / 255);
-  let k = Math.min(c, Math.min(m, y));
-  if (k === 1) {
-    c = 0;
-    m = 0;
-    y = 0;
-  } else {
-    c = (c - k) / (1 - k);
-    m = (m - k) / (1 - k);
-    y = (y - k) / (1 - k);
-  }
-  return [
-    Math.round(c * 100),
-    Math.round(m * 100),
-    Math.round(y * 100),
-    Math.round(k * 100)
-  ];
-}
-
-
-
-function formatCssHex(r, g, b, a) {
-  const hexR = r.toString(16).padStart(2, '0').toUpperCase();
-  const hexG = g.toString(16).padStart(2, '0').toUpperCase();
-  const hexB = b.toString(16).padStart(2, '0').toUpperCase();
-  if (a >= 1) {
-    return `#${hexR}${hexG}${hexB}`;
-  }
-  const hexA = Math.round(a * 255).toString(16).padStart(2, '0').toUpperCase();
-  return `#${hexR}${hexG}${hexB}${hexA}`;
-}
-
-function formatCssRgb(r, g, b, a) {
-  if (a >= 1) {
-    return `rgb(${r}, ${g}, ${b})`;
-  }
-  return `rgba(${r}, ${g}, ${b}, ${parseFloat(a.toFixed(3))})`;
-}
-
-function formatCssRgbPercent(r, g, b, a) {
-  const pctR = Math.round((r / 255) * 100);
-  const pctG = Math.round((g / 255) * 100);
-  const pctB = Math.round((b / 255) * 100);
-  if (a >= 1) {
-    return `rgb(${pctR}%, ${pctG}%, ${pctB}%)`;
-  }
-  return `rgba(${pctR}%, ${pctG}%, ${pctB}%, ${parseFloat(a.toFixed(3))})`;
-}
-
-function formatCssHsl(r, g, b, a) {
-  const [h, s, l] = rgbToHsl(r, g, b);
-  if (a >= 1) {
-    return `hsl(${h}, ${s}%, ${l}%)`;
-  }
-  return `hsla(${h}, ${s}%, ${l}%, ${parseFloat(a.toFixed(3))})`;
-}
-
-function formatCssHsv(r, g, b, a) {
-  const [h, s, v] = rgbToHsb(r, g, b);
-  if (a >= 1) {
-    return `hsv(${h}, ${s}%, ${v}%)`;
-  }
-  return `hsva(${h}, ${s}%, ${v}%, ${parseFloat(a.toFixed(3))})`;
-}
-
-function formatCmykValues(c, m, y, k) {
-  return `cmyk(${c}%, ${m}%, ${y}%, ${k}%)`;
-}
-
-function formatCmyk(r, g, b, sourceCmyk) {
-  if (sourceCmyk) {
-    return formatCmykValues(...sourceCmyk);
-  }
-  const [c, m, y, k] = rgbToCmyk(r, g, b);
-  return formatCmykValues(c, m, y, k);
-}
-
-let namedColorList = null;
-
-// Unnamed colors show the closest name ("≈ teal") instead of "None". Numbered
-// X11 variants ("gray80") are skipped; the "redmean" weighting approximates
-// perceived difference cheaply.
-function nearestNamedColor(r, g, b) {
-  namedColorList ??= Object.entries(HEX_TO_NAME)
-    .filter(([, name]) => !/\d/.test(name))
-    .map(([hex, name]) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), name]);
-  let best = "";
-  let bestDistance = Infinity;
-  for (const [r2, g2, b2, name] of namedColorList) {
-    const mean = (r + r2) / 2;
-    const distance = (2 + mean / 256) * (r - r2) ** 2 + 4 * (g - g2) ** 2 + (2 + (255 - mean) / 256) * (b - b2) ** 2;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = name;
-    }
-  }
-  return best;
-}
-
-function formatNamedColor(r, g, b, a) {
-  const hex = formatCssHex(r, g, b, 1).toLowerCase();
-  if (a >= 1 && HEX_TO_NAME[hex]) return HEX_TO_NAME[hex];
-  const nearest = nearestNamedColor(r, g, b);
-  return nearest ? `≈ ${nearest}` : "";
-}
-
-function formatNsCalibratedRgb(r, g, b, a) {
-  const red = (r / 255).toFixed(3);
-  const green = (g / 255).toFixed(3);
-  const blue = (b / 255).toFixed(3);
-  return `[NSColor colorWithCalibratedRed:${parseFloat(red)} green:${parseFloat(green)} blue:${parseFloat(blue)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
-
-function formatNsCalibratedHsb(r, g, b, a) {
-  const [h, s, v] = rgbToHsb(r, g, b);
-  const hue = (h / 360).toFixed(3);
-  const sat = (s / 100).toFixed(3);
-  const bri = (v / 100).toFixed(3);
-  return `[NSColor colorWithCalibratedHue:${parseFloat(hue)} saturation:${parseFloat(sat)} brightness:${parseFloat(bri)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
-
-function formatNsDeviceRgb(r, g, b, a) {
-  const red = (r / 255).toFixed(3);
-  const green = (g / 255).toFixed(3);
-  const blue = (b / 255).toFixed(3);
-  return `[NSColor colorWithDeviceRed:${parseFloat(red)} green:${parseFloat(green)} blue:${parseFloat(blue)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
-
-function formatNsDeviceHsb(r, g, b, a) {
-  const [h, s, v] = rgbToHsb(r, g, b);
-  const hue = (h / 360).toFixed(3);
-  const sat = (s / 100).toFixed(3);
-  const bri = (v / 100).toFixed(3);
-  return `[NSColor colorWithDeviceHue:${parseFloat(hue)} saturation:${parseFloat(sat)} brightness:${parseFloat(bri)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
-
-function formatUiRgb(r, g, b, a) {
-  const red = (r / 255).toFixed(3);
-  const green = (g / 255).toFixed(3);
-  const blue = (b / 255).toFixed(3);
-  return `[UIColor colorWithRed:${parseFloat(red)} green:${parseFloat(green)} blue:${parseFloat(blue)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
-
-function formatUiHsb(r, g, b, a) {
-  const [h, s, v] = rgbToHsb(r, g, b);
-  const hue = (h / 360).toFixed(3);
-  const sat = (s / 100).toFixed(3);
-  const bri = (v / 100).toFixed(3);
-  return `[UIColor colorWithHue:${parseFloat(hue)} saturation:${parseFloat(sat)} brightness:${parseFloat(bri)} alpha:${parseFloat(a.toFixed(3))}]`;
-}
+const nameOf = namesFrom(HEX_TO_NAME);
 
 function replacePlaceholders(templateStr, data) {
   let result = templateStr;
@@ -413,40 +209,27 @@ function _esc(str) {
 }
 
 function renderColorCard(color, _context) {
-  const cssHex = formatCssHex(color.r, color.g, color.b, color.a);
-  const cssRgb = formatCssRgb(color.r, color.g, color.b, color.a);
-  const cssRgbPercent = formatCssRgbPercent(color.r, color.g, color.b, color.a);
-  const cssHsl = formatCssHsl(color.r, color.g, color.b, color.a);
-  const cssHsv = formatCssHsv(color.r, color.g, color.b, color.a);
-  const cssCmyk = formatCmyk(color.r, color.g, color.b, color.sourceCmyk);
-  const cssName = formatNamedColor(color.r, color.g, color.b, color.a);
-  const sourceCmyk = color.sourceCmyk ? color.sourceCmyk.join(",") : "";
-  
   const placeholders = {
-    color_css: cssRgb,
-    color_hex: cssHex,
-    color_rgb: cssRgb,
-    color_rgb_percent: cssRgbPercent,
-    color_hsl: cssHsl,
-    color_hsv: cssHsv,
-    color_cmyk: cssCmyk,
-    source_cmyk: sourceCmyk,
-    color_name: cssName,
-    color_ns_calibrated_rgb: formatNsCalibratedRgb(color.r, color.g, color.b, color.a),
-    color_ns_calibrated_hsb: formatNsCalibratedHsb(color.r, color.g, color.b, color.a),
-    color_ns_device_rgb: formatNsDeviceRgb(color.r, color.g, color.b, color.a),
-    color_ns_device_hsb: formatNsDeviceHsb(color.r, color.g, color.b, color.a),
-    color_ui_rgb: formatUiRgb(color.r, color.g, color.b, color.a),
-    color_ui_hsb: formatUiHsb(color.r, color.g, color.b, color.a)
+    color_css: CSS_FORMATS.cssRgb(color),
+    color_hex: CSS_FORMATS.cssHex(color),
+    color_rgb: CSS_FORMATS.cssRgb(color),
+    color_rgb_percent: CSS_FORMATS.cssRgbPercent(color),
+    color_hsl: CSS_FORMATS.cssHsl(color),
+    color_hsv: CSS_FORMATS.cssHsv(color),
+    color_cmyk: CSS_FORMATS.cmyk(color),
+    source_cmyk: color.sourceCmyk ? color.sourceCmyk.join(",") : "",
+    color_name: nameOf(color),
+    color_ns_calibrated_rgb: CODE_FORMATS.nsCalibratedRgb(color),
+    color_ns_calibrated_hsb: CODE_FORMATS.nsCalibratedHsb(color),
+    color_ns_device_rgb: CODE_FORMATS.nsDeviceRgb(color),
+    color_ns_device_hsb: CODE_FORMATS.nsDeviceHsb(color),
+    color_ui_rgb: CODE_FORMATS.uiRgb(color),
+    color_ui_hsb: CODE_FORMATS.uiHsb(color),
   };
 
   const html = replacePlaceholders(template || FALLBACK_TEMPLATE, placeholders);
   return { title: "", html };
 }
-
-// Nobody asks about a color in this many characters, and matching a page of pasted text
-// is slow.
-const MAX_QUERY_LENGTH = 400;
 
 export const slot = {
   id: "color-translator",
@@ -461,7 +244,6 @@ export const slot = {
   },
 
   trigger(query) {
-    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
     return Boolean(parseColorForTrigger(query));
   },
 

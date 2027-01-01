@@ -1,3 +1,4 @@
+import { hslToRgb } from "./formats.client.js";
 import { NAMED_COLORS } from "./named-colors.js";
 
 export { NAMED_COLORS } from "./named-colors.js";
@@ -17,34 +18,6 @@ function lookupNamedColor(query) {
   const compact = normalizeNameKey(query);
   if (compact && NAMED_COLORS[compact]) return NAMED_COLORS[compact];
   return null;
-}
-
-function hslToRgb(h, s, l) {
-  h /= 360;
-  s /= 100;
-  l /= 100;
-  let r, g, b;
-
-  if (s === 0) {
-    r = g = b = l;
-  } else {
-    const hue2rgb = (p, q, t) => {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
-    r = hue2rgb(p, q, h + 1 / 3);
-    g = hue2rgb(p, q, h);
-    b = hue2rgb(p, q, h - 1 / 3);
-  }
-
-  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
 function hsbToRgb(h, s, b) {
@@ -394,8 +367,12 @@ export const COLOR_LEAD = /^(?:(?:hex\s+)?colou?r(?:\s+code)?|hex(?:\s+code)?)\s
 const CONVERSION_PREFIX = new RegExp(`^(?:convert\\s+)?(?:${COLOR_FORMAT}\\s+to\\s+${COLOR_FORMAT}\\s+)`, "i");
 const CONVERSION_SUFFIX = new RegExp(`^(?:convert\\s+)?(.+?)\\s+(?:to|in|into)\\s+${COLOR_FORMAT}$`, "i");
 
+// Nobody asks about a color in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
 export function parseColorForTrigger(query) {
-  if (!query || !String(query).trim()) return null;
+  if (String(query).length > MAX_QUERY_LENGTH || !query || !String(query).trim()) return null;
   const trimmed = String(query).trim().replace(COLOR_LEAD, "");
   if (PICKER_QUERY.test(trimmed)) return parseHex(DEFAULT_PICKER_HEX);
   const conversion = trimmed.replace(CONVERSION_PREFIX, "");
