@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { routes, slot } from "./index.js";
+import { load } from "./panels.ts";
 
 const encodeAsset = (url) =>
   Buffer.from(url, "utf8")
@@ -363,6 +364,23 @@ test("Jellyfin requests carry the Authorization header newer servers require", a
   assert.match(html, /details\?id=dune-2021/);
   assert.equal(seen.length, 1);
   assert.equal(seen[0].get("x-emby-token"), "jf-key", "older servers still get the token header");
+});
+
+test("the owner's Jellyfin and Seerr are asked past the outgoing proxy, TMDB through it", async () => {
+  const hosts = { proxy: new Set(), own: new Set() };
+  const asked = (way) => async (address) => {
+    const url = new URL(String(address));
+    hosts[way].add(url.hostname);
+    return Response.json(/^\/3\/movie\/\d+$/.test(url.pathname) ? movieDetails(438631, "Dune") : {});
+  };
+  await load({ fetch: asked("proxy"), fetchOwn: asked("own") });
+  slot.configure({
+    apiKey: "test-key", jellyfinUrl: "http://jellyfin.test:8096", jellyfinApiKey: "jf-key", seerrUrl: "http://seerr.test", seerrApiKey: "s-key",
+  });
+  await slot.execute("dune", { results: [{ url: "https://www.themoviedb.org/movie/438631-dune" }] });
+  await load({ fetch: asked("proxy") });
+  assert.deepEqual([...hosts.proxy], ["api.themoviedb.org"]);
+  assert.deepEqual([...hosts.own].sort(), ["jellyfin.test", "seerr.test"]);
 });
 
 test("searches that name no title or person never reach TMDB", async () => {

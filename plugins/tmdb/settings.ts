@@ -1,0 +1,128 @@
+// What the owner can set up.
+
+export const settingsSchema = [
+  {
+    key: "apiKey",
+    label: "TMDB API Key",
+    fieldset: "TMDB",
+    type: "password",
+    required: true,
+    secret: true,
+    placeholder: "Get a free key at themoviedb.org/settings/api",
+    description:
+      "Required to fetch movie, TV, and actor information. Get a free key at https://www.themoviedb.org/settings/api",
+  },
+  {
+    key: "language",
+    label: "TMDB Language",
+    fieldset: "TMDB",
+    type: "select",
+    required: false,
+    options: [
+      "auto",
+      "ru-RU",
+      "uk-UA",
+      "en-US",
+      "fr-FR",
+      "es-ES",
+      "de-DE",
+      "it-IT",
+      "pt-PT",
+      "ja-JP",
+      "ko-KR",
+      "zh-CN",
+      "ar-SA",
+    ],
+    optionLabels: [
+      "Follow interface language",
+      "Russian (ru-RU)",
+      "Ukrainian (uk-UA)",
+      "English (en-US)",
+      "French (fr-FR)",
+      "Spanish (es-ES)",
+      "German (de-DE)",
+      "Italian (it-IT)",
+      "Portuguese (pt-PT)",
+      "Japanese (ja-JP)",
+      "Korean (ko-KR)",
+      "Chinese (zh-CN)",
+      "Arabic (ar-SA)",
+    ],
+    default: "auto",
+    description:
+      "Language for TMDB content. Follow the interface language or select an override. Missing descriptions fall back to English.",
+  },
+  {
+    key: "youtubeBaseUrl",
+    label: "YouTube / Invidious URL",
+    fieldset: "TMDB",
+    type: "url",
+    required: false,
+    placeholder: "https://invidious.example.com",
+    description:
+      "Optional base URL for trailer links, such as your Invidious instance. Leave blank for YouTube. Use an HTTP(S) URL without credentials, query parameters, or a fragment. Trailer thumbnails still load from YouTube through degoog's image proxy.",
+  },
+  {
+    key: "jellyfinUrl",
+    label: "Jellyfin URL (Internal)",
+    fieldset: "Jellyfin",
+    type: "url",
+    required: false,
+    placeholder: "http://172.17.0.1:8096",
+    description:
+      "Optional internal API address of your Jellyfin server. Use if degoog needs to query Jellyfin via a local network or Docker subnet.",
+  },
+  {
+    key: "jellyfinExternalUrl",
+    label: "Jellyfin URL (External)",
+    fieldset: "Jellyfin",
+    type: "url",
+    required: false,
+    placeholder: "https://your-jellyfin-server.com",
+    description:
+      "Optional public address of your Jellyfin server. Used to generate web links in the search card. Defaults to internal URL if empty.",
+  },
+  {
+    key: "jellyfinApiKey",
+    label: "Jellyfin API Key",
+    fieldset: "Jellyfin",
+    type: "password",
+    required: false,
+    secret: true,
+    placeholder: "Your Jellyfin API key",
+    description:
+      "Optional. Required together with the Jellyfin URL to enable library integration.",
+  },
+  {
+    key: "seerrUrl",
+    label: "Seerr URL",
+    fieldset: "Seerr",
+    type: "url",
+    required: false,
+    placeholder: "https://your-seerr-server.com",
+    description:
+      "Optional. Base URL of your Overseerr/Jellyseerr/Seerr instance to show availability/request status.",
+  },
+  {
+    key: "seerrApiKey",
+    label: "Seerr API Key",
+    fieldset: "Seerr",
+    type: "password",
+    required: false,
+    secret: true,
+    placeholder: "Your Seerr API key",
+    description:
+      "Optional. Required together with the Seerr URL to enable requests and RT rating fallbacks.",
+  },
+  {
+    key: "omdbApiKey",
+    label: "OMDb API key",
+    fieldset: "Ratings",
+    type: "password",
+    required: false,
+    secret: true,
+    placeholder: "Free key at omdbapi.com",
+    description:
+      "Optional. When set, loads IMDb ratings for movies and TV, and Rotten Tomatoes Tomatometer for movies (OMDb does not supply RT scores for TV). Free key: https://www.omdbapi.com/apikey.aspx. Letterboxd links are for films only.",
+  },
+];

@@ -1,0 +1,3000 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+:where([data-ext]) :where(h2, h3, h4) {
+    font-weight: bold;
+    line-height: inherit;
+}
+
+/* ── TMDB Slot Plugin — Minimal Theme ──────────────────────────────────────── */
+
+/* Wide arrangements are driven by this card's actual container size. */
+.tmdb-result {
+    container-type: inline-size;
+    container-name: tmdb-result;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    color: var(--text-primary);
+    padding: 0 0 1.25rem;
+    font-family: inherit;
+    /* Hairline dividers, borderless tiles (cast, episodes, facts) and the
+       theme's md radius for tiles, posters and stills. */
+    --tmdb-edge: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    --tmdb-surface: var(--bg-hover);
+    --tmdb-surface-soft: var(--bg-hover);
+    --tmdb-hover: color-mix(in srgb, var(--text-primary) 6%, var(--bg-hover));
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --tmdb-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+    --tmdb-focus: var(--primary);
+    --tmdb-radius: var(--theme-radius-md, 12px);
+    --tmdb-muted: color-mix(
+        in srgb,
+        var(--text-secondary) 82%,
+        var(--text-primary) 18%
+    );
+}
+
+/* Core draws no panel around native full-width slots, so here the root stands
+   in for the theme's slot panel. */
+[class~="results-slot-panel-full-width"] .tmdb-result {
+    padding: 16px;
+    border-radius: var(--theme-radius-lg, 16px);
+    background: var(--bg-light);
+}
+
+.tmdb-result > .tmdb-panel {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ── Image Combo (movie / TV): 1 large poster + 2 stacked backdrops ───────── */
+
+.tmdb-img-combo {
+    min-width: 0;
+    gap: 2px;
+    background: var(--bg-hover);
+    margin-bottom: 0;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.tmdb-img-main {
+    height: 100%;
+}
+
+.tmdb-img-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    height: 100%;
+}
+
+.tmdb-img-side > .tmdb-combo-tile-wrap,
+.tmdb-img-side > .tmdb-combo-img,
+.tmdb-img-side > .tmdb-combo-placeholder {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+}
+
+.tmdb-combo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: var(--bg-light);
+    cursor: pointer;
+    transition: transform 0.25s ease;
+    overflow: hidden;
+    transform-origin: center center;
+    backface-visibility: hidden;
+}
+
+/* Per-tile clip (esp. quad columns): some engines don’t clip transformed <img> on the
+   inner horizontal gutter; the wrapper is the reliable overflow box. */
+.tmdb-combo-tile-wrap {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+}
+
+.tmdb-combo-tile-wrap > .tmdb-combo-img {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Hover zoom stays inside each tile (clips black gutters + outer rounded frame). */
+.tmdb-img-combo .tmdb-combo-img:hover {
+    transform: scale(1.08);
+}
+
+/* Ensure overflow hidden clips the zoomed image */
+.tmdb-img-main,
+.tmdb-img-side,
+.tmdb-person-photo {
+    overflow: hidden;
+}
+
+.tmdb-combo-placeholder {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-light);
+    border-radius: var(--tmdb-radius);
+}
+
+/* ── Person: portrait grid ───────────────────────────────────────────────── */
+
+.tmdb-person-photo {
+    overflow: hidden;
+    background: var(--bg-light);
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* ── Adaptive image layouts ────────────────────────────────────────────────── */
+
+/* Single image: full width of the combo frame.
+   Posters are portrait — do not force 16:9 or cover (that clips tops/sides). */
+.tmdb-img-combo.tmdb-img-combo--single {
+    display: block;
+    grid-template-columns: none;
+}
+
+.tmdb-img-combo--single > .tmdb-combo-img:not(.tmdb-combo-poster) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.tmdb-img-combo--single > .tmdb-combo-img.tmdb-combo-poster {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: unset;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Two images: side by side */
+.tmdb-img-combo.tmdb-img-combo--double {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+}
+
+.tmdb-img-combo--double > .tmdb-combo-tile-wrap {
+    aspect-ratio: 1;
+    min-height: 0;
+}
+
+/* Poster + backdrop: the poster column is as wide as a 2:3 poster of the collage's
+   height, and backdrops take the rest. The width is written out where the height
+   is known: Safari only learns it from the loaded picture, and a lazy picture
+   with no width never loads. */
+.tmdb-img-combo.tmdb-img-combo--double.tmdb-img-combo--poster-first {
+    grid-template-columns: var(--tmdb-poster-column, auto) minmax(0, 1fr);
+}
+
+.tmdb-img-combo--double.tmdb-img-combo--poster-first > .tmdb-combo-tile-wrap {
+    aspect-ratio: unset;
+    align-self: stretch;
+}
+
+/* Triple layout: one row, two equal columns — poster | stacked backdrops.
+   (Do not use a 2-row grid with main spanning both rows and side in row 1 only;
+    that collapses the side cell height and smushes images.) */
+.tmdb-img-combo.tmdb-img-combo--triple {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    align-items: stretch;
+    gap: 2px;
+    min-height: 0;
+}
+
+.tmdb-img-combo.tmdb-img-combo--triple.tmdb-img-combo--poster-first {
+    grid-template-columns: var(--tmdb-poster-column, auto) minmax(0, 1fr);
+}
+
+.tmdb-img-combo--triple > .tmdb-img-main {
+    min-height: 0;
+    height: 100%;
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.tmdb-img-combo--triple > .tmdb-img-side {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Poster-leading hero column: as wide as a 2:3 poster of the row's height. The
+   ratio sits on the tile, because Safari sizes the column from the picture's
+   natural width, which left no room for the pictures beside it. */
+.tmdb-img-combo--poster-first > .tmdb-img-main,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child {
+    display: flex;
+    aspect-ratio: 2 / 3;
+    min-width: 0;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.tmdb-img-combo--poster-first > .tmdb-img-main > .tmdb-combo-img,
+.tmdb-img-combo--poster-first > .tmdb-img-main > .tmdb-combo-placeholder,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child
+    > .tmdb-combo-img,
+.tmdb-img-combo--double.tmdb-img-combo--poster-first
+    > .tmdb-combo-tile-wrap:first-child
+    > .tmdb-combo-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    object-position: center top;
+    display: block;
+}
+
+/* Three stills only (no poster in the assembled set) */
+.tmdb-img-combo.tmdb-img-combo--triple-no-poster {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+}
+
+.tmdb-img-combo--triple-no-poster > .tmdb-combo-tile-wrap {
+    min-height: 0;
+}
+
+.tmdb-img-combo--triple-no-poster > .tmdb-combo-tile-wrap > .tmdb-combo-img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+}
+
+/* Empty state */
+.tmdb-img-combo.tmdb-img-combo--empty {
+    display: block;
+}
+
+/* Medium container (>=640px): side-by-side layout. */
+
+/* ── Info block ───────────────────────────────────────────────────────────── */
+
+.tmdb-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--text-primary);
+}
+
+.tmdb-title-text {
+    font-weight: inherit;
+    color: inherit;
+}
+
+.tmdb-title:has(.tmdb-title-text) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0;
+    row-gap: 0.2rem;
+}
+
+
+.tmdb-plot {
+    margin: 0 0 0.75rem;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--tmdb-muted);
+}
+
+.tmdb-entity-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    gap: 8px;
+}
+
+.tmdb-entity-fact {
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+}
+
+.tmdb-entity-fact:nth-child(odd) {
+}
+
+.tmdb-entity-fact:nth-child(n + 3) {
+}
+
+.tmdb-entity-fact dt {
+    overflow: hidden;
+    margin: 0 0 0.125rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.3;
+}
+
+/* Some labels reuse lower-case running-text strings ("episodes"); start every
+   fact label with a capital so the row reads in sentence case. */
+.tmdb-entity-fact dt::first-letter {
+    text-transform: uppercase;
+}
+
+.tmdb-entity-fact dd {
+    overflow: hidden;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@container tmdb-result (min-width: 760px) {
+    .tmdb-entity-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+}
+
+    .tmdb-entity-fact:nth-child(n) {
+    }
+
+    .tmdb-entity-fact:last-child {
+    }
+}
+
+/*
+ * TMDB strings are overwhelmingly Latin/LTR. On `dir=rtl` pages, without isolation the
+ * Unicode bidirectional algorithm can place sentence-final punctuation on the wrong side.
+ */
+.tmdb-plot,
+.tmdb-season-overview,
+.tmdb-episode-overview {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: start;
+}
+
+/* ── Clickable title (opens the available-service chooser) ───────────────── */
+
+.tmdb-result .tmdb-panel .tmdb-title-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.tmdb-result .tmdb-panel .tmdb-title-link .tmdb-title-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+}
+
+.tmdb-result .tmdb-panel .tmdb-title-link:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.tmdb-result .tmdb-panel .tmdb-title-link:focus-visible {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--theme-radius-sm, 8px);
+}
+
+.tmdb-title-picker-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    transition:
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.tmdb-title-link:hover .tmdb-title-picker-icon,
+.tmdb-title-link:focus-visible .tmdb-title-picker-icon {
+    color: var(--primary);
+    transform: translateX(2px);
+}
+
+/* ── Panel header (used above person panel) ──────────────────────────────── */
+
+/* ── Back button (injected client-side by script.js) ─────────────────────── */
+
+.tmdb-back-btn {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    margin: 0 0 0.75rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        transform 0.1s;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tmdb-back-btn:hover,
+.tmdb-back-btn:focus-visible {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.tmdb-back-btn:active {
+    transform: translateX(-1px);
+}
+
+.tmdb-back-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* ── Loading state while navigating ──────────────────────────────────────── */
+
+.tmdb-result.tmdb-loading {
+    position: relative;
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+.tmdb-result.tmdb-loading::after {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: tmdb-spin 0.8s linear infinite;
+}
+
+@keyframes tmdb-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ── Metadata grid (weather-style divider grid) ───────────────────────────── */
+
+/* ── Cast: horizontal strip + hover carousel arrows (no scrollbar) ───────── */
+
+.tmdb-cast-carousel {
+    position: relative;
+    min-width: 0;
+}
+
+.tmdb-cast-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.25rem 0 0.5rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    min-width: 0;
+}
+
+.tmdb-cast-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.tmdb-cast-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 1.85rem;
+    height: 1.85rem;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 0.18s ease,
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.tmdb-cast-nav-icon {
+    display: block;
+    margin-top: -1px;
+}
+
+.tmdb-cast-nav--prev {
+    left: 0.15rem;
+}
+
+.tmdb-cast-nav--next {
+    right: 0.15rem;
+}
+
+.tmdb-cast-carousel:hover .tmdb-cast-nav:not(:disabled),
+.tmdb-cast-carousel:focus-within .tmdb-cast-nav:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Touch / stylus: no hover — keep arrows usable without relying on :hover */
+@media (hover: none) {
+    .tmdb-cast-carousel .tmdb-cast-nav:not(:disabled) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.tmdb-cast-nav:hover,
+.tmdb-cast-nav:focus-visible {
+    border-color: var(--border);
+    color: var(--text-primary);
+    background: var(--bg-hover);
+    outline: none;
+}
+
+.tmdb-cast-nav:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-cast-nav:disabled {
+    opacity: 0 !important;
+    visibility: hidden;
+    pointer-events: none !important;
+}
+
+.tmdb-cast-strip {
+    display: flex;
+    gap: 0.65rem;
+    width: max-content;
+    padding: 0 0.25rem 0 0;
+}
+
+.tmdb-cast-card {
+    flex: 0 0 auto;
+    width: 7rem;
+    background: var(--tmdb-surface);
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    border: 0;
+    transition: background 0.15s ease;
+}
+
+/* Clickable cast cards navigate to the person's slot (see script.js). */
+.tmdb-cast-card--clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.tmdb-cast-card--clickable:hover,
+.tmdb-cast-card--clickable:focus-visible {
+    background: var(--tmdb-hover);
+}
+
+.tmdb-cast-card--clickable:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-cast-photo-wrap {
+    width: 100%;
+    /* Taller than square: extra card height goes to the headshot, not the name block */
+    aspect-ratio: 4 / 5;
+    background: var(--tmdb-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    border-radius: 0;
+}
+
+.tmdb-cast-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tmdb-cast-initial {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    font-weight: 600;
+    /* Covers the dark photo backdrop, which made a grey initial unreadable in light mode. */
+    background: color-mix(in srgb, var(--primary) 14%, var(--tmdb-surface));
+    color: var(--text-primary);
+}
+
+.tmdb-cast-name {
+    padding: 0.48rem 0.42rem 0.12rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.tmdb-cast-char {
+    padding: 0 0.42rem 0.48rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* ── Filmography scroll strip ─────────────────────────────────────────────── */
+
+.tmdb-filmography-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.25rem 0 0.75rem;
+    margin-bottom: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-light) transparent;
+}
+
+.tmdb-filmography-scroll::-webkit-scrollbar {
+    height: 8px;
+}
+
+.tmdb-filmography-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.tmdb-filmography-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-light);
+    border-radius: var(--theme-radius-pill, 999px);
+}
+
+.tmdb-filmography-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--border);
+}
+
+.tmdb-filmography-strip {
+    display: flex;
+    gap: 0.65rem;
+    width: max-content;
+}
+
+.tmdb-film-card {
+    font: inherit;
+    text-align: start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    flex: 0 0 auto;
+    width: 6.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+}
+
+.tmdb-film-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    background: var(--bg-hover);
+    margin-bottom: 0.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tmdb-film-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tmdb-film-placeholder {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tmdb-film-title {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 100%;
+    padding: 0 0.2rem;
+}
+
+.tmdb-film-year {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.1rem;
+    text-align: center;
+}
+
+/* ── Section heading ──────────────────────────────────────────────────────── */
+
+.tmdb-section-heading {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+    line-height: 1.3;
+}
+
+/* ── Accordion (seasons, cast) ────────────────────────────────────────────── */
+
+/* ── Episode list (lazy-loaded inside a season accordion) ────────────────── */
+
+.tmdb-episodes {
+    margin-top: 0.75rem;
+}
+
+.tmdb-episodes:empty {
+    margin-top: 0;
+}
+
+.tmdb-episodes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: min(280px, 42vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-inline-end: -0.6rem;
+    padding-inline-end: 0.5rem;
+    scrollbar-color: var(--tmdb-edge) transparent;
+    scrollbar-width: thin;
+}
+
+/* Cards must keep natural height; flex-shrink was collapsing rows + clipping stills/copy. */
+.tmdb-episodes-list > .tmdb-episode {
+    flex-shrink: 0;
+}
+
+.tmdb-episode {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+    border: 0;
+    color: inherit;
+    overflow: hidden;
+    transition: background 0.15s ease;
+}
+
+/* Picture beside the text at every width. The text sets the row's height and the
+   still covers its cell, so an odd-shaped still cannot stretch the row. */
+.tmdb-episode-flow {
+    --tmdb-episode-thumb-w: clamp(92px, 34cqi, 120px);
+    display: grid;
+    grid-template-columns: var(--tmdb-episode-thumb-w) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.tmdb-episode-thumb {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    margin: 0;
+    border-radius: var(--theme-radius-sm, 8px);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--tmdb-edge) 28%, var(--bg-light));
+    position: relative;
+    align-self: stretch;
+    min-height: calc(var(--tmdb-episode-thumb-w) * 9 / 16);
+}
+
+.tmdb-episode-copy {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.tmdb-episode-head {
+    display: block;
+    margin: 0;
+    min-width: 0;
+}
+
+.tmdb-episode-thumb--link,
+.tmdb-episode-head--link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.tmdb-episode-head--link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--theme-radius-sm, 8px);
+}
+
+.tmdb-episode-thumb--link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-episode--clickable {
+    cursor: default;
+}
+
+.tmdb-episode--clickable:hover,
+.tmdb-episode--clickable:focus-within {
+    background: var(--tmdb-hover);
+}
+
+.tmdb-episode--clickable .tmdb-episode-head--link:hover .tmdb-episode-title,
+.tmdb-episode--clickable
+    .tmdb-episode-head--link:focus-visible
+    .tmdb-episode-title {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.tmdb-episode-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+.tmdb-episode-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.tmdb-episode-num {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.tmdb-episode-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    color: var(--text-primary);
+    min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tmdb-episode-meta {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--text-secondary);
+}
+
+/* ~2 lines; full copy available on TMDB via existing episode links.
+   min-height: WebKit often contributes ~0 intrinsic height for -webkit-box + clamp,
+   which collapsed the grid row and clipped the still + meta. */
+.tmdb-episode-overview {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    min-height: 1.125rem;
+}
+
+.tmdb-episodes-loading,
+.tmdb-episodes-error,
+.tmdb-episodes-empty {
+    padding: 0.75rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.tmdb-episodes-error {
+    color: color-mix(in srgb, var(--danger) 60%, var(--text-primary));
+}
+
+/* ── Season detail row ────────────────────────────────────────────────────── */
+
+.tmdb-season-overview {
+    margin: 0 0 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    max-height: calc(1.45em * 3 + 0.25em);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────────── */
+
+.tmdb-tabs {
+    position: relative;
+}
+
+.tmdb-tab-bar {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.tmdb-tab-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.tmdb-tab-btn {
+    all: unset;
+    cursor: pointer;
+    flex: 0 0 auto;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition:
+        color 0.15s,
+        border-color 0.15s;
+    border-radius: var(--theme-radius-pill, 999px);
+}
+
+.tmdb-tab-btn:hover {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.tmdb-tab-btn--active {
+    color: var(--tmdb-selected);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* ── Jellyfin card ────────────────────────────────────────────────────────── */
+
+/* ── Image Modal ──────────────────────────────────────────────────────────── */
+
+.tmdb-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: var(--overlay-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.2s ease,
+        visibility 0.2s ease;
+}
+
+.tmdb-modal-overlay.tmdb-modal--visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.tmdb-modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    line-height: 1;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+    z-index: 10001;
+}
+
+.tmdb-modal-close:hover {
+    background: var(--bg-hover);
+}
+
+.tmdb-modal-close:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-modal-img {
+    max-width: 100%;
+    max-height: calc(100vh - 4rem);
+    object-fit: contain;
+    border-radius: var(--tmdb-radius);
+    transform: scale(0.95);
+    transition: transform 0.2s ease;
+}
+
+.tmdb-modal-overlay.tmdb-modal--visible .tmdb-modal-img {
+    transform: scale(1);
+}
+
+/* ── Service chooser modal ───────────────────────────────────────────────── */
+
+.tmdb-service-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--overlay-bg);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.16s ease,
+        visibility 0.16s ease;
+}
+
+.tmdb-service-modal-overlay.tmdb-service-modal--visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.tmdb-service-modal {
+    position: relative;
+    width: min(100%, 360px);
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-lg, 16px);
+    background: var(--bg);
+    color: var(--text-primary);
+    transform: translateY(8px) scale(0.98);
+    transition: transform 0.16s ease;
+}
+
+.tmdb-service-modal--visible .tmdb-service-modal {
+    transform: translateY(0) scale(1);
+}
+
+.tmdb-service-modal-heading {
+    padding-right: 2.5rem;
+}
+
+.tmdb-service-modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.tmdb-service-modal-subtitle {
+    margin: 0.25rem 0 1rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.tmdb-service-modal-close {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+}
+
+.tmdb-service-modal-close:hover {
+    background: var(--bg-hover);
+}
+
+.tmdb-service-modal-close:focus-visible,
+.tmdb-service-option:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-service-modal-list {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.tmdb-service-option {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    background: transparent;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition:
+        border-color 0.15s ease,
+        background 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.15s ease;
+}
+
+.tmdb-service-option:hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.tmdb-service-option-icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--primary);
+    font-weight: 500;
+}
+
+.tmdb-service-option-icon img {
+    width: 24px;
+    height: 24px;
+    display: block;
+    object-fit: contain;
+}
+
+.tmdb-service-option-label {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.tmdb-service-option-arrow {
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+/* ── Wide-container progressive enhancements ──────────────────────────────── */
+/* These override earlier base rules when the inline container is wide enough.
+   Placed at the end so they always win in the cascade. */
+
+@container (min-width: 900px) {
+
+    /* Scale up typography */
+    .tmdb-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+}
+
+    /* Larger cast cards */
+    .tmdb-cast-card {
+        width: 7.75rem;
+        border: 0;
+        background: var(--tmdb-surface);
+}
+
+    /* Wider episode still column */
+    .tmdb-episode-flow {
+        --tmdb-episode-thumb-w: 160px;
+    }
+}
+
+/* Very wide containers (≥1100px): maximize the info section. */
+@container (min-width: 1100px) {
+    .tmdb-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+}
+    .tmdb-cast-card {
+        width: 8.5rem;
+        border: 0;
+        background: var(--tmdb-surface);
+}
+    .tmdb-episode-flow {
+        --tmdb-episode-thumb-w: 180px;
+    }
+}
+
+/* ── New Google-style hero layout (movies & TV shows) ──────────────────────── */
+
+/* Header: title row (title + optional Jellyfin), then subtitle */
+.tmdb-header {
+    margin-bottom: 0.75rem;
+}
+
+.tmdb-header-primary {
+    min-width: 0;
+}
+
+.tmdb-header-title-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.tmdb-header-title-row .tmdb-title-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tmdb-header-title-row .tmdb-title {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.tmdb-header .tmdb-title {
+    font-size: 2.5rem;
+    font-weight: 400;
+    margin: 0;
+    line-height: 1.1;
+}
+
+.tmdb-subtitle {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.tmdb-header-primary > .tmdb-subtitle {
+    margin-top: 0.35rem;
+}
+
+/* Hero: stacked by default; movies with a trailer use a two-column band on wide containers. */
+.tmdb-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    min-width: 0;
+}
+
+/* Hero media: the image combo fills the hero column */
+.tmdb-hero-media {
+    min-width: 0;
+    width: 100%;
+}
+
+.tmdb-hero-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tmdb-hero-trailer {
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-side {
+    gap: 0.45rem;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-trailer {
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-info {
+    flex: 0 0 auto;
+    gap: 0.45rem;
+    min-height: 0;
+}
+
+.tmdb-hero.tmdb-hero--movie-split {
+    margin-bottom: 0.65rem;
+}
+
+.tmdb-hero--movie-split + .tmdb-section {
+    margin-top: 0;
+}
+
+.tmdb-hero-media .tmdb-img-combo {
+    --tmdb-poster-column: calc(280px * 2 / 3);
+    height: 280px;
+    width: 100%;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    aspect-ratio: unset;
+    min-height: 260px;
+}
+
+/* Movie hero poster-only: frame wraps image (overrides fixed 280px on .tmdb-hero-media .tmdb-img-combo). */
+.tmdb-hero--movie .tmdb-hero-media .tmdb-img-combo.tmdb-img-combo--single {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    background: var(--bg-light);
+}
+
+/* Movie + trailer: side column stacks trailer + copy; poster column height is intrinsic. */
+.tmdb-hero--movie-split .tmdb-hero-media {
+    display: flex;
+    min-height: 0;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-media .tmdb-img-combo {
+    --tmdb-poster-column: auto;
+    flex: 1 1 auto;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: unset;
+}
+
+/* Single poster: don't stretch to trailer column — combo hugs intrinsic poster height */
+.tmdb-hero--movie-split
+    .tmdb-hero-media
+    .tmdb-img-combo.tmdb-img-combo--single {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    height: auto;
+    min-height: 0;
+}
+
+/* Hero info: optional “Created by”, then ratings, then overview (director stays in `.tmdb-subtitle` on movies). */
+.tmdb-hero-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.tmdb-created-by {
+    font-size: 0.9rem;
+    color: var(--tmdb-muted);
+    line-height: 1.4;
+    margin: 0;
+}
+
+.tmdb-trailer {
+    width: 100%;
+    border: 0;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+    background: var(--tmdb-surface-soft);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.tmdb-trailer-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Narrow split hero: the poster and the trailer (or backdrop) share one row at
+   the same height, with the details underneath. Columns run 3:8 because a 2:3
+   poster and a 16:9 frame are that far apart in width at equal height. The wide
+   layout further down puts them back into poster | side columns. */
+.tmdb-hero.tmdb-hero--movie-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+    align-items: start;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-side {
+    display: contents;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-info {
+    grid-column: 1 / -1;
+}
+
+.tmdb-hero--movie-split .tmdb-hero-trailer {
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+.tmdb-hero--movie-split .tmdb-trailer {
+    height: auto;
+}
+
+.tmdb-hero--movie-split .tmdb-trailer-frame {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    width: 100%;
+}
+
+/* A film with neither trailer nor backdrop: poster beside its details. */
+.tmdb-hero.tmdb-hero--movie:not(.tmdb-hero--movie-split) {
+    grid-template-columns: clamp(110px, 26%, 240px) minmax(0, 1fr);
+    align-items: start;
+}
+
+.tmdb-hero-backdrop > .tmdb-trailer-frame {
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+.tmdb-hero-backdrop > .tmdb-combo-placeholder {
+    aspect-ratio: 16 / 9;
+}
+
+/* Fact tiles go four across only when the details column has room for them. */
+.tmdb-hero-info {
+    container: tmdb-hero-info / inline-size;
+}
+
+.tmdb-hero-info .tmdb-entity-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container tmdb-hero-info (min-width: 520px) {
+    .tmdb-hero-info .tmdb-entity-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* Ratings display */
+.tmdb-ratings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    align-items: center;
+}
+
+.tmdb-rating-item {
+    --tmdb-rating-accent: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    min-height: 32px;
+    box-sizing: border-box;
+    background: color-mix(
+        in srgb,
+        var(--tmdb-rating-accent) 5%,
+        var(--tmdb-surface-soft)
+    );
+    border: 1px solid color-mix(
+        in srgb,
+        var(--tmdb-rating-accent) 26%,
+        var(--tmdb-edge)
+    );
+    border-radius: var(--theme-radius-pill, 999px);
+    padding: 0 0.62rem;
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+.tmdb-rating-logo,
+.tmdb-rating-jf-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    display: block;
+    object-fit: contain;
+}
+
+.tmdb-rating-logo-fallback {
+    min-width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tmdb-rating-accent);
+    font-size: 0.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.tmdb-rating-item--tmdb {
+    --tmdb-rating-accent: #01b4e4;
+}
+
+.tmdb-rating-item--imdb {
+    --tmdb-rating-accent: #f5c518;
+}
+
+.tmdb-rating-item--rt {
+    --tmdb-rating-accent: #fa320a;
+    gap: 0.38rem;
+}
+
+.tmdb-rating-item--jellyfin {
+    --tmdb-rating-accent: #00a4dc;
+    padding-inline: 0.5rem;
+}
+
+.tmdb-rating-item--seerr {
+    --tmdb-rating-accent: #6366f1;
+}
+
+.tmdb-rating-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.tmdb-rating-divider {
+    width: 1px;
+    height: 16px;
+    flex: 0 0 1px;
+    background: var(--tmdb-edge);
+}
+
+.tmdb-rating-audience-icon {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ff8200;
+}
+
+.tmdb-rating-audience-icon svg {
+    display: block;
+}
+
+.tmdb-rating-seerr-status {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.tmdb-rating-score {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.tmdb-rating-unit {
+    margin-left: -0.18rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1;
+}
+
+.tmdb-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.tmdb-rating-item--link {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition:
+        border-color 0.15s ease,
+        background 0.15s ease;
+}
+
+/* Hover changes colour only, here and on the cards: browsers move text in whole
+   pixels, so words hop inside a box that glides up. */
+.tmdb-rating-item--link:hover,
+.tmdb-rating-item--link:focus-visible {
+    border-color: var(--tmdb-rating-accent);
+    background: color-mix(in srgb, var(--tmdb-rating-accent) 7%, var(--bg));
+}
+
+.tmdb-rating-item--link:focus-visible {
+    outline: 2px solid var(--tmdb-rating-accent);
+    outline-offset: 2px;
+}
+
+/* Cast section heading */
+.tmdb-section {
+    margin-bottom: 1rem;
+    min-width: 0;
+}
+
+.tmdb-section--cast {
+    margin-bottom: 0;
+}
+
+/* The cast group is a labelled section; each person is a tile. */
+.tmdb-cast-panel {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.tmdb-cast-panel .tmdb-section-heading {
+    margin-bottom: 0.55rem;
+    padding: 0 0.1rem;
+}
+
+.tmdb-cast-panel .tmdb-cast-scroll {
+    padding: 0.1rem 0 0;
+}
+
+.tmdb-panel > .tmdb-section--cast:last-child,
+.tmdb-tv-body > .tmdb-section--cast:last-child,
+.tmdb-tv-main > .tmdb-section--cast:last-child {
+    margin-bottom: 0;
+}
+
+.tmdb-panel > .tmdb-section--cast:last-child,
+.tmdb-tv-body > .tmdb-section--cast:last-child {
+    padding-bottom: 0;
+}
+
+.tmdb-panel:has(> .tmdb-section--cast:last-child),
+.tmdb-tv-body:has(> .tmdb-section--cast:last-child) {
+    padding-bottom: 0;
+}
+
+.tmdb-result:has(.tmdb-section--cast:last-child) {
+    padding-bottom: 0.5rem;
+}
+
+.tmdb-section-heading {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    /* English labels + “N people”; RTL page `dir` must not reorder digits vs word or flex items. */
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: start;
+    line-height: 1.3;
+    margin: 0.75rem 0 0.5rem;
+}
+
+.tmdb-section-count {
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* Movies with a trailer or backdrop: poster column | media + copy.
+   Gate on BOTH viewport and the slot inline size (`.tmdb-result` container).
+   Viewport-only `@media` was forcing this layout while the above-results slot
+   stayed narrow, stretching collage / cast / episodes past the panel in themes
+   without LiterallyGoogle’s full-width slot shell. */
+@media (min-width: 640px) {
+    @container (min-width: 720px) {
+        .tmdb-hero.tmdb-hero--movie-split {
+            grid-template-columns: minmax(220px, min(40%, 340px)) minmax(0, 1fr);
+            align-items: stretch;
+            column-gap: 1rem;
+        }
+
+        /* Avoid forcing a tall poster column when the still is shorter than the trailer rail */
+        .tmdb-hero--movie-split .tmdb-hero-media {
+            min-height: 0;
+        }
+
+        /* Side column must not exceed the poster height — overflow hidden clips the rest */
+        .tmdb-hero--movie-split .tmdb-hero-side {
+            display: flex;
+            align-self: stretch;
+            overflow: hidden;
+        }
+
+        .tmdb-hero--movie-split .tmdb-hero-trailer {
+            flex: 1 1 0;
+            overflow: hidden;
+        }
+
+        /* Two-column mode only: let trailer fill the capped side column height. */
+        .tmdb-hero--movie-split .tmdb-trailer {
+            height: 100%;
+        }
+
+        .tmdb-hero--movie-split .tmdb-trailer-frame {
+            aspect-ratio: unset;
+            height: 100%;
+            width: 100%;
+        }
+    }
+}
+
+/* TV: taller stacked collage on wide containers. */
+@container (min-width: 720px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(400px * 2 / 3);
+        height: 400px;
+        min-height: 320px;
+    }
+
+    .tmdb-header .tmdb-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+        line-height: 1.1;
+}
+}
+
+@container (min-width: 900px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(488px * 2 / 3);
+        height: 488px;
+        min-height: 400px;
+    }
+
+    .tmdb-header .tmdb-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+        line-height: 1.1;
+}
+}
+
+@container (min-width: 1100px) {
+    .tmdb-panel--tv .tmdb-hero-media .tmdb-img-combo {
+        --tmdb-poster-column: calc(568px * 2 / 3);
+        height: 568px;
+        min-height: 440px;
+    }
+}
+/* TV body: column wrapper when an episode rail exists (band + cast below).
+   Wide containers: `.tmdb-tv-band--with-head` is a grid (title over hero | episodes rail). */
+.tmdb-tv-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tmdb-tv-band {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.tmdb-tv-band-head {
+    min-width: 0;
+}
+
+/* The title sits above the hero, beside the top of the episode rail. */
+.tmdb-tv-band--with-head > .tmdb-tv-band-head .tmdb-header {
+    margin-bottom: 0.5rem;
+}
+
+/* Main column must not flex-grow and steal vertical space from siblings in stretched panels. */
+.tmdb-tv-main {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* Wide panel: title over the hero on the left; the episode rail fills the right
+   column from the title down to the end of the plot, so neither leaves a gap.
+   The title stays in its own column, so long titles wrap instead of running
+   under the rail. */
+@container tmdb-result (min-width: 560px) {
+    .tmdb-panel--tv .tmdb-tv-band--with-head {
+        display: grid;
+        /* Slightly wider rail column so episodes block aligns closer to the panel edge. */
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        row-gap: 0;
+        column-gap: 1.75rem;
+        align-items: stretch;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-band-head {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-main {
+        grid-column: 1;
+        grid-row: 2;
+        min-width: 0;
+    }
+
+    /* End the band at the last line of the plot, so the rail ends there too. */
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-hero,
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-hero-info > :last-child {
+        margin-bottom: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        /* Fill the grid track: a fixed max-width left empty space to the right of the rail
+           (misaligned vs cast / full-width content below). Column width is already capped by fr. */
+        min-width: min(100%, 240px);
+        max-width: none;
+        width: 100%;
+        justify-self: stretch;
+        position: relative;
+        box-sizing: border-box;
+        min-height: 0;
+        height: auto;
+        max-height: none;
+        overflow: hidden;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-seasons-rail,
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-season-detail,
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-episodes {
+        overflow: hidden;
+        min-height: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-episodes-list {
+        max-height: none;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-seasons-rail {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-season-detail {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-episodes {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail .tmdb-episodes-list {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    /* A short season spreads its episodes down to the end of the plot instead
+       of stopping early. The cap keeps two- or three-episode seasons sensible. */
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-episodes-list > .tmdb-episode {
+        flex: 1 0 auto;
+        max-height: 9rem;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-episode-flow {
+        flex: 1 1 auto;
+    }
+}
+
+@container tmdb-result (min-width: 900px) {
+    .tmdb-result
+        .tmdb-tv-body {
+        gap: 1.75rem;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head {
+        column-gap: 2.25rem;
+    }
+
+    .tmdb-panel--tv .tmdb-tv-band--with-head .tmdb-tv-rail {
+        max-width: none;
+    }
+}
+
+/* Narrow slot: tighten gaps; when a rail exists, keep hero → cast → episodes reading order. */
+@container tmdb-result (max-width: 559px) {
+    .tmdb-tv-body:has(.tmdb-tv-band) {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.55rem;
+    }
+
+    .tmdb-tv-body:has(.tmdb-tv-band) .tmdb-tv-band {
+        display: contents;
+    }
+
+    .tmdb-tv-body:has(.tmdb-tv-band) .tmdb-tv-band-head {
+        grid-row: 1;
+    }
+
+    .tmdb-tv-body:has(.tmdb-tv-band) .tmdb-tv-main {
+        grid-row: 2;
+    }
+
+    .tmdb-tv-body:has(.tmdb-tv-band) > .tmdb-section {
+        grid-row: 3;
+    }
+
+    .tmdb-tv-body:has(.tmdb-tv-band) .tmdb-tv-rail {
+        grid-row: 4;
+    }
+
+    .tmdb-tv-body:not(:has(.tmdb-tv-band)) {
+        gap: 0.55rem;
+    }
+
+    .tmdb-panel--tv .tmdb-hero {
+        margin-bottom: 0.65rem;
+    }
+
+    .tmdb-tv-main .tmdb-section:last-child,
+    .tmdb-tv-body > .tmdb-section:last-child {
+        margin-bottom: 0;
+    }
+}
+
+/* Seasons and episodes: a plain section whose episodes are tiles. */
+.tmdb-tv-rail {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 0;
+}
+
+.tmdb-seasons-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    /* Stacked layout: grow from content (flex-1 + min-height:0 collapses when parent height is auto). */
+    flex: 0 1 auto;
+    min-height: auto;
+}
+
+.tmdb-seasons-carousel {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.tmdb-seasons-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    padding: 0.2rem 0 0.5rem;
+    border-bottom: 1px solid var(--tmdb-edge);
+    box-sizing: border-box;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.tmdb-seasons-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.tmdb-season-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 1.85rem;
+    height: 1.85rem;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 0.18s ease,
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.tmdb-season-nav-icon {
+    display: block;
+    margin-top: -1px;
+}
+
+.tmdb-season-nav--prev {
+    left: 0.15rem;
+}
+
+.tmdb-season-nav--next {
+    right: 0.15rem;
+}
+
+.tmdb-seasons-carousel:hover .tmdb-season-nav:not(:disabled),
+.tmdb-seasons-carousel:focus-within .tmdb-season-nav:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .tmdb-seasons-carousel .tmdb-season-nav:not(:disabled) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.tmdb-season-nav:hover,
+.tmdb-season-nav:focus-visible {
+    border-color: var(--border);
+    color: var(--text-primary);
+    background: var(--bg-hover);
+    outline: none;
+}
+
+.tmdb-season-nav:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.tmdb-season-nav:disabled {
+    opacity: 0 !important;
+    visibility: hidden;
+    pointer-events: none !important;
+}
+
+.tmdb-seasons-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.15rem;
+    width: max-content;
+    padding: 0 0.25rem 0 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-sizing: border-box;
+}
+
+.tmdb-season-tab {
+    appearance: none;
+    margin: 0;
+    border: 0;
+    border-radius: var(--theme-radius-pill, 999px);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.42rem 0.72rem 0.52rem;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    transition:
+        color 0.15s ease,
+        border-color 0.15s ease;
+    font-weight: 500;
+}
+
+.tmdb-season-tab:hover,
+.tmdb-season-tab:focus-visible {
+    outline: none;
+    background: transparent;
+}
+
+.tmdb-season-tab:focus-visible {
+    box-shadow: none;
+}
+
+.tmdb-season-tab:focus-visible .tmdb-season-tab-label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tmdb-season-tab[aria-selected="true"] {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--tmdb-selected);
+}
+
+.tmdb-season-tab:not([aria-selected="true"]) .tmdb-season-tab-label {
+    color: var(--text-secondary);
+}
+
+.tmdb-season-tab[aria-selected="true"] .tmdb-season-tab-label {
+    color: var(--tmdb-selected);
+}
+
+.tmdb-season-tab-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.tmdb-season-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: auto;
+}
+
+.tmdb-season-facts {
+    margin-block: 0 0.5rem;
+    margin-inline: 0;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    /* Inherit document `direction` so the row packs to inline-start in RTL; each segment stays `dir=ltr` for numbers/dates. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    flex-direction: row;
+    gap: 0.35rem;
+    justify-content: start;
+}
+
+.tmdb-season-facts__seg {
+    unicode-bidi: isolate;
+}
+
+.tmdb-season-facts__sep {
+    unicode-bidi: isolate;
+    color: var(--text-secondary);
+    opacity: 0.85;
+}
+
+.tmdb-tv-rail .tmdb-season-overview {
+    flex-shrink: 0;
+    margin: 0 0 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    /* Hard cap so flex never gives the episode block zero height if line-clamp fails */
+    max-height: calc(1.45em * 3 + 0.35rem);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+}
+
+.tmdb-season-overview--empty {
+    display: none;
+}
+
+.tmdb-tv-rail .tmdb-episodes {
+    margin-top: 0;
+    flex: 0 1 auto;
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+    width: 100%;
+}
+
+.tmdb-tv-rail .tmdb-episodes-list {
+    flex: 0 1 auto;
+    min-height: auto;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    padding-bottom: 0.35rem;
+    /* Base .tmdb-episodes-list uses a negative margin for scrollbar gutter; keep rail flush. */
+    margin-inline-end: 0;
+    padding-inline-end: 0.3rem;
+}
+
+/* A touch screen's scrollbar floats over the list, so the tiles keep the full width. */
+@media (hover: none) {
+    .tmdb-tv-rail .tmdb-episodes-list {
+        padding-inline-end: 0;
+    }
+}
+
+/* Episode list: scroll inside a viewport cap on stacked layouts (phones still scroll the page). */
+@container (max-width: 559px) {
+    .tmdb-tv-rail .tmdb-episodes-list {
+        max-height: min(420px, 70vh);
+    }
+}
+
+@container (min-width: 560px) {
+    .tmdb-tv-rail .tmdb-episodes-list {
+        max-height: min(520px, 65vh);
+    }
+}
+
+/* Shared card styling for every theme. */
+.tmdb-result .tmdb-img-combo,
+.tmdb-result .tmdb-combo-placeholder,
+.tmdb-result .tmdb-trailer,
+.tmdb-result .tmdb-trailer-frame,
+.tmdb-result .tmdb-tv-rail,
+.tmdb-result .tmdb-cast-card,
+.tmdb-result .tmdb-episode,
+.tmdb-result .tmdb-film-card,
+.tmdb-result .tmdb-film-poster,
+.tmdb-result
+    .tmdb-title-link:focus-visible {
+    border-radius: var(--tmdb-radius) !important;
+}
+
+.tmdb-result
+    .tmdb-trailer
+    .tmdb-trailer-frame {
+    border-radius: 0 !important;
+}
+
+.tmdb-result .tmdb-cast-photo-wrap,
+.tmdb-result .tmdb-cast-photo {
+    border-radius: 0 !important;
+}
+
+.tmdb-result
+    .tmdb-panel
+    .tmdb-title-link,
+.tmdb-result
+    .tmdb-panel
+    .tmdb-title-link
+    .tmdb-title-text {
+    color: var(--text-primary) !important;
+}
+
+.tmdb-result
+    .tmdb-panel
+    .tmdb-title-link:hover,
+.tmdb-result
+    .tmdb-panel
+    .tmdb-title-link:focus-visible {
+    color: var(--text-primary) !important;
+}
+
+/* ── Material person profile ───────────────────────────────────────────────── */
+
+.tmdb-panel--person {
+    --tmdb-person-blue: var(--primary);
+    --tmdb-person-surface: var(--bg-hover);
+    padding: clamp(0.35rem, 1vw, 0.75rem);
+}
+
+.tmdb-person-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.tmdb-person-portrait {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--tmdb-radius);
+    background:
+        linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--tmdb-person-blue) 9%, transparent),
+            transparent 52%
+        ),
+        var(--tmdb-person-surface);
+}
+
+.tmdb-person-portrait-button {
+    all: unset;
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.tmdb-person-portrait-button:focus-visible {
+    outline: 3px solid var(--tmdb-person-blue);
+    outline-offset: -3px;
+}
+
+.tmdb-person-portrait-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    transition:
+        transform 220ms ease,
+        filter 220ms ease;
+}
+
+.tmdb-person-portrait-button:hover .tmdb-person-portrait-img,
+.tmdb-person-portrait-button:focus-visible .tmdb-person-portrait-img {
+    transform: scale(1.025);
+    filter: saturate(1.04);
+}
+
+.tmdb-person-photo-action {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    color: var(--text-primary);
+    backdrop-filter: blur(8px);
+}
+
+.tmdb-person-photo-action svg {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.tmdb-person-portrait-placeholder {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    place-items: center;
+    background:
+        radial-gradient(
+            circle at 30% 25%,
+            color-mix(in srgb, var(--tmdb-person-blue) 24%, transparent),
+            transparent 42%
+        ),
+        var(--tmdb-person-surface);
+    color: var(--tmdb-person-blue);
+    font-size: clamp(4rem, 14vw, 8rem);
+    font-weight: 500;
+}
+
+.tmdb-person-content {
+    min-width: 0;
+}
+
+.tmdb-person-heading {
+    margin: 0 0 0.85rem;
+}
+
+.tmdb-person-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    min-height: auto;
+    margin-bottom: 0.25rem;
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.tmdb-panel--person .tmdb-title {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.tmdb-panel--person .tmdb-title-link {
+    padding: 0.1rem 0;
+    border-radius: var(--theme-radius-sm, 8px);
+}
+
+.tmdb-panel--person .tmdb-title-picker-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.tmdb-person-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 0.85rem;
+}
+
+.tmdb-person-fact {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 3.4rem;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+    box-shadow: none;
+}
+
+.tmdb-person-fact:nth-child(odd) {
+}
+
+.tmdb-person-fact:nth-child(n + 3) {
+}
+
+.tmdb-person-fact-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+    color: var(--tmdb-person-blue);
+}
+
+.tmdb-person-fact-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.08rem;
+}
+
+.tmdb-person-fact-label {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tmdb-person-fact-value {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tmdb-panel--person .tmdb-tab-bar {
+    gap: 0.45rem;
+    margin: 0 0 0.85rem;
+    padding: 0;
+    border: 0;
+}
+
+.tmdb-panel--person .tmdb-tab-btn {
+    padding: 0.45rem 0.9rem;
+    border: 0;
+    border-radius: var(--theme-radius-pill, 999px);
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin: 0;
+    transition:
+        background 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        color 150ms ease;
+}
+
+.tmdb-panel--person .tmdb-tab-btn:hover,
+.tmdb-panel--person .tmdb-tab-btn:focus-visible {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+}
+
+.tmdb-panel--person .tmdb-tab-btn:focus-visible {
+    outline: 2px solid var(--tmdb-person-blue);
+    outline-offset: 2px;
+}
+
+.tmdb-panel--person .tmdb-tab-btn--active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--tmdb-selected);
+    box-shadow: none;
+}
+
+.tmdb-person-overview-panel {
+    display: grid;
+    gap: 1.15rem;
+}
+
+.tmdb-person-biography,
+.tmdb-person-gallery {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.tmdb-person-section-heading {
+    margin: 0 0 0.65rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-transform: none;
+    line-height: 1.3;
+}
+
+.tmdb-person-biography-text {
+    margin: 0;
+    color: var(--tmdb-muted);
+    font-size: 0.91rem;
+    line-height: 1.55;
+}
+
+.tmdb-person-gallery-strip {
+    display: grid;
+    grid-auto-columns: minmax(5.25rem, 7rem);
+    grid-auto-flow: column;
+    gap: 0.65rem;
+    overflow-x: auto;
+    padding: 0.1rem 0 0.35rem;
+    scrollbar-color: var(--border-light) transparent;
+    scrollbar-width: thin;
+}
+
+.tmdb-person-gallery-item {
+    all: unset;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--tmdb-radius);
+    background: var(--bg-hover);
+    cursor: zoom-in;
+}
+
+.tmdb-person-gallery-item:focus-visible {
+    outline: 3px solid var(--tmdb-person-blue);
+    outline-offset: 2px;
+}
+
+.tmdb-person-gallery-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 180ms ease;
+}
+
+.tmdb-person-gallery-item:hover .tmdb-person-gallery-img,
+.tmdb-person-gallery-item:focus-visible .tmdb-person-gallery-img {
+    transform: scale(1.045);
+}
+
+.tmdb-panel--person .tmdb-section-heading {
+    margin: 1rem 0 0.55rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-transform: none;
+    line-height: 1.3;
+}
+
+.tmdb-panel--person .tmdb-filmography-scroll {
+    margin: 0;
+    padding: 0.1rem 0 0.8rem;
+}
+
+.tmdb-panel--person .tmdb-filmography-strip {
+    gap: 0.75rem;
+}
+
+.tmdb-panel--person .tmdb-film-card {
+    width: 7.5rem;
+    align-items: stretch;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+    transition: background 160ms ease;
+}
+
+.tmdb-panel--person .tmdb-film-card:hover,
+.tmdb-panel--person .tmdb-film-card:focus-visible {
+    background: var(--tmdb-hover);
+}
+
+.tmdb-panel--person .tmdb-film-card:focus-visible {
+    outline: 2px solid var(--tmdb-person-blue);
+    outline-offset: 2px;
+}
+
+.tmdb-panel--person .tmdb-film-poster {
+    margin: 0;
+    border-radius: 0;
+}
+
+.tmdb-film-copy {
+    display: flex;
+    min-height: 5.8rem;
+    flex: 1;
+    flex-direction: column;
+    padding: 0.6rem 0.65rem 0.65rem;
+}
+
+.tmdb-panel--person .tmdb-film-title {
+    padding: 0;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.28;
+}
+
+.tmdb-film-role {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 0.2rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tmdb-film-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.45rem;
+}
+
+.tmdb-panel--person .tmdb-film-year {
+    margin: 0;
+    font-size: 0.75rem;
+    text-align: left;
+}
+
+.tmdb-film-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.tmdb-film-rating > span {
+    color: var(--warning);
+    font-size: 0.75rem;
+}
+
+@container tmdb-result (min-width: 580px) {
+    .tmdb-person-hero {
+        grid-template-columns: minmax(11rem, 13rem) minmax(0, 1fr);
+        gap: clamp(1rem, 2.5vw, 1.6rem);
+    }
+
+    .tmdb-person-portrait {
+        position: sticky;
+        top: 1rem;
+        border: 0;
+        border-radius: var(--tmdb-radius);
+}
+}
+
+@container tmdb-result (min-width: 860px) {
+    .tmdb-person-hero {
+        grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .tmdb-person-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+}
+
+    .tmdb-person-fact:nth-child(n) {
+    }
+
+    .tmdb-person-fact:last-child {
+    }
+
+    .tmdb-person-biography,
+    .tmdb-person-gallery {
+        padding: 0;
+    }
+
+    .tmdb-panel--person .tmdb-film-card {
+        width: 8.25rem;
+        border: 0;
+        border-radius: var(--tmdb-radius);
+        background: var(--tmdb-surface);
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tmdb-person-portrait-img,
+    .tmdb-person-gallery-img,
+    .tmdb-panel--person .tmdb-film-card {
+        transition: none;
+    }
+}
+
+.tmdb-navigation-error {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    color: var(--text-primary);
+}
+.tmdb-navigation-error button {
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    padding: 0.4rem 0.9rem;
+    color: var(--text-link);
+    background: transparent;
+    cursor: pointer;
+}
+
+/* ── Short version ────────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.tmdb-short:not([hidden]) {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.tmdb-short:not(:has(> .tmdb-short-picture)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.tmdb-short-picture {
+    display: block;
+    width: 88px;
+    height: 132px;
+    border-radius: var(--tmdb-radius);
+    background: var(--tmdb-surface);
+    object-fit: cover;
+}
+
+.tmdb-short-copy {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tmdb-short .tmdb-title,
+.tmdb-panel--person .tmdb-short .tmdb-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.tmdb-short-line {
+    margin: -4px 0 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One line of scores; whatever does not fit waits in the details. The 5px
+   around it are for the focus ring, which the clipping cut off. The next line
+   starts 6px down, so it stays hidden. */
+.tmdb-short .tmdb-ratings {
+    height: 42px;
+    margin: -5px;
+    padding: 5px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.tmdb-short-plot {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--tmdb-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.tmdb-short:not(:has(.tmdb-ratings)) .tmdb-short-plot {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+}
+
+/* Opened, the details leave out what the short version already says. */
+[data-compact-state="open"] .tmdb-short-plot {
+    display: block;
+    grid-column: 1 / -1;
+}
+
+[data-compact-state] :is(.tmdb-header, .tmdb-hero .tmdb-ratings, .tmdb-hero .tmdb-plot, .tmdb-person-portrait, .tmdb-person-heading),
+[data-compact-state] .tmdb-img-combo--poster-first > :first-child,
+[data-compact-state] .tmdb-hero-media:has(> .tmdb-img-combo--single) {
+    display: none;
+}
+
+.tmdb-result.tmdb-result:has(> [data-compact-state]) {
+    padding-bottom: 0;
+}
+
+[data-compact-state] .tmdb-hero.tmdb-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+[data-compact-state] .tmdb-hero > * {
+    width: 100%;
+}
+
+[data-compact-state] .tmdb-hero-media {
+    height: auto;
+    min-height: 0;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-img-combo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-img-side {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    height: auto;
+}
+
+[data-compact-state] .tmdb-hero .tmdb-combo-tile-wrap {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--tmdb-radius);
+    overflow: hidden;
+}
