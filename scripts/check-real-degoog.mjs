@@ -7,6 +7,11 @@
 //   ... -- --compare today.json    and fails on anything another degoog does differently
 //   ... -- --part answers          only asks the server, --part pages only opens the browser
 //
+// A plugin with an index.jsx has two versions in one folder. degoog 1.4 shows the new one
+// in its own look and the old one in a theme that isn't marked as new, so both are asked
+// every example search, and have to say the same and look the same. --only music,books
+// checks just those plugins.
+//
 // DEGOOG_DIR is a checkout of degoog with `bun install` and `bun run build` done.
 // Nothing leaves this computer: degoog-outside-answers.mjs answers for every outside
 // service. Cards that need one are covered with a file of saved answers, see there.
@@ -19,6 +24,7 @@ import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const exists = (path) => access(path).then(() => true, () => false);
 const degoog = resolve(process.env.DEGOOG_DIR || join(root, "source/degoog"));
 const option = (name) => {
   const at = process.argv.indexOf(name);
@@ -26,6 +32,9 @@ const option = (name) => {
 };
 const [saveTo, compareWith, part] = [option("--save"), option("--compare"), option("--part")];
 const STORE = "sopat712-degoog-toolkit-";
+const only = option("--only")?.split(",");
+// A theme without anything in it: degoog's own look, with the old version of every plugin.
+const OLD_LOOK = "old-look-theme";
 const WIDTHS = [1280, 390];
 const AT_ONCE = 6;
 const store = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
@@ -33,6 +42,11 @@ const folderOf = (item) => item.path.split("/").pop();
 // Two plugins had their row in Settings under a short id before ids came from the folder.
 const SHORT_IDS = { "engine-quality-dashboard": "engine-quality-recorder", "spell-check": "spell-check" };
 const problems = [];
+const hasTwoVersions = await exists(join(degoog, "src/server/extensions/toolkit"));
+const moved = new Set();
+if (hasTwoVersions) {
+  for (const item of store.plugins) if (await exists(join(root, item.path, "index.jsx"))) moved.add(folderOf(item));
+}
 
 // The guides list the searches people are told to try, so those have to work.
 async function readGuides() {
@@ -73,6 +87,8 @@ async function fillDataFolder(data) {
       });
     }
   }
+  await mkdir(join(data, "themes", OLD_LOOK));
+  await writeFile(join(data, "themes", OLD_LOOK, "theme.json"), '{ "name": "Old look" }');
   await mkdir(join(data, "engines/check"));
   await writeFile(join(data, "engines/check/index.js"), ENGINE);
   // Only the made-up engine answers searches; ours are there to be loaded.
@@ -127,6 +143,10 @@ const inTurns = async (items, run) => {
   return answers;
 };
 
+// What a card says, without what a new design may change: order, punctuation and repeats.
+const words = (text) => [...new Set(text.toLowerCase().match(/[\p{L}\p{N}#]+/gu))].sort();
+const missing = (from, to) => words(from).filter((word) => !words(to).includes(word)).join(" ");
+
 const json = async (address, body) => {
   const answer = await fetch(address, body && {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -150,7 +170,8 @@ async function readRows(site) {
 
 const ownCard = (answer, folder) => Object.entries(answer).some(([id, text]) => text && (id === "command" || id.startsWith(STORE + folder)));
 
-async function askServer(site, query) {
+// "isNew" collects the cards that a new version drew.
+async function askServer(site, query, isNew = new Set()) {
   if (query.startsWith("!")) {
     const answer = await json(`${site}/api/command?q=${encodeURIComponent(query)}`);
     return { command: wording(`${answer.title ?? ""} ${answer.html ?? ""}`) };
@@ -159,9 +180,41 @@ async function askServer(site, query) {
   // degoog asks for cards three times: at once, with the results, and for the glance box.
   const calls = [["slots", { query }], ["slots", { query, results }], ["slots/glance", { query, results }]];
   const said = await Promise.all(calls.map(([path, body]) => json(`${site}/api/${path}`, body)));
-  return Object.fromEntries(said.flatMap((answer) => answer.panels).filter((panel) => panel.html)
-    .map((panel) => [panel.id, wording(panel.html)]));
+  const panels = said.flatMap((answer) => answer.panels).filter((panel) => panel.html);
+  for (const { id, html } of panels) if (html.includes("data-ext=")) isNew.add(id);
+  return Object.fromEntries(panels.map((panel) => [panel.id, wording(panel.html)]));
 }
+
+// The old version is what the new one has to live up to. It is asked second, in a theme
+// that isn't marked as new.
+async function compareVersions(site, searches) {
+  const both = searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!"));
+  await json(`${site}/api/theme/active`, { id: OLD_LOOK });
+  // What people saved is kept under the row's id and the field's key, so neither may change.
+  for (const [id, row] of Object.entries(await readRows(site))) {
+    if (![...moved].some((folder) => id === SHORT_IDS[folder] || id.startsWith(STORE + folder))) continue;
+    const fields = report.rows[id]?.fields;
+    if (!fields) problems.push(`Settings, ${id}: the new version is kept somewhere else, so what people saved is lost`);
+    else for (const field of row.fields) if (!fields.includes(field)) problems.push(`Settings, ${id}: the new version has no ${field}`);
+  }
+  await inTurns(both, async ({ folder, query }) => {
+    const isNew = new Set();
+    const mine = ([id]) => id.startsWith(STORE + folder);
+    const [now] = Object.entries(report.answers[query]).filter(mine);
+    const [before] = Object.entries(await askServer(site, query, isNew)).filter(mine);
+    if (!before && !now) return;
+    if (!now || !before) return problems.push(`${folder} "${query}": only the ${now ? "new" : "old"} version has a card`);
+    if (!fresh.get(query).has(now[0])) return problems.push(`${folder} "${query}": the old version answered, so the new one didn't load`);
+    if (isNew.has(before[0])) return problems.push(`${folder} "${query}": an old theme gets the new version`);
+    const [gone, added] = [missing(before[1], now[1]), missing(now[1], before[1])];
+    if (gone) problems.push(`${folder} "${query}": the new version doesn't say: ${gone}`);
+    if (added) changes.push(`${folder} "${query}": only the new version says: ${added}`);
+  });
+  await json(`${site}/api/theme/active`, { id: null });
+  console.log(`${moved.size} plugins have a new version; ${both.length} searches asked of both.`);
+}
+const changes = [];
+const fresh = new Map();
 
 // A panel is ours when its plugin's folder is in the address of its files or its name.
 const readPanels = () => [...document.querySelectorAll("[data-slot], [data-ext]")].map((panel) => {
@@ -169,6 +222,37 @@ const readPanels = () => [...document.querySelectorAll("[data-slot], [data-ext]"
   return { id: panel.dataset.slot || panel.dataset.ext, width: Math.round(box.width), height: Math.round(box.height),
     raw: (panel.innerText.match(/\{\{|t:plugin|undefined|NaN|\[object/g) || [])[0] };
 });
+
+// Both versions of a card, in degoog's own look. Two equal pictures are equal files.
+async function comparePictures(browser, site, pages) {
+  const pictures = new Map();
+  for (const id of [null, OLD_LOOK]) {
+    await json(`${site}/api/theme/active`, { id });
+    for (const width of WIDTHS) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+      await inTurns(pages, async ({ folder, query }) => {
+        const page = await context.newPage();
+        await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
+        await settle(page);
+        const card = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
+        const name = `${folder} "${query}" (${width}px)`;
+        if (await card.count()) pictures.set(`${name} ${id}`, { size: await card.boundingBox(), file: await card.screenshot() });
+        await page.close();
+      });
+    }
+  }
+  for (const { folder, query } of pages) {
+    for (const width of WIDTHS) {
+      const name = `${folder} "${query}" (${width}px)`;
+      const [now, before] = [null, OLD_LOOK].map((id) => pictures.get(`${name} ${id}`));
+      if (!now || !before) continue;
+      const size = ({ size: box }) => `${Math.round(box.width)}x${Math.round(box.height)}`;
+      if (size(now) !== size(before)) problems.push(`${name}: the card is ${size(now)}, the old one is ${size(before)}`);
+      else if (!now.file.equals(before.file)) changes.push(`${name}: same size, but not the same picture`);
+    }
+  }
+  await json(`${site}/api/theme/active`, { id: null });
+}
 
 // Cards arrive one by one, and some keep asking for news, so the network never rests.
 const settle = async (page) => {
@@ -251,6 +335,7 @@ try {
   const asked = Object.keys(defaults).filter((id) => ours(id) && defaults[id]);
   assert.deepEqual(asked, [], "a search here must never reach a real search engine");
   const guides = await readGuides();
+  if (only) for (const folder of guides.keys()) if (!only.includes(folder)) guides.delete(folder);
   report.rows = await readRows(site);
   for (const item of [...store.plugins, ...store.engines, ...store.themes]) {
     const folder = folderOf(item);
@@ -261,13 +346,16 @@ try {
 
   const searches = [...guides].flatMap(([folder, guide]) => guide.searches.map((query) => ({ folder, query, guide })));
   if (part !== "pages") await inTurns(searches, async ({ folder, query, guide }) => {
-    const answer = await askServer(site, query).catch((error) => ({ failed: error.message }));
+    fresh.set(query, new Set());
+    const answer = await askServer(site, query, fresh.get(query)).catch((error) => ({ failed: error.message }));
     report.answers[query] = answer;
     if (answer.failed) problems.push(`${folder} "${query}": ${answer.failed}`);
     else if (guide.standsAlone && !ownCard(answer, folder)) {
       problems.push(`${folder} "${query}": no answer, though it needs no outside service`);
     }
   });
+
+  if (part !== "pages" && moved.size) await compareVersions(site, searches);
 
   if (part !== "answers") {
     const { themes } = await json(`${site}/api/themes`);
@@ -284,6 +372,10 @@ try {
       }
       Object.assign(report.looks, Object.fromEntries(await inTurns(pages, (page) => look(page.context, site, page))));
     }
+  }
+
+  if (part !== "answers" && moved.size) {
+    await comparePictures(browser, site, searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!")));
   }
 
   const complaints = running.log.join("").split("\n").filter((line) => /Failed to load|TypeError|ReferenceError|SyntaxError/.test(line) && !/ECONNREFUSED/.test(line));
@@ -303,6 +395,7 @@ try {
 
 if (saveTo) await writeFile(saveTo, JSON.stringify(report, null, 1));
 if (compareWith) problems.push(...compare(JSON.parse(await readFile(compareWith, "utf8")), report));
+for (const change of changes) console.log(`  ${change}`);
 for (const problem of problems) console.log(`- ${problem}`);
 console.log(problems.length ? `\n${problems.length} problems.` : "\nEverything works.");
 process.exitCode = problems.length ? 1 : 0;
