@@ -73,13 +73,21 @@ async function readGuides() {
   return found;
 }
 
-const ENGINE = `export const type = "web";
+const START = new Date(new Date().setUTCHours(15, 0, 0, 0));
+// Searches stay in here: these answer them. Two headlines that say the same would count as one.
+const engine = (type) => `export const type = "${type}";
+const ABOUT = ["opens a garden", "wins over Tuesday crowds", "explained by three teachers", "costs less next spring",
+  "returns to the harbour", "meets its oldest fan", "gets a second chapter", "moves north for good"];
+const newest = Math.min(Date.now(), ${START.getTime()});
 export default class {
-  name = "Check";
+  name = "Check ${type}";
   async executeSearch(query, page) {
     if (page > 1) return [];
-    return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-      title: "Result " + n, url: "https://site" + n + ".example.com/page", snippet: "About " + query, source: "Check",
+    const topic = query.replace(/(^| )[a-z]/g, (letter) => letter.toUpperCase());
+    return ABOUT.map((about, at) => [about, at + 1]).map(([about, n]) => ({
+      title: "How " + topic + " " + about, url: "https://site" + n + ".example.com/page", snippet: "About " + query, source: "Check",
+      ${type === "web" ? "" : 'thumbnail: "https://pictures.example.com/" + n + ".png", publishedAt: new Date(newest - n * 3_600_000).toISOString().slice(0, 10),'}
+      ${type === "videos" ? 'duration: n + ":30",' : ""}
     }));
   }
 }`;
@@ -103,8 +111,10 @@ async function fillDataFolder(data) {
     await cp(from, join(data, "themes", beforeOf(folderOf(item))), { recursive: true });
     await writeFile(join(data, "themes", beforeOf(folderOf(item)), "theme.json"), JSON.stringify({ ...settings, name: `${settings.name} before` }));
   }
-  await mkdir(join(data, "engines/check"));
-  await writeFile(join(data, "engines/check/index.js"), ENGINE);
+  for (const type of ["web", "news", "images", "videos"]) {
+    await mkdir(join(data, "engines", `check-${type}`));
+    await writeFile(join(data, "engines", `check-${type}`, "index.js"), engine(type));
+  }
   // Only the made-up engine answers searches; ours are there to be loaded.
   const off = store.engines.map((item) => [`${STORE}${folderOf(item)}-engine`, false]);
   await writeFile(join(data, "default-engines.json"), JSON.stringify(Object.fromEntries(off)));
@@ -239,7 +249,6 @@ const readPanels = () => [...document.querySelectorAll("[data-slot], [data-ext]"
 
 // Both versions of a card, in degoog's own look. Two equal pictures are equal files.
 // Chance and time are the same for both versions, so the same clicks have to give the same card.
-const START = new Date("2027-01-04T15:00:00Z");
 const sameLuck = () => {
   let seed = 1;
   const next = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
