@@ -121,6 +121,8 @@ export default function Converter(props, ctx) {
             <UnitSelect id="uxs-to-select" label="toUnit" chosen={to} onPick={(code) => convert({ to: code })} />
           </div>
 
+          {/* A theme puts its "more" row in here. Anywhere else it would go each time the card draws itself again. */}
+          <div key="row" data-compact-row static style="display: contents" />
           <div class="uxs-formula-bar" data-compact-more>{equation}</div>
           <div class="uxs-quick" data-compact-more role="group" aria-label={say("quickConversions")}>
             {state.isReady && tilesOf(now).map(({ code, value }) => (
