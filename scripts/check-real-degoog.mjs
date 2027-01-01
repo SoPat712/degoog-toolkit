@@ -9,8 +9,8 @@
 //
 // A plugin with an index.jsx has two versions in one folder. degoog 1.4 shows the new one
 // in its own look and the old one in a theme that isn't marked as new, so both are asked
-// every example search, and have to say the same and look the same. --only music,books
-// checks just those plugins.
+// every example search, and have to say the same, look the same and do the same when used.
+// --only music,books checks just those plugins, --pictures folder keeps what looks different.
 //
 // DEGOOG_DIR is a checkout of degoog with `bun install` and `bun run build` done.
 // Nothing leaves this computer: degoog-outside-answers.mjs answers for every outside
@@ -159,7 +159,7 @@ const ours = (id) => String(id).startsWith(STORE) || Object.values(SHORT_IDS).in
 // Clocks, prices and games change between two runs; words and markup shouldn't.
 const wording = (html) => html
   .replace(/sig=[^"&]+/g, "sig")
-  .replace(/<[^>]+>/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
+  .replace(/<[^>]+>|&[a-z]+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
 
 async function readRows(site) {
   const { plugins, engines, themes } = await json(`${site}/api/extensions`);
@@ -224,35 +224,130 @@ const readPanels = () => [...document.querySelectorAll("[data-slot], [data-ext]"
 });
 
 // Both versions of a card, in degoog's own look. Two equal pictures are equal files.
-async function comparePictures(browser, site, pages) {
-  const pictures = new Map();
+// Chance and time are the same for both versions, so the same clicks have to give the same card.
+const START = new Date("2027-01-04T15:00:00Z");
+const sameLuck = () => {
+  let seed = 1;
+  const next = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+  globalThis.startOver = () => { seed = 1; };
+  Math.random = next;
+  crypto.getRandomValues = (list) => {
+    for (const at of list.keys()) list[at] = next() * 2 ** 32;
+    return list;
+  };
+};
+const CONTROLS = "button, input, select, textarea, summary, [role=button], [role=tab], [tabindex='0']";
+const MOST_CONTROLS = 25;
+
+async function operate(control) {
+  const kind = await control.evaluate((node) => (node.tagName === "INPUT" ? node.type : node.tagName.toLowerCase()));
+  if (kind === "select") return control.evaluate((node) => {
+    node.selectedIndex = node.options.length - 1;
+    for (const type of ["input", "change"]) node.dispatchEvent(new Event(type, { bubbles: true }));
+  });
+  if (kind === "range") return control.evaluate((node) => {
+    node.value = (Number(node.min) + Number(node.max)) / 2;
+    for (const type of ["input", "change"]) node.dispatchEvent(new Event(type, { bubbles: true }));
+  });
+  if (["number", "text", "search", "textarea"].includes(kind)) return control.fill("7", { timeout: 1000 });
+  return control.click({ timeout: 1000 });
+}
+
+// Presses everything there is to press in a card, one after another, and notes what it shows each time.
+async function useCard(browser, site, { folder, query }, width) {
+  // All pages of a context share one clock.
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
+  await context.grantPermissions(["clipboard-write"]).catch(() => {});
+  await context.addInitScript(sameLuck);
+  const page = await context.newPage();
+  await page.clock.install({ time: START });
+  await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
+  await settle(page);
+  const card = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
+  const steps = [];
+  const note = async (after) => steps.push({
+    after,
+    text: (await card.innerText()).replace(/\s+/g, " ").trim(),
+    box: await card.boundingBox(),
+    file: await card.screenshot({ animations: "disabled" }),
+  });
+  if (await card.count()) {
+    await page.clock.pauseAt(new Date(START.getTime() + 60_000));
+    await note("it opens");
+    const controls = card.locator(CONTROLS).filter({ visible: true });
+    for (let at = 0; at < Math.min(MOST_CONTROLS, await controls.count()); at++) {
+      const control = controls.nth(at);
+      const name = await control.evaluate((node) => `${node.tagName.toLowerCase()} ${node.getAttribute("aria-label") || node.innerText || node.name || ""}`.replace(/\s+/g, " ").trim().slice(0, 50));
+      await page.evaluate(() => globalThis.startOver());
+      await operate(control).catch(() => {});
+      await page.clock.runFor(3000);
+      await new Promise((done) => setTimeout(done, 60));
+      if (!(await card.count())) break;
+      await note(`${at + 1}. ${name}`);
+    }
+  }
+  await context.close();
+  return steps;
+}
+
+// A slider's fraction of a pixel may be rounded the other way. Nobody sees two shades in 255.
+const SAME_SHADE = 8;
+const looksTheSame = (page, one, other) => one.equals(other) || page.evaluate(async ([files, limit]) => {
+  const [a, b] = await Promise.all(files.map(async (file) => {
+    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${file}`)).blob());
+    const canvas = new OffscreenCanvas(picture.width, picture.height).getContext("2d");
+    canvas.drawImage(picture, 0, 0);
+    return canvas.getImageData(0, 0, picture.width, picture.height).data;
+  }));
+  return a.every((shade, at) => Math.abs(shade - b[at]) <= limit);
+}, [[one, other].map((file) => file.toString("base64")), SAME_SHADE]);
+
+async function compareCards(browser, site, pages) {
+  const seen = new Map();
   for (const id of [null, OLD_LOOK]) {
     await json(`${site}/api/theme/active`, { id });
     for (const width of WIDTHS) {
-      const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "dark", reducedMotion: "reduce" });
-      await inTurns(pages, async ({ folder, query }) => {
-        const page = await context.newPage();
-        await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
-        await settle(page);
-        const card = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
-        const name = `${folder} "${query}" (${width}px)`;
-        if (await card.count()) pictures.set(`${name} ${id}`, { size: await card.boundingBox(), file: await card.screenshot() });
-        await page.close();
-      });
+      await inTurns(pages, async (page) => seen.set(`${page.folder} "${page.query}" (${width}px) ${id}`, await useCard(browser, site, page, width)));
     }
   }
+  const keep = option("--pictures");
+  if (keep) await mkdir(keep, { recursive: true });
+  const size = ({ box }) => `${Math.round(box.width)}x${Math.round(box.height)}`;
+  let presses = 0;
+  const judge = await browser.newPage();
   for (const { folder, query } of pages) {
     for (const width of WIDTHS) {
       const name = `${folder} "${query}" (${width}px)`;
-      const [now, before] = [null, OLD_LOOK].map((id) => pictures.get(`${name} ${id}`));
-      if (!now || !before) continue;
-      const size = ({ size: box }) => `${Math.round(box.width)}x${Math.round(box.height)}`;
-      if (size(now) !== size(before)) problems.push(`${name}: the card is ${size(now)}, the old one is ${size(before)}`);
-      else if (!now.file.equals(before.file)) changes.push(`${name}: same size, but not the same picture`);
+      const [now, before] = [null, OLD_LOOK].map((id) => seen.get(`${name} ${id}`));
+      if (!now.length || !before.length) continue;
+      presses += now.length - 1;
+      for (const [at, step] of before.entries()) {
+        const mine = now[at];
+        const where = `${name}, after ${step.after}`;
+        if (!mine || mine.after !== step.after) {
+          problems.push(`${where}: the new version has ${mine ? `"${mine.after}"` : "nothing"} to press there`);
+          break;
+        }
+        const found = mine.text !== step.text ? [problems, `says "${difference(mine.text, step.text)}", the old one "${difference(step.text, mine.text)}"`]
+          : size(mine) !== size(step) ? [problems, `the card is ${size(mine)}, the old one is ${size(step)}`]
+          : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
+        if (!found) continue;
+        found[0].push(`${where}: ${found[1]}`);
+        if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${name} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
+        break;
+      }
     }
   }
+  console.log(`${pages.length} cards used the same way in both versions: ${presses} presses.`);
   await json(`${site}/api/theme/active`, { id: null });
 }
+
+// What one text says and the other doesn't, from the first letter that differs.
+const difference = (text, other) => {
+  let at = 0;
+  while (at < text.length && text[at] === other[at]) at++;
+  return text.slice(Math.max(0, at - 15), at + 60);
+};
 
 // Cards arrive one by one, and some keep asking for news, so the network never rests.
 const settle = async (page) => {
@@ -375,7 +470,7 @@ try {
   }
 
   if (part !== "answers" && moved.size) {
-    await comparePictures(browser, site, searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!")));
+    await compareCards(browser, site, searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!")));
   }
 
   const complaints = running.log.join("").split("\n").filter((line) => /Failed to load|TypeError|ReferenceError|SyntaxError/.test(line) && !/ECONNREFUSED/.test(line));

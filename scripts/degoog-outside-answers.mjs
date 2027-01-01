@@ -4,8 +4,14 @@
 // DEGOOG_CHECK_LIVE lists the services that may be asked for real, such as
 // "api.open-meteo.com,api.frankfurter.dev". Each question goes out once and its answer
 // is kept in the file, so a second degoog is told exactly the same.
+import crypto from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { plugin } from "bun";
+
+// A die that always lands the same way, so two versions of a card can be compared.
+crypto.randomInt = (low, high) => (typeof high === "number" ? low : 0);
+syncBuiltinESMExports();
 
 const file = process.env.DEGOOG_CHECK_ANSWERS;
 const live = new Set((process.env.DEGOOG_CHECK_LIVE ?? "").split(",").filter(Boolean));
