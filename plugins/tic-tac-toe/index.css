@@ -1,0 +1,428 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* The theme's slot panel is the card; the widget adds no surface of its own.
+   Inside wide panels the game stays a centered 600px column. */
+.ttt-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--text-primary);
+  font-family: inherit;
+  user-select: none;
+  --ttt-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --ttt-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+  --ttt-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.ttt-card *,
+.ttt-card *::before,
+.ttt-card *::after {
+  box-sizing: border-box;
+}
+
+/* Header & Controls */
+.ttt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ttt-title {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* The chevron is drawn from two gradients so it follows the theme colors. */
+.ttt-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius-sm, 8px);
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ttt-select:hover {
+  border-color: var(--text-secondary);
+}
+
+.ttt-select:focus {
+  border-color: var(--primary);
+}
+
+/* Turn indicator: also announces the win, lose and draw moments */
+.ttt-turn-indicator {
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: center;
+  margin-bottom: 12px;
+  height: 20px;
+  line-height: 20px;
+  color: var(--text-primary);
+}
+
+/* Score board: three borderless tiles */
+.ttt-score-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.ttt-score-box {
+  border-radius: var(--theme-radius-md, 12px);
+  background: var(--bg-hover);
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ttt-score-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ttt-score-val {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Game Board Area */
+.ttt-game-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.ttt-grid-wrapper {
+  width: 100%;
+  max-width: 260px;
+}
+
+.ttt-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--border-light);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--theme-radius-md, 12px);
+  overflow: hidden;
+}
+
+.ttt-cell {
+  background: var(--bg);
+  border: none;
+  outline: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18%;
+  color: var(--text-primary);
+  transition: background-color 150ms ease;
+  position: relative;
+}
+
+.ttt-cell:hover:not([disabled]) {
+  background: var(--bg-hover);
+}
+
+.ttt-cell:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.ttt-cell[disabled] {
+  cursor: default;
+}
+
+/* Symbols SVG Styling */
+.ttt-symbol {
+  width: 100%;
+  height: 100%;
+}
+
+.ttt-symbol-x {
+  color: var(--text-link);
+}
+
+.ttt-symbol-o {
+  color: var(--danger);
+}
+
+/* Drawing animations */
+.ttt-symbol-o circle {
+  stroke-dasharray: 188.5;
+  stroke-dashoffset: 188.5;
+  animation: ttt-draw 0.25s ease-out forwards;
+}
+
+.ttt-symbol-x line {
+  stroke-dasharray: 85;
+  stroke-dashoffset: 85;
+  animation: ttt-draw 0.15s ease-out forwards;
+}
+
+.ttt-symbol-x line:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+@keyframes ttt-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Win Line Overlay */
+.ttt-win-line {
+  position: absolute;
+  background: var(--primary);
+  z-index: 10;
+  border-radius: var(--theme-radius-pill, 999px);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Row 0 */
+.ttt-win-line.ttt-win-row-0 {
+  opacity: 1;
+  top: 16.66%;
+  left: 5%;
+  width: 90%;
+  height: 6px;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left center;
+  animation: ttt-scale-x 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Row 1 */
+.ttt-win-line.ttt-win-row-1 {
+  opacity: 1;
+  top: 50%;
+  left: 5%;
+  width: 90%;
+  height: 6px;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left center;
+  animation: ttt-scale-x 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Row 2 */
+.ttt-win-line.ttt-win-row-2 {
+  opacity: 1;
+  top: 83.33%;
+  left: 5%;
+  width: 90%;
+  height: 6px;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left center;
+  animation: ttt-scale-x 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Col 0 */
+.ttt-win-line.ttt-win-col-0 {
+  opacity: 1;
+  left: 16.66%;
+  top: 5%;
+  width: 6px;
+  height: 90%;
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: center top;
+  animation: ttt-scale-y 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Col 1 */
+.ttt-win-line.ttt-win-col-1 {
+  opacity: 1;
+  left: 50%;
+  top: 5%;
+  width: 6px;
+  height: 90%;
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: center top;
+  animation: ttt-scale-y 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Col 2 */
+.ttt-win-line.ttt-win-col-2 {
+  opacity: 1;
+  left: 83.33%;
+  top: 5%;
+  width: 6px;
+  height: 90%;
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: center top;
+  animation: ttt-scale-y 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Diag 0 (top-left to bottom-right) */
+.ttt-win-line.ttt-win-diag-0 {
+  opacity: 1;
+  top: 0;
+  left: 0;
+  width: 141.4%;
+  height: 6px;
+  transform: rotate(45deg) scaleX(0);
+  transform-origin: top left;
+  animation: ttt-scale-diag-0 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Diag 1 (bottom-left to top-right) */
+.ttt-win-line.ttt-win-diag-1 {
+  opacity: 1;
+  bottom: 0;
+  left: 0;
+  width: 141.4%;
+  height: 6px;
+  transform: rotate(-45deg) scaleX(0);
+  transform-origin: bottom left;
+  animation: ttt-scale-diag-1 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes ttt-scale-x {
+  to {
+    transform: translateY(-50%) scaleX(1);
+  }
+}
+
+@keyframes ttt-scale-y {
+  to {
+    transform: translateX(-50%) scaleY(1);
+  }
+}
+
+@keyframes ttt-scale-diag-0 {
+  to {
+    transform: rotate(45deg) scaleX(1);
+  }
+}
+
+@keyframes ttt-scale-diag-1 {
+  to {
+    transform: rotate(-45deg) scaleX(1);
+  }
+}
+
+/* Footer & Action Buttons */
+.ttt-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.ttt-btn {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-pill, 999px);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.ttt-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.ttt-btn-primary {
+  background: var(--primary, var(--text-primary));
+  color: var(--bg);
+}
+
+.ttt-btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+/* Play as X / O: segmented pill toggle */
+.ttt-btn-secondary {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.ttt-btn-secondary:hover {
+  background: var(--ttt-hover);
+}
+
+.ttt-btn-secondary.ttt-btn-active {
+  border-color: transparent;
+  background: var(--ttt-tonal);
+  color: var(--ttt-selected);
+}
+
+.ttt-btn-text {
+  gap: 6px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ttt-btn-text:hover {
+  color: var(--text-primary);
+  background: var(--ttt-hover);
+}
+
+.ttt-btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 400px) {
+  .ttt-score-val {
+    font-size: 1.125rem;
+  }
+}
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .ttt-select {
+        font-size: 16px;
+    }
+}
