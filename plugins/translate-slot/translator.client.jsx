@@ -68,6 +68,8 @@ export default function Translator(props, ctx) {
         <Copy place="short" />
         <Speak place="short" />
       </div>
+      {/* A theme puts its "more" row in here. Anywhere else, drawing the card again would move the field being typed in. */}
+      <div key="row" data-compact-row static style="display: contents" />
       <div class="trc-toolbar" data-compact-more>
         <div class="trc-title">{say("translate")}</div>
         <Choice kind="provider" field="trc-provider-field" label={say("provider")} options={props.providers.map(({ id, name }) => [id, name])}
