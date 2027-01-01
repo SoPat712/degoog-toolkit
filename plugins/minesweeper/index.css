@@ -1,0 +1,362 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* The theme's slot panel is the card; the widget adds no surface of its own.
+   Inside wide panels the game stays a centered 600px column. */
+.ms-card {
+  container-type: inline-size;
+  /* Board palette, mixed from degoog variables so it follows the active theme
+     in light and dark. Unrevealed cells mix from the board tile's own
+     background so they stay distinct from it in both themes. Only the bevel
+     highlight swaps in the dark-mode block at the end of this file; the bevel
+     shadows mix toward black in both. */
+  --ms-tile: color-mix(in srgb, var(--text-primary) 18%, var(--bg-hover));
+  --ms-tile-hover: color-mix(in srgb, var(--text-primary) 28%, var(--bg-hover));
+  --ms-tile-edge: color-mix(in srgb, var(--ms-tile) 75%, black);
+  --ms-open: color-mix(in srgb, var(--text-primary) 5%, var(--bg));
+  --ms-open-edge: color-mix(in srgb, var(--text-primary) 16%, var(--bg));
+  --ms-gap: color-mix(in srgb, var(--text-primary) 14%, var(--bg));
+  --ms-mine: color-mix(in srgb, var(--text-primary) 42%, var(--bg));
+  --ms-bevel-hi: color-mix(in srgb, var(--bg) 90%, transparent);
+  --ms-bevel-lo: color-mix(in srgb, var(--ms-tile) 55%, black);
+  /* Classic number colors (1 blue, 2 green, 3 red, 4 navy, 5 maroon, 6 teal,
+     7 black, 8 gray), derived from the theme's accents. Mixing toward the text
+     color deepens them on light boards and lightens them on dark ones. */
+  --ms-n1: color-mix(in srgb, var(--primary) 85%, var(--text-primary));
+  --ms-n2: color-mix(in srgb, var(--success) 80%, var(--text-primary));
+  --ms-n3: color-mix(in srgb, var(--danger) 85%, var(--text-primary));
+  --ms-n4: color-mix(in srgb, var(--primary) 50%, var(--text-primary));
+  --ms-n5: color-mix(in srgb, var(--danger) 50%, var(--text-primary));
+  --ms-n6: color-mix(in srgb, var(--success) 50%, var(--primary));
+  --ms-n7: var(--text-primary);
+  --ms-n8: var(--text-secondary);
+  --ms-tonal: color-mix(in srgb, var(--primary) 16%, transparent);
+  /* Label on a selected control: the accent, moved toward the text color so
+     it stays readable on its own tint in any theme. */
+  --ms-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+  --ms-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--text-primary);
+  font-family: inherit;
+  user-select: none;
+}
+
+.ms-card :where(button, input, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-card *,
+  .ms-card *::before,
+  .ms-card *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+  }
+}
+
+/* Header */
+.ms-card .ms-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ms-card .ms-title {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* Difficulty: segmented pill control */
+.ms-card .ms-difficulty-selector {
+  display: flex;
+  gap: 4px;
+}
+
+.ms-card .ms-diff-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--theme-radius-pill, 999px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ms-card .ms-diff-btn:hover:not(.ms-active) {
+  background: var(--ms-hover);
+  color: var(--text-primary);
+}
+
+.ms-card .ms-diff-btn.ms-active {
+  background: var(--ms-tonal);
+  color: var(--ms-selected);
+}
+
+/* Dashboard: mine counter, face and timer in one tile */
+.ms-card .ms-dashboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: var(--theme-radius-md, 12px);
+  background: var(--bg-hover);
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+/* The counters keep their red readout, tinted from the theme's danger color. */
+.ms-card .ms-counter,
+.ms-card .ms-timer {
+  min-width: 56px;
+  padding: 2px 8px;
+  border-radius: var(--theme-radius-sm, 8px);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: color-mix(in srgb, var(--danger) 80%, var(--text-primary));
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ms-card .ms-face-btn {
+  font-size: 1.75rem;
+  background: transparent;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  transition: transform 0.1s ease;
+  line-height: 1;
+}
+
+.ms-card .ms-face-btn:active {
+  transform: scale(0.9);
+}
+
+/* Grid layout & wrapper. The grid is centred with auto margins rather than
+   justify-content: center, because flex auto margins collapse to zero when the
+   board is wider than the container, so the first column stays reachable by
+   scrolling instead of overflowing off the left edge. */
+.ms-card .ms-grid-container {
+  display: flex;
+  overflow-x: auto;
+  padding: 8px;
+  border-radius: var(--theme-radius-md, 12px);
+  background: var(--bg-hover);
+}
+
+.ms-card .ms-grid {
+  /* Shrink cells to fit the card (100cqi is the card's content box, minus the
+     container's padding, the grid's padding and the gaps), between a 20px
+     touch floor and the 40px desktop size. Past the floor the container
+     scrolls. */
+  --ms-cell: clamp(20px, calc((100cqi - 20px - (var(--ms-cols, 8) - 1) * 2px) / var(--ms-cols, 8)), 40px);
+  display: grid;
+  flex: none;
+  margin-inline: auto;
+  grid-template-columns: repeat(var(--ms-cols, 8), var(--ms-cell));
+  grid-template-rows: repeat(var(--ms-rows, 8), var(--ms-cell));
+  gap: 2px;
+  background-color: var(--ms-gap);
+  padding: 2px;
+  border-radius: var(--theme-radius-sm, 8px);
+  user-select: none;
+}
+
+/* Cell styles. The 3px corners belong to the board's bevelled pieces. */
+.ms-card .ms-cell {
+  width: var(--ms-cell);
+  height: var(--ms-cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: calc(var(--ms-cell) * 0.55);
+  cursor: pointer;
+  box-sizing: border-box;
+  padding: 0;
+  font-family: inherit;
+  color: inherit;
+  border-radius: 3px;
+  transition: background-color 0.1s ease;
+}
+
+.ms-card .ms-cell.ms-unrevealed,
+.ms-card .ms-cell.ms-flagged {
+  background-color: var(--ms-tile);
+  border: 1px solid var(--ms-tile-edge);
+  box-shadow: inset 1px 1px 0px var(--ms-bevel-hi), inset -1px -1px 0px var(--ms-bevel-lo);
+}
+
+.ms-card .ms-cell.ms-unrevealed:hover {
+  background-color: var(--ms-tile-hover);
+}
+
+.ms-card .ms-cell.ms-revealed {
+  background-color: var(--ms-open);
+  border: 1px solid var(--ms-open-edge);
+  cursor: default;
+}
+
+.ms-card .ms-cell.ms-flagged {
+  position: relative;
+}
+
+.ms-card .ms-cell.ms-flagged::after {
+  content: "🚩";
+  font-size: 0.9em;
+}
+
+.ms-card .ms-cell.ms-mine {
+  background-color: var(--ms-mine);
+  border: 1px solid color-mix(in srgb, var(--ms-mine) 60%, black);
+  position: relative;
+}
+
+.ms-card .ms-cell.ms-mine::after {
+  content: "💣";
+  font-size: 0.95em;
+}
+
+.ms-card .ms-cell.ms-exploded {
+  background-color: color-mix(in srgb, var(--danger) 70%, var(--bg));
+  border: 1px solid var(--danger);
+  position: relative;
+}
+
+.ms-card .ms-cell.ms-exploded::after {
+  content: "💥";
+  font-size: 0.95em;
+}
+
+/* Number styles (1-8) */
+.ms-card .ms-cell.ms-num-1 { color: var(--ms-n1); }
+.ms-card .ms-cell.ms-num-2 { color: var(--ms-n2); }
+.ms-card .ms-cell.ms-num-3 { color: var(--ms-n3); }
+.ms-card .ms-cell.ms-num-4 { color: var(--ms-n4); }
+.ms-card .ms-cell.ms-num-5 { color: var(--ms-n5); }
+.ms-card .ms-cell.ms-num-6 { color: var(--ms-n6); }
+.ms-card .ms-cell.ms-num-7 { color: var(--ms-n7); }
+.ms-card .ms-cell.ms-num-8 { color: var(--ms-n8); }
+
+/* Control buttons & Mobile Toggle */
+.ms-card .ms-controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.ms-card .ms-control-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius-pill, 999px);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ms-card .ms-control-btn:hover {
+  background: var(--ms-hover);
+}
+
+.ms-card .ms-control-btn[data-ms-action="toggle-flag"].ms-flagging {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: color-mix(in srgb, var(--danger) 72%, var(--text-primary));
+}
+
+.ms-card .ms-control-btn svg {
+  flex: none;
+}
+
+.ms-card .ms-control-btn.ms-muted .ms-sound-waves,
+.ms-card .ms-control-btn:not(.ms-muted) .ms-sound-cross {
+  display: none;
+}
+
+.ms-card .ms-control-btn[data-ms-action="toggle-flag"].ms-flagging .ms-flag-mode-icon {
+  animation: ms-bounce 0.5s infinite alternate;
+}
+
+.ms-card .ms-control-btn[data-ms-action="toggle-sound"].ms-muted {
+  opacity: 0.65;
+}
+
+/* Phone widths: a tighter board so Hard fits at 360px unscrolled. */
+@container (max-width: 400px) {
+  .ms-card .ms-grid-container {
+    padding: 4px;
+  }
+
+  .ms-card .ms-grid {
+    --ms-cell: clamp(18px, calc((100cqi - 10px - (var(--ms-cols, 8) - 1) * 1px) / var(--ms-cols, 8)), 32px);
+    gap: 1px;
+    padding: 1px;
+  }
+}
+
+@container (max-width: 340px) {
+  .ms-card .ms-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ms-card .ms-control-btn {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+
+  .ms-card .ms-control-btn[data-ms-action="reset"] {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes ms-bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+/* Dark mode. degoog sets data-theme on <html>, which wins over the OS
+   setting; the media query only applies when no theme is forced, mirroring
+   core's own variable blocks. On dark boards the bevel highlight is a faint
+   light edge instead of the light page color. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ms-card {
+    --ms-bevel-hi: color-mix(in srgb, var(--text-primary) 24%, transparent);
+  }
+}
+
+:root[data-theme="dark"] .ms-card {
+  --ms-bevel-hi: color-mix(in srgb, var(--text-primary) 24%, transparent);
+}
