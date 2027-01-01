@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import test from "node:test";
+import { findCountdown } from "./countdown.ts";
+import { partsOf } from "./duration.client.js";
 import until, { parseUntilQuery } from "./index.js";
+import { targetFor, writeDate } from "./target.client.js";
 
 const template = await readFile(new URL("./template.html", import.meta.url), "utf8");
 const scriptSource = await readFile(new URL("./card.js", import.meta.url), "utf8");
@@ -65,6 +68,9 @@ function cardFrom(html) {
   };
 }
 
+// Where the new card finds the moment to count to, which has to be where the old one does.
+const newTarget = ({ target }) => targetFor(target, new Date());
+
 test.beforeEach(() => {
   until.init({ template });
   until.configure({ topUnits: "2", holidayCalendar: "US" });
@@ -121,6 +127,7 @@ test("clock times count to the reader's next occurrence", async (t) => {
   withTimeZone(t, "UTC");
   // 13:00 in New York (18:00 UTC): the server already rolled 5pm to tomorrow.
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 10, 18) });
+  const found = findCountdown("!until 5pm", {});
   const { html } = await until.execute("!until 5pm", {});
   assert.match(html, /data-until-wall="2026-12-11T17:00:00"/);
   assert.match(html, /data-until-anchor="clock"/);
@@ -130,6 +137,10 @@ test("clock times count to the reader's next occurrence", async (t) => {
   const target = loadClient().resolveTarget(card);
   assert.equal(target - Date.now(), 4 * 60 * 60 * 1000);
   assert.match(card.elements["[data-until-target-label]"].textContent, /December 10/);
+  const { date, hasMoved } = newTarget(found);
+  assert.equal(date.getTime(), target);
+  assert.ok(hasMoved);
+  assert.match(writeDate(date, found.target.precision, "en"), /December 10/);
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -139,11 +150,13 @@ const HOUR = 60 * 60 * 1000;
 async function hoursInViewer(t, query, instant, viewerZone, serverZone = "UTC") {
   process.env.TZ = serverZone;
   t.mock.timers.setTime(instant);
+  const found = findCountdown(query, {});
   const { html } = await until.execute(query, {});
   process.env.TZ = viewerZone;
   const card = cardFrom(html);
   const client = loadClient();
   const hours = (client.resolveTarget(card) - Date.now()) / HOUR;
+  assert.equal((newTarget(found).date - Date.now()) / HOUR, hours, `${query} in the new card`);
   return { hours, html, card, client };
 }
 
@@ -211,7 +224,9 @@ test("a browser in the server's zone agrees with the server's own target", async
         for (const query of queries) {
           const { html } = await until.execute(query, {});
           const card = cardFrom(html);
-          assert.equal(loadClient().resolveTarget(card), Date.parse(card.dataset.untilTarget), `${zone} ${month + 1}/${day} ${hour}:30 ${query}`);
+          const message = `${zone} ${month + 1}/${day} ${hour}:30 ${query}`;
+          assert.equal(loadClient().resolveTarget(card), Date.parse(card.dataset.untilTarget), message);
+          assert.equal(newTarget(findCountdown(query, {})).date.getTime(), Date.parse(card.dataset.untilTarget), message);
         }
       }
     }
@@ -271,6 +286,11 @@ test("52 days reads as 1 month, 3 weeks on the server and the client", async (t)
   const day = 24 * 60 * 60 * 1000;
   assert.deepEqual(JSON.parse(JSON.stringify(client.decomposeDuration(52 * day, "auto", 2))), [{ unit: "months", value: 1 }, { unit: "weeks", value: 3 }]);
   assert.deepEqual(JSON.parse(JSON.stringify(client.decomposeDuration(day + 23.5 * 3600000, "auto", 2))), [{ unit: "days", value: 1 }, { unit: "hours", value: 23 }]);
+  for (let ms = 0; ms < 900 * day; ms = ms * 1.07 + 977) {
+    for (const [unit, count] of [["auto", 1], ["auto", 4], ["weeks", 2], ["seconds", 4]]) {
+      assert.deepEqual(partsOf(ms, unit, count), JSON.parse(JSON.stringify(client.decomposeDuration(ms, unit, count))), `${ms} ms, ${unit}, ${count}`);
+    }
+  }
 });
 
 test("labels follow the core context.locale", async () => {

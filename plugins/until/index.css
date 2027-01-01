@@ -1,0 +1,659 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.until-card {
+    container-type: inline-size;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    color: var(--until-text);
+    /* Follow the active theme directly, including live palette changes.
+       Do not infer a second palette from data-theme or the OS color scheme. */
+    --until-text: var(--text-primary, CanvasText);
+    --until-muted: var(--text-secondary, var(--until-text));
+    --until-board: var(--bg-light, Canvas);
+    --until-board-2: var(--bg, var(--until-board));
+    --until-flap-text: var(--until-text);
+    --until-edge: var(--border, color-mix(in srgb, var(--until-text) 20%, var(--until-board)));
+    --until-amber: var(--warning, var(--until-accent));
+    --until-green: var(--success, var(--until-accent));
+    --until-accent: var(--text-link, var(--primary, var(--until-text)));
+    --until-flap-border: var(--until-edge);
+    --until-flap-highlight: color-mix(in srgb, var(--until-text) 7%, transparent);
+    --until-flap-lowlight: color-mix(in srgb, var(--until-edge) 36%, transparent);
+    --until-hinge: var(--until-edge);
+    --until-hinge-highlight: color-mix(in srgb, var(--until-board) 80%, transparent);
+    /* Detail tiles sit on the theme's hover surface. */
+    --until-detail-bg-hover: var(--bg-hover, color-mix(in srgb, var(--until-accent) 8%, var(--until-board-2)));
+    --until-radius-flap: var(--theme-radius-md, 12px);
+}
+
+/* Core draws no panel around native full-width slots, so here the root stands
+   in for the theme's slot panel. Other positions get the theme panel itself. */
+[class~="results-slot-panel-full-width"] .until-card {
+    padding: 16px;
+    border-radius: var(--theme-radius-lg, 16px);
+    background: var(--until-board);
+}
+
+.until-card__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(230px, 0.92fr);
+    grid-template-areas:
+        "header header"
+        "main details";
+    gap: 16px 28px;
+    align-items: stretch;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.until-card__header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+}
+
+.until-card__kicker {
+    flex: 0 0 auto;
+    color: var(--until-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+/* Live status chip. The state color is pulled toward the text color so it
+   stays legible as text on light and dark panels. */
+.until-card__status {
+    position: relative;
+    isolation: isolate;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--theme-radius-pill, 999px);
+    color: color-mix(in srgb, var(--until-green) 72%, var(--until-text));
+    background: color-mix(in srgb, var(--until-green) 12%, transparent);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    margin-left: auto;
+}
+
+.until-card__status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: until-status-pulse 1.8s ease-out infinite;
+}
+
+/* The ring around the dot. It grows and fades by transform and opacity only,
+   which costs nothing while the card is open; a growing shadow is drawn again on
+   every frame. */
+.until-card__status::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block-start: calc(50% - 6.5px);
+    inset-inline-start: 7px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 22%, transparent);
+    animation: until-status-ring 1.8s ease-out infinite;
+}
+
+.until-card--past .until-card__status {
+    color: color-mix(in srgb, var(--until-amber) 60%, var(--until-text));
+    background: color-mix(in srgb, var(--until-amber) 14%, transparent);
+}
+
+.until-card__main {
+    grid-area: main;
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* What the board counts toward; two lines keep the date in view. */
+.until-card__eyebrow {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--until-text);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow: hidden;
+}
+
+.until-card__answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 9px 12px;
+    min-width: 0;
+    color: var(--text-primary, inherit);
+    line-height: 1;
+}
+
+.until-card__answer--small {
+    display: block;
+    color: var(--until-text);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.until-card__part {
+    display: inline-grid;
+    grid-template-columns: auto;
+    gap: 6px;
+    min-width: 0;
+}
+
+.until-card__flap {
+    position: relative;
+    display: block;
+    width: max-content;
+    min-width: var(--until-flap-width, 76px);
+    height: var(--until-flap-height, 64px);
+    border: 1px solid var(--until-flap-border);
+    border-radius: var(--until-radius-flap);
+    overflow: hidden;
+    color: var(--until-flap-text);
+    background: var(--until-board-2);
+    box-shadow:
+        inset 0 1px 0 var(--until-flap-highlight),
+        inset 0 -1px 0 var(--until-flap-lowlight);
+    font-variant-numeric: tabular-nums;
+    perspective: 320px;
+}
+
+/* Hidden in-flow element rendered at the real value size so the flap grows
+   to fit any number (e.g. "366,000" days). The four animated leaves are
+   absolutely positioned and don't contribute width, so this is what the
+   max-content box measures; --until-flap-width stays a per-level minimum. */
+.until-card__flap-sizer {
+    display: block;
+    visibility: hidden;
+    height: var(--until-flap-height, 64px);
+    padding: 0 14px;
+    font-size: var(--until-part-value-size, 1.42rem);
+    font-weight: 400;
+    line-height: var(--until-flap-height, 64px);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hairline hinge that splits the flap into two leaves. */
+.until-card__flap::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    z-index: 6;
+    background: var(--until-hinge);
+    box-shadow: 0 1px 0 var(--until-hinge-highlight);
+}
+
+.until-card__flap-card {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    box-sizing: border-box;
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--until-flap-highlight) 68%, transparent), transparent 60%),
+        var(--until-board-2);
+}
+
+.until-card__flap-card--upper {
+    top: 0;
+    z-index: 1;
+    border-radius: var(--until-radius-flap) var(--until-radius-flap) 0 0;
+}
+
+.until-card__flap-card--lower {
+    bottom: 0;
+    z-index: 1;
+    border-radius: 0 0 var(--until-radius-flap) var(--until-radius-flap);
+}
+
+/* Real split-flap motion: the old top leaf folds over the hinge, then the
+   new lower leaf drops into place. These are solid half-cards, not masks, so
+   the lower quarter cannot go transparent mid-animation. */
+.until-card__flap-card--flip-upper {
+    top: 0;
+    z-index: 4;
+    border-radius: var(--until-radius-flap) var(--until-radius-flap) 0 0;
+    transform-origin: center bottom;
+    transform: rotateX(0deg);
+    backface-visibility: visible;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.until-card__flap-card--flip-lower {
+    bottom: 0;
+    z-index: 5;
+    border-radius: 0 0 var(--until-radius-flap) var(--until-radius-flap);
+    transform-origin: center top;
+    transform: rotateX(180deg);
+    backface-visibility: hidden;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.until-card__flap-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 200%;
+    display: grid;
+    place-items: center;
+    padding: 0 10px;
+    color: var(--until-flap-text);
+    font-size: var(--until-part-value-size, 1.42rem);
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: none;
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+.until-card__flap-card--upper .until-card__flap-text,
+.until-card__flap-card--flip-upper .until-card__flap-text {
+    top: 0;
+}
+
+.until-card__flap-card--lower .until-card__flap-text,
+.until-card__flap-card--flip-lower .until-card__flap-text {
+    bottom: 0;
+}
+
+.until-card__flap--anim .until-card__flap-card--flip-upper {
+    animation: until-flip-top 341ms cubic-bezier(0.36, 0, 0.66, 1) both;
+    visibility: visible;
+}
+
+.until-card__flap--anim .until-card__flap-card--flip-lower {
+    animation: until-flip-bottom 341ms cubic-bezier(0.34, 0.62, 0.46, 1) both;
+    visibility: visible;
+}
+
+.until-card__part-unit {
+    color: var(--until-muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+/* The first flap carries the main answer. */
+.until-card__part--0 {
+    --until-flap-width: 96px;
+    --until-flap-height: 76px;
+    --until-part-value-size: 2.5rem;
+}
+
+.until-card__part--1 {
+    --until-flap-width: 82px;
+    --until-flap-height: 66px;
+    --until-part-value-size: 1.72rem;
+}
+
+.until-card__part--2 {
+    --until-flap-width: 74px;
+    --until-flap-height: 58px;
+    --until-part-value-size: 1.46rem;
+}
+
+.until-card__part--3,
+.until-card__part--4,
+.until-card__part--5,
+.until-card__part--6 {
+    --until-flap-width: 68px;
+    --until-flap-height: 54px;
+    --until-part-value-size: 1.28rem;
+}
+
+.until-card__now {
+    color: var(--until-text);
+    font-size: 2.5rem;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.until-card__caption {
+    color: var(--until-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+p.until-card__caption {
+    margin: 1em 0;
+}
+
+.until-card__details {
+    grid-area: details;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+}
+
+/* Detail tiles: a label beside a small split-flap value, which wraps under
+   the label rather than clipping when the tile is narrow. */
+.until-card__detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 6px 6px 12px;
+    border-radius: var(--theme-radius-md, 12px);
+    background: var(--until-detail-bg-hover);
+}
+
+/* An odd last tile (usually seconds) takes the full row. */
+.until-card__detail:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.until-card__detail dt {
+    flex: 1 0 auto;
+    max-width: 100%;
+    margin: 0;
+    color: var(--until-muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* The unit names are shared lowercase strings ("years"); capitalize only the
+   first letter so the tile labels read in sentence case. */
+.until-card__detail dt::first-letter {
+    text-transform: uppercase;
+}
+
+.until-card__detail dd {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-width: 58px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--until-flap-border);
+    border-radius: var(--theme-radius-sm, 8px);
+    overflow: hidden;
+    margin: 0 0 0 auto;
+    color: var(--until-flap-text);
+    background: var(--until-board-2);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--until-flap-highlight) 72%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--until-flap-lowlight) 56%, transparent);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    perspective: 180px;
+}
+
+.until-card__detail-sizer {
+    display: block;
+    visibility: hidden;
+    min-height: 32px;
+    padding: 0 10px;
+    line-height: 32px;
+    white-space: nowrap;
+}
+
+.until-card__detail-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--until-flap-highlight) 60%, transparent), transparent 62%),
+        var(--until-board-2);
+}
+
+.until-card__detail-half--upper {
+    top: 0;
+    z-index: 1;
+    border-radius: var(--theme-radius-sm, 8px) var(--theme-radius-sm, 8px) 0 0;
+}
+
+.until-card__detail-half--lower {
+    bottom: 0;
+    z-index: 1;
+    border-radius: 0 0 var(--theme-radius-sm, 8px) var(--theme-radius-sm, 8px);
+}
+
+.until-card__detail-half--flip-upper {
+    top: 0;
+    z-index: 4;
+    border-radius: var(--theme-radius-sm, 8px) var(--theme-radius-sm, 8px) 0 0;
+    transform-origin: center bottom;
+    transform: rotateX(0deg);
+    backface-visibility: visible;
+    visibility: hidden;
+}
+
+.until-card__detail-half--flip-lower {
+    bottom: 0;
+    z-index: 5;
+    border-radius: 0 0 var(--theme-radius-sm, 8px) var(--theme-radius-sm, 8px);
+    transform-origin: center top;
+    transform: rotateX(180deg);
+    backface-visibility: hidden;
+    visibility: hidden;
+}
+
+.until-card__detail-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 200%;
+    display: grid;
+    place-items: center;
+    padding: 0 10px;
+    color: var(--until-flap-text);
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
+}
+
+.until-card__detail-half--upper .until-card__detail-text,
+.until-card__detail-half--flip-upper .until-card__detail-text {
+    top: 0;
+}
+
+.until-card__detail-half--lower .until-card__detail-text,
+.until-card__detail-half--flip-lower .until-card__detail-text {
+    bottom: 0;
+}
+
+.until-card__detail-value--anim .until-card__detail-half--flip-upper {
+    animation: until-flip-top 317ms cubic-bezier(0.36, 0, 0.66, 1) both;
+    visibility: visible;
+}
+
+.until-card__detail-value--anim .until-card__detail-half--flip-lower {
+    animation: until-flip-bottom 317ms cubic-bezier(0.34, 0.62, 0.46, 1) both;
+    visibility: visible;
+}
+
+@keyframes until-status-pulse {
+    45% {
+        transform: scale(1.12);
+    }
+}
+
+@keyframes until-status-ring {
+    45%,
+    100% {
+        transform: scale(1.81);
+        opacity: 0;
+    }
+}
+
+/* Phase 1: the old upper half rotates around the center hinge. The solid back
+   continues over the lower half, matching the mechanical leaf path. */
+@keyframes until-flip-top {
+    0% {
+        transform: rotateX(0deg);
+    }
+    48% {
+        transform: rotateX(-92deg);
+    }
+    100% {
+        transform: rotateX(-180deg);
+    }
+}
+
+/* Phase 2: the new lower half starts folded behind the hinge, then rotates
+   into the bottom half as a normal solid flap. */
+@keyframes until-flip-bottom {
+    0%,
+    50% {
+        transform: rotateX(180deg);
+    }
+    100% {
+        transform: rotateX(0deg);
+    }
+}
+
+@container (max-width: 650px) {
+    .until-card__panel {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "header"
+            "main"
+            "details";
+    }
+
+    .until-card__eyebrow {
+        display: block;
+    }
+}
+
+@container (max-width: 430px) {
+    .until-card__answer {
+        gap: 8px;
+    }
+
+    .until-card__part--0 {
+        --until-flap-width: 76px;
+        --until-flap-height: 64px;
+    }
+
+    .until-card__part--1,
+    .until-card__part--2,
+    .until-card__part--3 {
+        --until-flap-width: 72px;
+        --until-flap-height: 58px;
+        --until-part-value-size: 1.48rem;
+    }
+}
+
+@container (min-width: 800px) {
+    .until-card__part--0 {
+        --until-flap-width: 112px;
+        --until-flap-height: 88px;
+    }
+
+    .until-card__part--1 {
+        --until-flap-width: 96px;
+        --until-flap-height: 76px;
+        --until-part-value-size: 2rem;
+    }
+
+    .until-card__part--2 {
+        --until-flap-width: 86px;
+        --until-flap-height: 68px;
+        --until-part-value-size: 1.7rem;
+    }
+
+    .until-card__part--3,
+    .until-card__part--4,
+    .until-card__part--5,
+    .until-card__part--6 {
+        --until-flap-width: 78px;
+        --until-flap-height: 62px;
+        --until-part-value-size: 1.48rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .until-card__status::before,
+    .until-card__status::after,
+    .until-card__flap-card--flip-upper,
+    .until-card__flap-card--flip-lower,
+    .until-card__detail-half--flip-upper,
+    .until-card__detail-half--flip-lower {
+        animation: none !important;
+    }
+
+    .until-card__flap-card--flip-upper {
+        transform: rotateX(0deg);
+    }
+
+    .until-card__flap-card--flip-lower {
+        transform: rotateX(180deg);
+    }
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Used by themes with a compact phone layout: they unhide the short parts, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.until-card[data-compact-state] .until-card__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.until-card[data-compact-state] .until-card__header {
+    display: none;
+}
+
+/* Four parts share one line on a phone. */
+.until-card[data-compact-state] .until-card__answer {
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.until-card[data-compact-state] .until-card__part {
+    --until-flap-width: 52px;
+    --until-flap-height: 48px;
+    --until-part-value-size: 1.375rem;
+}
+
+.until-card[data-compact-state] .until-card__flap-sizer {
+    padding-inline: 10px;
+}

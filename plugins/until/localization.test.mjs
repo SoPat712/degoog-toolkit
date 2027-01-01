@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import test from "node:test";
+import { nameOf } from "./duration.client.js";
 import { slot } from "./index.js";
 
 const languages = ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"];
@@ -27,6 +28,7 @@ test("Until refresh retains translated captions and grammatical unit names", asy
     for (const value of [1, 2, 5, 21]) {
       const expected = new Intl.NumberFormat(lang, { style: "unit", unit: "day", unitDisplay: "long" }).formatToParts(value).find((part) => part.type === "unit").value;
       assert.equal(context.check.plural("day", value), expected);
+      assert.equal(nameOf("days", value, lang), expected);
     }
   }
 });
