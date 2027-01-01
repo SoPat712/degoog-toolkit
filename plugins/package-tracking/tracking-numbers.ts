@@ -235,3 +235,24 @@ export function parseTrackingQuery(value) {
     .map(({ carrier }) => carrier);
   return carriers.length ? { number, carriers, intent } : null;
 }
+
+/** Where a parcel can be followed: the carrier's own site when it has one here, then the sites that know them all. */
+export const trackersOf = ({ carriers: [first], number }) => [
+  ...(first.url ? [{ name: first.name, url: first.url }] : []),
+  ...UNIVERSAL_TRACKERS.map(({ name, url }) => ({ name, url: url(number) })),
+];
+
+export function countryName(code, locale) {
+  try {
+    const name = new Intl.DisplayNames([locale || "en", "en"], { type: "region" }).of(code);
+    return name && name !== code ? name : code;
+  } catch {
+    return code;
+  }
+}
+
+// Nobody asks for a parcel in this many characters, and matching a page of pasted text
+// is slow.
+const MAX_QUERY_LENGTH = 400;
+
+export const isTrackingNumber = (query) => String(query || "").length <= MAX_QUERY_LENGTH && Boolean(parseTrackingQuery(query));

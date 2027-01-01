@@ -1,7 +1,9 @@
 import {
-  UNIVERSAL_TRACKERS,
+  countryName,
   formatTrackingNumber,
+  isTrackingNumber,
   parseTrackingQuery,
+  trackersOf,
 } from "../tracking-numbers.ts";
 
 export { parseTrackingQuery } from "../tracking-numbers.ts";
@@ -21,15 +23,6 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function countryName(code, locale) {
-  try {
-    const name = new Intl.DisplayNames([locale || "en", "en"], { type: "region" }).of(code);
-    return name && name !== code ? name : code;
-  } catch {
-    return code;
-  }
-}
-
 function carrierTitle(carrier, locale) {
   if (carrier.name) return escapeHtml(carrier.name);
   return `{{ t:plugin-package-tracking.postalService }} · ${escapeHtml(countryName(carrier.country, locale))}`;
@@ -43,10 +36,7 @@ function trackPill(name, url, primary) {
 export function renderTrackingCard(parsed, locale) {
   const [first, ...others] = parsed.carriers;
   const display = formatTrackingNumber(parsed.number);
-  const actions = [
-    ...(first.url ? [first] : []),
-    ...UNIVERSAL_TRACKERS.map(({ name, url }) => ({ name, url: url(parsed.number) })),
-  ].map(({ name, url }, index) => trackPill(name, url, index === 0)).join("");
+  const actions = trackersOf(parsed).map(({ name, url }, index) => trackPill(name, url, index === 0)).join("");
   const alternatives = others.length
     ? `<div class="pkgtrack-alternatives">
         <div class="pkgtrack-note">{{ t:plugin-package-tracking.ambiguous }}</div>
@@ -71,10 +61,6 @@ export function renderTrackingCard(parsed, locale) {
   return source.replace(/\{\{content\}\}/g, content);
 }
 
-// Nobody asks for a parcel in this many characters, and matching a page of pasted text
-// is slow.
-const MAX_QUERY_LENGTH = 400;
-
 export const slot = {
   id: "package-tracking",
   name: "Package Tracking",
@@ -87,10 +73,7 @@ export const slot = {
     template = ctx?.template || "";
   },
 
-  trigger(query) {
-    if (String(query || "").length > MAX_QUERY_LENGTH) return false;
-    return Boolean(parseTrackingQuery(query));
-  },
+  trigger: isTrackingNumber,
 
   async execute(query, context) {
     const parsed = parseTrackingQuery(query);
