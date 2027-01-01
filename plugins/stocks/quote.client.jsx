@@ -91,6 +91,8 @@ export default function Quote(props, ctx) {
           <div class="stocks-mini" data-compact-only hidden>{isDrawable(props.day) && <MiniLine points={props.day.points} />}</div>
         </div>
 
+        {/* A theme puts its "more" row in here. Anywhere else it would go with every new price. */}
+        <div key="row" data-compact-row static style="display: contents" />
         <div class={`stocks-chart stocks-chart-${isDrawable(chart) ? trendOf(movesOf(chart).change) : trend}`} data-compact-more>
           <div class="stocks-chart-header">
             <div class="stocks-chart-title">{`${symbol} ${say("priceTitle")}`}</div>
