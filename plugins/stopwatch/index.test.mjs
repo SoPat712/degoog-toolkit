@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { formatTime, parseTime } from "./duration.client.js";
 import { slot } from "./index.js";
 
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
@@ -34,8 +35,22 @@ test("a number behind the last unit counts the next smaller one", async () => {
 });
 
 test("timer digits scale with the ring and the length of the readout", async () => {
-  const [css, script] = await Promise.all([read("style.css"), read("card.js")]);
-  assert.match(css, /\.timer-circle \{[^}]*container-type: inline-size/);
-  assert.match(css, /\.timer-display \{[^}]*font-size: min\(2\.5rem, calc\(136cqi \/ var\(--timer-chars, 8\)\)\)/);
+  const [script, ...styles] = await Promise.all(["card.js", "style.css", "index.css"].map(read));
+  for (const css of styles) {
+    assert.match(css, /\.timer-circle \{[^}]*container-type: inline-size/);
+    assert.match(css, /\.timer-display \{[^}]*font-size: min\(2\.5rem, calc\(136cqi \/ var\(--timer-chars, 8\)\)\)/);
+  }
   assert.match(script, /display\.style\.setProperty\("--timer-chars", String\(text\.length\)\)/);
+});
+
+test("times are shown and read back the same way", () => {
+  for (const [ms, shown] of [[0, "0:00.000"], [65_250, "1:05.250"], [599_999, "9:59.999"], [3_605_007, "1:00:05.007"], [86_400_000, "24:00:00.000"]]) {
+    assert.equal(formatTime(ms), shown);
+  }
+  for (const [typed, seconds] of [
+    ["5", 300], ["1:30", 90], [" 1:00:05 ", 3605], ["90s", 90], ["1h 30m", 5400], ["2 Minutes", 120], ["1.5", 90], ["99:00:00", 86_400],
+  ]) {
+    assert.equal(parseTime(typed), seconds * 1000, typed);
+  }
+  for (const typed of ["", "0", "0:00", "-5", "soon", "1:x"]) assert.equal(parseTime(typed), null, typed);
 });
