@@ -63,9 +63,9 @@ function response(address) {
       .map(([title, artist], index) => ({ id: id(700 + index), title, count: 9, "primary-type": "Album", "artist-credit": [{ name: artist }] })) });
 }
 
-// MusicBrainz takes one request a second from each copy of the plugin, so every search gets its own.
+// Searches wait in line for MusicBrainz, which takes one request a second, so the tests ask one at a time.
 async function show(query, locale, results = []) {
-  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
+  const { slot } = await import("./deprecated/index.ts");
   const cache = new Map();
   await slot.init({
     readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"),
@@ -127,14 +127,14 @@ const STAYS = {
 
 for (const [lang, searches] of Object.entries(OPENS)) {
   test(`${lang}: songs, artists and albums are found`, async () => {
-    await Promise.all(searches.map(async ([query, title, text]) => {
+    for (const [query, title, text] of searches) {
       const card = await show(query, lang);
       assert.equal(card.title.replace(/&amp;/g, "&"), title, query);
       assert.ok(card.html.includes(text), `${query}: ${text}`);
-    }));
+    }
   });
   test(`${lang}: everything else shows nothing`, async () => {
-    await Promise.all(STAYS[lang].map(async (query) => assert.equal((await show(query, lang)).html, "", query)));
+    for (const query of STAYS[lang]) assert.equal((await show(query, lang)).html, "", query);
   });
 }
 
@@ -197,11 +197,11 @@ const WORDY = {
 };
 for (const [lang, searches] of Object.entries(WORDY)) {
   test(`${lang}: whole questions find the same songs and artists`, async () => {
-    await Promise.all(searches.map(async ([query, title, text]) => {
+    for (const [query, title, text] of searches) {
       const card = await show(query, lang);
       assert.equal(card.title.replace(/&amp;/g, "&"), title, query);
       assert.ok(card.html.includes(text), `${query}: ${text}`);
-    }));
+    }
   });
 }
 
@@ -250,7 +250,7 @@ function catalog(address, asked) {
       releases: Array.from({ length: releases }, (_, one) => ({ id: id(8000 + one), title: "Album", status: "Official", "release-group": { id: id(9000 + index), title: "Album", "primary-type": "Album" } })) })) });
 }
 async function songOf(query, locale, results = []) {
-  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
+  const { slot } = await import("./deprecated/index.ts");
   const asked = [];
   await slot.init({ readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"), fetch: async (url) => catalog(url, asked) });
   const { html } = await slot.execute(query, { locale, results: results.map((title) => ({ title })) });
@@ -258,15 +258,15 @@ async function songOf(query, locale, results = []) {
 }
 
 test("a title and its artist are told apart at the word that joins them", async () => {
-  await Promise.all([
+  for (const [query, lang, title, artist] of [
     ["letra la camisa negra de juanes", "es", "La camisa negra", "Juanes"], ["canción la camisa negra de juanes", "es", "La camisa negra", "Juanes"], ["letra rosas de la oreja de van gogh", "es", "Rosas", "La Oreja de Van Gogh"],
     ["paroles dernière danse d'indila", "fr", "Dernière danse", "Indila"], ["testo azzurro di celentano", "it", "Azzurro", "Adriano Celentano"], ["letra de chega de saudade do joão gilberto", "pt", "Chega de saudade", "João Gilberto"],
     ["songtext atemlos von helene fischer", "de", "Atemlos durch die Nacht", "Helene Fischer"], ["текст батарейка жуков", "ru", "Батарейка", "Жуки"], ["песня батарейка группы жуки", "ru", "Батарейка", "Жуки"], ["周杰伦的晴天歌词", "zh", "晴天", "周杰伦"],
-  ].map(async ([query, lang, title, artist]) => {
+  ]) {
     const song = await songOf(query, lang);
     assert.equal(song.title, title, query);
     assert.ok(song.html.includes(artist), `${query}: ${artist}`);
-  }));
+  }
   // Both halves have to fit.
   assert.equal((await songOf("letra la camisa negra de shakira", "es")).title, "");
   assert.equal((await songOf("текст батарейка цоя", "ru")).title, "");
@@ -298,7 +298,7 @@ test("a search for a song nobody has costs five requests at most", async () => {
 });
 
 test("text is only a German word for lyrics", async () => {
-  const { slot } = await import("./deprecated/index.ts?test=text");
+  const { slot } = await import("./deprecated/index.ts");
   await slot.init({ readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"), fetch: async (url) => response(url) });
   const card = async (query, locale, results = []) => (await slot.execute(query, { locale, results })).html;
   assert.equal(await card("despacito text", "en"), "");
