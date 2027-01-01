@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import test from "node:test";
 import { load } from "cheerio";
-import { DEFAULT_TILE_URL, mapTiles, tileTemplate } from "./map-tiles.mjs";
+import { DEFAULT_TILE_URL, mapTiles, tileTemplate } from "./map-tiles.ts";
 import { slot, routes } from "./index.js";
 
 test("default maps need no key, preserve visible attribution, and use a local dark filter", async () => {

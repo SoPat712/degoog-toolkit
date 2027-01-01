@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 import { slot } from "./index.js";
-import convert, { UNITS } from "./convert-units.js";
+import convert, { UNITS } from "./convert-units.ts";
 
 const shortTemplate = {
   template:

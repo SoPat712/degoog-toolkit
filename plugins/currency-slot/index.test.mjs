@@ -5,7 +5,7 @@ import {
   buildCurrencyAliasIndex,
   extractCurrencyCodes,
   parseCurrencyQuery,
-} from "./currency-aliases.js";
+} from "./currency-aliases.ts";
 
 const CURRENCIES = {
   USD: "United States Dollar",

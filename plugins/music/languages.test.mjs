@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { artistsInResults, songIdentity, termVariants } from "./other-languages.mjs";
+import { artistsInResults, songIdentity, termVariants } from "./other-languages.ts";
 
 const id = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const fold = (value) => String(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -61,7 +61,7 @@ function response(address) {
 
 // MusicBrainz takes one request a second from each copy of the plugin, so every search gets its own.
 async function show(query, locale, results = []) {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   const cache = new Map();
   await slot.init({
     readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"),
@@ -246,7 +246,7 @@ function catalog(address, asked) {
       releases: Array.from({ length: releases }, (_, one) => ({ id: id(8000 + one), title: "Album", status: "Official", "release-group": { id: id(9000 + index), title: "Album", "primary-type": "Album" } })) })) });
 }
 async function songOf(query, locale, results = []) {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   const asked = [];
   await slot.init({ readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"), fetch: async (url) => catalog(url, asked) });
   const { html } = await slot.execute(query, { locale, results: results.map((title) => ({ title })) });
@@ -294,7 +294,7 @@ test("a search for a song nobody has costs five requests at most", async () => {
 });
 
 test("text is only a German word for lyrics", async () => {
-  const { slot } = await import("./index.js?test=text");
+  const { slot } = await import("./deprecated/index.ts?test=text");
   await slot.init({ readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"), fetch: async (url) => response(url) });
   const card = async (query, locale, results = []) => (await slot.execute(query, { locale, results })).html;
   assert.equal(await card("despacito text", "en"), "");
@@ -315,7 +315,7 @@ test("questions about people singing or other texts stay closed", async () => {
     ["wer singt heute im olympiastadion", "de"], ["einladung geburtstag text", "de"], ["text für beileidskarte", "de"], ["quién canta el himno", "es"], ["qui chante ce soir", "fr"], ["chi canta stasera", "it"],
     ["quem vai cantar no rock in rio", "pt"], ["кто поет сегодня", "ru"], ["хто співає сьогодні", "uk"], ["谁在唱歌", "zh"],
   ]) {
-    const { slot } = await import("./index.js?test=closed");
+    const { slot } = await import("./deprecated/index.ts?test=closed");
     await slot.init({ readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"), fetch: async (url) => response(url) });
     assert.equal(slot.trigger(query) ? (await slot.execute(query, { locale: lang, results: [] })).html : "", "", query);
   }

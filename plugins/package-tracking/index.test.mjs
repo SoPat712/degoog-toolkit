@@ -5,7 +5,7 @@ import {
   detectCarriers,
   formatTrackingNumber,
   parseTrackingQuery,
-} from "./tracking-numbers.js";
+} from "./tracking-numbers.ts";
 
 const pillsOf = (html) => [...html.matchAll(/class="(pkgtrack-pill[^"]*)" href="([^"]+)"/g)]
   .map(([, classes, href]) => ({ host: new URL(href).hostname, primary: classes.includes("pkgtrack-pill-primary") }));

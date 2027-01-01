@@ -1,3 +1,10 @@
+/**
+ * This file is deprecated, please don't maintain it.
+ * It's only here for old degoog versions and old themes, and not for long!
+ * The one you want is index.css
+ *
+ * We plan on removing the old extension system in March 2027, this file can go then.
+ */
 /* Match LiterallyGoogle suggestion icon column (theme ::before at 0.8rem, 1.125rem). */
 .ac-item--history {
     position: relative;

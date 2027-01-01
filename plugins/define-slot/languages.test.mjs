@@ -80,7 +80,7 @@ function html(title) {
 }
 
 async function setup({ status = 0 } = {}) {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   const requests = [];
   await slot.init({
     template, apiBase: "/api/plugin/dictionary", readFile: read,

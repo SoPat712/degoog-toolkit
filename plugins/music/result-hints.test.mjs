@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { implicitMusicHint, parseMusicResultHint, slot } from "./index.js";
-import { streamingRecordingHint } from "./result-hints.mjs";
+import { streamingRecordingHint } from "./result-hints.ts";
 
 const spotify = { title: "Mirrors - song and lyrics by Justin Timberlake | Spotify", url: "https://open.spotify.com/track/4rHZZAmHpZrA3iH5zx8frV" };
 const apple = { title: "‎Mirrors - Song by Justin Timberlake - Apple Music", url: "https://music.apple.com/us/song/mirrors/1441493608" };

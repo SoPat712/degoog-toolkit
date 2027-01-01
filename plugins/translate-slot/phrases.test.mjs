@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { slot } from "./index.js";
-import { compilePhrases, fold, PHRASE_LANGUAGES } from "./phrases.js";
+import { compilePhrases, fold, PHRASE_LANGUAGES } from "./phrases.ts";
 
 const readPluginFile = (name) => readFile(new URL(name, import.meta.url), "utf8");
 

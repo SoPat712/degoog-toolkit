@@ -154,7 +154,7 @@ test("unit and currency conversions stay with their own plugins", () => {
 
 test("the slot card is not capped by core command-result width", async () => {
   const template = await readFile(new URL("./template.html", import.meta.url), "utf8");
-  const source = await readFile(new URL("./index.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("./deprecated/index.ts", import.meta.url), "utf8");
   assert.doesNotMatch(template, /command-result/);
   assert.doesNotMatch(source, /class="trc-card command-result"/);
 });

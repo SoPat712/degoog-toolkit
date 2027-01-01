@@ -257,7 +257,7 @@ test("'use my location' understands the same searches", async () => {
 });
 
 test("without its phrase files the plugin still answers in English", async () => {
-  const { default: bare } = await import("./index.js?bare");
+  const { default: bare } = await import("./deprecated/index.ts?bare");
   await bare.init({ fetch });
   bare.configure({ hereApiKey: "test-key", defaultLat: "1", defaultLon: "1" });
   assert.equal(bare.trigger("pharmacy near me"), true);

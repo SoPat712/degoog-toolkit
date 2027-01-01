@@ -26,7 +26,7 @@ test("browser scripts put the instance's sub-path before degoog addresses", () =
 
 test("server-built links include the instance's sub-path", () => {
   for (const folder of folders) {
-    const path = `${folder}/index.js`;
+    const path = `${folder}/deprecated/index.ts`;
     const bare = read(path).match(/`(?:\/search\?q=|\$\{(?:pluginRouteBase|lyricsRoute)\}[/?])/g);
     assert.equal(bare, null, path);
   }

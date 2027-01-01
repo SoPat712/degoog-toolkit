@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import places from "./index.js";
-import { ERRAND_KINDS, readErrand } from "./errands.mjs";
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { ERRAND_KINDS, readErrand } from "./errands.ts";
+import { analyzePlaceIntent } from "./intent-engine.ts";
 
 const item = (title) => ({
   id: title, title, position: { lat: 40.1, lng: -74.1 }, distance: 300, address: { label: `${title}, 1 Main St` },

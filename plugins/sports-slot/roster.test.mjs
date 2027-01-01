@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createProviderJsonCache } from "./provider-cache.mjs";
+import { createProviderJsonCache } from "./provider-cache.ts";
 import { slot, sportsDataTestHelpers } from "./index.js";
 
 const { parseRosterQuery } = sportsDataTestHelpers;

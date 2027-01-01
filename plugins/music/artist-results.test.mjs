@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { slot } from "./index.js";
-import { resultsNameArtist } from "./result-hints.mjs";
+import { resultsNameArtist } from "./result-hints.ts";
 
 // The top twenty results of live searches, trimmed to what the hints read.
 const RECORDED = {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMusicQuery, routes, slot } from "./index.js";
-import { lyricsLines, lyricsSectionHtml } from "./lyrics.mjs";
+import { lyricsLines, lyricsSectionHtml } from "./lyrics.ts";
 
 // Placeholder lyrics: tests never need real song text.
 // Seventeen lines and a stanza break: one more than the preview shows.

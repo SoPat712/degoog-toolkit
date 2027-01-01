@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { implicitMusicHint, slot } from "./index.js";
-import { isTitleWithArtist, resultsNameAlbum, titleKeys } from "./result-hints.mjs";
+import { isTitleWithArtist, resultsNameAlbum, titleKeys } from "./result-hints.ts";
 
 const mbid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const credit = (names) => names.map((name) => ({ name, artist: { name } }));

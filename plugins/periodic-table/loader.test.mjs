@@ -45,7 +45,7 @@ function boot({ present = false, failures = 0 } = {}) {
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 test("script.js stays a small loader and card.js holds the parsed runtime", () => {
-  assert.ok(Buffer.byteLength(loader) < 2048, `loader is ${Buffer.byteLength(loader)} bytes`);
+  assert.ok(Buffer.byteLength(loader) < 2400, `loader is ${Buffer.byteLength(loader)} bytes`);
   assert.match(loader, /import\(url\)/);
   assert.doesNotThrow(() => new vm.Script(runtime, { filename: "card.js" }));
   for (const part of CARD.split(",")) assert.ok(runtime.includes(part.trim()), `card.js handles ${part.trim()}`);

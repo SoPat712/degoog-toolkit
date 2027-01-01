@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { slot, sportsDataTestHelpers } from "./index.js";
-import { NEEDS_SCORE_WORD, NEEDS_SOCCER_WORD, SOCCER_LEAGUE_CLUBS } from "./soccer-clubs.mjs";
+import { NEEDS_SCORE_WORD, NEEDS_SOCCER_WORD, SOCCER_LEAGUE_CLUBS } from "./soccer-clubs.ts";
 
 const { parseQuery, parseRosterQuery } = sportsDataTestHelpers;
 const HOUR = 60 * 60 * 1000;

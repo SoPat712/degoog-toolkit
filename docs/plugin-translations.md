@@ -79,10 +79,10 @@ Store plugins install one by one, so each has its own copy of these. Change all 
 
 | File | What it does | Used by |
 | --- | --- | --- |
-| `search-phrases.js` | Reads the phrases | Every plugin with a `phrases` folder except Translate |
-| `search-wording.js`, `typed-numbers.js` | Sums and amounts | Calculator, Currency, Tip Calculator, Unit Converter |
-| `place-names.js` | Names of cities | Places, Time, Weather |
-| `nominative.mjs` | Russian and Ukrainian names | Books, Music, TMDB |
+| `search-phrases.ts` | Reads the phrases | Every plugin with a `phrases` folder except Translate |
+| `search-wording.ts`, `typed-numbers.ts` | Sums and amounts | Calculator, Currency, Tip Calculator, Unit Converter |
+| `place-names.ts` | Names of cities | Places, Time, Weather |
+| `nominative.ts` | Russian and Ukrainian names | Books, Music, TMDB |
 
 ### Plugins with their own rules
 
@@ -104,7 +104,7 @@ Store plugins install one by one, so each has its own copy of these. Change all 
 
 ## Translate's phrase files
 
-Translate has to find the exact words to translate, so its files are more detailed. `phrases.js` reads all nine files in `plugins/translate-slot/phrases/`, English included.
+Translate has to find the exact words to translate, so its files are more detailed. `phrases.ts` reads all nine files in `plugins/translate-slot/phrases/`, English included.
 
 They list whole phrases instead of separate verbs, because word order differs between languages:
 
@@ -180,20 +180,20 @@ Add both kinds: a missed search is better than a card on an unrelated one. A fil
 
 | Where | What to add |
 | --- | --- |
-| `index.js` of Engine Quality Dashboard, Places, Sports, Time, TMDB, Until and Weather | The code in the list of languages |
+| `deprecated/index.ts` of Engine Quality Dashboard, Places, Sports, Time, TMDB, Until and Weather | The code in the list of languages |
 | `scripts/plugin-languages.json` and `plugins/localization.test.mjs` | The code, once every plugin has a complete file |
 
 **For the searches**
 
 | Where | What to add |
 | --- | --- |
-| `search-phrases.js`, every copy | One line under `LANGUAGES`: the alphabet, the polite words, other spellings, and `spaces: false` if it has none |
+| `search-phrases.ts`, every copy | One line under `LANGUAGES`: the alphabet, the polite words, other spellings, and `spaces: false` if it has none |
 | `plugins/search-phrases.test.mjs` | The code. From then on every plugin needs a file |
-| `search-wording.js`, every copy | The code, and English words the new language also has under `SHARED` |
-| `typed-numbers.js`, every copy | Numbers written as words |
-| `typed-times.js` in Timer / Stopwatch | The code |
-| `place-names.js`, every copy | The code, a column with the names of the cities, and its articles and endings |
-| `phrases.js` in Translate | The code under `PHRASE_LANGUAGES` |
-| `other-languages.mjs` in Music and TMDB, `local-searches.mjs` in Until, `wiktionary.mjs` in Dictionary, `index.js` in See results about | What each knows about a language, such as its countries |
+| `search-wording.ts`, every copy | The code, and English words the new language also has under `SHARED` |
+| `typed-numbers.ts`, every copy | Numbers written as words |
+| `typed-times.ts` in Timer / Stopwatch | The code |
+| `place-names.ts`, every copy | The code, a column with the names of the cities, and its articles and endings |
+| `phrases.ts` in Translate | The code under `PHRASE_LANGUAGES` |
+| `other-languages.ts` in Music and TMDB, `local-searches.ts` in Until, `wiktionary.ts` in Dictionary, `deprecated/index.ts` in See results about | What each knows about a language, such as its countries |
 
-A new alphabet also needs a line under `SCRIPTS` in `search-phrases.js` and in `phrases.js`.
+A new alphabet also needs a line under `SCRIPTS` in `search-phrases.ts` and in `phrases.ts`.

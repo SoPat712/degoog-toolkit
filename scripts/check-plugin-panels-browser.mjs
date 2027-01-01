@@ -48,13 +48,13 @@ const knowledgeFixtures = [
 const advertised = [];
 for (const folder of await readdir(new URL("plugins/", root))) {
   let entry;
-  try { entry = await read(`plugins/${folder}/index.js`); } catch { continue; }
+  try { entry = await read(`plugins/${folder}/deprecated/index.ts`); } catch { continue; }
   if (/slotPositions\s*:\s*\[[^\]]*["']knowledge-panel["']/.test(entry)) advertised.push(folder);
 }
 assert.deepEqual(advertised.sort(), [...knowledgeFixtures.map(([folder]) => folder), "unit-slot"].sort());
 const translations = {};
 for (const [folder, className] of knowledgeFixtures) {
-  const entry = await read(`plugins/${folder}/index.js`);
+  const entry = await read(`plugins/${folder}/deprecated/index.ts`);
   const template = await read(`plugins/${folder}/template.html`).catch(() => "");
   assert.match(entry + template, new RegExp(`class=["'][^"']*\\b${className}\\b`), `${folder} fixture root exists`);
   Object.assign(translations, JSON.parse(await read(`plugins/${folder}/locales/en.json`)));

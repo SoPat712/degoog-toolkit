@@ -9,7 +9,7 @@ import {
   parseNutritionQuery,
   slot,
 } from "./index.js";
-import { foodWords, nutrientKey } from "./nutrition-query.js";
+import { foodWords, nutrientKey } from "./nutrition-query.ts";
 
 // Search results shaped like FoodData Central's /foods/search payload (values per 100 g).
 const NUMBERS = { kcal: "208", protein: "203", fat: "204", carbs: "205", fiber: "291", sugar: "269", sat: "606",

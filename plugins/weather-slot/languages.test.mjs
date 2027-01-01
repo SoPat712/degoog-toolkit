@@ -196,7 +196,7 @@ test("a name that is only a guess has to belong to the place that was found", as
 });
 
 test("without its phrase files the plugin still answers in English", async () => {
-  const { slot: bare } = await import("./index.js?bare");
+  const { slot: bare } = await import("./deprecated/index.ts?bare");
   await bare.init({ template: files.template });
   bare.configure({ defaultCity: "Berlin" });
   assert.equal(bare.trigger("weather in rome"), true);

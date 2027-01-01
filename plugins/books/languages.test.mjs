@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { nameCandidates } from "./nominative.mjs";
+import { nameCandidates } from "./nominative.ts";
 
 const work = (id, title, author, editions, translated = [], names = []) => ({
   key: `/works/OL${id}W`, title, author_name: [author], edition_count: editions, author_alternative_name: names,
@@ -54,7 +54,7 @@ const fold = (value) => String(value).normalize("NFKD").replace(/\p{M}/gu, "").t
 const has = (texts, wanted) => { const all = texts.flatMap(fold); return fold(wanted).every((word) => all.some((one) => one === word || (/\p{Script=Han}/u.test(word) && one.includes(word)))); };
 
 async function setup({ status = 0 } = {}) {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   const requests = [];
   await slot.init({
     readFile: (file) => readFile(new URL(`./${file}`, import.meta.url), "utf8"),

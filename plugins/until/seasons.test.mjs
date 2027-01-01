@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseUntilQuery } from "./index.js";
-import { seasonInstant } from "./seasons.mjs";
+import { seasonInstant } from "./seasons.ts";
 
 const now = new Date(2026, 9, 1, 12);
 const answer = (query, calendar = "US", at = now) => {

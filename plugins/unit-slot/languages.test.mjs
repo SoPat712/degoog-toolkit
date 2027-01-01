@@ -103,7 +103,7 @@ test("the page language decides what a lone point or comma means", async () => {
 });
 
 test("every plugin that calculates has the same copies of the helpers", async () => {
-  for (const name of ["typed-numbers.js", "search-wording.js"]) {
+  for (const name of ["typed-numbers.ts", "search-wording.ts"]) {
     const read = (plugin) => readFile(new URL(`../${plugin}/${name}`, import.meta.url), "utf8");
     const own = await read("unit-slot");
     for (const plugin of ["currency-slot", "calculator", "tip-calculator"]) assert.equal(await read(plugin), own, `${plugin}/${name}`);

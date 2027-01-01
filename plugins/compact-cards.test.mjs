@@ -8,8 +8,8 @@ const pluginsDir = new URL("./", import.meta.url);
 const LABEL = /data-compact-label="\{\{ t:plugin-([\w-]+)\.([\w{}]+) \}\}"/g;
 
 async function markupOf(folder) {
-  const files = await readdir(new URL(`${folder}/`, pluginsDir));
-  const own = files.filter((file) => /\.(?:html|js|mjs)$/.test(file) && !file.endsWith(".test.mjs"));
+  const files = await readdir(new URL(`${folder}/`, pluginsDir), { recursive: true });
+  const own = files.filter((file) => /\.(?:html|js|mjs|ts)$/.test(file) && !file.endsWith(".test.mjs"));
   return (await Promise.all(own.map((file) => readFile(new URL(`${folder}/${file}`, pluginsDir), "utf8")))).join("\n");
 }
 

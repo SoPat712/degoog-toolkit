@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { slot } from "./index.js";
-import { parseBookResultHint, selectHintedBook } from "./result-hints.mjs";
+import { parseBookResultHint, selectHintedBook } from "./result-hints.ts";
 
 // Result shapes observed in degoog's public-title searches; no provider page bodies.
 const goodreads = { title: "The Alchemist by Paulo Coelho | Goodreads", url: "https://www.goodreads.com/en/book/show/18144590-the-alchemist" };

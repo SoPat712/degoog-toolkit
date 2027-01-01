@@ -130,7 +130,7 @@ test("a refused key is named in the log, and the key itself never is", async () 
 
 test("no card stops its time limit before the answer has been read", () => {
   for (const folder of folders) {
-    const source = readFileSync(new URL(`${folder}/index.js`, PLUGINS), "utf8");
+    const source = readFileSync(new URL(`${folder}/deprecated/index.ts`, PLUGINS), "utf8");
     const early = source.match(/return await \w+\([^;]*signal[^;]*;\s*\} finally \{\s*(?:if \([^)]*\) )?clearTimeout/);
     // Music's own deadline covers the whole card, reading included.
     if (folder !== "music") assert.equal(early, null, `${folder}: ${early?.[0]}`);

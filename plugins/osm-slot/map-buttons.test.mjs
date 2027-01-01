@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { load } from "cheerio";
-import { mapTiles } from "./map-tiles.mjs";
+import { mapTiles } from "./map-tiles.ts";
 import { slot } from "./index.js";
 
 const client = await readFile(new URL("card.js", import.meta.url), "utf8");

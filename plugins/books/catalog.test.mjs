@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { slot } from "./index.js";
-import { bookSubjects, editionDates, plainDescription, selectAuthorBooks } from "./catalog.mjs";
+import { bookSubjects, editionDates, plainDescription, selectAuthorBooks } from "./catalog.ts";
 
 const dune = {
   key: "/works/OL893415W", title: "Dune", subtitle: "A novel", author_name: ["Frank Herbert"],

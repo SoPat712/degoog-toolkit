@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import places from "./index.js";
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { analyzePlaceIntent } from "./intent-engine.ts";
 
 const item = (title, distance = 300) => ({
   id: title, title, position: { lat: 40.1, lng: -74.1 }, distance,

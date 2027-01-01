@@ -3,7 +3,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { slot } from "../plugins/unit-slot/index.js";
-import convert from "../plugins/unit-slot/convert-units.js";
+import convert from "../plugins/unit-slot/convert-units.ts";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 import { launchBrowser } from "./browser-engine.mjs";
 

@@ -23,7 +23,7 @@ test("Until leaves its inner panel unframed inside regular slots", () => {
 });
 
 test("Until supplies a themed card only inside the unframed native full-width slot", () => {
-  const frame = rule(".results-slot-panel-full-width > .until-card");
+  const frame = rule(".results-slot-panel-full-width .until-card");
   assert.match(frame, /padding:\s*16px;/);
   assert.match(frame, /background:\s*var\(--until-board\)/);
   assert.doesNotMatch(frame, /(?:^|;)\s*border:/, "stands in for the borderless theme panel");

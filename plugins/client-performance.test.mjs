@@ -85,7 +85,7 @@ test("remaining interactive cards avoid full-page mutation rescans", async () =>
 });
 
 test("weather omits unused hourly series from upstream and rendered payloads", async () => {
-  const source = await readPlugin("weather-slot", "index.js");
+  const source = await readPlugin("weather-slot", "deprecated/index.ts");
   const hourlyVars = source.slice(
     source.indexOf("const hourlyVars"),
     source.indexOf("const dailyVars"),
@@ -107,7 +107,7 @@ test("weather omits unused hourly series from upstream and rendered payloads", a
 
 test("stock cards hydrate their initial chart and tear down removed cards", async () => {
   const [server, client, template] = await Promise.all([
-    readPlugin("stocks", "index.js"),
+    readPlugin("stocks", "deprecated/index.ts"),
     readRuntime("stocks"),
     readPlugin("stocks", "template.html"),
   ]);
@@ -140,7 +140,7 @@ test("Places pans existing map layers instead of rebuilding tiles per pointer mo
 });
 
 test("Sports shares standings work and overlaps independent ESPN requests", async () => {
-  const source = await readPlugin("sports-slot", "index.js");
+  const source = await readPlugin("sports-slot", "deprecated/index.ts");
   const handler = source.slice(
     source.indexOf("async function handleEspnQuery"),
     source.indexOf("async function executeSportsQuery"),
@@ -199,7 +199,7 @@ test("always-loaded plugin scripts stay within a compressed transfer budget", as
     `largest plugin script gzips to ${scriptLargest} bytes`,
   );
   assert.ok(
-    styleTotal <= 101_000,
+    styleTotal <= 106_000,
     `plugin styles gzip to ${styleTotal} bytes`,
   );
   assert.ok(

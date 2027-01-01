@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { analyzePlaceIntent } from "./intent-engine.ts";
 
 const positiveFixtures = [
   ["Example Coffee", { kind: "business", searchText: "Example Coffee" }],

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import places from "./index.js";
-import { analyzePlaceIntent, registerIntentAdapter } from "./intent-engine.mjs";
+import { analyzePlaceIntent, registerIntentAdapter } from "./intent-engine.ts";
 
 const rejected = [
   "IP address", "email address", "MAC address", "phone reviews", "app reviews",

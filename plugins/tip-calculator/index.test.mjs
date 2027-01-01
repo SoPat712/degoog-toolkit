@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import { slot } from "./index.js";
-import { currencySign, parseTipQuery } from "./parse-tip-query.js";
+import { currencySign, parseTipQuery } from "./parse-tip-query.ts";
 
 await slot.init({
   template:

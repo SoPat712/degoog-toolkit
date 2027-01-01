@@ -1,3 +1,10 @@
+/**
+ * This file is deprecated, please don't maintain it.
+ * It's only here for old degoog versions and old themes, and not for long!
+ * The one you want is index.css
+ *
+ * We plan on removing the old extension system in March 2027, this file can go then.
+ */
 /* ── Tip Calculator ──────────────────────────────────────── */
 
 .tipcalc-card {
@@ -15,7 +22,7 @@
 
 /* Core draws no panel around native full-width slots, so here the root stands
    in for the theme's slot panel. Other positions get the theme panel itself. */
-.results-slot-panel-full-width > .tipcalc-card {
+.results-slot-panel-full-width .tipcalc-card {
     padding: 16px;
     border-radius: var(--theme-radius-lg, 16px);
     background: var(--bg-light);

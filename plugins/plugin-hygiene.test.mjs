@@ -160,7 +160,7 @@ test("all registered plugins keep required metadata and client exposure", async 
     );
 
     const module = await import(
-      `${pathToFileURL(path.join(pluginDir, "index.js")).href}?hygiene=${Date.now()}-${folder}`
+      `${pathToFileURL(path.join(pluginDir, "deprecated", "index.ts")).href}?hygiene=${Date.now()}-${folder}`
     );
     for (const route of module.routes || []) {
       if (/^(?:delete|remove|clear)$/i.test(route.path)) {
@@ -238,7 +238,7 @@ test("plugin assets avoid inline handlers and hard-coded install ids", async () 
 
 test("Snake default export preserves command registration and settings", async () => {
   const module = await import(
-    `${pathToFileURL(path.join(pluginsDir, "snake", "index.js")).href}?snake=${Date.now()}`
+    `${pathToFileURL(path.join(pluginsDir, "snake", "deprecated", "index.ts")).href}?snake=${Date.now()}`
   );
   assert.equal(module.default, module.command);
   assert.equal(module.command.trigger, "snake");
@@ -349,7 +349,7 @@ test("audited plugin controls keep accessible names and dialog semantics", async
   assert.equal(weather.match(/aria-controls="weather-chart-panel"/g)?.length, 4);
   assert.match(weather, /role="tabpanel"[^>]+aria-labelledby=/);
 
-  const placesIndex = await readFile(path.join(pluginsDir, "osm-slot", "index.js"), "utf8");
+  const placesIndex = await readFile(path.join(pluginsDir, "osm-slot", "deprecated/index.ts"), "utf8");
   const placesScript = await readFile(path.join(pluginsDir, "osm-slot", "card.js"), "utf8");
   assert.match(placesIndex, /data-places-modal hidden role="dialog" aria-modal="true"/);
   assert.match(placesIndex, /places-modal-close-btn[^>]+aria-label=/);
@@ -484,7 +484,7 @@ test("Store plugins declare supported slot positions and version requirements", 
   for (const folder of pluginFolders) {
     const pluginDir = path.join(pluginsDir, folder);
     const module = await import(
-      `${pathToFileURL(path.join(pluginDir, "index.js")).href}?compat=${Date.now()}-${folder}`
+      `${pathToFileURL(path.join(pluginDir, "deprecated", "index.ts")).href}?compat=${Date.now()}-${folder}`
     );
     const slot = module.slot || module.slotPlugin;
     if (!slot) continue;
@@ -547,7 +547,7 @@ test("native full-width plugin roots fill the core wrapper", async () => {
   for (const [folder, selector] of nativeFullWidthRootSelectors) {
     const pluginDir = path.join(pluginsDir, folder);
     const css = await readFile(path.join(pluginDir, "style.css"), "utf8");
-    const indexSource = await readFile(path.join(pluginDir, "index.js"), "utf8");
+    const indexSource = await readFile(path.join(pluginDir, "deprecated/index.ts"), "utf8");
     const templateSource = await readFile(path.join(pluginDir, "template.html"), "utf8").catch(
       () => "",
     );
@@ -598,7 +598,7 @@ test("knowledge cards inherit theme panel surfaces", async () => {
     // Music adds no surface in the knowledge panel; only in the native
     // full-width slot, where core draws no panel, does the root stand in for one.
     assert.doesNotMatch(declarations, /(?:^|;)\s*(?:background|border|border-radius|box-shadow)\s*:/);
-    const fullWidth = css.match(/\.results-slot-panel-full-width > \.music-card\s*\{([^}]*)\}/)?.[1] || "";
+    const fullWidth = css.match(/\.results-slot-panel-full-width \.music-card\s*\{([^}]*)\}/)?.[1] || "";
     assert.match(fullWidth, /background:\s*var\(--bg-light\)/);
     assert.match(fullWidth, /border-radius:\s*var\(--theme-radius-lg/);
     assert.doesNotMatch(fullWidth, /(?:^|;)\s*border\s*:/);
@@ -649,7 +649,7 @@ test("plugin and theme assets no longer use the legacy full-width classes", asyn
 
 test("search history stays isolated from generic result enhancers", async () => {
   const pluginDir = path.join(pluginsDir, "search-history");
-  const indexSource = await readFile(path.join(pluginDir, "index.js"), "utf8");
+  const indexSource = await readFile(path.join(pluginDir, "deprecated/index.ts"), "utf8");
   const scriptSource = await readFile(path.join(pluginDir, "script.js"), "utf8");
   const cssSource = await readFile(path.join(pluginDir, "style.css"), "utf8");
 

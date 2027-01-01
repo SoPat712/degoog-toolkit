@@ -1,3 +1,10 @@
+/**
+ * This file is deprecated, please don't maintain it.
+ * It's only here for old degoog versions and old themes, and not for long!
+ * The one you want is index.jsx
+ *
+ * We plan on removing the old extension system in March 2027, this file can go then.
+ */
 // Package Tracking only needs its copy button; one delegated listener covers
 // cards that stream in after the results.
 (function () {

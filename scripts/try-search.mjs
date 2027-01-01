@@ -43,7 +43,7 @@ async function loadPlugin(folder) {
   });
   // A made-up home, so searches that leave the place out are answered too.
   slot.configure?.({ defaultCity: "Rome", defaultPlace: "Rome", defaultLocation: "Rome" });
-  const reader = files.includes("search-phrases.js") ? await import(new URL("search-phrases.js", base)) : null;
+  const reader = files.includes("search-phrases.ts") ? await import(new URL("search-phrases.ts", base)) : null;
   const readings = reader ? await reader.readSearchPhrases({ readFile: readPluginFile, pluginId: folder }) : () => [];
   // Some plugins look at every search and decide once the results are in.
   const decidesLater = Boolean(await slot.trigger("qzx vbnw lkjh"));

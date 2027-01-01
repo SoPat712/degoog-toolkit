@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
-import { compileSearchPhrases, fold, pickSearch, plainNumber, readSearchPhrases } from "./time/search-phrases.js";
+import { compileSearchPhrases, fold, pickSearch, plainNumber, readSearchPhrases } from "./time/search-phrases.ts";
 
 const LANGUAGES = ["de", "es", "fr", "it", "pt", "ru", "uk", "zh"];
 const here = new URL("./", import.meta.url);
 const folders = (await readdir(here, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map(({ name }) => name);
 const users = [];
 for (const folder of folders) {
-  if ((await readdir(new URL(`${folder}/`, here))).includes("search-phrases.js")) users.push(folder);
+  if ((await readdir(new URL(`${folder}/`, here))).includes("search-phrases.ts")) users.push(folder);
 }
 
 test("every plugin has the same copy of the reader and all eight phrase files", async () => {
   assert.ok(users.includes("time"));
-  const original = await readFile(new URL("time/search-phrases.js", here), "utf8");
+  const original = await readFile(new URL("time/search-phrases.ts", here), "utf8");
   for (const folder of users) {
-    assert.equal(await readFile(new URL(`${folder}/search-phrases.js`, here), "utf8"), original, `${folder} has another version`);
+    assert.equal(await readFile(new URL(`${folder}/search-phrases.ts`, here), "utf8"), original, `${folder} has another version`);
     const files = await readdir(new URL(`${folder}/phrases/`, here));
     assert.deepEqual(files.sort(), LANGUAGES.map((lang) => `${lang}.json`), folder);
     for (const file of files) {

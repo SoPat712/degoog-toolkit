@@ -4,8 +4,8 @@
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { normalizeHolidayName, holidayAliases } from "../plugins/until/holiday-names.mjs";
-import { supplementalHolidays } from "../plugins/until/holiday-supplement.mjs";
+import { normalizeHolidayName, holidayAliases } from "../plugins/until/holiday-names.ts";
+import { supplementalHolidays } from "../plugins/until/holiday-supplement.ts";
 
 const prefix = resolve(process.argv[2] || "");
 const modules = resolve(prefix, "node_modules");

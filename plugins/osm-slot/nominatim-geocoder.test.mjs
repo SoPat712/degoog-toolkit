@@ -4,7 +4,7 @@ import {
   createNominatimGeocoder,
   NOMINATIM_NEGATIVE_TTL_MS,
   NOMINATIM_POSITIVE_TTL_MS,
-} from "./nominatim-geocoder.mjs";
+} from "./nominatim-geocoder.ts";
 
 function response(places, ok = true) {
   return { ok, json: async () => places };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { slot } from "./index.js";
-import { filmSiteLanguage, mediaTerm, termCandidates } from "./other-languages.mjs";
+import { filmSiteLanguage, mediaTerm, termCandidates } from "./other-languages.ts";
 
 // The original title first, then the others TMDB lists by language.
 const TITLES = [

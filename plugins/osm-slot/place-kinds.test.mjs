@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { analyzePlaceIntent } from "./intent-engine.ts";
 import slot from "./index.js";
 
 const HOME = { lat: 1, lon: 1 };

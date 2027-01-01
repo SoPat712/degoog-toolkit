@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 async function fixture(dictionaryResponse, { related = true, source = "dictionaryapi", wiktionaryResponse } = {}) {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   const cache = new Map();
   let dictionaryRequests = 0;
   let wiktionaryRequests = 0;
@@ -211,7 +211,7 @@ test("trailing definition requests render real definitions", async () => {
 });
 
 test("compound terms and bare origin queries do not trigger", async () => {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   for (const query of [
     "circular definition", "operational definition", "received pronunciation",
     "folk etymology", "origin pc", "origin download", "origin of species",
@@ -224,7 +224,7 @@ test("compound terms and bare origin queries do not trigger", async () => {
 });
 
 test("questions about the thing itself are left to the results", async () => {
-  const { slot } = await import(`./index.js?test=${crypto.randomUUID()}`);
+  const { slot } = await import(`./deprecated/index.ts?test=${crypto.randomUUID()}`);
   for (const query of [
     "what is love", "What is love?", "what's love", "what is life", "whats up", "whats new", "whats app",
     "meaning of life", "what is the meaning of life", "meaning of dreams", "what is windows", "what is python",

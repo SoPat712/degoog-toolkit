@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile as read } from "node:fs/promises";
 import test from "node:test";
 
-import { cityNames, findPlace, placeLabel } from "./place-names.js";
+import { cityNames, findPlace, placeLabel } from "./place-names.ts";
 import time from "./index.js";
 
 // What the geocoder has under the names it is asked for. It finds no "mailand", "рим" or "калуге".
@@ -150,7 +150,7 @@ test("the geocoder is asked for the English name, or for the dictionary form of 
 });
 
 test("without its phrase files the plugin still answers in English", async () => {
-  const { default: bare } = await import("./index.js?bare");
+  const { default: bare } = await import("./deprecated/index.ts?bare");
   await bare.init({ template, fetch });
   assert.equal(bare.trigger("time in tokyo"), true);
   assert.equal(bare.trigger("wie spät ist es in rom"), false);

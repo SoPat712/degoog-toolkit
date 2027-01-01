@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzePlaceIntent } from "./osm-slot/intent-engine.mjs";
+import { analyzePlaceIntent } from "./osm-slot/intent-engine.ts";
 
 // The ways people word a search, per plugin. Every plugin reads the search on
 // its own, so this list is what keeps a wording fixed in one plugin from
@@ -280,7 +280,7 @@ const SETTINGS = { "weather-slot": { defaultCity: "London" }, time: { defaultPla
 
 async function loadSlot(folder) {
   // Bun runs every test file in one process, so another file may already have set up the shared copy.
-  const module = await import(`./${folder}/index.js?phrasing`);
+  const module = await import(`./${folder}/deprecated/index.ts?phrasing`);
   const slot = module.slot || module.slotPlugin || module.default;
   if (SETTINGS[folder]) slot.configure(SETTINGS[folder]);
   return slot;

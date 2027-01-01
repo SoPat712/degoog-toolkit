@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import slot, { routes, testNameResultRelevance } from "./index.js";
-import { analyzePlaceIntent } from "./intent-engine.mjs";
+import { analyzePlaceIntent } from "./intent-engine.ts";
 
 const refresh = routes.find((route) => route.path === "refresh").handler;
 const client = await readFile(new URL("card.js", import.meta.url), "utf8");

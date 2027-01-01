@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { load } from "cheerio";
-import { advise, compareEngines, ENOUGH, searchParts } from "./advice.js";
-import { createStore, sharedStore, HOUR, LATENCY_EDGES } from "./store.js";
-import { authorize, basePath, sessionHeaders } from "./auth.js";
+import { advise, compareEngines, ENOUGH, searchParts } from "./advice.ts";
+import { createStore, sharedStore, HOUR, LATENCY_EDGES } from "./store.ts";
+import { authorize, basePath, sessionHeaders } from "./auth.ts";
 import { createClearHandler, createDataHandler, command, interceptor, plugin, routes, slot } from "./index.js";
 
 const run = extra => ({ engine: "Example", engineId: "example-engine", searchType: "web", page: 1, time: 100, resultCount: 10, status: "ok", cached: false, at: Date.now(), ...extra });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createProviderJsonCache } from "./provider-cache.mjs";
+import { createProviderJsonCache } from "./provider-cache.ts";
 import { slot, routes } from "./index.js";
 
 const scoreboard = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
