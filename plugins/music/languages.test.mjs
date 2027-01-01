@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { jumpClock } from "../../scripts/jump-clock.mjs";
 import { artistsInResults, songIdentity, termVariants } from "./other-languages.ts";
+
+// MusicBrainz is asked once a second, and these are hundreds of searches.
+jumpClock();
 
 const id = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const fold = (value) => String(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
