@@ -124,6 +124,8 @@ export default function Converter(props, ctx) {
             <CurrencyButton side="to" />
           </div>
 
+          {/* A theme puts its "more" row in here. Anywhere else it would go each time the card draws itself again. */}
+          <div key="row" data-compact-row static style="display: contents" />
           <div class="cxs-rate-bar" data-compact-more>
             <span>1 <span>{quoted.from}</span> = <span class="cxs-rate-val">{`${formatRate(quoted.rate)} ${quoted.to}`}</span></span>
             <span class="cxs-updated">
