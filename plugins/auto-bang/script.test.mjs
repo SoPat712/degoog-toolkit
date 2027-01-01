@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import test from "node:test";
+import { findBangs, typedBang } from "./bangs.client.js";
+import { suggestBangs } from "./search-box.client.js";
 
 const source = await readFile(new URL("./script.js", import.meta.url), "utf8");
 
@@ -26,13 +28,13 @@ class FakeInput extends FakeElement {
     this.listeners[type] = handler;
   }
   closest(selector) {
-    return selector === "form" ? this.form : null;
+    return selector === "form" ? this.form : this.bar;
   }
   setSelectionRange() {}
   focus() {}
 }
 
-function setup(value = "!wea") {
+function oldVersion(value) {
   const item = new FakeElement();
   item.dataset.trigger = "weather";
   item.remove = () => {};
@@ -59,6 +61,28 @@ function setup(value = "!wea") {
   return { input, dropdown };
 }
 
+function newVersion(value) {
+  const item = new FakeElement();
+  item.dataset.text = "!weather";
+  const dropdown = new FakeElement("ac-dropdown-results");
+  dropdown.parentElement = { classList: { toggle() {} } };
+  dropdown.querySelector = (selector) => (selector === ".ac-item" ? item : null);
+  const input = new FakeInput("results-search-input");
+  input.value = value;
+  input.bar = new FakeInput("bar");
+  const list = { el: { isConnected: true }, remove() { this.el.isConnected = false; } };
+
+  globalThis.document = { addEventListener() {} };
+  suggestBangs(input, dropdown, { commands: [{ trigger: "weather", name: "Weather" }], most: 6 }, () => list);
+  input.bar.listeners.input();
+  return { input, dropdown };
+}
+
+const inBoth = (name, check) => {
+  test(`${name} (old version)`, () => check(oldVersion("!wea")));
+  test(`${name} (new version)`, () => check(newVersion("!wea")));
+};
+
 function keyEvent(key, extra = {}) {
   return {
     key,
@@ -72,8 +96,8 @@ function keyEvent(key, extra = {}) {
   };
 }
 
-test("Tab completes the bang into the input without searching", () => {
-  const { input, dropdown } = setup();
+inBoth("Tab completes the bang into the input without searching", (box) => {
+  const { input, dropdown } = box;
   const tab = keyEvent("Tab");
   input.listeners.keydown(tab);
 
@@ -83,8 +107,8 @@ test("Tab completes the bang into the input without searching", () => {
   assert.equal(dropdown.style.display, "none");
 });
 
-test("Shift+Tab keeps its normal focus movement", () => {
-  const { input } = setup();
+inBoth("Shift+Tab keeps its normal focus movement", (box) => {
+  const { input } = box;
   const shiftTab = keyEvent("Tab", { shiftKey: true });
   input.listeners.keydown(shiftTab);
 
@@ -93,12 +117,33 @@ test("Shift+Tab keeps its normal focus movement", () => {
   assert.equal(input.form.submits, 0);
 });
 
-test("Enter still runs the chosen bang", () => {
-  const { input } = setup();
+inBoth("Enter still runs the chosen bang", (box) => {
+  const { input } = box;
   const enter = keyEvent("Enter");
   input.listeners.keydown(enter);
 
   assert.equal(enter.defaultPrevented, true);
   assert.equal(input.value, "!weather ");
   assert.equal(input.form.submits, 1);
+});
+
+test("only a bang still being typed gets suggestions", () => {
+  assert.deepEqual(["!", "!We", "!we ", "!we rome", "we", "x!we", ""].map(typedBang), ["", "we", null, null, null, null, null]);
+});
+
+test("the closest bangs come first", () => {
+  const commands = [
+    { trigger: "answers", name: "Weekly answers" },
+    { trigger: "unweighted", name: "Averages" },
+    { trigger: "forecast", name: "Forecast", aliases: ["wea"] },
+    { trigger: "weather", name: "Weather", aliases: ["we"] },
+    { trigger: "web", name: "Web" },
+    { trigger: "autobang", name: "We explain bangs" },
+  ];
+  const found = (typed, most = 9) => findBangs(typed, commands, most).map(({ trigger }) => trigger);
+  assert.deepEqual(found("we"), ["weather", "web", "forecast", "answers", "unweighted"]);
+  assert.deepEqual(found("web"), ["web"]);
+  assert.deepEqual(found("we", 2), ["weather", "web"]);
+  assert.deepEqual(found("", 3), ["answers", "unweighted", "forecast"]);
+  assert.deepEqual(found("zzz"), []);
 });
