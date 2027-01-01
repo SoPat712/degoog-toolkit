@@ -1,11 +1,9 @@
-import { pickSearch, readSearchPhrases } from "../search-phrases.ts";
+import { asksToPlay, loadPhrases } from "../asks-to-play.ts";
 
 let template = "";
 let enabled = true;
 let initialSpeed = "Normal";
 let boardSize = "Standard";
-let inOtherLanguages = () => [];
-
 
 /** Classic Google-style board dimensions (cols × rows). */
 const BOARD_PRESETS = {
@@ -64,21 +62,6 @@ function configureSettings(settings) {
   initialSpeed = settings?.initialSpeed || "Normal";
   boardSize = settings?.boardSize || "Standard (15×17)";
 }
-
-function parseSnakeQuery(query) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return false;
-  if (/^!(?:snake|serpiente|serpent)\b[?!.,;:]*$/i.test(q)) return true;
-  // A bare "snake" or "serpent" is an animal search; require game intent.
-  return /^(?:(?:play|jugar|jouer|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?(?:snake|serpiente|serpent)(?:\s+(?:game|juego|jeu))?|(?:snake|serpiente|serpent)\s+(?:game|juego|jeu)(?:\s+online)?|play\s+snake\s+online|(?:play\s+)?google\s+snake(?:\s+game)?)[?!.,;:]*$/i.test(
-    q,
-  );
-}
-
-// Without a word of another language it is an English search, which the parser above has turned down.
-const ALSO_ENGLISH_RX = /^(?:(?:snakes?|sneak|cobra|serpent|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
-const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
-const isSnakeSearch = (query) => Boolean(pickSearch(query, readings, parseSnakeQuery));
 
 function renderSnakeCard(_context) {
   // Slightly slower defaults for better control, especially on touch devices.
@@ -147,7 +130,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
-    inOtherLanguages = await readSearchPhrases(ctx);
+    await loadPhrases(ctx);
   },
 
   configure(settings) {
@@ -155,13 +138,12 @@ export const slot = {
   },
 
   trigger(query) {
-    if (!enabled) return false;
-    return isSnakeSearch(query);
+    return enabled && asksToPlay(query);
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    if (!isSnakeSearch(query)) return { title: "", html: "" };
+    if (!asksToPlay(query)) return { title: "", html: "" };
 
     return {
       title: "",
