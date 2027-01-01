@@ -1,0 +1,913 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* The command's card starts where the results do. */
+[class~="command-result"][data-ext] {
+    padding: 0;
+}
+
+@keyframes weather-spin {
+    100% { transform: rotate(360deg); }
+}
+@keyframes weather-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+@keyframes weather-rain {
+    0% { transform: translateY(-10px); opacity: 0; }
+    30% { opacity: 1; }
+    80%, 100% { transform: translateY(18px); opacity: 0; }
+}
+@keyframes weather-snow {
+    0% { transform: translateY(-8px) translateX(0); opacity: 0; }
+    30% { opacity: 1; }
+    50% { transform: translateY(8px) translateX(4px); }
+    100% { transform: translateY(22px) translateX(-2px); opacity: 0; }
+}
+@keyframes weather-flash {
+    0%, 90%, 100% { opacity: 0.1; }
+    92%, 95% { opacity: 1; }
+}
+
+.weather-ani-sun {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.weather-ani-float {
+    animation: weather-float 4.5s ease-in-out infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.weather-drop {
+    position: absolute;
+    width: 2px;
+    background: var(--weather-rain);
+    border-radius: var(--theme-radius-pill, 999px);
+    animation: weather-rain 1.1s linear infinite;
+    opacity: 0;
+}
+.weather-flake {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--weather-snow);
+    border-radius: 50%;
+    animation: weather-snow 2.2s linear infinite;
+    opacity: 0;
+}
+.weather-bolt {
+    animation: weather-flash 3.5s ease-in-out infinite;
+}
+
+.weather-result {
+    container-type: inline-size;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    font-family: inherit;
+    color: var(--text-primary);
+    position: relative;
+    box-sizing: border-box;
+    /* Core draws no panel around a native full-width slot or a command page,
+       so the root stands in for one. A soft glow behind the hero: sunlight by
+       day, the accent at night. */
+    padding: 16px;
+    border-radius: var(--theme-radius-lg, 16px);
+    background:
+        radial-gradient(ellipse 560px 300px at 0 0, var(--weather-glow), transparent 70%) no-repeat,
+        var(--bg-light);
+    /* Condition icons and chart series draw from the theme palette. */
+    --weather-sun: var(--warning);
+    --weather-moon: color-mix(in srgb, var(--text-primary) 80%, var(--text-secondary));
+    --weather-rain: var(--primary);
+    --weather-snow: color-mix(in srgb, var(--primary) 45%, var(--text-secondary));
+    --weather-wind: color-mix(in srgb, var(--primary) 65%, var(--text-primary));
+    --weather-humidity: var(--success);
+    /* Label on a selected control: the accent, moved toward the text color so
+       it stays readable on its own tint in any theme. */
+    --weather-selected: oklch(from color-mix(in oklab, var(--primary) 34%, var(--text-primary)) calc(l * 0.85 + 0.11) calc(c * 2.4) h);
+    --weather-glow: transparent;
+}
+
+.weather-result[data-weather-is-day="1"] {
+    --weather-glow: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
+.weather-result[data-weather-is-day="0"] {
+    --weather-glow: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* "·"-separated lines. Each item hangs its dot in the left padding and the
+   parent clips the shifted row, so no line starts or ends on a dot. */
+.weather-sep-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-left: -18px;
+}
+
+.weather-sep-item {
+    min-width: 0;
+    padding-left: 18px;
+}
+
+.weather-sep-item::before {
+    content: "·";
+    content: "·" / "";
+    display: inline-block;
+    width: 18px;
+    margin-left: -18px;
+    text-align: center;
+}
+
+.weather-header {
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.weather-eyebrow {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.weather-radar {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    margin-bottom: 16px;
+    color: var(--text-link);
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    text-decoration: none;
+}
+
+.weather-radar img {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    border-radius: var(--theme-radius-sm, 8px);
+}
+
+.weather-radar:hover > span {
+    text-decoration: underline;
+}
+
+/* A wide card has room for the map beside the temperature and the chart. */
+@container (min-width: 860px) {
+    .weather-radar:has(picture) {
+        float: inline-end;
+        width: 22rem;
+        margin-inline-start: 24px;
+    }
+
+    .weather-radar:has(picture) ~ .weather-chart-wrap {
+        display: flow-root;
+    }
+
+    .weather-radar:has(picture) ~ .weather-week-heading {
+        clear: both;
+    }
+}
+
+.weather-location {
+    color: var(--text-primary);
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Hero: icon, temperature and today's summary sit on the card itself. */
+.weather-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px 24px;
+    margin-bottom: 16px;
+}
+
+.weather-hero-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.weather-hero-icon {
+    width: 68px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Fit the ~80px artwork to the 68px slot, inside the card padding. */
+.weather-hero-icon .weather-ani-sun svg {
+    width: 68px;
+    height: 68px;
+}
+
+.weather-hero-icon .weather-ani-float > div {
+    flex-shrink: 0;
+    transform: scale(0.77);
+}
+
+.weather-temp-wrap {
+    display: flex;
+    align-items: flex-start;
+    line-height: 0.9;
+    flex-shrink: 0;
+}
+
+/* The large temperature is the card's signature, so it keeps 4rem/300. */
+.weather-temp {
+    font-size: 4rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-deg {
+    font-size: 1.5rem;
+    font-weight: 400;
+    margin-top: 5px;
+    margin-left: 2px;
+    color: var(--text-secondary);
+}
+
+.weather-hero-meta {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    column-gap: 12px;
+    row-gap: 4px;
+    align-content: center;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: 100%;
+}
+
+.weather-meta-row {
+    display: contents;
+}
+
+.weather-meta-row > span {
+    white-space: nowrap;
+}
+
+.weather-meta-row strong {
+    color: var(--text-primary);
+    font-weight: 500;
+    white-space: nowrap;
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-hero-right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 0;
+    flex: 0 1 auto;
+    margin-left: auto;
+}
+
+.weather-hero-date,
+.weather-hero-hilo {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.weather-desc {
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.weather-hero-hilo strong {
+    color: var(--text-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Chart tabs: one pill row that scrolls on narrow cards; the script fades
+   the edge that still hides a tab. */
+.weather-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.weather-tabs::-webkit-scrollbar,
+.weather-days::-webkit-scrollbar {
+    display: none;
+}
+
+.weather-scroll-more-right {
+    mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+
+.weather-scroll-more-left {
+    mask-image: linear-gradient(to left, black calc(100% - 32px), transparent);
+}
+
+.weather-scroll-more-left.weather-scroll-more-right {
+    mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+}
+
+.weather-tab {
+    min-height: 32px;
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    border-radius: var(--theme-radius-pill, 999px);
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.weather-tab:hover {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+}
+
+.weather-tab.weather-tab-active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--weather-selected);
+}
+
+/* Tiles: the slot panel is the card, so groups sit on borderless tiles. */
+.weather-chart-wrap,
+.weather-day-card,
+.weather-now-item,
+.weather-astro-col {
+    background: var(--bg-hover);
+    border: 0;
+    border-radius: var(--theme-radius-md, 12px);
+}
+
+.weather-chart-wrap {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.weather-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+}
+
+.weather-chart-sub::before {
+    content: "· ";
+}
+
+.weather-chart {
+    height: 140px;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.weather-chart-mount {
+    position: relative;
+    height: 100%;
+    min-width: 100%;
+}
+
+.weather-chart-mount > svg {
+    display: block;
+    width: 100%;
+    height: calc(100% - 18px);
+}
+
+.weather-chart-axis {
+    position: relative;
+    height: 18px;
+    pointer-events: none;
+}
+
+.weather-chart-axis-tick {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+.weather-chart::-webkit-scrollbar {
+    display: none;
+}
+
+.weather-chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.weather-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.weather-legend-line {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: var(--theme-radius-pill, 999px);
+}
+
+.weather-legend-dashed {
+    border-top: 2.5px dotted var(--text-secondary);
+    border-radius: 0;
+    background: transparent !important;
+}
+
+.weather-chart-tooltip {
+    position: absolute;
+    display: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-sm, 8px);
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.weather-week-heading,
+.weather-details-label {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.weather-week-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.weather-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.weather-day-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    min-width: 0;
+}
+
+.weather-day-card:hover {
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-hover));
+}
+
+.weather-day-card.weather-day-card-active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.weather-day-name {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.weather-day-card-active .weather-day-name {
+    color: var(--weather-selected);
+}
+
+.weather-day-ico {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.weather-day-temps {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-day-hi {
+    color: var(--text-primary);
+}
+
+.weather-day-lo {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.weather-now-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.weather-now-item {
+    padding: 8px 12px;
+    min-width: 0;
+}
+
+.weather-now-label {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+}
+
+.weather-value {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-detail-sub {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-left: 2px;
+}
+
+.weather-astro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.weather-astro-col {
+    padding: 10px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+
+.weather-astro-col-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+
+.weather-astro-phase {
+    margin-left: auto;
+    text-align: right;
+}
+
+.weather-astro-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 4px 8px;
+    position: relative;
+    padding-bottom: 0;
+}
+
+.weather-astro-endpoint {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-bottom: 2px;
+}
+
+.weather-astro-endpoint-right {
+    text-align: right;
+    align-items: flex-end;
+}
+
+.weather-astro-ep-label,
+.weather-astro-relative {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.weather-astro-ep-time {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-astro-track {
+    grid-column: 2;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    justify-self: stretch;
+    position: relative;
+    margin: 0 2px;
+    overflow: visible;
+}
+
+.weather-astro-arc {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.weather-astro-arc-bg {
+    stroke: color-mix(in srgb, var(--text-secondary) 32%, transparent);
+    stroke-dasharray: 3 3;
+    stroke-linecap: round;
+}
+
+.weather-astro-arc-fill {
+    stroke-dasharray: 200;
+    stroke-dashoffset: 200;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease-out;
+}
+
+.weather-sun-arc-fill {
+    stroke: color-mix(in srgb, var(--weather-sun) 65%, transparent);
+}
+
+.weather-sun-track[data-sun-state="set"] .weather-sun-arc-fill {
+    opacity: 0.42;
+}
+
+.weather-moon-arc-fill {
+    stroke: color-mix(in srgb, var(--text-primary) 55%, transparent);
+}
+
+.weather-sun-dot,
+.weather-moon-dot {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    top: 0;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 6px currentColor;
+    transition:
+        left 0.5s ease-out,
+        top 0.5s ease-out,
+        opacity 0.2s ease-out;
+    z-index: 2;
+}
+
+.weather-sun-dot[hidden],
+.weather-moon-dot[hidden] {
+    display: none !important;
+}
+
+.weather-sun-dot {
+    background: var(--weather-sun);
+    color: var(--weather-sun);
+}
+
+.weather-moon-dot {
+    background: var(--weather-moon);
+    color: var(--weather-moon);
+}
+
+.weather-astro-apex {
+    position: absolute;
+    left: 50%;
+    top: 1px;
+    transform: translate(-50%, -52%);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0 4px;
+    border-radius: var(--theme-radius-pill, 999px);
+    background: color-mix(in srgb, var(--bg-hover) 88%, transparent);
+    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--text-secondary);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.weather-astro-apex[hidden] {
+    display: none !important;
+}
+
+.weather-astro-apex-time {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+/* Source line; the padding keeps focus rings inside the clip. */
+.weather-footer {
+    overflow: hidden;
+    padding: 4px;
+    margin: 8px -4px -4px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.weather-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--text-link);
+    text-decoration: none;
+}
+
+.weather-footer a:hover {
+    text-decoration: underline;
+}
+
+@container (max-width: 420px) {
+    .weather-hero-meta {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .weather-tab {
+        padding: 6px 12px;
+    }
+}
+
+@container (max-width: 580px) {
+    .weather-hero {
+        flex-direction: column;
+        gap: 16px;
+    }
+    .weather-hero-right {
+        text-align: left;
+        align-items: flex-start;
+        margin-left: 0;
+        width: 100%;
+    }
+    .weather-hero-left {
+        width: 100%;
+    }
+    /* All seven days scroll, with a fifth peeking in. */
+    .weather-days {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+    }
+    .weather-day-card {
+        flex: 0 0 calc((100% - 16px) / 4.4);
+        scroll-snap-align: start;
+    }
+    .weather-now-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .weather-astro-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.weather-result :where(button, input, select, a[href], [role="button"]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* ── Short version ───────────────────────────────────────────────────────────
+   Shown by themes with a compact phone layout: they unhide the short block, add
+   the "more" row and set data-compact-state. Other themes never show it. */
+.weather-short:not([hidden]) {
+    display: grid;
+    gap: 16px;
+}
+
+.weather-short-now {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+}
+
+.weather-short [data-weather-small-icon] {
+    display: block;
+    line-height: 0;
+}
+
+.weather-short-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.weather-short-copy > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.weather-short-copy > strong {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+}
+
+.weather-short-copy > span {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.weather-short-temp {
+    font-size: 2.5rem;
+    line-height: 3rem;
+}
+
+.weather-short-hours {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    text-align: center;
+}
+
+.weather-short-hour {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.weather-short-hour > span {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.weather-short-hour > strong {
+    font-weight: 500;
+}
+
+[data-compact-state] > .weather-radar {
+    margin: 16px 0 12px;
+}
+
+/* Opened, the details leave out what the short version already says. */
+[data-compact-state] :is(.weather-header, .weather-hero) {
+    display: none;
+}
