@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { mediaIntent, renderStrips, slot, wantedStrips } from "./index.js";
+import * as picking from "./pick-media.client.js";
 
 const template = await readFile(new URL("./template.html", import.meta.url), "utf8");
 const card = await readFile(new URL("./card.js", import.meta.url), "utf8");
@@ -14,7 +15,7 @@ const marker = "\n  boot();\n";
 assert.ok(card.includes(marker), "card.js boots through a single boot() call");
 const sandbox = vm.createContext({ URL });
 vm.runInContext(card.replace(marker, "\n  globalThis.__media = media;\n"), sandbox);
-const media = sandbox.__media;
+const versions = { old: sandbox.__media, new: picking };
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const proxied = (url) => (typeof url === "string" && url.startsWith("/api/proxy/") && !/url=data%3A/i.test(url) ? url : "");
 
@@ -131,7 +132,7 @@ test("the runtime only uses same-origin search and signed proxy thumbnails", () 
   assert.doesNotMatch(card, /https?:\/\/(?!github)/);
 });
 
-test("picking keeps signed thumbnails, skips data: URIs and de-duplicates links", () => {
+for (const [version, media] of Object.entries(versions)) test(`picking keeps signed thumbnails, skips data: URIs and de-duplicates links, ${version} version`, () => {
   const signed = (name) => `/api/proxy/image?url=${encodeURIComponent(`https://img.example/${name}.jpg`)}&sig=x`;
   const dataUri = `/api/proxy/image?url=${encodeURIComponent("data:image/png;base64,AAAA")}&sig=x`;
   const images = plain(media.pickMedia("images", [
