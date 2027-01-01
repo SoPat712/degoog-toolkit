@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import test from "node:test";
+import { offerHistory } from "./search-box.client.js";
+import { add, clear, keepAtMost, latest, remove } from "./store.client.js";
 
 const source = await readFile(new URL("./script.js", import.meta.url), "utf8");
 const entries = Array.from({ length: 3 }, (_, i) => ({
@@ -142,6 +144,51 @@ test("Clear history asks first, then empties the whole list", () => {
   assert.match(root.innerHTML, /No history yet/);
   assert.doesNotMatch(root.innerHTML, /data-history-clear|query/);
   assert.deepEqual(asked, Array(2).fill("Are you sure you want to clear your search history?"));
+});
+
+test("Tab leaves the history dropdown without submitting a search (new version)", () => {
+  const dropdown = new FakeElement("ac-dropdown-results");
+  const item = new FakeElement();
+  item.dataset.text = "query 2";
+  dropdown.querySelector = (selector) => (selector.includes("ac-item--history") ? item : null);
+  dropdown.parentElement = { classList: { toggle() {} } };
+  const input = new FakeInput("results-search-input"), { form } = input;
+  input.closest = (selector) => (selector === "form" ? form : new FakeElement("bar"));
+  globalThis.document = { addEventListener() {} };
+  offerHistory(input, dropdown, () => {});
+
+  const tab = keyEvent("Tab");
+  input.listeners.keydown(tab);
+  assert.equal(tab.defaultPrevented, false);
+  assert.equal(form.submits, 0);
+
+  const enter = keyEvent("Enter");
+  input.listeners.keydown(enter);
+  assert.equal(enter.defaultPrevented, true);
+  assert.equal(input.value, "query 2");
+  assert.equal(form.submits, 1);
+});
+
+test("the stored history keeps the newest searches, each of them once", () => {
+  const storage = new Map();
+  globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
+  const names = () => latest().map(({ entry }) => entry);
+
+  for (const search of ["One", " two ", "", "!history", "!History 2", "three", "ONE"]) add(search);
+  assert.deepEqual(names(), ["One", "three", "two"]);
+  assert.deepEqual(latest(1).map(({ entry }) => entry), ["One"]);
+
+  keepAtMost(2);
+  assert.deepEqual(names(), ["One", "three"]);
+  add("four");
+  assert.deepEqual(names(), ["four", "One"]);
+
+  remove(latest()[0].id);
+  assert.deepEqual(names(), ["One"]);
+  clear();
+  assert.deepEqual(names(), []);
+  storage.set("search_history", "{broken");
+  assert.deepEqual(names(), []);
 });
 
 test("Tab leaves the history dropdown without submitting a search", () => {

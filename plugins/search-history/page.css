@@ -1,0 +1,80 @@
+/* The rows under the search box. The icon sits where LiterallyGoogle puts the one of its own suggestions. */
+.ac-item--history {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    padding-inline-end: 0.75rem;
+    padding-inline-start: 2.75rem;
+    font-size: 1rem;
+    line-height: 1.25;
+    font-weight: 400;
+}
+
+.ac-item--history .ac-item-icon {
+    position: absolute;
+    inset-inline-start: 0.8rem;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--text-secondary);
+}
+
+.ac-item--history .ac-item-icon svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    display: block;
+}
+
+.ac-item--history .ac-item-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1em;
+}
+
+.ac-item--history .ac-item-delete {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    border-radius: 50%;
+    opacity: 0.85;
+}
+
+.ac-item--history .ac-item-delete:hover {
+    opacity: 1;
+    background: var(--bg-hover);
+    color: var(--danger);
+}
+
+.ac-item--history .ac-item-delete svg {
+    width: 1rem;
+    height: 1rem;
+    display: block;
+}
+
+.ac-item--history:hover,
+.ac-item--history.ac-active {
+    background: var(--bg-hover);
+}
+
+.ac-item--history:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
