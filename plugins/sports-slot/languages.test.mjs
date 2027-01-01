@@ -11,6 +11,9 @@ const LAKERS = team("13", "Los Angeles Lakers", "LAL");
 const CELTICS = team("2", "Boston Celtics", "BOS");
 const HOUR = 3600 * 1000;
 const START = Math.floor(Date.now() / HOUR) * HOUR;
+// The card only answers for the season being played, which changes every summer.
+const SEASON_START = new Date().getFullYear() - (new Date().getMonth() < 7 ? 1 : 0);
+const SEASON = `${SEASON_START}/${String(SEASON_START + 1).slice(2)}`;
 
 function game(id, state, date) {
   const played = state === "post";
@@ -66,7 +69,7 @@ const OPENS = {
     ["wann spielt köln", "schedule: FC Köln"],
     ["hsv gegen werder bremen", "matchup: Hamburger SV - Werder Bremen"],
     ["wie steht es eigentlich gerade bei bayern gegen dortmund", "matchup: Bayern Munich - Borussia Dortmund"],
-    ["tabelle bundesliga 2025/26", "standings: BL1"],
+    [`tabelle bundesliga ${SEASON}`, "standings: BL1"],
     ["spiel zwischen bayern und dortmund", "matchup: Bayern Munich - Borussia Dortmund"],
   ],
   es: [
