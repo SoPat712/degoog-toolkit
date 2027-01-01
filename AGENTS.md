@@ -35,8 +35,10 @@ step is for the themes' compact files, which are committed (see "Build and test"
   can point them at a stylesheet saved from a running instance instead.
 - `npm run test:degoog` installs everything into a real degoog and opens it: every example search of the guides, and each
   plugin in degoog's own look and both themes. It needs Bun, and `DEGOOG_DIR` pointing at a checkout of degoog with
-  `bun install` and `bun run build` done (`source/degoog` if unset). Nothing it does reaches the internet. `--save` and
-  `--compare` show what a newer degoog does differently; the script's header lists the options.
+  `bun install` and `bun run build` done (`source/degoog` if unset). Nothing it does reaches the internet. With a degoog
+  that has the new extension system it also uses both versions of every card the same way, in all three looks, and fails
+  when they say, look or do something different. `npm run test:degoog -- --part cards --look LiterallyGoogle --only music`
+  is the quick way while you work; the script's header lists the options.
 - A new card that needs no outside service belongs in the list in `scripts/check-cards-devices-browser.mjs`.
 - GitHub runs `npm test`, the browser checks in all three engines and the real degoog check on every push to `main` or `develop` and on
   every pull request (`.github/workflows/test.yml`).
@@ -49,14 +51,20 @@ step is for the themes' compact files, which are committed (see "Build and test"
 
 - `package.json`: Store metadata. Every item has `path`, `name`, a short card-style `description` and `version`;
   plugins also have `type`, and `minDegoogVersion` where an item needs a newer degoog.
-- `plugins/<folder>/`: `index.js` (the entry), plus optional `template.html`, `style.css`, `script.js`,
-  `author.json`, `locales/<lang>.json` and `screenshots/` (the first image is the Store card). Tests sit beside the
-  code as `*.test.mjs`; checks that span plugins live in `plugins/*.test.mjs`.
+- `plugins/<folder>/`: two versions of the same plugin, `author.json`, `locales/<lang>.json` and `screenshots/` (the first
+  image is the Store card). Tests sit beside the code as `*.test.mjs`; checks that span plugins live in
+  `plugins/*.test.mjs`.
+  - The new version, for degoog 1.4.0 and up: `index.jsx` (the entry), `index.css`, `*.client.jsx` or `*.client.js` for what
+    runs in the browser, and `page.css` or `page.client.jsx` for the few that touch the rest of the page.
+  - The old version, for older degoogs and for themes that aren't marked as new: `index.js`, `deprecated/index.ts`, and
+    `template.html`, `style.css`, `script.js` and `card.js` where a plugin has them. degoog plans to drop it in March 2027.
+  - What both need (reading the search, asking a service, working something out) is in `.ts` files beside them, so a fix
+    there reaches both. A fix in a card's look or its browser code goes into both versions.
 - `plugins/<folder>/phrases/<lang>.json`: how people ask for that card in another language, described in
   `docs/help-with-your-language.md`. `npm run try -- "<search>"` lists the cards a search opens. The code that reads
   them is copied into every plugin that uses it, because Store plugins install one by one; change all copies together.
-- A heavy card keeps its browser code in `card.js`; a small `script.js` loads that once such a card is on the page. The
-  loaders share one watcher, copied into every plugin the same way (`plugins/client-performance.test.mjs` compares them).
+- In the old version a heavy card keeps its browser code in `card.js`; a small `script.js` loads that once such a card is
+  on the page. In the new one `mount` loads heavy code with `import()`. The old loaders share one watcher, copied into every plugin the same way (`plugins/client-performance.test.mjs` compares them).
 - `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings). `export const description` is what
   degoog shows on Settings → Engines; it repeats the Store text, and `engines/descriptions.test.mjs` compares them.
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.
@@ -72,6 +80,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
 - Bump the item's `version` in the root `package.json` with every change: patch for fixes, minor for features.
   Instances only see an update when the version changes.
 - Each item's `author.json` is `{ "name": "SoPat712", "url": "https://github.com/SoPat712" }`.
+- New versions follow degoog's guide: https://degoog-org.github.io/docs/developer.html. Before a push, `degoog-cli doctor .`
+  has to pass.
 - Declare `isClientExposed` on every exported capability. Send external images through `signProxyUrl()` and
   favicons through `signFaviconUrl()`, so the browser only ever talks to the instance.
 - One Configure form per plugin: put `settingsSchema` on one capability and let the others share its `configure`.
@@ -83,7 +93,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
   one line when it fails, without the address when a key is in it. degoog drops a card after 10 seconds, so a card
   with a second source has to give up on the first one well before that (`plugins/outside-services.test.mjs`).
 - A trigger looks at the length of the search before any pattern does (`plugins/oversized-searches.test.mjs`).
-- Plugin routes are public. Put `rateLimit: true` on routes that call upstream services, and check degoog's own
+- Plugin routes are public. Put `rateLimit: true` on routes that call upstream services and `rateLimit: false` on the
+  others (the new system asks for one or the other), and check degoog's own
   settings session before serving admin data (see `plugins/engine-quality-dashboard/auth.js`).
 - Scope CSS under the plugin's own class or `[data-slot="<id>"]`, and use degoog's CSS variables rather than fixed
   colors. A `full-width-above-results` slot gets only width and padding from degoog and draws its own card.
