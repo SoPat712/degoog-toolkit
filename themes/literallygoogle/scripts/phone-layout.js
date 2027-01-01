@@ -30,6 +30,7 @@
         "#results-sidebar > :not(.skeleton-sidebar)",
         "#slot-below-sidebar > *",
     ].join();
+    const HOSTS = PANELS.split(",").map(panels => panels.split(" > ")[0]);
     // Something to type in, pick from or play: the tool itself is the answer.
     const CONTROLS = "input:not([type='hidden']), select, textarea, canvas, [contenteditable='true']";
     const ANSWER = `[${LABEL}], [data-compact="answer"]`;
@@ -465,7 +466,9 @@
     function matters(record) {
         const host = record.target;
         if (host.id === "results-meta" || host.parentElement?.id === "results-meta") return true;
-        if (host.matches?.(PANELS.replaceAll(" > *", ""))) return true;
+        if (host.matches?.(HOSTS.join())) return true;
+        // A card that draws itself again drops the row it didn't make.
+        if ([...record.removedNodes].some(node => node.nodeType === 1 && node.matches(".lg-row"))) return true;
         return [...record.addedNodes].some(
             node => node.nodeType === 1 && !node.matches(OWN) && (node.matches(CARD_PARTS) || node.querySelector(CARD_PARTS)),
         );
@@ -479,8 +482,7 @@
             if (records.some(matters)) sync();
             else fetchAheadSoon();
         });
-        const hosts = PANELS.replaceAll(" > *", "").split(",");
-        for (const host of [...hosts, "#results-meta"]) {
+        for (const host of [...HOSTS, "#results-meta"]) {
             const node = document.querySelector(host);
             if (node) changes.observe(node, { childList: true, subtree: true });
         }

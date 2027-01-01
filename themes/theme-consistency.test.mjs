@@ -298,7 +298,7 @@ test("blocks that fill in later keep the card and wait without taking space", as
     readFile(APPLE_STYLE, "utf8"),
     readFile(new URL("./literallygoogle/design.md", import.meta.url), "utf8"),
   ]);
-  const bare = String.raw`> \.results-slot-panel:has\(> \.results-slot-panel-body > \[data-slot-bare\]\)`;
+  const bare = String.raw`> \.results-slot-panel:has\(> \.results-slot-panel-body \[data-slot-bare\]\)`;
   const slots = String.raw`#results-page\s+:is\(#slot-above-results, #slot-below-results\)\s+`;
 
   for (const style of [googleStyle, appleStyle]) {
@@ -311,7 +311,7 @@ test("blocks that fill in later keep the card and wait without taking space", as
     // Stacked cards keep the glance box's 16px rhythm.
     assert.match(style, /#results-main > #slot-above-results\s*\{\s*margin-block:\s*1rem;\s*gap:\s*1rem;/);
     // A waiting (hidden) bare root takes no space, panel or lone slot.
-    assert.match(style, /> \.results-slot-panel-body\s*> \[data-slot-bare\]\[hidden\]\),[\s\S]{0,260}:only-child[\s\S]{0,120}\[data-slot-bare\]\[hidden\][\s\S]{0,40}\{\s*display:\s*none !important;/);
+    assert.match(style, /> \.results-slot-panel-body\s+\[data-slot-bare\]\[hidden\]\),[\s\S]{0,260}:only-child[\s\S]{0,120}\[data-slot-bare\]\[hidden\][\s\S]{0,40}\{\s*display:\s*none !important;/);
     assert.match(style, /#at-a-glance:empty\s*\+ #slot-above-results:has\([\s\S]{0,140}\[data-slot-bare\][\s\S]{0,20}\{\s*margin-top:\s*0;/);
     // The contract never reaches the native full-width wrapper.
     assert.doesNotMatch(style, /results-slot-panel-full-width[^{]*data-slot-bare/);
@@ -784,8 +784,8 @@ test("themes keep the results column, tool cards and pager usable", async () => 
     const style = await readTheme(theme, "style.css");
     // Tool cards in the above-results slot lead the glance; the slot opens up
     // so blocks that fill in later stay after it in degoog's order.
-    assert.match(style, /#results-main:has\([\s\S]*?:not\(\[data-slot-bare\], style, script, link\)\s*\)\s*> #slot-above-results\s*\{\s*display:\s*contents;/, theme);
-    assert.match(style, /> #slot-above-results\s*> \.results-slot-panel:has\(\s*> \.results-slot-panel-body\s*> :not\(\[data-slot-bare\], style, script, link\)\s*\)\s*\{\s*order:\s*-1;\s*margin-bottom:\s*1rem;/, theme);
+    assert.match(style, /#results-main:has\([\s\S]*?:not\(\[data-slot-bare\], \[data-ext\], degoog-part, style, script, link\)\s*\)\s*> #slot-above-results\s*\{\s*display:\s*contents;/, theme);
+    assert.match(style, /> #slot-above-results\s*> \.results-slot-panel:has\(\s*:is\(\s*\.results-slot-panel-body,\s*\.results-slot-panel-body > \[data-ext\],\s*\.results-slot-panel-body > \[data-ext\] > degoog-part\s*\)\s*> :not\(\[data-slot-bare\], \[data-ext\], degoog-part, style, script, link\)\s*\)\s*\{\s*order:\s*-1;\s*margin-bottom:\s*1rem;/, theme);
     assert.doesNotMatch(style, /\)\s*> #slot-above-results\s*\{\s*order:\s*-1;/, theme);
     // The glance placeholder has a height for each layout band.
     assert.match(style, /@media \(max-width: 599px\)\s*\{\s*#results-page #at-a-glance > \.glance-box:has\(> \.skeleton-glance\)\s*\{\s*height:/, theme);

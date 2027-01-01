@@ -4090,12 +4090,18 @@ label.lg-image-sources-row:hover {
    first. Blocks that fill in after the results ([data-slot-bare], such as Top
    Stories and Image & Video Strips) keep degoog's order after the glance, so
    the slot opens up and only the tool cards move. Flex drops margin
-   collapsing, so an empty glance takes no space. */
+   collapsing, so an empty glance takes no space. degoog puts the new version of
+   a card in an element with the plugin's name, and in one more when it has a
+   script of its own. */
 #results-main:has(
         > #slot-above-results
             > .results-slot-panel
-            > .results-slot-panel-body
-            > :not([data-slot-bare], style, script, link)
+            :is(
+                .results-slot-panel-body,
+                .results-slot-panel-body > [data-ext],
+                .results-slot-panel-body > [data-ext] > degoog-part
+            )
+            > :not([data-slot-bare], [data-ext], degoog-part, style, script, link)
     ) {
     display: flex;
     flex-direction: column;
@@ -4104,8 +4110,12 @@ label.lg-image-sources-row:hover {
 #results-main:has(
         > #slot-above-results
             > .results-slot-panel
-            > .results-slot-panel-body
-            > :not([data-slot-bare], style, script, link)
+            :is(
+                .results-slot-panel-body,
+                .results-slot-panel-body > [data-ext],
+                .results-slot-panel-body > [data-ext] > degoog-part
+            )
+            > :not([data-slot-bare], [data-ext], degoog-part, style, script, link)
     )
     > #slot-above-results {
     display: contents;
@@ -4114,13 +4124,21 @@ label.lg-image-sources-row:hover {
 #results-main:has(
         > #slot-above-results
             > .results-slot-panel
-            > .results-slot-panel-body
-            > :not([data-slot-bare], style, script, link)
+            :is(
+                .results-slot-panel-body,
+                .results-slot-panel-body > [data-ext],
+                .results-slot-panel-body > [data-ext] > degoog-part
+            )
+            > :not([data-slot-bare], [data-ext], degoog-part, style, script, link)
     )
     > #slot-above-results
     > .results-slot-panel:has(
-        > .results-slot-panel-body
-            > :not([data-slot-bare], style, script, link)
+        :is(
+            .results-slot-panel-body,
+            .results-slot-panel-body > [data-ext],
+            .results-slot-panel-body > [data-ext] > degoog-part
+        )
+        > :not([data-slot-bare], [data-ext], degoog-part, style, script, link)
     ) {
     order: -1;
     margin-bottom: 1rem;
@@ -4129,8 +4147,12 @@ label.lg-image-sources-row:hover {
 #results-main:has(
         > #slot-above-results
             > .results-slot-panel
-            > .results-slot-panel-body
-            > :not([data-slot-bare], style, script, link)
+            :is(
+                .results-slot-panel-body,
+                .results-slot-panel-body > [data-ext],
+                .results-slot-panel-body > [data-ext] > degoog-part
+            )
+            > :not([data-slot-bare], [data-ext], degoog-part, style, script, link)
     )
     > #at-a-glance:empty {
     display: none;
@@ -4254,16 +4276,16 @@ label.lg-image-sources-row:hover {
    hidden its panel takes no space. */
 #results-page
     :is(#slot-above-results, #slot-below-results)
-    > .results-slot-panel:has(> .results-slot-panel-body > [data-slot-bare])
+    > .results-slot-panel:has(> .results-slot-panel-body [data-slot-bare])
     > .results-slot-panel-title,
 #results-page
     :is(#slot-above-results, #slot-below-results)
-    > .results-slot-panel:has(> .results-slot-panel-body > [data-slot-bare][hidden]),
+    > .results-slot-panel:has(> .results-slot-panel-body [data-slot-bare][hidden]),
 #results-page
     :is(#slot-above-results, #slot-below-results):has(
         > .results-slot-panel:only-child
             > .results-slot-panel-body
-            > [data-slot-bare][hidden]
+            [data-slot-bare][hidden]
     ) {
     display: none !important;
 }
@@ -4273,7 +4295,7 @@ label.lg-image-sources-row:hover {
     + #slot-above-results:has(
         > .results-slot-panel:first-child
             > .results-slot-panel-body
-            > [data-slot-bare]
+            [data-slot-bare]
     ) {
     margin-top: 0;
 }
@@ -8602,7 +8624,7 @@ button.mp2-item[hidden] {
     color: var(--text-primary);
 }
 
-#results-page .theme-plugin-panel > .sidebar-accordion-body > .theme-plugin-content {
+#results-page .theme-plugin-panel > .sidebar-accordion-body [data-theme-plugin-content] {
     box-sizing: border-box;
     min-width: 0;
     width: 100%;

@@ -172,6 +172,25 @@ try {
   assert.deepEqual(await loading.evaluate(() => [document.querySelectorAll("#results-sidebar .lg-row").length, document.querySelector(".skeleton-sidebar").getClientRects().length]), [0, 0]);
   await loading.close();
 
+  // A card of the new extension system draws itself, sometimes a moment after the page did and
+  // in the side column too. Each time it throws away whatever it didn't draw.
+  const { tab: redrawn } = await open(402);
+  for (const again of ["first", "whole", "inside"]) {
+    await redrawn.evaluate((how) => {
+      const side = document.querySelector("#results-sidebar");
+      const card = '<div class="own-card" data-compact-label="More of it"><p>Answer</p><div data-compact-row></div><div data-compact-more>Details</div></div>';
+      if (how === "first") side.insertAdjacentHTML("beforeend", `<div class="sidebar-panel sidebar-accordion open"><div class="sidebar-accordion-body">${card}</div></div>`);
+      if (how === "whole") side.querySelector(".own-card").outerHTML = card;
+      if (how === "inside") side.querySelector(".own-card .lg-row").remove();
+    }, again);
+    await settle(redrawn);
+    assert.deepEqual(await redrawn.evaluate(() => {
+      const card = document.querySelector(".own-card");
+      return [card.getAttribute("data-compact-state"), card.querySelectorAll(".lg-row").length];
+    }), ["closed", 1], `a side card drawn again: ${again}`);
+  }
+  await redrawn.close();
+
   // The tab row: nothing overlaps, scrolls or leaves the screen, whatever the
   // phone's width and however long the words are.
   const extra = (names) => names.map((name) => `<div class="results-tab" data-type="tab:engine:${name.toLowerCase()}">${name}</div>`).join("");

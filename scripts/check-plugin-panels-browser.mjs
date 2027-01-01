@@ -173,7 +173,7 @@ try {
         });
         assert.deepEqual(separation, { gap: 2, background: "rgba(0, 0, 0, 0)" }, `${theme}/${width}: visible native header gap`);
         const rootGeometry = await panel.locator(":scope > .sidebar-accordion-body").evaluate(body => {
-          const root = body.querySelector(":scope > .theme-plugin-content"), style = getComputedStyle(body);
+          const root = body.querySelector(":scope > [data-theme-plugin-content]"), style = getComputedStyle(body);
           return { width: root.getBoundingClientRect().width, available: body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) };
         });
         assert.ok(rootGeometry.width > 0 && rootGeometry.width <= rootGeometry.available + 1, `${theme}/${width}: content root fits native body ${JSON.stringify(rootGeometry)}`);

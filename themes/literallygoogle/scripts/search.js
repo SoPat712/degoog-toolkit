@@ -5556,6 +5556,14 @@ onReady(() => {
         return strings?.[key] || fallback;
     }
 
+    // A card of the new extension system lives in a box degoog keeps drawing in. What is
+    // taken out of it alone is put back, so the whole box moves.
+    function wholeBox(content) {
+        let box = content;
+        for (let up = content.closest("[data-ext]"); up; up = up.parentElement?.closest("[data-ext]")) box = up;
+        return box;
+    }
+
     function syncPluginPanels() {
         const contents = new Map();
         document.querySelectorAll("#results-sidebar .sidebar-accordion > .sidebar-accordion-body").forEach(body => {
@@ -5585,12 +5593,16 @@ onReady(() => {
                 toggle.innerHTML = '<span></span><svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
                 const body = document.createElement("div");
                 body.className = "sidebar-accordion-body degoog-accordion-body";
-                content.before(accordion);
-                body.append(content);
+                const box = wholeBox(content);
+                box.before(accordion);
+                body.append(box);
                 accordion.append(toggle, body);
             }
             accordion.classList.add("theme-plugin-panel");
+            // Plugins style themselves by the class. A card that draws itself again can lose
+            // it, but not the attribute, so the theme goes by that one.
             content.classList.add("theme-plugin-content");
+            content.setAttribute("data-theme-plugin-content", "");
             const scope = accordion.closest("#results-sidebar") ? "sidebar" : "full-width";
             const pluginKey = `${scope}:${id}`;
             accordion.setAttribute("data-theme-plugin-panel", pluginKey);
