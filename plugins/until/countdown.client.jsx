@@ -75,6 +75,8 @@ export default function Countdown(props, { state, t }) {
           <div class="until-card__caption">{say(isFuture ? "fromNow" : "ago")}</div>
           {props.note && <div class="until-card__caption until-card__holiday-note">{say(props.note)}</div>}
         </div>
+        {/* A theme puts its "more" row in here. Anywhere else it would go every second. */}
+        <div key="row" data-compact-row static style="display: contents" />
         <dl class="until-card__details" data-compact-more>
           {UNITS.map((unit) => (
             <div class="until-card__detail">
