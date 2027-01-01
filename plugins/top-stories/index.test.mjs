@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { parseNewsQuery, renderPlaceholder, slot } from "./index.js";
+import * as picking from "./pick-stories.client.js";
 
 const template = await readFile(new URL("./template.html", import.meta.url), "utf8");
 const runtime = await readFile(new URL("./card.js", import.meta.url), "utf8");
@@ -14,7 +15,7 @@ const marker = "\n  boot();\n";
 assert.ok(runtime.includes(marker), "card.js boots through a single boot() call");
 const sandbox = vm.createContext({ URL });
 vm.runInContext(runtime.replace(marker, "\n  globalThis.__stories = stories;\n"), sandbox);
-const stories = sandbox.__stories;
+const versions = { old: sandbox.__stories, new: picking };
 // vm objects come from another realm, so compare them as plain data.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -62,7 +63,7 @@ function newsResult(i, { title, day = "2026-11-09", image = true, publisher = `P
   };
 }
 
-const pick = (results, options = {}) =>
+const pickWith = (stories) => (results, options = {}) =>
   stories.pickStories(results, { query: "ukraine talks", explicit: false, windowMs: WINDOW, engines: ENGINES, proxied, now: NOW, ...options });
 
 test("trigger asks only for short topic searches", () => {
@@ -152,186 +153,190 @@ test("the slot stays silent without news engines, for bangs and on errors", asyn
   assert.match((await slot.execute("ukraine")).html, /class="tstories"/);
 });
 
-test("date-only publish times sit at noon UTC and never in the future", () => {
-  assert.equal(stories.publishedTime("2026-11-08", NOW), Date.parse("2026-11-08T12:00:00Z"));
-  assert.equal(stories.publishedTime("2026-11-09", Date.parse("2026-11-09T03:00:00Z")), Date.parse("2026-11-09T03:00:00Z"));
-  assert.equal(stories.publishedTime("2026-11-12", NOW), 0);
-  assert.equal(stories.publishedTime("2026-11-09T16:30:00Z", NOW), Date.parse("2026-11-09T16:30:00Z"));
-  assert.equal(stories.publishedTime("", NOW), 0);
-  assert.equal(stories.publishedTime("yesterday", NOW), 0);
+for (const [version, stories] of Object.entries(versions)) {
+  const pick = pickWith(stories);
 
-  const fresh = (day) => stories.isFresh({ published: stories.publishedTime(day, NOW) }, NOW, WINDOW);
-  assert.equal(fresh("2026-11-09"), true);
-  assert.equal(fresh("2026-11-08"), true);
-  assert.equal(fresh("2026-11-07"), false);
-});
+  test(`date-only publish times sit at noon UTC and never in the future, \${version} version`, () => {
+    assert.equal(stories.publishedTime("2026-11-08", NOW), Date.parse("2026-11-08T12:00:00Z"));
+    assert.equal(stories.publishedTime("2026-11-09", Date.parse("2026-11-09T03:00:00Z")), Date.parse("2026-11-09T03:00:00Z"));
+    assert.equal(stories.publishedTime("2026-11-12", NOW), 0);
+    assert.equal(stories.publishedTime("2026-11-09T16:30:00Z", NOW), Date.parse("2026-11-09T16:30:00Z"));
+    assert.equal(stories.publishedTime("", NOW), 0);
+    assert.equal(stories.publishedTime("yesterday", NOW), 0);
 
-test("publisher names skip engine labels and fall back to the site", () => {
-  const name = (sources, url = "https://www.reuters.com/a") => stories.publisherName({ sources }, ENGINES, url);
-  assert.equal(name(["Degoog", "CNBC", "SearXNG:brave.news", "Brave"]), "CNBC");
-  assert.equal(name(["RSS News · NYT > U.S. News", "NYTimes"]), "NYTimes");
-  assert.equal(name(["SearXNG:duckduckgo news", "DuckDuckGo"]), "reuters.com");
-  assert.equal(stories.publisherName({ source: "Axios" }, ENGINES, "https://axios.com/a"), "Axios");
-});
+    const fresh = (day) => stories.isFresh({ published: stories.publishedTime(day, NOW) }, NOW, WINDOW);
+    assert.equal(fresh("2026-11-09"), true);
+    assert.equal(fresh("2026-11-08"), true);
+    assert.equal(fresh("2026-11-07"), false);
+  });
 
-test("publisher tails come off headlines, other tails stay", () => {
-  const strip = (title, source, url) => stories.stripPublisher(title, source, url);
-  assert.equal(strip("Trump Veers Back Into Claims of Rigged Election - The New York Times", "NYTimes", "https://www.nytimes.com/a"), "Trump Veers Back Into Claims of Rigged Election");
-  assert.equal(strip("Stock Market Today: Dow, S&P Live Updates - Bloomberg", "Bloomberg", "https://www.bloomberg.com/a"), "Stock Market Today: Dow, S&P Live Updates");
-  assert.equal(strip("Bitcoin holds near $75,000 after tech stock rout | Fortune", "fortune.com", "https://fortune.com/a"), "Bitcoin holds near $75,000 after tech stock rout");
-  assert.equal(strip("Mercado Bitcoin begins post-hack reopening — TradingView News", "TradingView", "https://www.tradingview.com/a"), "Mercado Bitcoin begins post-hack reopening");
-  assert.equal(strip("2026 California midterm election results – The UCSD Guardian", "UCSD Guardian", "https://ucsdguardian.org/a"), "2026 California midterm election results");
-  assert.equal(strip("Senate passes the budget - what it means for NASA", "NASA", "https://www.nasa.gov/a"), "Senate passes the budget - what it means for NASA");
-  assert.equal(strip("Lakers beat Celtics - Round Two", "ESPN", "https://www.espn.com/a"), "Lakers beat Celtics - Round Two");
-  assert.equal(strip("Short - CNN", "CNN", "https://cnn.com/a"), "Short - CNN");
-  assert.equal(strip("Markets react as analysts weigh the long-term impact", "BBC", "https://www.bbc.co.uk/a"), "Markets react as analysts weigh the long-term impact");
-});
+  test(`publisher names skip engine labels and fall back to the site, \${version} version`, () => {
+    const name = (sources, url = "https://www.reuters.com/a") => stories.publisherName({ sources }, ENGINES, url);
+    assert.equal(name(["Degoog", "CNBC", "SearXNG:brave.news", "Brave"]), "CNBC");
+    assert.equal(name(["RSS News · NYT > U.S. News", "NYTimes"]), "NYTimes");
+    assert.equal(name(["SearXNG:duckduckgo news", "DuckDuckGo"]), "reuters.com");
+    assert.equal(stories.publisherName({ source: "Axios" }, ENGINES, "https://axios.com/a"), "Axios");
+  });
 
-test("fresh, distinct stories pass with a pictured featured story", () => {
-  const results = [
-    newsResult(0, { image: false }),
-    newsResult(1),
-    newsResult(2, { title: `${HEADLINES[1]}, officials say` }),
-    { ...newsResult(3), url: "https://www.news1.example/2026/11/09/story-1/" },
-    newsResult(4, { day: "2026-10-01" }),
-    newsResult(5),
-    newsResult(6),
-    newsResult(7),
-    newsResult(8, { title: "Ukraine peace talks resume this week in Abu Dhabi" }),
-    { title: "Bad link", url: "javascript:alert(1)", publishedAt: "2026-11-09" },
-    newsResult(9, { title: "Ukraine <script>alert(1)</script> talks" }),
-  ];
-  const picked = plain(pick(results));
-  assert.equal(picked.lead.url, "https://news1.example/2026/11/09/story-1");
-  assert.equal(picked.lead.source, "Paper 1");
-  assert.match(picked.lead.image, /^\/api\/proxy\/image/);
-  assert.equal(picked.lead.dateOnly, true);
-  assert.deepEqual(picked.list.map((story) => story.url), [
-    "https://news0.example/2026/11/09/story-0",
-    "https://news5.example/2026/11/09/story-5",
-    "https://news6.example/2026/11/09/story-6",
-  ]);
-  assert.equal(picked.list[0].thumb, "");
-  assert.equal(picked.list[0].favicon, "/api/proxy/favicon?domain=news0.example&sig=x");
-});
+  test(`publisher tails come off headlines, other tails stay, \${version} version`, () => {
+    const strip = (title, source, url) => stories.stripPublisher(title, source, url);
+    assert.equal(strip("Trump Veers Back Into Claims of Rigged Election - The New York Times", "NYTimes", "https://www.nytimes.com/a"), "Trump Veers Back Into Claims of Rigged Election");
+    assert.equal(strip("Stock Market Today: Dow, S&P Live Updates - Bloomberg", "Bloomberg", "https://www.bloomberg.com/a"), "Stock Market Today: Dow, S&P Live Updates");
+    assert.equal(strip("Bitcoin holds near $75,000 after tech stock rout | Fortune", "fortune.com", "https://fortune.com/a"), "Bitcoin holds near $75,000 after tech stock rout");
+    assert.equal(strip("Mercado Bitcoin begins post-hack reopening — TradingView News", "TradingView", "https://www.tradingview.com/a"), "Mercado Bitcoin begins post-hack reopening");
+    assert.equal(strip("2026 California midterm election results – The UCSD Guardian", "UCSD Guardian", "https://ucsdguardian.org/a"), "2026 California midterm election results");
+    assert.equal(strip("Senate passes the budget - what it means for NASA", "NASA", "https://www.nasa.gov/a"), "Senate passes the budget - what it means for NASA");
+    assert.equal(strip("Lakers beat Celtics - Round Two", "ESPN", "https://www.espn.com/a"), "Lakers beat Celtics - Round Two");
+    assert.equal(strip("Short - CNN", "CNN", "https://cnn.com/a"), "Short - CNN");
+    assert.equal(strip("Markets react as analysts weigh the long-term impact", "BBC", "https://www.bbc.co.uk/a"), "Markets react as analysts weigh the long-term impact");
+  });
 
-test("without a picture to feature, every story goes in the list", () => {
-  const results = Array.from({ length: 6 }, (_, i) => newsResult(i, { image: false }));
-  const picked = plain(pick(results));
-  assert.equal(picked.lead, null);
-  assert.deepEqual(picked.list.map((story) => story.url), results.slice(0, 4).map((result) => result.url));
-});
+  test(`fresh, distinct stories pass with a pictured featured story, \${version} version`, () => {
+    const results = [
+      newsResult(0, { image: false }),
+      newsResult(1),
+      newsResult(2, { title: `${HEADLINES[1]}, officials say` }),
+      { ...newsResult(3), url: "https://www.news1.example/2026/11/09/story-1/" },
+      newsResult(4, { day: "2026-10-01" }),
+      newsResult(5),
+      newsResult(6),
+      newsResult(7),
+      newsResult(8, { title: "Ukraine peace talks resume this week in Abu Dhabi" }),
+      { title: "Bad link", url: "javascript:alert(1)", publishedAt: "2026-11-09" },
+      newsResult(9, { title: "Ukraine <script>alert(1)</script> talks" }),
+    ];
+    const picked = plain(pick(results));
+    assert.equal(picked.lead.url, "https://news1.example/2026/11/09/story-1");
+    assert.equal(picked.lead.source, "Paper 1");
+    assert.match(picked.lead.image, /^\/api\/proxy\/image/);
+    assert.equal(picked.lead.dateOnly, true);
+    assert.deepEqual(picked.list.map((story) => story.url), [
+      "https://news0.example/2026/11/09/story-0",
+      "https://news5.example/2026/11/09/story-5",
+      "https://news6.example/2026/11/09/story-6",
+    ]);
+    assert.equal(picked.list[0].thumb, "");
+    assert.equal(picked.list[0].favicon, "/api/proxy/favicon?domain=news0.example&sig=x");
+  });
 
-test("a featured picture that fails hands the lead to the next pictured story", () => {
-  const picked = pick([newsResult(0), newsResult(1, { image: false }), newsResult(2), newsResult(3), newsResult(4), newsResult(5)]);
-  Object.assign(picked.lead, { image: "", thumb: "" });
-  const again = plain(stories.splitLead(picked.pool));
-  assert.equal(again.lead.url, "https://news2.example/2026/11/09/story-2");
-  assert.deepEqual(again.list.map((story) => story.url), [
-    "https://news0.example/2026/11/09/story-0",
-    "https://news1.example/2026/11/09/story-1",
-    "https://news3.example/2026/11/09/story-3",
-  ]);
-});
+  test(`without a picture to feature, every story goes in the list, \${version} version`, () => {
+    const results = Array.from({ length: 6 }, (_, i) => newsResult(i, { image: false }));
+    const picked = plain(pick(results));
+    assert.equal(picked.lead, null);
+    assert.deepEqual(picked.list.map((story) => story.url), results.slice(0, 4).map((result) => result.url));
+  });
 
-test("evergreen, thin, stale and everyday-word searches stay hidden", () => {
-  const ten = (day = "2026-11-09") => Array.from({ length: 10 }, (_, i) => newsResult(i, { day }));
-  assert.ok(pick(ten()));
+  test(`a featured picture that fails hands the lead to the next pictured story, \${version} version`, () => {
+    const picked = pick([newsResult(0), newsResult(1, { image: false }), newsResult(2), newsResult(3), newsResult(4), newsResult(5)]);
+    Object.assign(picked.lead, { image: "", thumb: "" });
+    const again = plain(stories.splitLead(picked.pool));
+    assert.equal(again.lead.url, "https://news2.example/2026/11/09/story-2");
+    assert.deepEqual(again.list.map((story) => story.url), [
+      "https://news0.example/2026/11/09/story-0",
+      "https://news1.example/2026/11/09/story-1",
+      "https://news3.example/2026/11/09/story-3",
+    ]);
+  });
 
-  // Mostly old coverage at the top: an evergreen topic.
-  const evergreen = ten().map((result, i) => (i < 6 ? { ...result, publishedAt: "2026-09-01" } : result));
-  assert.equal(pick(evergreen), null);
-  // An explicit news search skips the share check but still needs three.
-  assert.ok(pick(evergreen, { explicit: true }));
-  assert.equal(pick(ten("2026-09-01"), { explicit: true }), null);
-  // Fewer than six results cannot show that the topic is fresh.
-  assert.equal(pick(ten().slice(0, 5)), null);
-  assert.ok(pick(ten().slice(0, 5), { explicit: true }));
-  assert.equal(pick(ten().slice(0, 2), { explicit: true }), null);
+  test(`evergreen, thin, stale and everyday-word searches stay hidden, \${version} version`, () => {
+    const ten = (day = "2026-11-09") => Array.from({ length: 10 }, (_, i) => newsResult(i, { day }));
+    assert.ok(pick(ten()));
 
-  // One word must read as a name mid-sentence ("NASA"), not an everyday word.
-  const titled = (word) => HEADLINES.slice(0, 10).map((headline, i) => newsResult(i, {
-    title: `${headline} as ${word} watchers react`,
-  }));
-  assert.ok(pick(titled("NASA"), { query: "nasa" }));
-  assert.equal(pick(titled("coffee"), { query: "coffee" }), null);
-  assert.equal(pick([], { explicit: true }), null);
-  assert.equal(pick(null, { explicit: true }), null);
-});
+    // Mostly old coverage at the top: an evergreen topic.
+    const evergreen = ten().map((result, i) => (i < 6 ? { ...result, publishedAt: "2026-09-01" } : result));
+    assert.equal(pick(evergreen), null);
+    // An explicit news search skips the share check but still needs three.
+    assert.ok(pick(evergreen, { explicit: true }));
+    assert.equal(pick(ten("2026-09-01"), { explicit: true }), null);
+    // Fewer than six results cannot show that the topic is fresh.
+    assert.equal(pick(ten().slice(0, 5)), null);
+    assert.ok(pick(ten().slice(0, 5), { explicit: true }));
+    assert.equal(pick(ten().slice(0, 2), { explicit: true }), null);
 
-test("a question shows stories only when its own news is fresh", () => {
-  const OLD = "2026-09-01";
-  const results = (titles) => titles.map(([title, day], i) => newsResult(i, { title, day }));
-  const ask = (list, query) => pick(list, { query, question: true });
+    // One word must read as a name mid-sentence ("NASA"), not an everyday word.
+    const titled = (word) => HEADLINES.slice(0, 10).map((headline, i) => newsResult(i, {
+      title: `${headline} as ${word} watchers react`,
+    }));
+    assert.ok(pick(titled("NASA"), { query: "nasa" }));
+    assert.equal(pick(titled("coffee"), { query: "coffee" }), null);
+    assert.equal(pick([], { explicit: true }), null);
+    assert.equal(pick(null, { explicit: true }), null);
+  });
 
-  // Today's outage reports echo the question, though older news fills the rest.
-  const outage = results([
-    ["Is Microsoft Outlook down? What we know now"],
-    ["Microsoft Outlook is still down for thousands"],
-    ["Outlook down: Microsoft investigates email outage"],
-    ["Why is Outlook down? Company traces the fault"],
-    [HEADLINES[0]], [HEADLINES[1]],
-    [HEADLINES[2], OLD], [HEADLINES[3], OLD], [HEADLINES[4], OLD], [HEADLINES[5], OLD],
-  ]);
-  assert.ok(ask(outage, "is outlook down"));
+  test(`a question shows stories only when its own news is fresh, \${version} version`, () => {
+    const OLD = "2026-09-01";
+    const results = (titles) => titles.map(([title, day], i) => newsResult(i, { title, day }));
+    const ask = (list, query) => pick(list, { query, question: true });
 
-  // Fresh coffee news, but every headline that asks the question is old.
-  const coffee = results([
-    [HEADLINES[0]], [HEADLINES[1]], [HEADLINES[2]], [HEADLINES[3]], [HEADLINES[4]],
-    ["Is coffee bad for you? What the research says", OLD],
-    ["Coffee and your heart: is it bad for you", OLD],
-    ["Is drinking coffee bad for you, doctors explain", OLD],
-    ["Is Coffee Good or Bad for You?", OLD],
-    ["Five myths about whether coffee is bad", OLD],
-  ]);
-  assert.ok(pick(coffee, { query: "is coffee bad for you" }));
-  assert.equal(ask(coffee, "is coffee bad for you"), null);
+    // Today's outage reports echo the question, though older news fills the rest.
+    const outage = results([
+      ["Is Microsoft Outlook down? What we know now"],
+      ["Microsoft Outlook is still down for thousands"],
+      ["Outlook down: Microsoft investigates email outage"],
+      ["Why is Outlook down? Company traces the fault"],
+      [HEADLINES[0]], [HEADLINES[1]],
+      [HEADLINES[2], OLD], [HEADLINES[3], OLD], [HEADLINES[4], OLD], [HEADLINES[5], OLD],
+    ]);
+    assert.ok(ask(outage, "is outlook down"));
 
-  // One topic word asks for a definition, however fresh its news.
-  const fresh = HEADLINES.slice(0, 10).map((title) => [title]);
-  assert.equal(ask(results(fresh), "what is inflation"), null);
-  // Overwhelmingly fresh news carries a long question its headlines reword.
-  assert.ok(ask(results(fresh), "what did the envoy say about the summit"));
-});
+    // Fresh coffee news, but every headline that asks the question is old.
+    const coffee = results([
+      [HEADLINES[0]], [HEADLINES[1]], [HEADLINES[2]], [HEADLINES[3]], [HEADLINES[4]],
+      ["Is coffee bad for you? What the research says", OLD],
+      ["Coffee and your heart: is it bad for you", OLD],
+      ["Is drinking coffee bad for you, doctors explain", OLD],
+      ["Is Coffee Good or Bad for You?", OLD],
+      ["Five myths about whether coffee is bad", OLD],
+    ]);
+    assert.ok(pick(coffee, { query: "is coffee bad for you" }));
+    assert.equal(ask(coffee, "is coffee bad for you"), null);
 
-test("question words match their other forms but not longer words", () => {
-  assert.equal(stories.sameWord("win", "winning"), true);
-  assert.equal(stories.sameWord("wins", "win"), true);
-  assert.equal(stories.sameWord("impeached", "impeachment"), true);
-  assert.equal(stories.sameWord("down", "download"), false);
-  assert.equal(stories.sameWord("win", "window"), false);
-  assert.equal(stories.sameWord("ai", "air"), false);
-});
+    // One topic word asks for a definition, however fresh its news.
+    const fresh = HEADLINES.slice(0, 10).map((title) => [title]);
+    assert.equal(ask(results(fresh), "what is inflation"), null);
+    // Overwhelmingly fresh news carries a long question its headlines reword.
+    assert.ok(ask(results(fresh), "what did the envoy say about the summit"));
+  });
 
-test("name detection and duplicate titles match the old feed rules", () => {
-  const story = (title) => ({ title });
-  assert.equal(stories.looksLikeName("nasa", [
-    story("Astronaut applications open as NASA expands crew"),
-    story("Why NASA picked a new lander"),
-    story("NASA Is Looking for Astronauts to Live on the Moon"),
-  ]), true);
-  assert.equal(stories.looksLikeName("coffee", [
-    story("Why your coffee costs more this year"),
-    story("New shop brings coffee and pastries to Main Street"),
-  ]), false);
-  assert.equal(stories.similarTitles("Taylor Swift attends Chiefs game", "Swift attends the Chiefs game again"), true);
-  assert.equal(stories.similarTitles("Taylor Swift attends Chiefs game", "Knicks guard apologizes to fans"), false);
-  const ranked = [1, 2, 3, 400, 900, 3000].map((hours) => ({ published: NOW - hours * HOUR }));
-  assert.equal(stories.freshShare(ranked, NOW, WINDOW), 0.5);
-  assert.equal(stories.freshShare([], NOW, WINDOW), 0);
-});
+  test(`question words match their other forms but not longer words, \${version} version`, () => {
+    assert.equal(stories.sameWord("win", "winning"), true);
+    assert.equal(stories.sameWord("wins", "win"), true);
+    assert.equal(stories.sameWord("impeached", "impeachment"), true);
+    assert.equal(stories.sameWord("down", "download"), false);
+    assert.equal(stories.sameWord("win", "window"), false);
+    assert.equal(stories.sameWord("ai", "air"), false);
+  });
 
-test("relative times follow the page locale in whole days for dates", () => {
-  const day = (value) => ({ published: stories.publishedTime(value, NOW), dateOnly: true });
-  assert.equal(stories.relativeTime(day("2026-11-09"), NOW, "en-US"), "Today");
-  assert.equal(stories.relativeTime(day("2026-11-08"), NOW, "en-US"), "Yesterday");
-  assert.equal(stories.relativeTime(day("2026-11-06"), NOW, "en-US"), "3 days ago");
-  assert.equal(stories.relativeTime(day("2026-11-08"), NOW, "de-DE"), "Gestern");
-  assert.equal(stories.relativeTime({ published: NOW - 3 * HOUR, dateOnly: false }, NOW, "en-US"), "3 hours ago");
-  assert.equal(stories.relativeTime({ published: NOW - 5 * 60_000, dateOnly: false }, NOW, "de-DE"), "Vor 5 Minuten");
-  // An invalid tag falls back to the browser's locale instead of throwing.
-  assert.match(stories.relativeTime({ published: NOW - 3 * HOUR, dateOnly: false }, NOW, "not a locale!"), /3/);
-});
+  test(`name detection and duplicate titles match the old feed rules, \${version} version`, () => {
+    const story = (title) => ({ title });
+    assert.equal(stories.looksLikeName("nasa", [
+      story("Astronaut applications open as NASA expands crew"),
+      story("Why NASA picked a new lander"),
+      story("NASA Is Looking for Astronauts to Live on the Moon"),
+    ]), true);
+    assert.equal(stories.looksLikeName("coffee", [
+      story("Why your coffee costs more this year"),
+      story("New shop brings coffee and pastries to Main Street"),
+    ]), false);
+    assert.equal(stories.similarTitles("Taylor Swift attends Chiefs game", "Swift attends the Chiefs game again"), true);
+    assert.equal(stories.similarTitles("Taylor Swift attends Chiefs game", "Knicks guard apologizes to fans"), false);
+    const ranked = [1, 2, 3, 400, 900, 3000].map((hours) => ({ published: NOW - hours * HOUR }));
+    assert.equal(stories.freshShare(ranked, NOW, WINDOW), 0.5);
+    assert.equal(stories.freshShare([], NOW, WINDOW), 0);
+  });
+
+  test(`relative times follow the page locale in whole days for dates, \${version} version`, () => {
+    const day = (value) => ({ published: stories.publishedTime(value, NOW), dateOnly: true });
+    assert.equal(stories.relativeTime(day("2026-11-09"), NOW, "en-US"), "Today");
+    assert.equal(stories.relativeTime(day("2026-11-08"), NOW, "en-US"), "Yesterday");
+    assert.equal(stories.relativeTime(day("2026-11-06"), NOW, "en-US"), "3 days ago");
+    assert.equal(stories.relativeTime(day("2026-11-08"), NOW, "de-DE"), "Gestern");
+    assert.equal(stories.relativeTime({ published: NOW - 3 * HOUR, dateOnly: false }, NOW, "en-US"), "3 hours ago");
+    assert.equal(stories.relativeTime({ published: NOW - 5 * 60_000, dateOnly: false }, NOW, "de-DE"), "Vor 5 Minuten");
+    // An invalid tag falls back to the browser's locale instead of throwing.
+    assert.match(stories.relativeTime({ published: NOW - 3 * HOUR, dateOnly: false }, NOW, "not a locale!"), /3/);
+  });
+}
 
 test("the runtime stays same-origin, caches per query and loads its own styles", () => {
   assert.match(runtime, /fetch\(`\$\{basePath\(\)\}\/api\/search`/);
