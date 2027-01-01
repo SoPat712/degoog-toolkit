@@ -1,0 +1,5 @@
+/* The notice keeps the page's text size and line height. */
+[data-ext] {
+  font-size: inherit;
+  line-height: inherit;
+}
