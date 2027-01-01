@@ -23,7 +23,7 @@ It knows foods, not brands: "yogurt" works, a certain maker's yogurt doesn't.
 
 All the elements. Press one to read about it, look for one by name, or slide the temperature to see what melts.
 
-![The periodic table with hydrogen opened](../../plugins/periodic-table/screenshots/1.png)
+![The periodic table with hydrogen opened](../../plugins/periodic-table/screenshots/1.webp)
 
 - `periodic table`
 - `element gold`
@@ -72,7 +72,7 @@ There is nothing to set.
 
 Measures how fast your internet connection is, with a choice of servers around the world.
 
-![The speed test gauge with the download speed, upload speed and latency](../../plugins/speedtest/screenshots/1.png)
+![The speed test gauge with the download speed, upload speed and latency](../../plugins/speedtest/screenshots/1.webp)
 
 - `speed test`
 - `how fast is my internet`

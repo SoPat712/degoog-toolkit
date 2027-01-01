@@ -40,7 +40,7 @@ Elsewhere the radar link goes to `windy.com`, and only if you follow it.
 
 Shops, restaurants and sights near you or near any place you name, with opening hours, phone numbers, directions and a map.
 
-![A list of coffee shops beside a map with numbered pins](../../plugins/osm-slot/screenshots/1.png)
+![A list of coffee shops beside a map with numbered pins](../../plugins/osm-slot/screenshots/1.webp)
 
 This one needs a free [HERE key](../keys.md#here-for-places), and a point on the map that counts as "near me".
 

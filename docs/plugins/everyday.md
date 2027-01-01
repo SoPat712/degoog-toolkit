@@ -24,7 +24,7 @@ The only setting is **Enabled**, which turns the card on and off.
 
 Length, weight, volume, temperature, storage, data rates and much more. Press one of the small tiles to switch to that unit, or press the card's header to fold it down to one line. Your browser remembers which you prefer.
 
-![12 feet converted to 144 inches](../../plugins/unit-slot/screenshots/1.png)
+![12 feet converted to 144 inches](../../plugins/unit-slot/screenshots/1.webp)
 
 - `25.4 oz to ml`
 - `how many feet in a mile`
@@ -42,7 +42,7 @@ There is nothing to set.
 
 Converts money, Bitcoin and Ether, with a chart of the rate over time.
 
-![12 euros in Japanese yen, with a chart of the rate](../../plugins/currency-slot/screenshots/1.png)
+![12 euros in Japanese yen, with a chart of the rate](../../plugins/currency-slot/screenshots/1.webp)
 
 - `100 usd to eur`
 - `how much is 50 euros in dollars`
@@ -113,7 +113,7 @@ Keep the page open while it runs. If you close the tab, the timer is gone.
 
 Counts the days to a date or a holiday, or since one. It knows public holidays and festivals for more than 200 countries, without looking anything up online.
 
-![The time since Christmas 2024, counted in days, weeks and months](../../plugins/until/screenshots/1.png)
+![The time since Christmas 2024, counted in days, weeks and months](../../plugins/until/screenshots/1.webp)
 
 - `when is easter`
 - `days until june 3`

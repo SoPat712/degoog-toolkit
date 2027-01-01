@@ -144,11 +144,15 @@ function render(lines, page) {
 function pictureSize(file) {
   const data = readFileSync(file);
   if (data.toString("latin1", 1, 4) === "PNG") return [data.readUInt32BE(16), data.readUInt32BE(20)];
+  // WebP, with and without see-through parts.
+  const webp = data.toString("latin1", 8, 12) === "WEBP" && data.toString("latin1", 12, 16);
+  if (webp === "VP8X") return [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1];
+  if (webp === "VP8 ") return [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff];
   for (let at = 2; data[at] === 0xff; at += 2 + data.readUInt16BE(at + 2)) {
     const isFrame = data[at + 1] >= 0xc0 && data[at + 1] <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(data[at + 1]);
     if (isFrame) return [data.readUInt16BE(at + 7), data.readUInt16BE(at + 5)];
   }
-  throw new Error(`${file} is neither a PNG nor a JPEG picture`);
+  throw new Error(`${file} is not a PNG, WebP or JPEG picture`);
 }
 
 /** docs/plugins/words.md is served at plugins/words/, docs/README.md at the top. */

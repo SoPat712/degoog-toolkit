@@ -4,7 +4,7 @@
 
 Films, series and the people in them: story, cast, seasons, trailers and ratings, with links to open the title on IMDb, Letterboxd or your own Jellyfin.
 
-![A series page with its poster, ratings, seasons and cast](../../plugins/tmdb/screenshots/1.png)
+![A series page with its poster, ratings, seasons and cast](../../plugins/tmdb/screenshots/1.webp)
 
 This one needs a free [TMDB key](../keys.md#tmdb-for-films-and-series).
 
@@ -51,7 +51,7 @@ There is nothing to set.
 
 What a book is about, its rating, who wrote it, what else they wrote, and where to read it.
 
-![A book with its cover, author, editions and subjects](../../plugins/books/screenshots/1.png)
+![A book with its cover, author, editions and subjects](../../plugins/books/screenshots/1.webp)
 
 - `book dune`
 - `books by ursula le guin`

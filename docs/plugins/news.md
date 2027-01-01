@@ -6,7 +6,7 @@ None of these needs a key.
 
 Live scores, the next game, results and standings for American football (NFL), basketball (NBA), baseball (MLB), ice hockey (NHL) and soccer. Scores refresh while a game is on. Add "roster", "squad" or "players" to a team to see who is in it.
 
-![A World Cup match with both teams' recent games, and the other matches beside it](../../plugins/sports-slot/screenshots/1.png)
+![A World Cup match with both teams' recent games, and the other matches beside it](../../plugins/sports-slot/screenshots/1.webp)
 
 - `lakers`
 - `when do the lakers play`
@@ -47,7 +47,7 @@ The price of a share, how it moved today, and a chart for one day, five years or
 
 Fresh headlines for searches about something in the news. It uses the news engines you have installed, so it needs at least one, such as [SearXNG News](../engines.md#searxng). It stays away unless it finds at least three recent stories.
 
-![A large story about election results with more headlines beside it](../../plugins/top-stories/screenshots/1.png)
+![A large story about election results with more headlines beside it](../../plugins/top-stories/screenshots/1.webp)
 
 - `election results`
 - `nasa`
@@ -65,7 +65,7 @@ Fresh headlines for searches about something in the news. It uses the news engin
 
 A row of pictures or videos above the results when that is what you are after. It needs an image engine and a video engine.
 
-![A row of cat pictures and a row of cat videos above the results](../../plugins/media-strips/screenshots/1.png)
+![A row of cat pictures and a row of cat videos above the results](../../plugins/media-strips/screenshots/1.webp)
 
 - `cat pictures`
 - `eiffel tower photos`
