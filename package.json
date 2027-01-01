@@ -7,6 +7,7 @@
     "test:node": "node scripts/verify-repository.mjs",
     "test:bun": "bun scripts/verify-repository.mjs",
     "test:browser": "node scripts/run-browser-checks.mjs",
+    "test:degoog": "node scripts/check-real-degoog.mjs",
     "build:themes": "node scripts/build-themes.mjs",
     "try": "node scripts/try-search.mjs"
   },

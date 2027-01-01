@@ -33,8 +33,12 @@ step is for the themes' compact files, which are committed (see "Build and test"
   `webkit` (Safari's) or `firefox`. They import `playwright`, or the module path in `PLAYWRIGHT_MODULE`, and read
   degoog's own styles from a checkout of https://github.com/degoog-org/degoog at `source/degoog`. `DEGOOG_CORE_CSS`
   can point them at a stylesheet saved from a running instance instead.
+- `npm run test:degoog` installs everything into a real degoog and opens it: every example search of the guides, and each
+  plugin in degoog's own look and both themes. It needs Bun, and `DEGOOG_DIR` pointing at a checkout of degoog with
+  `bun install` and `bun run build` done (`source/degoog` if unset). Nothing it does reaches the internet. `--save` and
+  `--compare` show what a newer degoog does differently; the script's header lists the options.
 - A new card that needs no outside service belongs in the list in `scripts/check-cards-devices-browser.mjs`.
-- GitHub runs `npm test` and the browser checks in all three engines on every push to `main` or `develop` and on
+- GitHub runs `npm test`, the browser checks in all three engines and the real degoog check on every push to `main` or `develop` and on
   every pull request (`.github/workflows/test.yml`).
 - `npm run build:themes` rebuilds the files the themes ship to browsers (`style.min.css`, `phone.min.css` and
   `scripts/page.min.js`) from the readable ones. Run it after changing a theme's styles or scripts and commit both;
@@ -97,7 +101,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
 
 Nothing tied to one machine or person lives in the repository. API keys and server addresses are plugin settings
 that each instance enters in Settings; never give them defaults in code. The browser checks read
-`PLAYWRIGHT_BROWSER`, `PLAYWRIGHT_MODULE`, `DEGOOG_CORE_CSS`, `UNIT_THEME` and `UNIT_SCREENSHOT_DIR` from the environment.
+`PLAYWRIGHT_BROWSER`, `PLAYWRIGHT_MODULE`, `DEGOOG_CORE_CSS`, `UNIT_THEME` and `UNIT_SCREENSHOT_DIR` from the
+environment; the real degoog check also reads `DEGOOG_DIR`, `BUN`, `DEGOOG_CHECK_ANSWERS` and `DEGOOG_CHECK_LIVE`.
 
 ## Commits and privacy
 
