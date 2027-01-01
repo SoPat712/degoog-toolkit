@@ -1,9 +1,8 @@
-import { pickSearch, readSearchPhrases } from "../search-phrases.ts";
+import { asksToPlay, loadPhrases, parseSolitaireQuery } from "../asks-to-play.ts";
 
 let template = "";
 let enabled = true;
 let drawCount = "1";
-let inOtherLanguages = () => [];
 
 const settingsSchema = [
   {
@@ -23,20 +22,7 @@ const settingsSchema = [
   },
 ];
 
-// Exact game queries only, so "solitaire ring" or "klondike gold rush" stay
-// ordinary searches.
-const SOLITAIRE_QUERY =
-  /^(?:!(?:solitaire|klondike)|(?:(?:play|jugar(?:\s+al)?|jouer\s+au)\s+(?:(?:a|the)\s+game\s+of\s+)?)?(?:klondike(?:\s+solitaire)?|solitaire(?:\s+klondike)?)(?:\s+game)?|jugar\s+(?:al\s+)?solitario(?:\s+klondike)?)[?!.,;:]*$/i;
-
-export function parseSolitaireQuery(query) {
-  const text = String(query || "").trim().replace(/\s+/g, " ").replace(/^(?:google|free)\s+|\s+online$/gi, "");
-  return SOLITAIRE_QUERY.test(text);
-}
-
-// Without a word of another language it is an English search, which the parser above has turned down.
-const ALSO_ENGLISH_RX = /^(?:(?:solitaires?|klondike|cards?|play|games?|classic|original|simple|mini|retro|digital|virtual|online|free|internet|google|windows|xp|microsoft|nokia|mobile|computer|pc|laptop|tablet|app|start|tour|in|a|on|no|\d+)(?:[\s?!.,;:]+|$))+$/i;
-const readings = (typed) => (ALSO_ENGLISH_RX.test(typed.trim()) ? [] : inOtherLanguages(typed));
-const isSolitaireSearch = (query) => Boolean(pickSearch(query, readings, parseSolitaireQuery));
+export { parseSolitaireQuery };
 
 export const slot = {
   id: "solitaire",
@@ -52,7 +38,7 @@ export const slot = {
     if (!template && typeof ctx?.readFile === "function") {
       template = await ctx.readFile("template.html");
     }
-    inOtherLanguages = await readSearchPhrases(ctx);
+    await loadPhrases(ctx);
   },
 
   configure(settings) {
@@ -61,12 +47,12 @@ export const slot = {
   },
 
   trigger(query) {
-    return enabled && isSolitaireSearch(query);
+    return enabled && asksToPlay(query);
   },
 
   async execute(query, context) {
     if (context?.tab && context.tab !== "all") return { title: "", html: "" };
-    if (!enabled || !isSolitaireSearch(query)) return { title: "", html: "" };
+    if (!enabled || !asksToPlay(query)) return { title: "", html: "" };
     return {
       title: "",
       html: (template || "").replaceAll("{{draw_count}}", drawCount),
