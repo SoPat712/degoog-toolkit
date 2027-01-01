@@ -102,6 +102,8 @@ function leave(el) {
 // A broken tile gives way to a spare; with none left and too few tiles the
 // strip goes. A video keeps its card on the plain thumbnail background.
 function replaceBroken(item, kind, { el, state }) {
+  // Pictures of a strip that is gone can still fail.
+  if (!el.isConnected) return;
   if (kind === "videos") {
     state.items = state.items.map((each) => (each === item ? { ...item, thumb: "" } : each));
     return;
