@@ -5,11 +5,14 @@
 //   DEGOOG_DIR=source/degoog npm run test:degoog
 //   ... -- --save today.json       writes down what every plugin answered
 //   ... -- --compare today.json    and fails on anything another degoog does differently
-//   ... -- --part answers          only asks the server, --part pages only opens the browser
+//   ... -- --part answers          only asks the server, --part pages only opens every page,
+//                                  --part cards only compares the two versions of a plugin
 //
 // A plugin with an index.jsx has two versions in one folder. degoog 1.4 shows the new one
 // in its own look and the old one in a theme that isn't marked as new, so both are asked
 // every example search, and have to say the same, look the same and do the same when used.
+// The same goes for our themes that show new versions. --look degoog, LiterallyGoogle or
+// LiterallyApple compares in one look only, so the three can run side by side.
 // --only music,books checks just those plugins, --pictures folder keeps what looks different.
 //
 // DEGOOG_DIR is a checkout of degoog with `bun install` and `bun run build` done.
@@ -31,10 +34,13 @@ const option = (name) => {
   return at < 0 ? null : process.argv[at + 1];
 };
 const [saveTo, compareWith, part] = [option("--save"), option("--compare"), option("--part")];
+const does = (name) => !part || part === name;
 const STORE = "sopat712-degoog-toolkit-";
 const only = option("--only")?.split(",");
 // A theme without anything in it: degoog's own look, with the old version of every plugin.
 const OLD_LOOK = "old-look-theme";
+// degoog renames a theme folder that doesn't end in "-theme".
+const beforeOf = (folder) => `before-${folder}-theme`;
 const WIDTHS = [1280, 390];
 const AT_ONCE = 6;
 const store = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
@@ -89,6 +95,14 @@ async function fillDataFolder(data) {
   }
   await mkdir(join(data, "themes", OLD_LOOK));
   await writeFile(join(data, "themes", OLD_LOOK, "theme.json"), '{ "name": "Old look" }');
+  // Each of our themes that shows new versions, once more the way it was: with the old ones.
+  for (const item of store.themes) {
+    const from = join(data, "themes", STORE + folderOf(item));
+    const { toolkit, ...settings } = JSON.parse(await readFile(join(from, "theme.json"), "utf8"));
+    if (!toolkit) continue;
+    await cp(from, join(data, "themes", beforeOf(folderOf(item))), { recursive: true });
+    await writeFile(join(data, "themes", beforeOf(folderOf(item)), "theme.json"), JSON.stringify({ ...settings, name: `${settings.name} before` }));
+  }
   await mkdir(join(data, "engines/check"));
   await writeFile(join(data, "engines/check/index.js"), ENGINE);
   // Only the made-up engine answers searches; ours are there to be loaded.
@@ -329,7 +343,8 @@ async function viewsOf(site, pages) {
     const row = plugins.find(({ id, settingsSchema }) => id.startsWith(`${STORE}${page.folder}`) && settingsSchema?.some(({ key }) => key === "slotPosition"));
     const places = row?.settingsSchema.find(({ key }) => key === "slotPosition").options ?? [];
     places.filter((place) => place !== row.settings.slotPosition).forEach((place, at) => {
-      (rounds[at + 1] ??= []).push({ ...page, width: WIDTHS[0], locale: "en-US", place, row: row.id });
+      const view = { ...page, locale: "en-US", place, row: row.id, usual: row.settings.slotPosition };
+      (rounds[at + 1] ??= []).push(...WIDTHS.map((width) => ({ ...view, width })));
     });
   }
   return rounds;
@@ -337,13 +352,13 @@ async function viewsOf(site, pages) {
 
 const viewName = ({ folder, query, width, locale, place }) => `${folder} "${query}" (${[`${width}px`, locale !== "en-US" && locale, place].filter(Boolean).join(", ")})`;
 
-async function compareCards(browser, site, pages) {
+// `ids` are one theme twice: [with the new versions, with the old ones].
+async function compareCards(browser, site, pages, { name: look, ids, rounds }) {
   const seen = new Map();
-  const rounds = await viewsOf(site, pages);
   const views = rounds.flat();
   for (const round of rounds) {
     for (const { row, place } of round) if (place) await json(`${site}/api/extensions/${row}/settings`, { slotPosition: place });
-    for (const id of [null, OLD_LOOK]) {
+    for (const id of ids) {
       await json(`${site}/api/theme/active`, { id });
       await inTurns(round, async (view) => {
         const { steps, root } = await useCard(browser, site, view);
@@ -351,6 +366,7 @@ async function compareCards(browser, site, pages) {
         view.root = root;
       });
     }
+    for (const { row, usual } of round) if (usual) await json(`${site}/api/extensions/${row}/settings`, { slotPosition: usual });
   }
   const keep = option("--pictures");
   if (keep) await mkdir(keep, { recursive: true });
@@ -358,29 +374,29 @@ async function compareCards(browser, site, pages) {
   let presses = 0;
   const judge = await browser.newPage();
   for (const view of views) {
-    const name = viewName(view);
-    const [now, before] = [null, OLD_LOOK].map((id) => seen.get(`${name} ${id}`));
-    if (!now.length && !before.length) changes.push(`${name}: no card in either version`);
-    else if (!now.length || !before.length) problems.push(`${name}: only the ${now.length ? "new" : "old"} version has a card on the page`);
+    const [now, before] = ids.map((id) => seen.get(`${viewName(view)} ${id}`));
+    const where = `${look}: ${viewName(view)}`;
+    if (!now.length && !before.length) changes.push(`${where}: no card in either version`);
+    else if (!now.length || !before.length) problems.push(`${where}: only the ${now.length ? "new" : "old"} version has a card on the page`);
     if (!now.length || !before.length) continue;
     presses += now.length - 1;
     for (const [at, step] of before.entries()) {
       const mine = now[at];
-      const where = `${name}, after ${step.after}`;
+      const then = `${where}, after ${step.after}`;
       if (!mine || mine.after !== step.after) {
-        problems.push(`${where}: the new version has ${mine ? `"${mine.after}"` : "nothing"} to press there`);
+        problems.push(`${then}: the new version has ${mine ? `"${mine.after}"` : "nothing"} to press there`);
         break;
       }
       const found = mine.text !== step.text ? [problems, `says "${difference(mine.text, step.text)}", the old one "${difference(step.text, mine.text)}"`]
         : size(mine) !== size(step) ? [problems, `the card is ${size(mine)}, the old one is ${size(step)}`]
         : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
       if (!found) continue;
-      found[0].push(`${where}: ${found[1]}`);
-      if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${name} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
+      found[0].push(`${then}: ${found[1]}`);
+      if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${where} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
       break;
     }
   }
-  console.log(`${views.length} views of ${pages.length} cards used the same way in both versions: ${presses} presses.`);
+  console.log(`${look}: ${views.length} views of ${pages.length} cards used the same way in both versions: ${presses} presses.`);
   await json(`${site}/api/theme/active`, { id: null });
 }
 
@@ -393,6 +409,8 @@ const difference = (text, other) => {
 
 // Cards arrive one by one, and some keep asking for news, so the network never rests.
 const settle = async (page) => {
+  // On a busy computer a card can take longer than half a second to start its own script.
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   let [before, calm] = ["", 0];
   for (let tries = 0; tries < 50 && calm < 5; tries++) {
     const now = JSON.stringify(await page.evaluate(readPanels));
@@ -442,13 +460,13 @@ function compare(before, now) {
       differences.push(`Settings, ${id}: ${JSON.stringify(before.rows[id])} is now ${JSON.stringify(now.rows[id])}`);
     }
   }
-  for (const query of part === "pages" ? [] : both("answers")) {
+  for (const query of does("answers") ? both("answers") : []) {
     const [was, is] = [before.answers[query] ?? {}, now.answers[query] ?? {}];
     for (const id of new Set([...Object.keys(was), ...Object.keys(is)])) {
       if (was[id] !== is[id]) differences.push(`"${query}", ${id}:\n    was ${(was[id] ?? "nothing").slice(0, 160)}\n    is  ${(is[id] ?? "nothing").slice(0, 160)}`);
     }
   }
-  for (const place of part === "answers" ? [] : both("looks")) {
+  for (const place of does("pages") ? both("looks") : []) {
     const [was, is] = [before.looks[place] ?? [], now.looks[place] ?? []];
     for (const id of new Set([...was, ...is].map((panel) => panel.id))) {
       const [old, fresh] = [was, is].map((list) => list.find((panel) => panel.id === id));
@@ -464,7 +482,7 @@ function compare(before, now) {
 const data = await mkdtemp(join(tmpdir(), "degoog-check-"));
 await fillDataFolder(data);
 const running = await start(data);
-const browser = part === "answers" ? null : await (await import("./browser-engine.mjs")).launchBrowser();
+const browser = !does("pages") && !does("cards") ? null : await (await import("./browser-engine.mjs")).launchBrowser();
 const report = { rows: {}, answers: {}, looks: {} };
 try {
   const { site } = running;
@@ -482,7 +500,7 @@ try {
   }
 
   const searches = [...guides].flatMap(([folder, guide]) => guide.searches.map((query) => ({ folder, query, guide })));
-  if (part !== "pages") await inTurns(searches, async ({ folder, query, guide }) => {
+  if (does("answers")) await inTurns(searches, async ({ folder, query, guide }) => {
     fresh.set(query, new Set());
     const answer = await askServer(site, query, fresh.get(query)).catch((error) => ({ failed: error.message }));
     report.answers[query] = answer;
@@ -492,9 +510,9 @@ try {
     }
   });
 
-  if (part !== "pages" && moved.size) await compareVersions(site, searches);
+  if (does("answers") && moved.size) await compareVersions(site, searches);
 
-  if (part !== "answers") {
+  if (does("pages")) {
     const { themes } = await json(`${site}/api/themes`);
     const first = [...guides].filter(([, guide]) => guide.searches.length).map(([folder, guide]) => ({ folder, query: guide.searches[0] }));
     const looks = [{ id: null, name: "degoog" }, ...themes.filter((theme) => ours(theme.id))];
@@ -511,8 +529,20 @@ try {
     }
   }
 
-  if (part !== "answers" && moved.size) {
-    await compareCards(browser, site, searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!")));
+  if (does("cards") && moved.size) {
+    const pages = searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!"));
+    const rounds = await viewsOf(site, pages);
+    const { themes } = await json(`${site}/api/themes`);
+    const looks = [{ name: "degoog", ids: [null, OLD_LOOK], rounds }];
+    for (const item of store.themes) {
+      const ids = [`${STORE}${folderOf(item)}-theme`, beforeOf(folderOf(item))];
+      // A theme changes how a card looks, not what it does in another language.
+      const themed = rounds.map((round) => round.filter(({ locale }) => locale === "en-US"));
+      if (themes.some(({ id }) => id === ids[1])) looks.push({ name: item.name, ids, rounds: themed });
+    }
+    const wanted = option("--look");
+    assert(!wanted || looks.some(({ name }) => name === wanted), `no look called ${wanted}`);
+    for (const each of looks) if (!wanted || each.name === wanted) await compareCards(browser, site, pages, each);
   }
 
   const complaints = running.log.join("").split("\n").filter((line) => /Failed to load|TypeError|ReferenceError|SyntaxError/.test(line) && !/ECONNREFUSED/.test(line));
