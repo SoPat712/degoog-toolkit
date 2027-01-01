@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { ELEMENTS, findElement } from "./elements.client.js";
 import { slot } from "./index.js";
+import { elementIn } from "./which-element.ts";
 
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
+const STYLES = ["style.css", "index.css"];
 
 test("HTML tag names and ambiguous bare symbols do not open the table", () => {
   for (const query of ["li element", "br element", "LI element", "b element", "p element", "th element", "u element", "Es", "es", "He", "In", "C"]) {
@@ -20,6 +23,15 @@ test("both spellings of element 13 open on it", async () => {
     assert.equal(slot.trigger(query), true, query);
     assert.equal((await slot.execute(query, {})).html, "[aluminium]", query);
   }
+});
+
+test("the card knows every element that a search can name", () => {
+  for (const element of ELEMENTS) {
+    for (const query of [`element ${element.name}`, `atomic mass of ${element.symbol}`, `atomic number ${element.number}`]) {
+      assert.equal(findElement(elementIn(query)), element, query);
+    }
+  }
+  assert.equal(findElement(elementIn("periodic table")), undefined);
 });
 
 test("things named after the periodic table are not the table", () => {
@@ -48,41 +60,50 @@ test("questions about a property the card shows open the table", async () => {
   slot.init({ template: '<div data-default-element="{{default_element}}"></div>' });
   const { html } = await slot.execute("atomic mass of carbon", {});
   assert.match(html, /data-default-element="carbon"/);
+  // The styles of the short version on a phone read it in both versions.
+  assert.match(await read("card.client.jsx"), /data-default-element=\{asked\}/);
 });
 
 test("narrow cells drop element names and the phone sheet uses plain rows", async () => {
-  const [css, template] = await Promise.all([read("style.css"), read("template.html")]);
-  assert.match(css, /@container pt-table \(max-width: 1220px\) \{\s*\.pt-element-name \{\s*display: none;/);
-  assert.match(css, /\.pt-placeholder-cell \.pt-element-sym \{[^}]*white-space: nowrap/);
+  const [template, ...styles] = await Promise.all(["template.html", ...STYLES].map(read));
+  for (const css of styles) {
+    assert.match(css, /@container pt-table \(max-width: 1220px\) \{\s*\.pt-element-name \{\s*display: none;/);
+    assert.match(css, /\.pt-placeholder-cell \.pt-element-sym \{[^}]*white-space: nowrap/);
+  }
   assert.doesNotMatch(template, /class="pt-info-label">[^<]*:<\/span>/);
 });
 
 test("element categories and states use plugin-prefixed classes", async () => {
-  const [css, script] = await Promise.all([read("style.css"), read("card.js")]);
+  const [script, ...styles] = await Promise.all(["card.js", ...STYLES].map(read));
   const generic = /^\s*\.(?:state-[a-z]+|alkali-metal|alkaline-earth-metal|transition-metal|lanthanide|actinide|post-transition-metal|metalloid|reactive-nonmetal|noble-gas|unknown)\b/m;
-  assert.doesNotMatch(css, generic);
-  assert.match(css, /^\.pt-cat-unknown \{/m);
-  assert.match(css, /^\.pt-state-gas \{/m);
+  for (const css of styles) {
+    assert.doesNotMatch(css, generic);
+    assert.match(css, /^\.pt-cat-unknown \{/m);
+    assert.match(css, /^\.pt-state-gas \{/m);
+  }
   assert.match(script, /`pt-element pt-cat-\$\{el\.cat\}`/);
   assert.match(script, /pt-state-indicator pt-state-\$\{/);
   assert.doesNotMatch(script, /"state-indicator|`state-indicator/);
 });
 
 test("only the grid scrolls and a faded edge marks hidden columns", async () => {
-  const [template, css, script] = await Promise.all([read("template.html"), read("style.css"), read("card.js")]);
+  const [template, script, ...styles] = await Promise.all(["template.html", "card.js", ...STYLES].map(read));
   const scroller = template.indexOf("data-pt-scroller");
   assert.ok(template.indexOf("data-pt-detail-display") < scroller, "detail panel sits outside the scroller");
   assert.ok(scroller < template.indexOf("data-pt-grid"), "grid sits inside the scroller");
-  assert.match(css, /\.pt-table-container\.pt-more-right \{[^}]*mask-image/);
-  assert.match(css, /\.pt-table-container\.pt-more-left \{[^}]*mask-image/);
+  for (const css of styles) {
+    assert.match(css, /\.pt-table-container\.pt-more-right \{[^}]*mask-image/);
+    assert.match(css, /\.pt-table-container\.pt-more-left \{[^}]*mask-image/);
+  }
   assert.match(script, /classList\.toggle\("pt-more-right"/);
   assert.match(script, /scrollerObserver\?\.disconnect\(\)/);
 });
 
 test("temperature presets and orbital letters stay legible", async () => {
-  const css = await read("style.css");
-  assert.match(css, /\.pt-preset-btn \{[^}]*white-space: nowrap/);
-  for (const block of ["s", "p", "d", "f"]) {
-    assert.match(css, new RegExp(`\\.subshell-${block} \\{ color: color-mix\\(in srgb, var\\(--pt-[a-z]+\\) 45%, var\\(--text-primary\\)\\); \\}`));
+  for (const css of await Promise.all(STYLES.map(read))) {
+    assert.match(css, /\.pt-preset-btn \{[^}]*white-space: nowrap/);
+    for (const block of ["s", "p", "d", "f"]) {
+      assert.match(css, new RegExp(`\\.subshell-${block} \\{ color: color-mix\\(in srgb, var\\(--pt-[a-z]+\\) 45%, var\\(--text-primary\\)\\); \\}`));
+    }
   }
 });
