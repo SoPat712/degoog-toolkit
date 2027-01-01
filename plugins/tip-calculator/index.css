@@ -1,0 +1,297 @@
+/* degoog sets a text size and line height for what extensions show. The card keeps the page's. */
+[data-ext] {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* ── Tip Calculator ──────────────────────────────────────── */
+
+.tipcalc-card {
+    container-type: inline-size;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    font-family: inherit;
+    color: var(--text-primary);
+    box-sizing: border-box;
+    --tipcalc-slider-track: color-mix(in srgb, var(--text-primary) 20%, transparent);
+    --tipcalc-slider-fill: var(--primary);
+}
+
+/* Core draws no panel around native full-width slots, so here the root stands
+   in for the theme's slot panel. Other positions get the theme panel itself. */
+[class~="results-slot-panel-full-width"] .tipcalc-card {
+    padding: 16px;
+    border-radius: var(--theme-radius-lg, 16px);
+    background: var(--bg-light);
+}
+
+.tipcalc-title {
+    margin-bottom: 12px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.tipcalc-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Two-column layout on wider containers */
+@container (min-width: 580px) {
+    .tipcalc-body {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 24px;
+        align-items: stretch;
+    }
+}
+
+/* Inputs Column styling */
+.tipcalc-inputs-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.tipcalc-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tipcalc-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tipcalc-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* Input Containers */
+.tipcalc-input-prefix-container,
+.tipcalc-input-suffix-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--theme-radius-pill, 999px);
+    padding: 0 14px;
+    width: 9rem;
+    height: 36px;
+    box-sizing: border-box;
+    transition: border-color 150ms ease;
+}
+
+.tipcalc-input-prefix-container:focus-within,
+.tipcalc-input-suffix-container:focus-within {
+    border-color: var(--primary);
+}
+
+.tipcalc-currency-symbol,
+.tipcalc-suffix {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    user-select: none;
+}
+
+.tipcalc-number-input {
+    min-height: 24px;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+    margin: 0;
+}
+
+.tipcalc-number-input::-webkit-inner-spin-button,
+.tipcalc-number-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.tipcalc-number-input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Slider styling */
+.tipcalc-slider-container {
+    padding-top: 4px;
+}
+
+.tipcalc-range-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    box-sizing: content-box;
+    border-block: 9px solid transparent;
+    /* The clipped track loses the 9px borders from the vertical radius, so
+       this leaves round 3px ends where a pill radius would leave points. */
+    border-radius: 3px / 12px;
+    background: linear-gradient(
+        to right,
+        var(--tipcalc-slider-fill) 0%,
+        var(--tipcalc-slider-fill) var(--tipcalc-progress, 0%),
+        var(--tipcalc-slider-track) var(--tipcalc-progress, 0%),
+        var(--tipcalc-slider-track) 100%
+    );
+    background-clip: content-box;
+    outline: none;
+    margin: 0;
+    transition: background 150ms ease;
+    cursor: pointer;
+    accent-color: var(--tipcalc-slider-fill);
+}
+
+/* Custom Range Slider Thumb & Track */
+.tipcalc-range-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: var(--theme-radius-pill, 999px);
+}
+
+.tipcalc-range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 0;
+    cursor: pointer;
+    transition: transform 100ms ease;
+}
+
+.tipcalc-range-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+}
+
+.tipcalc-range-slider::-moz-range-track {
+    height: 6px;
+    border-radius: var(--theme-radius-pill, 999px);
+    background: var(--tipcalc-slider-track);
+}
+
+.tipcalc-range-slider::-moz-range-progress {
+    height: 6px;
+    border-radius: var(--theme-radius-pill, 999px);
+    background: var(--tipcalc-slider-fill);
+}
+
+.tipcalc-range-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 0;
+    cursor: pointer;
+    transition: transform 100ms ease;
+}
+
+.tipcalc-range-slider::-moz-range-thumb:hover {
+    transform: scale(1.15);
+}
+
+/* Results: one tile, total first */
+.tipcalc-results-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.tipcalc-results-card {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--theme-radius-md, 12px);
+    background: var(--bg-hover);
+}
+
+.tipcalc-result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.tipcalc-result-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.tipcalc-result-value {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tipcalc-results-card > .tipcalc-result-row-total {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.tipcalc-results-card > .tipcalc-result-row-total .tipcalc-result-value {
+    font-size: 2.5rem;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+/* Divider inside results */
+.tipcalc-result-divider {
+    height: 1px;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    margin: 4px 0;
+}
+
+/* Split Results sub-section animates height/opacity */
+.tipcalc-split-results:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: tipcalc-fade-slide 200ms ease-out forwards;
+}
+
+@keyframes tipcalc-fade-slide {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.tipcalc-card :where(button, input, select, [role="button"]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* An iPhone zooms the page in on a field with smaller text. */
+@supports (-webkit-touch-callout: none) {
+    .tipcalc-number-input {
+        font-size: 16px;
+    }
+}

@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 import { slot } from "./index.js";
 import { currencySign, parseTipQuery } from "./parse-tip-query.ts";
+import { languageOf } from "./tips.ts";
 
 await slot.init({
   template:
@@ -216,4 +217,9 @@ test("a comma before two digits is a decimal, before three it groups", () => {
 test("\"how much to leave\" asks for a tip", () => {
   assert.deepEqual(parseTipQuery("how much to leave on 80 at 18%"), { bill: 80, tipPercent: 18, split: 1 });
   assert.equal(parseTipQuery("how much to leave a job"), null);
+});
+
+test("a visitor without a language of its own gets the English words", () => {
+  for (const asked of [undefined, "", "*", "c", "xx-notreal-zzzzzzzzzz"]) assert.equal(languageOf(asked), "en", String(asked));
+  for (const asked of ["pt-BR", "zh-Hant-TW", "uk"]) assert.equal(languageOf(asked), asked);
 });
