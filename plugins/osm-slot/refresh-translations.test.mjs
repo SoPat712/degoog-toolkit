@@ -51,6 +51,18 @@ for (const [lang, acceptLanguage, words] of [
   });
 }
 
+test("a refreshed card says in your language that the places are near you", async () => {
+  await initialize();
+  for (const [lang, near] of [["en", "near your location"], ["de", "bei Ihrem Standort"], ["fr", "près de votre position"]]) {
+    const response = await refresh(new Request("https://example.test/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: 0, lon: 0, query: "coffee near me", lang }),
+    }));
+    assert.match((await response.json()).html, new RegExp(`places-subhead">${near}<`), lang);
+  }
+});
+
 test("initial slot render still delegates translation to degoog", async () => {
   await initialize();
   const { html } = await slot.execute("coffee near me", {});

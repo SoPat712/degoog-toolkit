@@ -22,6 +22,8 @@
     "darkMap": "Тёмная карта",
     "places": "Места",
     "nearLabel": "рядом с",
+    "yourLocation": "вами",
+    "yourArea": "вами",
     "getDirections": "Построить маршрут",
     "viewLargerMap": "Увеличить карту",
     "seeHours": "Часы работы",

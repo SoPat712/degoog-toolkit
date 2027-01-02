@@ -22,6 +22,8 @@
     "darkMap": "Carte sombre",
     "places": "Lieux",
     "nearLabel": "près de",
+    "yourLocation": "votre position",
+    "yourArea": "chez vous",
     "getDirections": "Obtenir l’itinéraire",
     "viewLargerMap": "Agrandir la carte",
     "seeHours": "Horaires",

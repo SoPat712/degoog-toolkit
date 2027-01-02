@@ -22,6 +22,8 @@
     "darkMap": "深色地图",
     "places": "地点",
     "nearLabel": "附近",
+    "yourLocation": "您的位置",
+    "yourArea": "您所在的地区",
     "getDirections": "获取路线",
     "viewLargerMap": "查看大图",
     "seeHours": "营业时间",

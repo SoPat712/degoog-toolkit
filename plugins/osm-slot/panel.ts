@@ -584,13 +584,15 @@ export const routes = [
         //   4. Configured default location.
         let latNum = parseFloat(body.lat);
         let lonNum = parseFloat(body.lon);
-        let locationLabel = "your location";
+        // degoog translates a card's lines, and not those in a JSON answer.
+        const words = { lang: language, resolveTranslations: true };
+        let locationLabel = t("yourLocation", words);
         let geoStatus = null;
         let osmStatus = null;
         const hasBrowserCoords = Number.isFinite(latNum) && Number.isFinite(lonNum);
 
         if (hasBrowserCoords) {
-          locationLabel = "your location";
+          locationLabel = t("yourLocation", words);
         } else if (plan?.placeHint) {
           geoStatus = unusedStatus(!!_settings.hereApiKey);
           osmStatus = unusedStatus(_settings.useOsmGeocoder);
@@ -614,7 +616,7 @@ export const routes = [
           if (ipGeo) {
             latNum = ipGeo.lat;
             lonNum = ipGeo.lon;
-            locationLabel = "your area";
+            locationLabel = t("yourArea", words);
             _debugLog(`[Places Server] Refresh resolved via IP geo (${ipGeo.source}): ${latNum},${lonNum}`);
           } else {
             const dLat = parseFloat(_settings.defaultLat);
@@ -657,11 +659,7 @@ export const routes = [
 
         logPlaces(`[Places Server] Final ${top.length} processed places (refresh):`, top);
 
-        // degoog translates a card's lines, and not those in a JSON answer.
-        const html = _renderCard(top, query, locationLabel, false, apiStatus, {
-          lang: language,
-          resolveTranslations: true,
-        });
+        const html = _renderCard(top, query, locationLabel, false, apiStatus, words);
         return _jsonResponse({ html });
       } catch (err) {
         console.error("[places] refresh failed:", err);

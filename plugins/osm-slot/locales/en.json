@@ -22,6 +22,8 @@
     "darkMap": "Dark map",
     "places": "Places",
     "nearLabel": "near",
+    "yourLocation": "your location",
+    "yourArea": "your area",
     "getDirections": "Get directions",
     "viewLargerMap": "View larger map",
     "seeHours": "Hours",
