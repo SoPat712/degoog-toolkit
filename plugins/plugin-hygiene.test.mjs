@@ -192,6 +192,21 @@ test("all registered plugins keep required metadata and client exposure", async 
   }
 });
 
+// In degoog's new extension system a route counts against the visitor's limit unless it
+// says otherwise, in the old one only when it says so.
+test("every route of a plugin's new version says whether it is limited", async () => {
+  for (const folder of pluginFolders) {
+    const files = await readdir(path.join(pluginsDir, folder));
+    if (!files.includes("index.jsx")) continue;
+    for (const file of files.filter((name) => /\.(?:ts|jsx)$/.test(name))) {
+      const source = await readFile(path.join(pluginsDir, folder, file), "utf8");
+      const routes = source.match(/\bmethod: "(?:get|post|put|patch|delete)"/g)?.length ?? 0;
+      const answers = source.match(/\brateLimit: (?:true|false)/g)?.length ?? 0;
+      assert.equal(answers, routes, `${folder}/${file}: a route without rateLimit`);
+    }
+  }
+});
+
 test("plugin assets avoid inline handlers and hard-coded install ids", async () => {
   for (const folder of pluginFolders) {
     const pluginDir = path.join(pluginsDir, folder);

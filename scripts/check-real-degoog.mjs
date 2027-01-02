@@ -144,7 +144,7 @@ async function start(data) {
     env: {
       // degoog can also send a request through curl, so it mustn't find curl.
       ...process.env, PATH: join(data, "no-programs"), DEGOOG_DATA_DIR: data, DEGOOG_PORT: String(port), DEGOOG_WIZARD: "false",
-      DEGOOG_DANGEROUSLY_NO_PASSWORD: "true", DEGOOG_I18N: "en-US", NO_COLOR: "1",
+      DEGOOG_DANGEROUSLY_NO_PASSWORD: "true", NO_COLOR: "1",
     },
   });
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (text) => log.push(String(text)));
@@ -258,6 +258,8 @@ const sameLuck = () => {
     for (const at of list.keys()) list[at] = next() * 2 ** 32;
     return list;
   };
+  // Nothing of the page is left to look at under a game that fills the screen.
+  Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("Not in this check"));
 };
 const CONTROLS = "button, input, select, textarea, summary, [role=button], [role=tab], [tabindex='0']";
 const MOST_CONTROLS = 25;
@@ -298,16 +300,22 @@ async function useCard(browser, site, { folder, query, width, locale, root }) {
   await context.addInitScript(sameLuck);
   const page = await context.newPage();
   await page.clock.install({ time: START });
+  // A countdown starts with the page, which never takes equally long to load.
+  await page.clock.setFixedTime(START);
   await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
   await settle(page);
   const { card, root: found } = await findCard(page, folder, root);
   const steps = [];
-  const note = async (after) => steps.push({
-    after,
-    text: (await card.innerText()).replace(/\s+/g, " ").trim(),
-    box: await card.boundingBox(),
-    file: await card.screenshot({ animations: "disabled" }),
-  });
+  const note = async (after) => {
+    // A card may move when something in it is pointed at, and then something else is under the mouse.
+    await page.mouse.move(0, 0);
+    steps.push({
+      after,
+      text: (await card.innerText()).replace(/\s+/g, " ").trim(),
+      box: await card.boundingBox(),
+      file: await card.screenshot({ animations: "disabled" }),
+    });
+  };
   if (await card.count()) {
     await page.clock.pauseAt(new Date(START.getTime() + 60_000));
     await note("it opens");
