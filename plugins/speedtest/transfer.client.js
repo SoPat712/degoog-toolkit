@@ -10,6 +10,8 @@ const DOWNLOAD_CHUNK_MB = 100;
 const UPLOAD_BYTES = 4 * 1024 * 1024;
 const SMALL_UPLOAD_BYTES = 256 * 1024;
 const WAKE_TIMEOUT_MS = 4000;
+// A server that is down, or has had enough, answers at once.
+const AFTER_FAILURE_MS = 500;
 
 const payloads = new Map();
 
@@ -25,7 +27,7 @@ function payloadOf(size) {
   return payloads.get(size);
 }
 
-/** Ends when the request does, however it does. */
+/** Ends when the request does, and says whether it went well. */
 function request(method, url, signal, prepare, body) {
   return new Promise((done) => {
     const xhr = new XMLHttpRequest();
@@ -33,7 +35,7 @@ function request(method, url, signal, prepare, body) {
     signal.addEventListener("abort", stop, { once: true });
     xhr.onloadend = () => {
       signal.removeEventListener("abort", stop);
-      done();
+      done(xhr.status >= 200 && xhr.status < 300);
     };
     xhr.open(method, url);
     prepare(xhr, done);
@@ -49,7 +51,7 @@ function countBytes(target, add) {
   };
 }
 
-/** Keeps several requests going and reads the speed until it holds steady. */
+/** Keeps several requests going and reads the speed until it holds steady. `send` answers whether it went well. */
 function measure({ warmupMs, streams }, signal, send, onSpeed) {
   return new Promise((resolve, reject) => {
     const over = new AbortController();
@@ -66,7 +68,9 @@ function measure({ warmupMs, streams }, signal, send, onSpeed) {
       if (speed?.ms && meter.isDone(now)) finish();
     };
     const keepSending = async () => {
-      while (!over.signal.aborted && performance.now() < deadline) await send(over.signal, meter.add);
+      while (!over.signal.aborted && performance.now() < deadline) {
+        if (!await send(over.signal, meter.add)) await new Promise((again) => setTimeout(again, AFTER_FAILURE_MS));
+      }
     };
 
     const reading = setInterval(read, READ_EVERY_MS);
@@ -119,12 +123,14 @@ export async function measureUpload({ uploadUrl, isPlainUpload }, signal, onSpee
     if (isSmall) {
       await upload(over, () => {}, payload);
       if (!over.aborted) add(size);
-      return;
+      // Some servers take an upload and then answer something the browser won't show, which looks like a failure.
+      return true;
     }
     // The next one starts when this one is sent: the answer takes a while and says nothing.
-    await upload(over, (xhr, done) => {
+    return upload(over, (xhr, done) => {
       countBytes(xhr.upload, add);
-      xhr.upload.onload = xhr.upload.onerror = done;
+      xhr.upload.onload = () => done(true);
+      xhr.upload.onerror = () => done(false);
     }, payload);
   };
   const { mbps, report } = await measure({ ...UPLOAD, streams }, signal, send, onSpeed);

@@ -101,6 +101,8 @@ var pluginText = typeof t === "function" ? t : (key) => key;
   const MOBILE_UPLOAD_PAYLOAD_BYTES = 4 * 1024 * 1024;
   const SMALL_CHUNK_UPLOAD_BYTES = 256 * 1024;
   const UPLOAD_WARMUP_TIMEOUT_MS = 4000;
+  // A server that is down, or has had enough, answers at once.
+  const AFTER_FAILURE_MS = 500;
   const UPDATE_INTERVAL_MS = 200;
   const FINAL_RESULT_WINDOW_MS = 5000;
   const THROUGHPUT_WINDOW_MS = 1600;
@@ -1777,18 +1779,21 @@ var pluginText = typeof t === "function" ? t : (key) => key;
               };
 
               xhr.onload = () => {
+                const isRefused = xhr.status < 200 || xhr.status >= 300;
                 try {
                   xhr.abort();
                 } catch {}
                 cleanup();
-                sendNext();
+                if (isRefused) {
+                  registerTimeout(run, sendNext, AFTER_FAILURE_MS);
+                } else {
+                  sendNext();
+                }
               };
 
               xhr.onerror = () => {
                 cleanup();
-                if (!finished && !run.aborted) {
-                  sendNext();
-                }
+                registerTimeout(run, sendNext, AFTER_FAILURE_MS);
               };
 
               xhr.onabort = cleanup;
@@ -2090,9 +2095,7 @@ var pluginText = typeof t === "function" ? t : (key) => key;
 
                 xhr.upload.onerror = () => {
                   cleanup();
-                  if (!finished && !run.aborted) {
-                    sendNext();
-                  }
+                  registerTimeout(run, sendNext, AFTER_FAILURE_MS);
                 };
               }
 

@@ -8,6 +8,7 @@ import { locateMlab } from "./mlab-server.client.js";
 import { reportText } from "./report.client.js";
 import { automaticServers, offeredServers } from "./servers.client.js";
 import { configure, currentOptions } from "./speedtest.ts";
+import { measureDownload, measureUpload } from "./transfer.client.js";
 
 const LANGUAGES = ["en", "de", "es", "fr", "it", "pt", "ru", "uk", "zh"];
 const SERVER = { id: "example", label: "Example", pingUrl: "https://speed.example.test/empty.php" };
@@ -163,4 +164,33 @@ test("the debug details name every line in the reader's language", async () => {
     counts.add(labels.length);
   }
   assert.equal(counts.size, 1);
+});
+
+test("a server that fails at once is asked again after a pause", async (context) => {
+  const asked = { GET: 0, POST: 0 };
+  context.after(() => { delete globalThis.XMLHttpRequest; });
+  const answers = { down: 0, "has had enough": 429 };
+  for (const [state, status] of Object.entries(answers)) {
+    globalThis.XMLHttpRequest = class {
+      upload = {};
+      open(method) { this.method = method; }
+      setRequestHeader() {}
+      abort() {}
+      send(body) {
+        asked[this.method] += 1;
+        this.status = status;
+        setImmediate(() => {
+          if (body && !status) this.upload.onerror?.();
+          this.onloadend();
+        });
+      }
+    };
+    for (const [method, run] of [["GET", measureDownload], ["POST", measureUpload]]) {
+      asked[method] = 0;
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(new Error("stopped")), 1100);
+      await assert.rejects(run({ downloadUrl: "https://speed.example.test/down", uploadUrl: "https://speed.example.test/up" }, stop.signal, () => {}, () => {}), /stopped/);
+      assert.ok(asked[method] > 1 && asked[method] < 15, `a server that ${state === "down" ? "is down" : state}: ${asked[method]} times ${method} in 1.1 s`);
+    }
+  }
 });
