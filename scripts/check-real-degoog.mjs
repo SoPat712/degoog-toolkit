@@ -13,7 +13,8 @@
 // every example search, and have to say the same, look the same and do the same when used.
 // The same goes for our themes that show new versions. --look degoog, LiterallyGoogle or
 // LiterallyApple compares in one look only, so the three can run side by side.
-// --only music,books checks just those plugins, --pictures folder keeps what looks different.
+// --only music,books checks just those plugins, --share 1/3 the first of three equal parts of
+// them, and --pictures folder keeps what looks different.
 //
 // DEGOOG_DIR is a checkout of degoog with `bun install` and `bun run build` done.
 // Nothing leaves this computer: degoog-outside-answers.mjs answers for every outside
@@ -37,6 +38,8 @@ const [saveTo, compareWith, part] = [option("--save"), option("--compare"), opti
 const does = (name) => !part || part === name;
 const STORE = "sopat712-degoog-toolkit-";
 const only = option("--only")?.split(",");
+const [share, shares] = (option("--share") ?? "1/1").split("/").map(Number);
+assert(share >= 1 && share <= shares, `--share is 1/3, 2/3 or 3/3, not ${option("--share")}`);
 // A theme without anything in it: degoog's own look, with the old version of every plugin.
 const OLD_LOOK = "old-look-theme";
 // degoog renames a theme folder that doesn't end in "-theme".
@@ -92,6 +95,13 @@ export default class {
   }
 }`;
 
+// Every other search has a quick answer on top, because cards go around it.
+const QUICK_ANSWER = `export const slot = {
+  id: "check-glance", name: "Check glance", description: "A quick answer.", position: "at-a-glance", isClientExposed: false,
+  trigger: (query) => query.length % 2 === 0,
+  execute: async () => ({ title: "", html: '<div class="glance-box"><div class="glance-snippet">The quick answer.</div></div>' }),
+};`;
+
 async function fillDataFolder(data) {
   for (const kind of ["plugins", "engines", "themes"]) {
     await mkdir(join(data, kind), { recursive: true });
@@ -115,6 +125,8 @@ async function fillDataFolder(data) {
     await mkdir(join(data, "engines", `check-${type}`));
     await writeFile(join(data, "engines", `check-${type}`, "index.js"), engine(type));
   }
+  await mkdir(join(data, "plugins", "check-glance"));
+  await writeFile(join(data, "plugins", "check-glance", "index.js"), QUICK_ANSWER);
   // Only the made-up engine answers searches; ours are there to be loaded.
   const off = store.engines.map((item) => [`${STORE}${folderOf(item)}-engine`, false]);
   await writeFile(join(data, "default-engines.json"), JSON.stringify(Object.fromEntries(off)));
@@ -169,6 +181,11 @@ const inTurns = async (items, run) => {
 
 // What a card says, without what a new design may change: order, punctuation and repeats.
 const words = (text) => [...new Set(text.toLowerCase().match(/[\p{L}\p{N}#]+/gu))].sort();
+// Words of an old version that its script replaces before anybody can read them.
+const PLACEHOLDERS = {
+  "periodic-table": /hover over an element to view details|click for more info|reactive nonmetal|ancient egypt|solid|gas|#[sp][¹²]/gi,
+  "unit-slot": /datarate/gi,
+};
 const missing = (from, to) => words(from).filter((word) => !words(to).includes(word)).join(" ");
 
 const json = async (address, body) => {
@@ -183,7 +200,7 @@ const ours = (id) => String(id).startsWith(STORE) || Object.values(SHORT_IDS).in
 // Clocks, prices and games change between two runs; words and markup shouldn't.
 const wording = (html) => html
   .replace(/sig=[^"&]+/g, "sig")
-  .replace(/<[^>]+>|&#?\w+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
+  .replace(/<(?:"[^"]*"|'[^']*'|[^>"'])+>|&#?\w+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
 
 async function readRows(site) {
   const { plugins, engines, themes } = await json(`${site}/api/extensions`);
@@ -230,7 +247,8 @@ async function compareVersions(site, searches) {
     if (!now || !before) return problems.push(`${folder} "${query}": only the ${now ? "new" : "old"} version has a card`);
     if (!fresh.get(query).has(now[0])) return problems.push(`${folder} "${query}": the old version answered, so the new one didn't load`);
     if (isNew.has(before[0])) return problems.push(`${folder} "${query}": an old theme gets the new version`);
-    const [gone, added] = [missing(before[1], now[1]), missing(now[1], before[1])];
+    const said = before[1].replace(PLACEHOLDERS[folder] ?? "", "");
+    const [gone, added] = [missing(said, now[1]), missing(now[1], before[1])];
     if (gone) problems.push(`${folder} "${query}": the new version doesn't say: ${gone}`);
     if (added) changes.push(`${folder} "${query}": only the new version says: ${added}`);
   });
@@ -280,31 +298,48 @@ async function operate(control) {
 
 // In the sidebar and the box on top degoog doesn't write whose card it is. The new version is in an element
 // with its name, and both start with the same class.
-async function findCard(page, folder, rootClass) {
+async function findCard(page, { folder, query, root: rootClass }) {
+  // A command has the whole list to itself.
+  if (query.startsWith("!")) return { card: page.locator("#results-list"), root: null };
   const mine = page.locator(`[data-ext^="${STORE}${folder}"] [class]`).first();
   const root = rootClass ?? ((await mine.count()) ? await mine.evaluate((node) => node.classList[0]) : null);
   const named = page.locator(`[data-slot^="${STORE}${folder}"]`).first();
   if (!root || (await named.count())) return { card: named, root };
   const panel = page.locator("[data-slot-order]").filter({ has: page.locator(`.${root}`) }).first();
   // On a phone the sidebar starts folded.
-  const fold = panel.locator("[data-sidebar-toggle-wired][aria-expanded=false]");
-  if (await fold.count()) await fold.click();
+  const fold = panel.locator("[data-sidebar-toggle-wired][aria-expanded=false]").first();
+  if (await fold.isVisible()) await fold.click();
   return { card: panel.locator(".sidebar-accordion-body, .results-slot-panel-body").first(), root };
 }
 
+// What a card comes after on the page: the quick answer, the first result, the sidebar.
+const placeOf = (card) => card.evaluate((node) => {
+  const top = (element) => element.getBoundingClientRect().top;
+  const marks = { "the quick answer": "#at-a-glance > *", "the first result": "#results-list > *", "the sidebar": "#results-sidebar > *" };
+  return Object.entries(marks)
+    .filter(([, selector]) => [...document.querySelectorAll(selector)].some((mark) => mark.checkVisibility() && !mark.contains(node) && top(mark) < top(node) - 1))
+    .map(([name]) => name).join(" and ") || "nothing";
+});
+
+const PICTURE = { contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><path fill="#36c" d="M0 0h320v180H0z"/></svg>' };
+
 // Presses everything there is to press in a card, one after another, and notes what it shows each time.
-async function useCard(browser, site, { folder, query, width, locale, root }) {
+async function useCard(browser, site, view) {
+  const { query, width, locale } = view;
   // All pages of a context share one clock.
   const context = await browser.newContext({ viewport: { width, height: 900 }, locale, colorScheme: "dark", reducedMotion: "reduce" });
   await context.grantPermissions(["clipboard-write"]).catch(() => {});
   await context.addInitScript(sameLuck);
+  // A card may ask outside services from the browser. Here each one is down, and every picture is the same.
+  await context.route((url) => url.origin !== site, (route) => route.abort());
+  await context.route("**/api/proxy/image?*", (route) => route.fulfill(PICTURE));
   const page = await context.newPage();
   await page.clock.install({ time: START });
   // A countdown starts with the page, which never takes equally long to load.
   await page.clock.setFixedTime(START);
   await page.goto(`${site}/search?q=${encodeURIComponent(query)}`);
   await settle(page);
-  const { card, root: found } = await findCard(page, folder, root);
+  const { card, root: found } = await findCard(page, view);
   const steps = [];
   const note = async (after) => {
     // A card may move when something in it is pointed at, and then something else is under the mouse.
@@ -316,9 +351,10 @@ async function useCard(browser, site, { folder, query, width, locale, root }) {
       file: await card.screenshot({ animations: "disabled" }),
     });
   };
-  if (await card.count()) {
+  if (await card.count() && await card.isVisible()) {
     await page.clock.pauseAt(new Date(START.getTime() + 60_000));
     await note("it opens");
+    steps[0].place = await placeOf(card);
     const controls = card.locator(CONTROLS).filter({ visible: true });
     for (let at = 0; at < Math.min(MOST_CONTROLS, await controls.count()); at++) {
       const control = controls.nth(at);
@@ -327,7 +363,11 @@ async function useCard(browser, site, { folder, query, width, locale, root }) {
       await operate(control).catch(() => {});
       await page.clock.runFor(3000);
       await new Promise((done) => setTimeout(done, 60));
-      if (!(await card.count())) break;
+      // A press can close the card or leave the page.
+      if (!(await card.count()) || !(await card.isVisible())) {
+        steps.push({ after: `${at + 1}. ${name}`, text: "nothing, the card is gone" });
+        break;
+      }
       await note(`${at + 1}. ${name}`);
     }
   }
@@ -351,7 +391,8 @@ const looksTheSame = (page, one, other) => one.equals(other) || page.evaluate(as
 // place its settings offer. Where a card sits is one setting for everybody, so those take turns.
 async function viewsOf(site, pages) {
   const { plugins } = await json(`${site}/api/extensions`);
-  const firsts = pages.filter(({ folder }, at) => pages.findIndex((page) => page.folder === folder) === at);
+  const cards = pages.filter(({ query }) => !query.startsWith("!"));
+  const firsts = cards.filter(({ folder }, at) => cards.findIndex((page) => page.folder === folder) === at);
   const rounds = [[
     ...pages.flatMap((page) => WIDTHS.map((width) => ({ ...page, width, locale: "en-US" }))),
     ...firsts.map((page) => ({ ...page, width: WIDTHS[0], locale: "de-DE" })),
@@ -378,7 +419,10 @@ async function compareCards(browser, site, pages, { name: look, ids, rounds }) {
     for (const id of ids) {
       await json(`${site}/api/theme/active`, { id });
       await inTurns(round, async (view) => {
-        const { steps, root } = await useCard(browser, site, view);
+        const { steps, root } = await useCard(browser, site, view).catch((error) => {
+          problems.push(`${look}: ${viewName(view)} in ${id ?? "degoog's own look"}: ${error.message.split("\n")[0]}`);
+          return { steps: null, root: view.root };
+        });
         seen.set(`${viewName(view)} ${id}`, steps);
         view.root = root;
       });
@@ -393,6 +437,7 @@ async function compareCards(browser, site, pages, { name: look, ids, rounds }) {
   for (const view of views) {
     const [now, before] = ids.map((id) => seen.get(`${viewName(view)} ${id}`));
     const where = `${look}: ${viewName(view)}`;
+    if (!now || !before) continue;
     if (!now.length && !before.length) changes.push(`${where}: no card in either version`);
     else if (!now.length || !before.length) problems.push(`${where}: only the ${now.length ? "new" : "old"} version has a card on the page`);
     if (!now.length || !before.length) continue;
@@ -405,6 +450,8 @@ async function compareCards(browser, site, pages, { name: look, ids, rounds }) {
         break;
       }
       const found = mine.text !== step.text ? [problems, `says "${difference(mine.text, step.text)}", the old one "${difference(step.text, mine.text)}"`]
+        : !mine.box ? null
+        : mine.place !== step.place ? [problems, `it comes after ${mine.place}, the old one after ${step.place}`]
         : size(mine) !== size(step) ? [problems, `the card is ${size(mine)}, the old one is ${size(step)}`]
         : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
       if (!found) continue;
@@ -508,6 +555,7 @@ try {
   assert.deepEqual(asked, [], "a search here must never reach a real search engine");
   const guides = await readGuides();
   if (only) for (const folder of guides.keys()) if (!only.includes(folder)) guides.delete(folder);
+  for (const [at, folder] of [...guides.keys()].entries()) if (at % shares !== share - 1) guides.delete(folder);
   report.rows = await readRows(site);
   for (const item of [...store.plugins, ...store.engines, ...store.themes]) {
     const folder = folderOf(item);
@@ -547,7 +595,7 @@ try {
   }
 
   if (does("cards") && moved.size) {
-    const pages = searches.filter(({ folder, query }) => moved.has(folder) && !query.startsWith("!"));
+    const pages = searches.filter(({ folder }) => moved.has(folder));
     const rounds = await viewsOf(site, pages);
     const { themes } = await json(`${site}/api/themes`);
     const looks = [{ name: "degoog", ids: [null, OLD_LOOK], rounds }];
