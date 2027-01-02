@@ -9,6 +9,7 @@ import {
   sportsDataTestHelpers,
   timelineTestHelpers,
 } from "./index.js";
+import { writeTime } from "./times.client.js";
 
 const {
   layoutPitchPlayers,
@@ -37,8 +38,8 @@ test("ESPN score objects normalize without leaking object strings", () => {
   assert.notEqual(normalizeEspnScoreValue({ value: 1 }), "[object Object]");
 });
 
-test("mobile scoreboard gives long team names independent columns", async () => {
-  const css = await readFile(new URL("./style.css", import.meta.url), "utf8");
+for (const sheet of ["style.css", "index.css"]) test(`mobile scoreboard gives long team names independent columns (${sheet})`, async () => {
+  const css = await readFile(new URL(sheet, import.meta.url), "utf8");
 
   assert.match(css, /@container \(max-width: 480px\)/);
   assert.match(
@@ -925,7 +926,7 @@ test("NBA cards look up stats by league key so the Stats tab appears", async () 
   assert.doesNotMatch(result.html, /Possession/);
 });
 
-test("game times ship as instants that card.js formats in the viewer's timezone", async () => {
+test("game times ship as instants that the browser writes in the viewer's timezone", async () => {
   const previousTz = process.env.TZ;
   const start = "2026-11-08T00:30:00.000Z";
   try {
@@ -943,7 +944,7 @@ test("game times ship as instants that card.js formats in the viewer's timezone"
     // ...and the client re-renders it for a New York viewer.
     process.env.TZ = "America/New_York";
     const text = await localizeWithScript(start, "display");
-    assert.equal(text.time.replace(/\s/g, " "), "Sat, Nov 7, 7:30 PM");
+    for (const time of [text.time, writeTime(start, "display", "en-US")]) assert.equal(time.replace(/\s/g, " "), "Sat, Nov 7, 7:30 PM");
   } finally {
     if (previousTz === undefined) delete process.env.TZ;
     else process.env.TZ = previousTz;
@@ -988,8 +989,8 @@ async function localizeWithScript(datetime, style) {
   return { time: timeNode.textContent, todayHidden: todayNode.hidden };
 }
 
-test("schedule cards, narrow grids and light-mode result colours stay readable", async () => {
-  const css = await readFile(new URL("./style.css", import.meta.url), "utf8");
+for (const sheet of ["style.css", "index.css"]) test(`schedule cards, narrow grids and light-mode result colours stay readable (${sheet})`, async () => {
+  const css = await readFile(new URL(sheet, import.meta.url), "utf8");
   assert.match(
     css,
     /\.sports-slot__split-pane--games \.sports-slot__mini-games--grid\s*\{[^}]*align-content:\s*start;/,
