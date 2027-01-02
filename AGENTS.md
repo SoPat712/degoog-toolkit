@@ -64,7 +64,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
   `docs/help-with-your-language.md`. `npm run try -- "<search>"` lists the cards a search opens. The code that reads
   them is copied into every plugin that uses it, because Store plugins install one by one; change all copies together.
 - In the old version a heavy card keeps its browser code in `card.js`; a small `script.js` loads that once such a card is
-  on the page. In the new one `mount` loads heavy code with `import()`. The old loaders share one watcher, copied into every plugin the same way (`plugins/client-performance.test.mjs` compares them).
+  on the page. The loaders share one watcher, copied into every plugin the same way
+  (`plugins/client-performance.test.mjs` compares them). degoog does this by itself for the new version.
 - `engines/<folder>/`: search engines (`executeSearch`, `type`, optional settings). `export const description` is what
   degoog shows on Settings → Engines; it repeats the Store text, and `engines/descriptions.test.mjs` compares them.
 - `themes/literallygoogle/`, `themes/literallyapple/`: themes, each with a readme.

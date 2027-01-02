@@ -34,7 +34,11 @@ GitHub runs all of this for every pull request.
 
 ## A new plugin
 
-1. Make `plugins/<folder>/` with an `index.js`. `template.html`, `style.css`, `script.js` and `locales/` are optional; `author.json` and `screenshots/1.png` are for the Store.
+1. Make `plugins/<folder>/`. It holds the plugin twice for now, because degoog 1.4.0 has a new way to write them and most people aren't on it yet:
+   - The new version is `index.jsx` and `index.css`, plus `*.client.jsx` for what runs in the browser.
+   - The old version is `index.js`, plus `template.html`, `style.css` and `script.js` if it needs them.
+   - Code that both use goes in `.ts` files next to them, so you only write it once. [Undecideds](../plugins/undecideds) is a small one to copy from.
+   - `locales/` has the translations. `author.json` and `screenshots/1.webp` are for the Store.
 2. Add it to `package.json` with a short description and, if it needs one, the oldest degoog it works with.
 3. Write tests beside it: what triggers it, what doesn't, and what happens when its service is down.
 4. Translate it into the nine languages. The rules are in [Plugin translations](plugin-translations.md).

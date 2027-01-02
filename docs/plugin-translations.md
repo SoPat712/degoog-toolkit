@@ -24,16 +24,17 @@ They don't affect each other. Every plugin in the Store has the first kind in al
 | --- | --- |
 | Labels, buttons and messages | Names of services |
 | Settings and their descriptions | IDs, and the values that settings save |
-| Errors, and text that `script.js` shows later | What someone typed, and what a service answered |
+| Errors, and text that shows up later in the browser | What someone typed, and what a service answered |
 | Text for screen readers | Scientific symbols |
 
 A search shown as an example has to be one the plugin understands.
 
 ### In the code
 
-- **The card's first HTML** uses degoog's tokens: `{{ t:plugin-name.key }}`.
+- **The new version** of a card asks for its words with `t("plugin-name.key")`, on the server and in the browser.
+- **The old version's first HTML** uses degoog's tokens: `{{ t:plugin-name.key }}`.
 - **Routes that answer with JSON** translate their own text, and use English for a key that is missing.
-- **`script.js`** takes its words from the finished card or from degoog's `scopedT()`. It never writes English over a translated label.
+- **The old version's `script.js`** takes its words from the finished card or from degoog's `scopedT()`. It never writes English over a translated label.
 - **The language** is `context.locale`. Older versions of degoog call it `context.lang`. Hand it on to routes that refresh the card.
 
 ### In the settings
