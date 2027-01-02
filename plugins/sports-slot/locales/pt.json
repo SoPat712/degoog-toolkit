@@ -3,6 +3,7 @@
     "name": "Desporto",
     "description": "Resultados, classificações e calendários atuais de futebol, NBA, NFL e MLB.",
     "sportsResults": "Desporto",
+    "dataBy": "Dados de {source}",
     "live": "Em direto",
     "upcoming": "Em breve",
     "final": "Final",

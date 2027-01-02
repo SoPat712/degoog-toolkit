@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { cardOf } from "./card.ts";
-import { keepLive, refresh } from "./live.client.js";
+import { keepLive, refresh, showGame } from "./live.client.js";
 import { writeClock, writeTime } from "./times.client.js";
 
 const live = { query: "chelsea score", lang: "de", gameId: "2", defaultGameId: "1", isLive: true, isRefreshable: true, refreshMs: 10_000 };
@@ -22,8 +22,8 @@ function open({ answers = [], el = emptyBox } = {}) {
 test("a live card asks for the game it shows, and the newest one is asked for without an id", async () => {
   const ctx = open({ answers: [{}, {}, {}] });
   await refresh(ctx, live);
-  await refresh(ctx, live, "7");
-  await refresh(ctx, live, "");
+  await showGame(ctx, live, "7");
+  await showGame(ctx, live, "");
   assert.deepEqual(ctx.asked.map(({ query }) => query), [
     { query: "chelsea score", lang: "de", eventId: "2", defaultEventId: "1" },
     { query: "chelsea score", lang: "de", eventId: "7", defaultEventId: "1" },
@@ -36,12 +36,29 @@ test("one question at a time, and the card stays when there is no answer", async
   const ctx = open({ answers: [new Error("offline"), { retryAfterMs: 4_000, card: null }] });
   const first = refresh(ctx, live);
   await refresh(ctx, live);
-  assert.equal(ctx.state.isRefreshing, true);
+  assert.deepEqual(ctx.state.asked, { gameId: "2" });
   await first;
   assert.equal(ctx.asked.length, 1);
-  assert.deepEqual(ctx.state, { isRefreshing: false, nextAt: 1_010_000 });
+  assert.deepEqual(ctx.state, { asked: null, nextAt: 1_010_000 });
   await refresh(ctx, live);
-  assert.deepEqual(ctx.state, { isRefreshing: false, nextAt: 1_004_000 }, "the server knows when it has something new");
+  assert.deepEqual(ctx.state, { asked: null, nextAt: 1_004_000 }, "the server knows when it has something new");
+});
+
+test("a game picked during an update is shown, and the late update is dropped", async (t) => {
+  globalThis.matchMedia = () => ({ matches: true });
+  t.after(() => delete globalThis.matchMedia);
+  const answers = [];
+  const ctx = { ...open(), api: () => new Promise((done) => answers.push(done)) };
+  const update = refresh(ctx, live);
+  const pick = showGame(ctx, live, "7");
+  refresh(ctx, live);
+  assert.equal(answers.length, 2, "an update doesn't get in the way of a picked game");
+  answers[1]({ card: { ...live, gameId: "7" } });
+  await pick;
+  answers[0]({ card: live });
+  await update;
+  assert.equal(ctx.state.card.gameId, "7");
+  assert.equal(ctx.state.asked, null);
 });
 
 test("an answer that never comes is given up on", async (t) => {
@@ -50,7 +67,7 @@ test("an answer that never comes is given up on", async (t) => {
   const asking = refresh(ctx, live);
   t.mock.timers.tick(12_000);
   await asking;
-  assert.equal(ctx.state.isRefreshing, false);
+  assert.equal(ctx.state.asked, null);
 });
 
 test("clocks run down between two answers and stop at zero", async (t) => {
@@ -71,7 +88,7 @@ test("clocks run down between two answers and stop at zero", async (t) => {
   assert.equal(ctx.asked.length, 1, "it asks once the answer is old");
 
   card = { ...live, isLive: false };
-  ctx.state.isRefreshing = false;
+  ctx.state.asked = null;
   t.mock.timers.tick(60_000);
   assert.equal(ctx.asked.length, 1, "a finished game is left alone");
   stop();

@@ -1,6 +1,6 @@
 import { Facts, Forms, Games, Meetings, Scoreboard } from "./game.client.jsx";
 import { Lineup } from "./lineup.client.jsx";
-import { keepLive, refresh } from "./live.client.js";
+import { keepLive, refresh, showGame } from "./live.client.js";
 import { Mark, Status } from "./parts.client.jsx";
 import { Bracket, Groups, PlainTable, Stats, Table } from "./tables.client.jsx";
 import { Timeline } from "./timeline.client.jsx";
@@ -58,12 +58,12 @@ const Toolbar = ({ toolbar: { mark, kicker, title, subtitle, badge }, onRefresh 
 
 const Link = ({ href, children }) => <a class="glance-link sports-slot__link" href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-function Source({ footer: { note, link, text, url, source }, version }) {
+function Source({ footer: { note, link, text, url, source }, version }, { t }) {
   if (note) return <div class="sports-slot__footer-note">{note}</div>;
   if (link) return <Link href={link}>{text}</Link>;
   return (
     <div class="sports-slot__footer-meta">
-      <Link href={url}>{`Data by ${source}`}</Link>
+      <Link href={url}>{t("plugin-sports-slot.dataBy", { source })}</Link>
       {version && <>{" "}<span class="sports-slot__footer-debug">{`• v${version} debug`}</span></>}
     </div>
   );
@@ -224,7 +224,7 @@ export default function Sports(props, ctx) {
   const card = ctx.state.card ?? props.card;
   const Card = CARDS[card.kind];
   const onRefresh = card.isRefreshable ? () => refresh(ctx, card) : undefined;
-  const onOpen = (gameId) => gameId === card.gameId || refresh(ctx, card, gameId);
+  const onOpen = (gameId) => gameId === card.gameId || showGame(ctx, card, gameId);
   return <Card card={card} onRefresh={onRefresh} onOpen={onOpen} />;
 }
 

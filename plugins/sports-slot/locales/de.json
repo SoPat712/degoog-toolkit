@@ -3,6 +3,7 @@
     "name": "Sport",
     "description": "Aktuelle Ergebnisse, Tabellen und Spielpläne für Fußball, NBA, NFL und MLB.",
     "sportsResults": "Sport",
+    "dataBy": "Daten von {source}",
     "live": "Live",
     "upcoming": "Demnächst",
     "final": "Endstand",

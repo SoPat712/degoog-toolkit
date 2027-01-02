@@ -3,6 +3,7 @@
     "name": "Спорт",
     "description": "Актуальні результати, таблиці та розклади футболу, NBA, NFL і MLB.",
     "sportsResults": "Спорт",
+    "dataBy": "Дані: {source}",
     "live": "Наживо",
     "upcoming": "Майбутні",
     "final": "Завершено",

@@ -37,10 +37,10 @@ function Live({ live: { text, clock }, onRefresh }, { state, t }) {
   ];
   if (!onRefresh) return <span class="sports-slot__live-status" {...counted}>{inside}</span>;
   return (
-    <span class={`sports-slot__live-control${state.isRefreshing ? " sports-slot__live-control--refreshing" : ""}`}>
+    <span class={`sports-slot__live-control${state.asked ? " sports-slot__live-control--refreshing" : ""}`}>
       <span class="sports-slot__live-refresh-spinner" aria-hidden="true" />
       <span class="sports-slot__live-status sports-slot__live-status--refresh" {...counted} role="button" tabindex="0" aria-label={t("plugin-sports-slot.refresh")}
-        aria-busy={String(Boolean(state.isRefreshing))} onClick={onRefresh} onKeydown={withKeys(onRefresh)}>{inside}</span>
+        aria-busy={String(Boolean(state.asked))} onClick={onRefresh} onKeydown={withKeys(onRefresh)}>{inside}</span>
     </span>
   );
 }

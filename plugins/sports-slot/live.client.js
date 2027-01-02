@@ -9,14 +9,16 @@ const inTime = (answer) => Promise.race([
   new Promise((_, reject) => setTimeout(reject, LIMIT_MS, new Error("The answer took too long"))),
 ]);
 
-/** Asks for the card again, or for another game of it. Without a `gameId` the server picks the game. */
-export async function refresh({ el, state, api }, card, gameId = card.gameId) {
-  if (!card.query || state.isRefreshing) return;
-  state.isRefreshing = true;
+/** Shows another game of the card. Without a `gameId` the server picks it. Only the newest question may answer. */
+export async function showGame({ el, state, api }, card, gameId) {
+  if (!card.query || (state.asked && state.asked.gameId === gameId)) return;
+  const asked = { gameId };
+  state.asked = asked;
   let waitMs = card.refreshMs;
   try {
     const { query, lang, defaultGameId } = card;
     const answer = await inTime(api("refresh", { query, lang, ...(gameId && { eventId: gameId }), ...(defaultGameId && { defaultEventId: defaultGameId }) }));
+    if (state.asked !== asked) return;
     waitMs = Number(answer.retryAfterMs) || waitMs;
     if (answer.card) {
       const show = watchArrivals(el, card, answer.card);
@@ -26,8 +28,11 @@ export async function refresh({ el, state, api }, card, gameId = card.gameId) {
   } catch {
     // The card stays as it is. The next try comes after the usual wait.
   }
-  Object.assign(state, { isRefreshing: false, nextAt: Date.now() + waitMs });
+  if (state.asked === asked) Object.assign(state, { asked: null, nextAt: Date.now() + waitMs });
 }
+
+/** Asks for the card again, unless an answer is on its way. */
+export const refresh = (ctx, card) => ctx.state.asked || showGame(ctx, card, card.gameId);
 
 /** Counts the clocks of a live game down and asks again when its answer is old. */
 export function keepLive(ctx, cardNow) {

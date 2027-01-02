@@ -3,6 +3,7 @@
     "name": "体育",
     "description": "足球、NBA、NFL 和 MLB 的实时比分、排名和赛程。",
     "sportsResults": "体育",
+    "dataBy": "数据来源：{source}",
     "live": "直播",
     "upcoming": "即将开始",
     "final": "完场",

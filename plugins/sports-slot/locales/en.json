@@ -25,6 +25,7 @@
       }
     },
     "sportsResults": "Sports",
+    "dataBy": "Data by {source}",
     "live": "Live",
     "upcoming": "Upcoming",
     "final": "Final",

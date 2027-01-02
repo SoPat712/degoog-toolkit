@@ -25,6 +25,7 @@
       }
     },
     "sportsResults": "Résultats sportifs",
+    "dataBy": "Données de {source}",
     "live": "En direct",
     "upcoming": "À venir",
     "final": "Terminé",
