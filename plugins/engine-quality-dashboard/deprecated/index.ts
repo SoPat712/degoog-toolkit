@@ -1,4 +1,4 @@
-import { basePath } from "../auth.ts";
+import { basePath, withBasePath } from "../auth.ts";
 import { compare, configure, ID, isComparable, openHistory, periodFor, record, recorderHelp, settingsSchema, startRecorder, switchRecorder } from "../recorder.ts";
 
 export { createClearHandler, createDataHandler, routes } from "../recorder.ts";
@@ -17,7 +17,7 @@ async function readWords(ctx) {
 
 async function init(ctx) {
   template = ctx.template || template;
-  apiBase = ctx.apiBase ? `${basePath()}${ctx.apiBase}` : apiBase;
+  apiBase = ctx.apiBase ? withBasePath(ctx.apiBase) : apiBase;
   words ??= readWords(ctx);
   await Promise.all([openHistory(), words]);
 }

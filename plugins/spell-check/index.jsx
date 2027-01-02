@@ -1,5 +1,5 @@
 import { extension } from "degoog";
-import { basePath, checkSearch, configure, findFix, keepAsTyped, load, searchUrl, settingsSchema, wasChecked } from "./speller.ts";
+import { checkSearch, configure, findFix, keepAsTyped, load, searchUrl, settingsSchema, wasChecked } from "./speller.ts";
 
 // Themes move the notice beside the number of results, some on one line, and handle its link themselves: they read the
 // attributes.
@@ -39,7 +39,7 @@ export default extension({
     trigger: wasChecked,
     async execute(query, ctx) {
       const fix = await findFix(query, ctx.results);
-      return fix && <Notice {...fix} skipUrl={`${basePath()}${ctx.routeUrl("skip")}`} />;
+      return fix && <Notice {...fix} skipUrl={ctx.routeUrl("skip")} />;
     },
   },
   routes: [{ method: "post", path: "skip", rateLimit: false, handler: keepAsTyped }],

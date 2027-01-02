@@ -86,6 +86,12 @@ function basePath() {
   }
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const LOCAL_BRAND_ICON_PREFIX = "tmdb-brand-icon:";
 const JELLYFIN_LOGO = `${LOCAL_BRAND_ICON_PREFIX}jellyfin`;
@@ -195,13 +201,13 @@ const _normalizeAssetUrl = (url) => {
 };
 
 const _localAssetProxyUrl = (url) =>
-  `${basePath()}${pluginRouteBase}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
+  `${withBasePath(pluginRouteBase)}/asset?u=${encodeURIComponent(_encodeAssetUrl(url))}`;
 
 const _proxiedAssetUrl = (url, ctx) => {
   if (url?.startsWith(LOCAL_BRAND_ICON_PREFIX)) {
     const name = url.slice(LOCAL_BRAND_ICON_PREFIX.length);
     return localBrandIcons.has(name)
-      ? `${basePath()}${pluginRouteBase}/brand-icon?name=${encodeURIComponent(name)}`
+      ? `${withBasePath(pluginRouteBase)}/brand-icon?name=${encodeURIComponent(name)}`
       : "";
   }
   const clean = _normalizeAssetUrl(url);

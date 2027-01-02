@@ -134,6 +134,12 @@ export function basePath() {
   }
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+export function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 export const searchUrl = (q) => `${basePath()}/search?q=${encodeURIComponent(q)}`;
 
 const _wordOf = (q, fix) => q.slice(fix.pos, fix.pos + fix.len);

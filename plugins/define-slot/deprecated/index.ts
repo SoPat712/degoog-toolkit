@@ -14,6 +14,12 @@ function basePath() {
   }
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 const FALLBACK_TEMPLATE = `
 <div class="dslot-card" data-dslot-root data-dslot-word="{{word}}">
   <div class="dslot-head">
@@ -130,7 +136,7 @@ function renderCard({ word, language, phonetic, audio, asked, definitions, notic
     language: language ? ` · ${esc(language)}` : "",
     related_source: hasThesaurus ? ` · Related: <a href="https://www.powerthesaurus.org/" ${LINK}>Power Thesaurus</a>` : "",
     phonetic_html: phonetic ? `<span class="dslot-phonetic">${esc(phonetic)}</span>` : "",
-    audio_button: audio ? renderAudioButton(`${basePath()}${pluginRouteBase}/audio?src=${encodeURIComponent(audio)}`, word) : "",
+    audio_button: audio ? renderAudioButton(`${withBasePath(pluginRouteBase)}/audio?src=${encodeURIComponent(audio)}`, word) : "",
     body_html: definitions.length ? renderDefinitions(definitions, more("definitions"))
       : notice ? `<div class="dslot-empty" role="status">${t(notice)}</div>` : "",
     related_html: related.length ? `<div class="dslot-related"${more("related")}>${related.map(renderRelatedGroup).join("")}</div>` : "",

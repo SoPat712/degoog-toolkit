@@ -1529,11 +1529,17 @@ function basePath() {
   }
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 // Where degoog serves the routes. Early versions only told the folder.
 function routesOf(ctx) {
   const folder = String(ctx?.dir || "").split(/[\\/]/).filter(Boolean).pop() || "sports-slot";
   const path = ctx?.apiBase || ctx?.routeUrl?.() || ["", "api", "plugin", encodeURIComponent(folder)].join("/");
-  return `${basePath()}${path}`;
+  return withBasePath(path);
 }
 
 export const routes = routesFor((model) => ({ html: print(model) }));

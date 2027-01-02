@@ -1,4 +1,4 @@
-import { basePath, checkSearch, configure, findFix, keepAsTyped, load, searchUrl, settingsSchema, wasChecked } from "../speller.ts";
+import { checkSearch, configure, findFix, keepAsTyped, load, searchUrl, settingsSchema, wasChecked, withBasePath } from "../speller.ts";
 
 let _skipUrl = "";
 let _tpl = "";
@@ -51,7 +51,7 @@ export const slot = {
   async init(ctx) {
     _tpl = ctx.template ?? "";
     _fixedTpl = (await ctx.readFile?.("fixed.html")) ?? "";
-    _skipUrl = `${basePath()}${ctx.routeUrl?.("skip") ?? ""}`;
+    _skipUrl = withBasePath(ctx.routeUrl?.("skip") ?? "");
   },
 
   trigger: wasChecked,

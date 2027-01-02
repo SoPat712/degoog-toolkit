@@ -116,12 +116,18 @@ function basePath() {
   }
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 function lyricsRouteSrc(signature) {
   if (!lyricsRoute) return "";
   const params = new URLSearchParams({ track: signature.title, artist: signature.artist });
   if (signature.album) params.set("album", signature.album);
   if (signature.duration) params.set("duration", String(signature.duration));
-  return `${basePath()}${lyricsRoute}?${params}`;
+  return `${withBasePath(lyricsRoute)}?${params}`;
 }
 
 /** The lyrics block: a few lines with "Show more", or everything when `open`. */

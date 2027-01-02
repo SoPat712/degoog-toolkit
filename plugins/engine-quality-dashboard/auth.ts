@@ -17,6 +17,12 @@ export function basePath(value = process.env.DEGOOG_BASE_URL || "") {
   return path;
 }
 
+// The next degoog puts the sub-path in the addresses it gives; 1.3.0 and older leave it out.
+export function withBasePath(address) {
+  const base = basePath();
+  return address.startsWith(`${base}/api/plugin/`) ? address : `${base}${address}`;
+}
+
 export async function authorize(request, { fetcher = fetch, port = process.env.DEGOOG_PORT, prefix = process.env.DEGOOG_BASE_URL, allowWithoutPassword = false } = {}) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return 403;
   const headers = sessionHeaders(request);
