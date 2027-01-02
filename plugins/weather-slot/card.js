@@ -215,7 +215,6 @@
       wind: "Wind",
       humidity: "Humidity",
       feelsLike: "Feels like",
-      hourly: "Hourly",
       hourlyPrecipSub: "Chance of precipitation, hourly",
       hourlyWindSub: "Wind speed · gusts",
       gusts: "Gusts",
@@ -233,7 +232,7 @@
   const CHART_META = {
     temp: {
       get label() { return wc("temp"); },
-      get sub() { return wc("hourly"); },
+      get sub() { return wc("hourlySub"); },
       kind: "line",
       key: "temp",
       altKey: "feels",
@@ -473,7 +472,7 @@
       if (!p) return;
 
       const lbl = labels[i] || "";
-      const suf = meta.suffix || unitsInfo.tempUnit || "";
+      const suf = meta.suffix || (meta.key === "wind" ? " " + unitsInfo.windUnit : unitsInfo.tempUnit) || "";
       let html =
         '<div style="font-weight:600;font-size:0.75rem;margin-bottom:2px;color:var(--text-secondary)">' +
         lbl +

@@ -91,7 +91,7 @@ export default function Forecast(props, { el, state, t }) {
   const layout = size && hourly.temp.length > 0 && layoutOf(chart, hourly, size);
 
   const openTab = (name, button) => {
-    Object.assign(state, { tab: name, pointed: null, isIntroduced: true });
+    Object.assign(state, { tab: name, pointed: null });
     reveal(button);
   };
   const switchTab = (event) => {
@@ -177,13 +177,13 @@ export default function Forecast(props, { el, state, t }) {
       <div class="weather-chart-wrap" data-compact-more id="weather-chart-panel" role="tabpanel" aria-labelledby={`weather-tab-${tab}`}>
         <div class="weather-chart-head">
           <div class="weather-chart-title">{say(chart.label)}</div>
-          <div class="weather-chart-sub">{say(state.isIntroduced ? chart.sub : "hourlyForecast")}</div>
+          <div class="weather-chart-sub">{say(chart.sub)}</div>
         </div>
         <div class="weather-chart" onMouseleave={() => { state.pointed = null; }}>
           {layout && <Chart chart={chart} layout={layout} labels={hourly.labels} onPoint={point} />}
         </div>
         <div class="weather-chart-legend">{hourly.temp.length > 0 && <Legend chart={chart} say={say} />}</div>
-        <Tooltip chart={chart} layout={layout} labels={hourly.labels} pointed={pointed} unit={chart.isPercent ? "%" : tempUnit} say={say} />
+        <Tooltip chart={chart} layout={layout} labels={hourly.labels} pointed={pointed} unit={{ temp: tempUnit, wind: ` ${windUnit}` }[tab] ?? "%"} say={say} />
       </div>
 
       <div class="weather-week-heading" data-compact-more>

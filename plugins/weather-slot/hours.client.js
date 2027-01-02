@@ -5,7 +5,7 @@ const HOURS = 24;
 
 /** What each tab draws: a line with a dashed second one, or bars. Labels are keys of the locale files. */
 export const CHARTS = {
-  temp: { label: "temp", sub: "hourly", tab: "temperature", series: "temp", color: "var(--weather-sun)", second: { label: "feelsLike", series: "feels" } },
+  temp: { label: "temp", sub: "hourlyForecast", tab: "temperature", series: "temp", color: "var(--weather-sun)", second: { label: "feelsLike", series: "feels" } },
   precip: { label: "precip", sub: "hourlyPrecipSub", tab: "precipitation", series: "precipProb", color: "var(--weather-rain)", isPercent: true, isBars: true },
   wind: { label: "wind", sub: "hourlyWindSub", tab: "wind", series: "wind", color: "var(--weather-wind)", second: { label: "gusts", series: "gusts" } },
   humidity: { label: "humidity", sub: "hourlyHumSub", tab: "humidity", series: "humidity", color: "var(--weather-humidity)", isPercent: true },
