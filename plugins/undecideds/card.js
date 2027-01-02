@@ -728,6 +728,8 @@
 
     const initialVal = roller.dataset.initialVal || "42";
     renderStaticNumber(roller, initialVal);
+    const ticker = slot.querySelector("[data-num-ticker]");
+    if (ticker) ticker.textContent = getT("rangeText").replace("{min}", minInput.value).replace("{max}", maxInput.value);
 
     btn.addEventListener("click", () => {
       const { min, max } = normalizeRange(minInput.value, maxInput.value);
