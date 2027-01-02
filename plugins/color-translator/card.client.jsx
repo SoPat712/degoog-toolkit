@@ -170,7 +170,8 @@ export function mount({ color }, { el, state, signal, api }) {
     waiting = setTimeout(take, READ_AFTER_MS, target.value);
   });
   card.addEventListener("focusout", ({ target }) => {
-    if (!target.dataset.format) return;
+    // Some formats round the color, so a field nobody typed in isn't read.
+    if (!target.dataset.format || state.typed?.format !== target.dataset.format) return;
     clearTimeout(waiting);
     take(target.value, true);
   });
