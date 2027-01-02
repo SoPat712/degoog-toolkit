@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { loadCoreFixtureStyles } from "./degoog-core-fixture.mjs";
 import { launchBrowser } from "./browser-engine.mjs";
+import { pluginFolders, serverSource } from "./plugin-sources.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
@@ -46,15 +47,14 @@ const knowledgeFixtures = [
 ];
 // Keep coverage in step with actual Store extensions advertising this position.
 const advertised = [];
-for (const folder of await readdir(new URL("plugins/", root))) {
-  let entry;
-  try { entry = await read(`plugins/${folder}/deprecated/index.ts`); } catch { continue; }
+for (const folder of pluginFolders) {
+  const entry = serverSource(folder);
   if (/slotPositions\s*:\s*\[[^\]]*["']knowledge-panel["']/.test(entry)) advertised.push(folder);
 }
 assert.deepEqual(advertised.sort(), [...knowledgeFixtures.map(([folder]) => folder), "unit-slot"].sort());
 const translations = {};
 for (const [folder, className] of knowledgeFixtures) {
-  const entry = await read(`plugins/${folder}/deprecated/index.ts`);
+  const entry = serverSource(folder);
   const template = await read(`plugins/${folder}/template.html`).catch(() => "");
   assert.match(entry + template, new RegExp(`class=["'][^"']*\\b${className}\\b`), `${folder} fixture root exists`);
   Object.assign(translations, JSON.parse(await read(`plugins/${folder}/locales/en.json`)));

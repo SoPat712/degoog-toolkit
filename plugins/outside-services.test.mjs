@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { pluginFolders, serverFiles } from "../scripts/plugin-sources.mjs";
 import { slot as define } from "./define-slot/index.js";
 import { slot as maps } from "./osm-slot/index.js";
 import { slot as nutrition } from "./nutrition/index.js";
@@ -12,7 +12,6 @@ import { slot as translate } from "./translate-slot/index.js";
 // What a card does when an outside service hangs, stops halfway or refuses.
 // degoog drops a card after 10 s, so every card has to be done before that.
 const PLUGINS = new URL("./", import.meta.url);
-const folders = readdirSync(PLUGINS, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 const cache = () => {
   const kept = new Map();
   return { get: async (key) => kept.get(key) ?? null, set: async (key, value) => void kept.set(key, value), delete: async (key) => void kept.delete(key), clear: async () => kept.clear() };
@@ -129,11 +128,10 @@ test("a refused key is named in the log, and the key itself never is", async () 
 });
 
 test("no card stops its time limit before the answer has been read", () => {
-  for (const folder of folders) {
-    const source = readFileSync(new URL(`${folder}/deprecated/index.ts`, PLUGINS), "utf8");
-    const early = source.match(/return await \w+\([^;]*signal[^;]*;\s*\} finally \{\s*(?:if \([^)]*\) )?clearTimeout/);
+  for (const [path, code] of pluginFolders.flatMap(serverFiles)) {
+    const early = code.match(/return await \w+\([^;]*signal[^;]*;\s*\} finally \{\s*(?:if \([^)]*\) )?clearTimeout/);
     // Music's own deadline covers the whole card, reading included.
-    if (folder !== "music") assert.equal(early, null, `${folder}: ${early?.[0]}`);
+    if (!path.startsWith("music/")) assert.equal(early, null, `${path}: ${early?.[0]}`);
   }
 });
 

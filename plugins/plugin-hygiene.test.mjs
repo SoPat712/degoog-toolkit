@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { serverSource } from "../scripts/plugin-sources.mjs";
 
 const pluginsDir = path.resolve("plugins");
 const manifest = JSON.parse(await readFile("package.json", "utf8"));
@@ -364,7 +365,7 @@ test("audited plugin controls keep accessible names and dialog semantics", async
   assert.equal(weather.match(/aria-controls="weather-chart-panel"/g)?.length, 4);
   assert.match(weather, /role="tabpanel"[^>]+aria-labelledby=/);
 
-  const placesIndex = await readFile(path.join(pluginsDir, "osm-slot", "deprecated/index.ts"), "utf8");
+  const placesIndex = serverSource("osm-slot");
   const placesScript = await readFile(path.join(pluginsDir, "osm-slot", "card.js"), "utf8");
   assert.match(placesIndex, /data-places-modal hidden role="dialog" aria-modal="true"/);
   assert.match(placesIndex, /places-modal-close-btn[^>]+aria-label=/);
@@ -562,7 +563,7 @@ test("native full-width plugin roots fill the core wrapper", async () => {
   for (const [folder, selector] of nativeFullWidthRootSelectors) {
     const pluginDir = path.join(pluginsDir, folder);
     const css = await readFile(path.join(pluginDir, "style.css"), "utf8");
-    const indexSource = await readFile(path.join(pluginDir, "deprecated/index.ts"), "utf8");
+    const indexSource = serverSource(folder);
     const templateSource = await readFile(path.join(pluginDir, "template.html"), "utf8").catch(
       () => "",
     );
@@ -664,7 +665,7 @@ test("plugin and theme assets no longer use the legacy full-width classes", asyn
 
 test("search history stays isolated from generic result enhancers", async () => {
   const pluginDir = path.join(pluginsDir, "search-history");
-  const indexSource = await readFile(path.join(pluginDir, "deprecated/index.ts"), "utf8");
+  const indexSource = serverSource("search-history");
   const scriptSource = await readFile(path.join(pluginDir, "script.js"), "utf8");
   const cssSource = await readFile(path.join(pluginDir, "style.css"), "utf8");
 

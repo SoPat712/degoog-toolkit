@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 import { gzipSync } from "node:zlib";
+import { serverSource } from "../scripts/plugin-sources.mjs";
 
 const pluginsDir = path.resolve("plugins");
 const readPlugin = (folder, file = "script.js") =>
@@ -85,7 +86,8 @@ test("remaining interactive cards avoid full-page mutation rescans", async () =>
 });
 
 test("weather omits unused hourly series from upstream and rendered payloads", async () => {
-  const source = await readPlugin("weather-slot", "deprecated/index.ts");
+  const source = serverSource("weather-slot");
+  for (const start of ["const hourlyVars", "const dailyVars", "const hourly24"]) assert.ok(source.includes(start), start);
   const hourlyVars = source.slice(
     source.indexOf("const hourlyVars"),
     source.indexOf("const dailyVars"),
@@ -106,8 +108,8 @@ test("weather omits unused hourly series from upstream and rendered payloads", a
 });
 
 test("stock cards hydrate their initial chart and tear down removed cards", async () => {
-  const [server, client, template] = await Promise.all([
-    readPlugin("stocks", "deprecated/index.ts"),
+  const server = serverSource("stocks");
+  const [client, template] = await Promise.all([
     readRuntime("stocks"),
     readPlugin("stocks", "template.html"),
   ]);
@@ -140,7 +142,7 @@ test("Places pans existing map layers instead of rebuilding tiles per pointer mo
 });
 
 test("Sports shares standings work and overlaps independent ESPN requests", async () => {
-  const source = await readPlugin("sports-slot", "deprecated/index.ts");
+  const source = serverSource("sports-slot");
   const handler = source.slice(
     source.indexOf("async function handleEspnQuery"),
     source.indexOf("async function executeSportsQuery"),
