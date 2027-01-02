@@ -2,13 +2,14 @@ import browse from "./browse.client.js";
 import ImageView from "./image-view.client.jsx";
 import ServiceChooser from "./service-chooser.client.jsx";
 
-/** Gives `open(values)` for something that covers the page. It is drawn the first time it's needed. */
-function overlay({ show, signal }, { part, place, focus, onClose }) {
+/** Gives `open(values, pressed)` for something that covers the page. It is drawn the first time it's needed. */
+function overlay({ show, signal }, { part, place, focus }) {
   let shown;
+  let opener;
   const close = () => {
     shown.state.isOpen = false;
     document.body.style.overflow = "";
-    onClose?.();
+    if (opener.isConnected) opener.focus({ preventScroll: true });
   };
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !shown?.state.isOpen) return;
@@ -17,7 +18,8 @@ function overlay({ show, signal }, { part, place, focus, onClose }) {
   }, { signal });
   signal.addEventListener("abort", () => shown?.state.isOpen && close());
 
-  return (values) => {
+  return (values, pressed) => {
+    opener = pressed;
     shown ||= show(part, place);
     Object.assign(shown.state, values, { close, isOpen: true });
     document.body.style.overflow = "hidden";
@@ -30,19 +32,14 @@ function overlay({ show, signal }, { part, place, focus, onClose }) {
 export default () => null;
 
 export function mount(_props, { el, ...ctx }) {
-  let chooser;
   const openPicture = overlay(ctx, { part: <ImageView />, place: document.documentElement, focus: "button" });
-  const openChooser = overlay(ctx, {
-    part: <ServiceChooser />, focus: "a",
-    onClose: () => chooser.isConnected && chooser.focus(),
-  });
+  const openChooser = overlay(ctx, { part: <ServiceChooser />, focus: "a" });
   browse(el.previousElementSibling, {
     ...ctx,
-    openImage: ({ dataset }) => openPicture({ src: dataset.tmdbModalSrc }),
+    openImage: (picture) => openPicture({ src: picture.dataset.tmdbModalSrc }, picture),
     openServices(button) {
       const { tmdbServices, tmdbPickerHeading, tmdbPickerTitle } = button.dataset;
-      chooser = button;
-      openChooser({ services: JSON.parse(tmdbServices), heading: tmdbPickerHeading, title: tmdbPickerTitle });
+      openChooser({ services: JSON.parse(tmdbServices), heading: tmdbPickerHeading, title: tmdbPickerTitle }, button);
     },
   });
 }

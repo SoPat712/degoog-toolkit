@@ -42,8 +42,8 @@ const STRIPS = [
 const WITHOUT_PICTURE = {
   combo: (image) => image.replaceWith(Object.assign(document.createElement("div"), { className: "tmdb-combo-placeholder" })),
   cast(image) {
-    image.hidden = true;
     image.nextElementSibling?.style.setProperty("display", "flex");
+    image.remove();
   },
   person(image) {
     (image.closest(".tmdb-person-photo, .tmdb-person-portrait-button, .tmdb-person-gallery-item") || image).hidden = true;
