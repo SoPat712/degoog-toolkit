@@ -32,17 +32,25 @@ async function hurried(task) {
   const { setTimeout: later } = globalThis;
   const { warn, error } = console;
   const lines = [];
+  // Counted from the limits that ran out and not with a clock, or a busy computer would look like a slow card.
+  let waited = 0;
+  const after = (run, ms = 0, ...rest) => {
+    const due = waited + ms;
+    return later(() => {
+      waited = Math.max(waited, due);
+      run(...rest);
+    }, ms / 100);
+  };
   AbortSignal.timeout = (ms) => {
     const controller = new AbortController();
-    later(() => controller.abort(new DOMException("The operation timed out.", "TimeoutError")), ms / 100);
+    after(() => controller.abort(new DOMException("The operation timed out.", "TimeoutError")), ms);
     return controller.signal;
   };
-  globalThis.setTimeout = (run, ms, ...rest) => later(run, ms / 100, ...rest);
+  globalThis.setTimeout = after;
   console.warn = console.error = (...parts) => lines.push(parts.join(" "));
-  const began = performance.now();
   try {
     const result = await task();
-    return { result, seconds: (performance.now() - began) / 10, lines };
+    return { result, seconds: waited / 1000, lines };
   } finally {
     AbortSignal.timeout = timeout;
     globalThis.setTimeout = later;
