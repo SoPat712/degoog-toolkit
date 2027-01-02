@@ -28,5 +28,5 @@ export default extension({
       );
     },
   },
-  routes: routes.map((route) => ({ rateLimit: false, ...route })),
+  routes,
 });

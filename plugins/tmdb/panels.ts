@@ -1805,11 +1805,13 @@ export const routes = [
   {
     path: "brand-icon",
     method: "get",
+    rateLimit: false,
     handler: _brandIconHandler,
   },
   {
     path: "asset",
     method: "get",
+    rateLimit: false,
     handler: _assetHandler,
   },
   {
