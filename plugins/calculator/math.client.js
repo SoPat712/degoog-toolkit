@@ -65,9 +65,7 @@ function normalized(input) {
     .replace(/\u00f7/g, "/")
     .replace(/[\u2212\u2013\u2014]/g, "-")
     .replace(/\u03c0/gi, "pi")
-    .replace(/\bans\b/gi, "ans")
-    .replace(/\bpi\b/gi, "pi")
-    .replace(/\bE\b/g, "e");
+    .replace(/(?<![a-z])(?:ans|pi|e|x)(?![a-z])/gi, (name) => name.toLowerCase());
 
   while (/(\d),(\d{3}\b)/.test(expr)) {
     expr = expr.replace(/(\d),(\d{3}\b)/g, "$1$2");

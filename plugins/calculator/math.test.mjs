@@ -29,6 +29,8 @@ test("typed sums are worked out", () => {
   ];
   for (const [sum, expected] of cases) assert.ok(Math.abs(answer(sum) - expected) < 1e-9, `${sum}: ${answer(sum)}`);
   assert.equal(formatResult(answer("sin(90)", "deg")), "1");
+  for (const sum of ["2Ans", "2 ans", "2ANS"]) assert.equal(analyze(sum).valueAt(undefined, 5), 10, sum);
+  for (const sum of ["X^2", "x^2", "max(X, 2)^2"]) assert.equal(analyze(sum).valueAt(3), 9, sum);
   assert.equal(formatResult(answer("sin(90)", "rad")), "0.8939966636");
 });
 
