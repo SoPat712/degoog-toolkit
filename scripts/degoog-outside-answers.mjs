@@ -5,14 +5,8 @@
 // "api.open-meteo.com,api.frankfurter.dev". Each question goes out once and its answer
 // is kept in the file, so a second degoog is told exactly the same.
 // DEGOOG_CHECK_SLOW_CLOCK=1 slows degoog's clock down a thousand times.
-import crypto from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { syncBuiltinESMExports } from "node:module";
 import { plugin } from "bun";
-
-// A die that always lands the same way, so two versions of a card can be compared.
-crypto.randomInt = (low, high) => (typeof high === "number" ? low : 0);
-syncBuiltinESMExports();
 
 // Two versions of a card are opened minutes apart, and both should say "9 hr 11 min ago".
 if (process.env.DEGOOG_CHECK_SLOW_CLOCK) {
@@ -58,6 +52,7 @@ const answer = async (input, init = {}) => {
 };
 globalThis.fetch = Object.assign(answer, { preconnect() {} });
 
+const DICE = /import\s*\{\s*randomInt as (\w+)\s*\}\s*from\s*"node:crypto";/;
 // degoog takes its fetch from "bun", which can't be replaced from outside.
 const BUN_FETCH = /import\s*\{\s*fetch(?:\s+as\s+(\w+))?\s*\}\s*from\s*"bun";?/;
 plugin({
@@ -67,6 +62,12 @@ plugin({
       const source = readFileSync(path, "utf8");
       if (!BUN_FETCH.test(source)) throw new Error(`${path} gets its fetch another way now, so the check can't answer for the internet`);
       return { contents: source.replace(BUN_FETCH, (_, name = "fetch") => `const ${name} = globalThis.fetch;`), loader: "ts" };
+    });
+    // A die that always lands the same way, so two versions of a card can be compared.
+    build.onLoad({ filter: /undecideds\/decide\.ts$/ }, ({ path }) => {
+      const source = readFileSync(path, "utf8");
+      if (!DICE.test(source)) throw new Error(`${path} rolls its dice another way now, so the check can't fix them`);
+      return { contents: source.replace(DICE, "const $1 = () => 0;"), loader: "ts" };
     });
   },
 });
