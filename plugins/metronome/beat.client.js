@@ -9,7 +9,7 @@ const TAPS_FORGOTTEN_AFTER_MS = 2000;
 const MOST_TAPS = 5;
 
 const TEMPO_NAMES = [[60, "Largo"], [76, "Adagio"], [108, "Andante"], [120, "Moderato"], [156, "Allegro"], [176, "Vivace"], [Infinity, "Presto"]];
-const tempoName = (bpm) => TEMPO_NAMES.find(([below]) => bpm < below)[1];
+export const tempoName = (bpm) => TEMPO_NAMES.find(([below]) => bpm < below)[1];
 
 /** Brings the card to life. Returns what stops it again. */
 export function keepBeat(card, startBpm, say) {

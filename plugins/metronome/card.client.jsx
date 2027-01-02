@@ -1,4 +1,4 @@
-import { keepBeat } from "./beat.client.js";
+import { keepBeat, tempoName } from "./beat.client.js";
 
 const wordsOf = (t) => (key) => t(`plugin-metronome.${key}`);
 
@@ -10,14 +10,14 @@ const StepButton = ({ action, label, children }) => (
   </button>
 );
 
-// Drawn once. beat.client.js names the tempo and moves the rest.
+// Drawn once. beat.client.js moves the rest.
 export default function Card({ bpm }, { t }) {
   const say = wordsOf(t);
   return (
     <div class="metro-card" data-compact="answer">
       <div class="metro-header">
         <div class="metro-title">{say("metronome")}</div>
-        <div class="metro-tempo-text" data-metro-tempo-text aria-live="polite">Moderato</div>
+        <div class="metro-tempo-text" data-metro-tempo-text aria-live="polite">{tempoName(bpm)}</div>
       </div>
       <div class="metro-display-section">
         <div class="metro-dots-container" aria-hidden="true">
