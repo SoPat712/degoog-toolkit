@@ -80,7 +80,8 @@ jobs:
           - { degoog: develop, bun: "1.5.0", what: cards in degoog 1, options: --part cards --look degoog --share 1/3 }
           - { degoog: develop, bun: "1.5.0", what: cards in degoog 2, options: --part cards --look degoog --share 2/3 }
           - { degoog: develop, bun: "1.5.0", what: cards in degoog 3, options: --part cards --look degoog --share 3/3 }
-          - { degoog: develop, bun: "1.5.0", what: cards in LiterallyGoogle, options: --part cards --look LiterallyGoogle }
+          # Without Docker people run an older Bun, which builds the cards a little differently.
+          - { degoog: develop, bun: "1.4.5", what: cards in LiterallyGoogle, options: --part cards --look LiterallyGoogle }
           - { degoog: develop, bun: "1.5.0", what: cards in LiterallyApple, options: --part cards --look LiterallyApple }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

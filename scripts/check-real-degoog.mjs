@@ -24,7 +24,6 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { access, constants, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -557,7 +556,9 @@ function compare(before, now) {
   return differences;
 }
 
-const data = await mkdtemp(join(tmpdir(), "degoog-check-"));
+// Inside degoog's own folder, as in its container: there the builder also reads degoog's tsconfig.json.
+await mkdir(join(degoog, "data"), { recursive: true });
+const data = await mkdtemp(join(degoog, "data", "check-"));
 await fillDataFolder(data);
 const running = await start(data);
 const browser = !does("pages") && !does("cards") ? null : await (await import("./browser-engine.mjs")).launchBrowser();
