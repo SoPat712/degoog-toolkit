@@ -812,6 +812,7 @@
   position: static;
   width: 100%;
   height: auto;
+  min-height: var(--pt-tallest);
   margin-bottom: 16px;
 }
 

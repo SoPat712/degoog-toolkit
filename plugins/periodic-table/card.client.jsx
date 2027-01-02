@@ -144,7 +144,7 @@ export default function Table({ asked }, { state, t }) {
       </div>
 
       <div class="pt-table-frame">
-        <div class="pt-detail-display" data-cat={shown.category} style={`border-left: 4px solid var(--pt-${shown.category})`}>
+        <div class="pt-detail-display" data-cat={shown.category} style={`border-left: 4px solid var(--pt-${shown.category}); --pt-tallest: ${state.tallest ?? 0}px`}>
           <div class="pt-dd-content">
             <div class="pt-dd-left">
               <span class="pt-dd-num">{shown.number}</span>
@@ -249,11 +249,21 @@ export function mount(_props, { el, state, signal }) {
   }
 
   function fit() {
+    state.tallest = 0;
     card.classList.toggle("pt-compact", card.getBoundingClientRect().width < FULL_LAYOUT_PX);
     showScrollHint();
   }
 
-  card.addEventListener("mouseover", (event) => { state.shown = elementAt(event) ?? state.shown; });
+  card.addEventListener("mouseover", (event) => {
+    const element = elementAt(event);
+    if (!element) return;
+    state.shown = element;
+    // A panel that shrinks again would pull the table away from under the mouse, show the next element and grow back.
+    queueMicrotask(() => {
+      const { height } = card.querySelector(".pt-detail-display").getBoundingClientRect();
+      if (height > (state.tallest ?? 0)) state.tallest = height;
+    });
+  });
   card.addEventListener("click", (event) => {
     const element = elementAt(event);
     if (element) open(element);
