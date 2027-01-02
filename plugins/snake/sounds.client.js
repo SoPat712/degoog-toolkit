@@ -1,7 +1,15 @@
-// A muted game stays muted until the page is loaded again.
-let isOn = true;
+const KEY = "degoog-snake-sound";
+
+const isSavedOn = () => {
+  try {
+    return localStorage.getItem(KEY) !== "off";
+  } catch {
+    return true;
+  }
+};
 
 export function makeSounds() {
+  let isOn = isSavedOn();
   let audio = null;
   const newAudio = () => new (window.AudioContext || window.webkitAudioContext)();
 
@@ -54,6 +62,11 @@ export function makeSounds() {
     toggle() {
       isOn = !isOn;
       wake();
+      try {
+        localStorage.setItem(KEY, isOn ? "on" : "off");
+      } catch {
+        // It counts until the page closes.
+      }
     },
     turn: () => play({ type: "square", from: 560, to: 420, volume: 0.035, lasts: 0.014 }),
     eat: () => play({ from: 440, to: 880, volume: 0.08, lasts: 0.1 }),

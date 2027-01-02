@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import { move, newGame, turn } from "./game.client.js";
+import { makeSounds } from "./sounds.client.js";
 import { slot } from "./index.js";
 
 test("the slot needs game intent, not a bare animal name", () => {
@@ -95,4 +96,18 @@ test("three turns wait for their move, and going back is none", () => {
   const game = newGame("Standard", 0);
   const { up, down, left, right } = { ...DIRECTIONS, down: { x: 0, y: 1 }, right: { x: 1, y: 0 } };
   assert.deepEqual([left, right, up, down, left, down, right].map((way) => turn(game, way)), [false, false, true, false, true, true, false]);
+});
+
+test("a muted game is still muted on the next visit", () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)) };
+  const visit = (use) => {
+    const sounds = makeSounds();
+    use?.(sounds);
+    sounds.close();
+    return sounds.isOn();
+  };
+  assert.equal(visit(), true);
+  assert.equal(visit((sounds) => sounds.toggle()), false);
+  assert.equal(visit(), false);
 });

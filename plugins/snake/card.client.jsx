@@ -167,7 +167,7 @@ export function mount({ board: firstBoard, speedMs }, { el, state, signal }) {
   const showScore = () => Object.assign(state, { phase: game.phase, score: game.score });
 
   function finish() {
-    (game.phase === "won" ? sounds.eat : sounds.crash)();
+    if (game.phase === "lost") sounds.crash();
     if (game.score > state.best) {
       state.best = game.score;
       saveBest(game.score);
@@ -219,7 +219,7 @@ export function mount({ board: firstBoard, speedMs }, { el, state, signal }) {
       if (dataset.board === board) return;
       board = dataset.board;
       game = newGame(board, performance.now());
-      state.board = board;
+      Object.assign(state, { board, overlay: "start" });
       showScore();
       // The canvas gets its new size first.
       frame = requestAnimationFrame(() => paint(canvas, game, 1));
