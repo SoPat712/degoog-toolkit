@@ -67,12 +67,12 @@ export async function load(ctx, { isDownload = false } = {}) {
     const choices = new URLSearchParams({ window: state.period, type: state.type });
     const response = await ask(`${routeUrl(isDownload ? "export" : "snapshot")}?${choices}`, { signal: asking.signal });
     if (isSignedOut(response)) return hideHistory(ctx);
-    if (!response.ok) throw new Error(response.status === 503 ? t("authUnavailable") : t("loadError", { status: response.status }));
+    if (!response.ok) return hideHistory(ctx, response.status === 503 ? t("authUnavailable") : t("loadError", { status: response.status }));
     const data = await response.json();
     if (isDownload) save(data);
     else showHistory(ctx, data);
-  } catch (error) {
-    if (!asking.signal.aborted) hideHistory(ctx, error.message || t("connectionError"));
+  } catch {
+    if (!asking.signal.aborted) hideHistory(ctx, t("connectionError"));
   } finally {
     if (state.asking === asking) state.asking = null;
   }

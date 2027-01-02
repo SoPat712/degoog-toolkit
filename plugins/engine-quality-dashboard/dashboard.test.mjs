@@ -69,6 +69,14 @@ test("without a settings session the history goes away", async () => {
   assert.deepEqual(state.notice, { text: "authUnavailable", isError: true });
 });
 
+test("without a connection it says so in its own words", async () => {
+  const failed = Promise.reject(new TypeError("Failed to fetch"));
+  failed.catch(() => {});
+  const { state, ctx } = dashboard([failed]);
+  await load(ctx);
+  assert.deepEqual(state.notice, { text: "connectionError", isError: true });
+});
+
 test("only the answer to the newest question counts", async () => {
   let answerFirst;
   const { state, ctx } = dashboard([new Promise((done) => { answerFirst = done; }), history({ rows: [{ id: "new" }] })]);
