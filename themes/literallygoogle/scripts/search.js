@@ -1293,6 +1293,8 @@ document.addEventListener("click", event => {
         const link = notice.querySelector("[data-spell-link]");
         if (!link) return;
         link.addEventListener("click", event => {
+            // For a new tab or window the plugin does what's needed.
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             const query = link.dataset.original || "";
             const endpoint = link.dataset.skip || "";

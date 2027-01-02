@@ -5233,10 +5233,6 @@ button.mp2-item[hidden] {
 .dslot-card {
     --dslot-accent: var(--primary);
 }
-.trc-card {
-    --trc-accent: var(--success);
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    LITERALLYAPPLE — liquid glass component layer
    ══════════════════════════════════════════════════════════════════════════ */

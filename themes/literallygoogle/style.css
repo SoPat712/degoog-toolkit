@@ -8577,10 +8577,6 @@ button.mp2-item[hidden] {
     --dslot-accent: var(--primary);
 }
 
-.trc-card {
-    --trc-accent: var(--success);
-}
-
 /* Plugin contents share the native accordion shell; this theme owns its surface. */
 #results-page .theme-plugin-panel {
     display: flex;
