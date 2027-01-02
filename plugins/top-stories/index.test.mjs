@@ -59,7 +59,7 @@ function newsResult(i, { title, day = "2026-11-09", image = true, publisher = `P
     sources: ["Degoog", publisher, "SearXNG:brave.news", "Brave"],
     publishedAt: day,
     ...(image ? { thumbnail: `/api/proxy/image?url=https%3A%2F%2Fimg.example%2F${i}.jpg&sig=x` } : {}),
-    favicon: `/api/proxy/favicon?domain=news${i}.example&sig=x`,
+    favicon: `/api/proxy/image?url=icon-of-news${i}.example&sig=x`,
   };
 }
 
@@ -216,7 +216,7 @@ for (const [version, stories] of Object.entries(versions)) {
       "https://news6.example/2026/11/09/story-6",
     ]);
     assert.equal(picked.list[0].thumb, "");
-    assert.equal(picked.list[0].favicon, "/api/proxy/favicon?domain=news0.example&sig=x");
+    assert.equal(picked.list[0].favicon, "/api/proxy/image?url=icon-of-news0.example&sig=x");
   });
 
   test(`without a picture to feature, every story goes in the list, \${version} version`, () => {

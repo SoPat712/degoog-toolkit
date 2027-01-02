@@ -151,7 +151,7 @@ for (const [version, media] of Object.entries(versions)) test(`picking keeps sig
   assert.deepEqual(plain(media.pickMedia("images", undefined, proxied)), []);
 
   const [video, untitled] = plain(media.pickMedia("videos", [
-    { title: "  How to   tie a tie ", url: "https://www.youtube.com/watch?v=1", thumbnail: signed("v"), duration: "3:05", favicon: "/api/proxy/favicon?domain=youtube.com&sig=x" },
+    { title: "  How to   tie a tie ", url: "https://www.youtube.com/watch?v=1", thumbnail: signed("v"), duration: "3:05", favicon: "/api/proxy/image?url=icon-of-youtube.com&sig=x" },
     { title: "No thumbnail", url: "https://m.vimeo.com/2", duration: "live" },
     { title: "", url: "https://example.com/3" },
   ], proxied));
@@ -160,7 +160,7 @@ for (const [version, media] of Object.entries(versions)) test(`picking keeps sig
     title: "How to tie a tie",
     thumb: signed("v"),
     duration: "3:05",
-    favicon: "/api/proxy/favicon?domain=youtube.com&sig=x",
+    favicon: "/api/proxy/image?url=icon-of-youtube.com&sig=x",
     site: "YouTube",
   });
   assert.equal(untitled.site, "Vimeo");
