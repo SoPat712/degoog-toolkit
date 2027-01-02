@@ -321,6 +321,7 @@ const placeOf = (card) => card.evaluate((node) => {
     .map(([name]) => name).join(" and ") || "nothing";
 });
 
+// Every outside picture is this one.
 const PICTURE = { contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><path fill="#36c" d="M0 0h320v180H0z"/></svg>' };
 
 // Presses everything there is to press in a card, one after another, and notes what it shows each time.
@@ -330,8 +331,6 @@ async function useCard(browser, site, view) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, locale, colorScheme: "dark", reducedMotion: "reduce" });
   await context.grantPermissions(["clipboard-write"]).catch(() => {});
   await context.addInitScript(sameLuck);
-  // A card may ask outside services from the browser. Here each one is down, and every picture is the same.
-  await context.route((url) => url.origin !== site, (route) => route.abort());
   await context.route("**/api/proxy/image?*", (route) => route.fulfill(PICTURE));
   const page = await context.newPage();
   await page.clock.install({ time: START });
