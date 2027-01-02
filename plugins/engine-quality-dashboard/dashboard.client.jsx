@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Activity } from "./activity.client.jsx";
 import { Engines } from "./engines.client.jsx";
 import { date, duration, integer, kindOf, percent, percentile, time, typeLabel } from "./format.client.js";

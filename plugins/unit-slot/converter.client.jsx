@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { actionsOf, shownNow, tilesOf, wasCollapsed } from "./converter.client.js";
 import { formatNumber, unitSymbol } from "./units.client.js";
 

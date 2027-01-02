@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import Toggle from "./toggle.client.jsx";
 
 // The lines shown before "Show more".

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const SAYS_COPIED_MS = 1600;
 
 // A page opened over plain http has no clipboard of its own.

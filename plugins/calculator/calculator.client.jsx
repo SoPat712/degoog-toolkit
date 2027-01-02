@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { createGraph } from "./graph.client.js";
 import { keysOf, shownNow } from "./keys.client.js";
 import { LONGEST_EXPRESSION, formulasOf } from "./math.client.js";

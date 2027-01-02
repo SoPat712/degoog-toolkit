@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 /** A picture over the whole page. */
 export default function ImageView(_props, { state: { isOpen, src, close }, t }) {
   return (

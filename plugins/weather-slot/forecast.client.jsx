@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Chart, Legend, Tooltip } from "./chart.client.jsx";
 import { conditionsOf } from "./conditions.client.js";
 import { CHARTS, hourAt, layoutOf } from "./hours.client.js";

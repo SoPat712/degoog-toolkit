@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { PAD, labelledPoints, layoutOf, movesOf, pointAt } from "./layout.client.js";
 import { formatAxisTime, formatPercent, formatPointTime, formatPrice } from "./prices.client.js";
 

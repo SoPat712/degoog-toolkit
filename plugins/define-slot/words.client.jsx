@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { searchFor } from "./search.client.js";
 
 // Longer than the fade, which is skipped for people who want less motion.

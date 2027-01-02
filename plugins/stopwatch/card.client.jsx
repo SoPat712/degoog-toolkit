@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { makeAlarm } from "./alarm.client.js";
 import { formatTime, parseTime } from "./duration.client.js";
 

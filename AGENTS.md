@@ -55,7 +55,8 @@ step is for the themes' compact files, which are committed (see "Build and test"
   image is the Store card). Tests sit beside the code as `*.test.mjs`; checks that span plugins live in
   `plugins/*.test.mjs`.
   - The new version, for degoog 1.4.0 and up: `index.jsx` (the entry), `index.css`, `*.client.jsx` or `*.client.js` for what
-    runs in the browser, and `page.css` or `page.client.jsx` for the few that touch the rest of the page.
+    runs in the browser, and `page.css` or `page.client.jsx` for the few that touch the rest of the page. Every
+    `*.client.jsx` starts with `/** @jsxImportSource degoog */`: Bun before 1.5 picks the wrong JSX helper without it.
   - The old version, for older degoogs and for themes that aren't marked as new: `index.js`, `deprecated/index.ts`, and
     `template.html`, `style.css`, `script.js` and `card.js` where a plugin has them. degoog plans to drop it in March 2027.
   - What both need (reading the search, asking a service, working something out) is in `.ts` files beside them, so a fix

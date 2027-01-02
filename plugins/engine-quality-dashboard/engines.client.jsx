@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { date, decimal, duration, integer, kindOf, percent, percentile } from "./format.client.js";
 import { Chevron, Select } from "./select.client.jsx";
 import { words } from "./words.client.js";

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 // A picture that fails to load becomes the letter a chip without one has.
 const Thumb = ({ chip, hasPicture, onError }) => (hasPicture
   ? <img class="sra-thumb" src={chip.picture} alt="" width="32" height="32" loading="lazy" decoding="async" onError={onError} />

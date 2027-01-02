@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { loadNews, proxied } from "./load-news.client.js";
 import { pickStories, relativeTime, splitLead } from "./pick-stories.client.js";
 

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { barsFor, placeTooltip } from "./bars.client.js";
 import { date, integer } from "./format.client.js";
 import { words } from "./words.client.js";

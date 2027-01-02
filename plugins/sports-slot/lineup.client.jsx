@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { pictureOf } from "./parts.client.jsx";
 
 const MARKINGS = [

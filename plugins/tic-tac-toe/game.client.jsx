@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { computerMove, otherThan, resultOf } from "./rules.client.js";
 import { NO_SCORES, loadScores, saveScores } from "./scores.client.js";
 

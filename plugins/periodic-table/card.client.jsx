@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { DESCRIPTIONS, ELEMENTS, findElement } from "./elements.client.js";
 
 const ROOM_K = 298;

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import browse from "./browse.client.js";
 import ImageView from "./image-view.client.jsx";
 import ServiceChooser from "./service-chooser.client.jsx";

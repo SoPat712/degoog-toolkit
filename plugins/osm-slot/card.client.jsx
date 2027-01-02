@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import startCard from "./places.client.js";
 
 /** Draws nothing: it brings the card before it to life. */

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Chart, Stats } from "./chart.client.jsx";
 import { movesOf, pointsOf } from "./layout.client.js";
 import { formatChange, formatPrice } from "./prices.client.js";

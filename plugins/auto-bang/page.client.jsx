@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { bangSource } from "./bangs.client.js";
 import BangList from "./list.client.jsx";
 import { suggestBangs } from "./search-box.client.js";

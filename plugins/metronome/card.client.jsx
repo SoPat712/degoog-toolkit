@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { keepBeat, tempoName } from "./beat.client.js";
 
 const wordsOf = (t) => (key) => t(`plugin-metronome.${key}`);

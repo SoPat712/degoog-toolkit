@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { SUIT_PATHS } from "./board.client.js";
 import { startSolitaire } from "./game.client.js";
 import { SUITS, isRed } from "./rules.client.js";

@@ -208,6 +208,17 @@ test("every route of a plugin's new version says whether it is limited", async (
   }
 });
 
+// Bun before 1.5 follows degoog's own tsconfig.json for a plugin inside degoog's folder, and
+// then a part used inside another one gets no context and the whole card stops.
+test("every part for the browser names degoog's JSX helper", async () => {
+  for (const folder of pluginFolders) {
+    for (const file of await readdir(path.join(pluginsDir, folder))) {
+      if (!file.endsWith(".client.jsx")) continue;
+      const code = await readFile(path.join(pluginsDir, folder, file), "utf8");
+      assert.ok(code.startsWith("/** @jsxImportSource degoog */\n"), `${folder}/${file} starts with /** @jsxImportSource degoog */`);
+    }
+  }
+});
 test("plugin assets avoid inline handlers and hard-coded install ids", async () => {
   for (const folder of pluginFolders) {
     const pluginDir = path.join(pluginsDir, folder);

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { play } from "./tools.client.js";
 
 const wordsOf = (t) => (key) => t(`plugin-undecideds.${key}`);

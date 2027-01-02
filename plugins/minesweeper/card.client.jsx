@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { startGame } from "./game.client.js";
 
 const LEVELS = ["easy", "medium", "hard"];

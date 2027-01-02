@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { loadMedia } from "./load-media.client.js";
 
 const SKELETONS = { images: 7, videos: 4 };

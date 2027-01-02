@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Clock, Trash } from "./icons.client.jsx";
 
 // Keeps the focus in the search box, where a click would take it away.

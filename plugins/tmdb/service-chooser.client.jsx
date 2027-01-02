@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const isWebAddress = (href) => /^https?:\/\//i.test(href) && URL.canParse(href);
 
 const Service = ({ name, href, icon, close }) => (

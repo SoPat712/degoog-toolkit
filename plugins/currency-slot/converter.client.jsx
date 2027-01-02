@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Chart, Stats, StatsToCome } from "./chart.client.jsx";
 import { actionsOf, currenciesLike, shownNow } from "./converter.client.js";
 import { CODES, formatAmount, formatRate, formatTyped, shortSign } from "./currencies.client.js";

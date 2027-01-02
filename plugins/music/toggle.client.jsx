@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 /** "Show more" for the box it is in: all the `what` ("lyrics" or "releases") of a song or an artist. */
 export default function Toggle({ what, controls, hidden }, { el, state, t }) {
   const isOpen = Boolean(state.isOpen);

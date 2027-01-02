@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const TIP_SLIDER_MAX = 50;
 const SPLIT_SLIDER_MAX = 20;
 const COUNT_UP_MS = 250;

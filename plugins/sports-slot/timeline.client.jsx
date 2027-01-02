@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Mark } from "./parts.client.jsx";
 
 const Side = ({ side, team }) => (

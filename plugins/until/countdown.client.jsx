@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { UNITS, formatTotal, formatWhole, nameOf, partsOf } from "./duration.client.js";
 import { targetFor, writeDate } from "./target.client.js";
 

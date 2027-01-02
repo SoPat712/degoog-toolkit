@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { GRID_LINES, HEIGHT, PAD, curveThrough, formatDay, formatPoint, labelledDays, layoutOf } from "./layout.client.js";
 
 const px = (number) => number.toFixed(2);

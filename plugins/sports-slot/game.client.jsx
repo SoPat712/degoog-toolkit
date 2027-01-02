@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Mark, Status, Time, withKeys } from "./parts.client.jsx";
 
 const REGULAR_SHOTS = 5;

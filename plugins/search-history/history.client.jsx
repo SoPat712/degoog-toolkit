@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Clock, Trash } from "./icons.client.jsx";
 import { HISTORY, clear, keepAtMost, latest, remove } from "./store.client.js";
 

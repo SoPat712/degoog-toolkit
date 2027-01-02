@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { Facts, Forms, Games, Meetings, Scoreboard } from "./game.client.jsx";
 import { Lineup } from "./lineup.client.jsx";
 import { keepLive, refresh, showGame } from "./live.client.js";

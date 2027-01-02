@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 /** A cover that fails to load leaves the empty tile, never a broken picture. */
 export default function Cover({ isSong, url, alt }, { state }) {
   const name = isSong ? "music-song-cover" : "music-cover";

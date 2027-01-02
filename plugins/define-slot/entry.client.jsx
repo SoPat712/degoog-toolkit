@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import Words, { Term } from "./words.client.jsx";
 
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noopener">{children}</a>;

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { paint } from "./canvas.client.js";
 import { BOARDS, DIRECTIONS, cellSize, move, newGame, scatterCrumbs, turn } from "./game.client.js";
 import { loadBest, saveBest } from "./best-score.client.js";

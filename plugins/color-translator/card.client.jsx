@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { copyText } from "./copy.client.js";
 import { CODE_FORMATS, CSS_FORMATS, hslToRgb, namesFrom, rgbToHsl } from "./formats.client.js";
 

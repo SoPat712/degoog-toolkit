@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { inFigures } from "./figures.client.js";
 import { createGauge } from "./gauge.client.js";
 import { reportText, startReport, withEvent } from "./report.client.js";

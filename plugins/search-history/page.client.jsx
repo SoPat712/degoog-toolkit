@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import Rows from "./rows.client.jsx";
 import { offerHistory } from "./search-box.client.js";
 import { HISTORY, add, keepAtMost } from "./store.client.js";

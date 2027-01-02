@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const offsetOf = (now, timeZone) => new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
   .formatToParts(now).find(({ type }) => type === "timeZoneName")?.value ?? "";
 

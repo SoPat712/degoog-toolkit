@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const SUN = "var(--weather-sun)";
 const MOON = "var(--weather-moon)";
 const CLOUD = "var(--text-secondary)";

@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 const PATH = "M 4 52 Q 100 6 196 52";
 
 function Arc({ children }) {

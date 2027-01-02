@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { amountText, dvText } from "./amounts.client.js";
 
 const inServing = (per100, grams) => (per100 * grams) / 100;

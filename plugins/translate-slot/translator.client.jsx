@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { actionsOf, shownNow } from "./actions.client.js";
 
 const STATUS_WORDS = { disabled: "providerDisabled", failed: "translationUnavailable", available: "ready" };

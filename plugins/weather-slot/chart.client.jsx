@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { pathThrough } from "./hours.client.js";
 
 const LegendItem = ({ label, look = "", style }) => (

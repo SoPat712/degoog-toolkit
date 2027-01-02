@@ -1,3 +1,4 @@
+/** @jsxImportSource degoog */
 import { writeTime } from "./times.client.js";
 
 /** Enter and Space press what looks like a button. */

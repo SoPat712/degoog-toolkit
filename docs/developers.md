@@ -35,7 +35,7 @@ GitHub runs all of this for every pull request.
 ## A new plugin
 
 1. Make `plugins/<folder>/`. It holds the plugin twice for now, because degoog 1.4.0 has a new way to write them and most people aren't on it yet:
-   - The new version is `index.jsx` and `index.css`, plus `*.client.jsx` for what runs in the browser.
+   - The new version is `index.jsx` and `index.css`, plus `*.client.jsx` for what runs in the browser. Those start with `/** @jsxImportSource degoog */`, or the card breaks on a server with Bun 1.4.
    - The old version is `index.js`, plus `template.html`, `style.css` and `script.js` if it needs them.
    - Code that both use goes in `.ts` files next to them, so you only write it once. [Undecideds](../plugins/undecideds) is a small one to copy from.
    - `locales/` has the translations. `author.json` and `screenshots/1.webp` are for the Store.
