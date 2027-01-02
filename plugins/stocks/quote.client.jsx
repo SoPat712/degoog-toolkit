@@ -111,7 +111,7 @@ export default function Quote(props, ctx) {
             {!isLoading && isEmpty && <div class="stocks-sparkline-empty">{say("noChartData")}</div>}
             {!isLoading && !isEmpty && (
               <Chart chart={chart} size={size} pointed={pointed} gradient={gradient} onPoint={point} onLeave={leave}
-                label={size ? `${say(`period${chart.period}`)} price chart` : say("sparkline")} />
+                label={size ? `${say("sparkline")}, ${say(`period${chart.period}`)}` : say("sparkline")} />
             )}
           </div>
           <div class="stocks-chart-stats" aria-live="polite">{!isLoading && !isEmpty && <Stats chart={chart} say={say} />}</div>
