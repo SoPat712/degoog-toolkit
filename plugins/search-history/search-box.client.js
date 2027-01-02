@@ -43,6 +43,7 @@ export function offerHistory(input, dropdown, showRows) {
   // On the document these run after degoog and other plugins have emptied the dropdown.
   document.addEventListener("input", ({ target }) => target === input && showIfEmpty());
   document.addEventListener("focusin", ({ target }) => target === input && isInUse && showIfEmpty());
+  input.addEventListener("click", () => isOpen() || showIfEmpty());
   document.addEventListener("focusout", ({ target }) => {
     if (!bar.contains(target)) return;
     requestAnimationFrame(() => {

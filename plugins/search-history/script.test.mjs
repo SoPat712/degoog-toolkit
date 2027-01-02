@@ -169,6 +169,26 @@ test("Tab leaves the history dropdown without submitting a search (new version)"
   assert.equal(form.submits, 1);
 });
 
+test("a click opens the history in a box that already has the focus", () => {
+  const dropdown = new FakeElement("ac-dropdown-home");
+  dropdown.replaceChildren = () => {};
+  dropdown.parentElement = { classList: { toggle() {} } };
+  const input = new FakeInput("search-input"), bar = new FakeElement("bar");
+  bar.contains = (element) => element === input;
+  input.closest = () => bar;
+  globalThis.document = { addEventListener() {}, activeElement: input };
+  globalThis.localStorage = { getItem: () => JSON.stringify(entries), setItem() {} };
+  let drawn = 0;
+  offerHistory(input, dropdown, () => { drawn++; });
+
+  input.value = "half a sea";
+  input.listeners.click();
+  assert.equal(drawn, 0, "only an empty box shows it");
+  input.value = "";
+  input.listeners.click();
+  assert.equal(drawn, 1);
+});
+
 test("the stored history keeps the newest searches, each of them once", () => {
   const storage = new Map();
   globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };

@@ -20,7 +20,8 @@ function keepSearches(input) {
   input.closest("form")?.addEventListener("submit", keep, true);
   document.getElementById("results-search-btn")?.addEventListener("click", keep, true);
   if (input.id !== "results-search-input") return;
-  document.addEventListener("keydown", ({ key, target }) => key === "Enter" && target === input && keep(), true);
+  // Last in line, because an Enter that picks a suggestion doesn't search for what was typed.
+  document.addEventListener("keydown", ({ key, target, isComposing }) => key === "Enter" && !isComposing && target === input && keep());
 }
 
 export default ({ api, show }) => {
