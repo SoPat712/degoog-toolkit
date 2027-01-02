@@ -20,12 +20,6 @@ export const Term = ({ word, search, rating, partsOfSpeech, tags, say }) => (
   </span>
 );
 
-// In the window even a phrase can be looked up, without its spaces.
-const searchInWindow = (word) => {
-  const plain = word.toLowerCase().replace(/[^a-z0-9'-]/g, "");
-  return plain && `define ${plain}`;
-};
-
 function close({ el, state }) {
   if (state.isClosing) return;
   state.isClosing = true;
@@ -48,7 +42,7 @@ export default function Words({ kind, word, terms }, ctx) {
           <button class="dslot-modal-close" type="button" aria-label={say("close")} onClick={() => close(ctx)}>×</button>
         </div>
         <div class="dslot-modal-body">
-          <div class="dslot-tags-flex">{terms.map((term) => <Term {...term} search={searchInWindow(term.word)} say={say} />)}</div>
+          <div class="dslot-tags-flex">{terms.map((term) => <Term {...term} say={say} />)}</div>
         </div>
       </div>
     </div>
