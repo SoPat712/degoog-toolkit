@@ -4,6 +4,7 @@
 // DEGOOG_CHECK_LIVE lists the services that may be asked for real, such as
 // "api.open-meteo.com,api.frankfurter.dev". Each question goes out once and its answer
 // is kept in the file, so a second degoog is told exactly the same.
+// DEGOOG_CHECK_SLOW_CLOCK=1 slows degoog's clock down a thousand times.
 import crypto from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -12,6 +13,16 @@ import { plugin } from "bun";
 // A die that always lands the same way, so two versions of a card can be compared.
 crypto.randomInt = (low, high) => (typeof high === "number" ? low : 0);
 syncBuiltinESMExports();
+
+// Two versions of a card are opened minutes apart, and both should say "9 hr 11 min ago".
+if (process.env.DEGOOG_CHECK_SLOW_CLOCK) {
+  const started = Date.now();
+  const now = () => Math.floor(started + performance.now() / 1000);
+  globalThis.Date = new Proxy(Date, {
+    construct: (real, given, asked) => Reflect.construct(real, given.length ? given : [now()], asked),
+    get: (real, name) => (name === "now" ? now : Reflect.get(real, name)),
+  });
+}
 
 const file = process.env.DEGOOG_CHECK_ANSWERS;
 const live = new Set((process.env.DEGOOG_CHECK_LIVE ?? "").split(",").filter(Boolean));

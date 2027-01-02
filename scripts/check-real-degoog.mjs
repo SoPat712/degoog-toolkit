@@ -159,6 +159,7 @@ async function start(data) {
       // degoog can also send a request through curl, so it mustn't find curl.
       ...process.env, PATH: join(data, "no-programs"), DEGOOG_DATA_DIR: data, DEGOOG_PORT: String(port), DEGOOG_WIZARD: "false",
       DEGOOG_DANGEROUSLY_NO_PASSWORD: "true", NO_COLOR: "1", ...(under && { DEGOOG_BASE_URL: under }),
+      ...(does("cards") && { DEGOOG_CHECK_SLOW_CLOCK: "1" }),
     },
   });
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (text) => log.push(String(text)));
@@ -185,7 +186,9 @@ const inTurns = async (items, run) => {
 const words = (text) => [...new Set(text.toLowerCase().match(/[\p{L}\p{N}#]+/gu))].sort();
 // Words of an old version that its script replaces before anybody can read them.
 const PLACEHOLDERS = {
+  "metronome": /moderato/gi,
   "periodic-table": /hover over an element to view details|click for more info|reactive nonmetal|ancient egypt|solid|gas|#[sp][¹²]/gi,
+  "sports-slot": /today/gi,
   "unit-slot": /datarate/gi,
 };
 const missing = (from, to) => words(from).filter((word) => !words(to).includes(word)).join(" ");
@@ -202,7 +205,7 @@ const ours = (id) => String(id).startsWith(STORE) || Object.values(SHORT_IDS).in
 // Clocks, prices and games change between two runs; words and markup shouldn't.
 const wording = (html) => html
   .replace(/sig=[^"&]+/g, "sig")
-  .replace(/<(?:"[^"]*"|'[^']*'|[^>"'])+>|&#?\w+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 4000);
+  .replace(/<(?:"[^"]*"|'[^']*'|[^>"'])+>|&#?\w+;/g, " ").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 
 async function readRows(site) {
   const { plugins, engines, themes } = await json(`${site}/api/extensions`);
@@ -364,6 +367,11 @@ async function useCard(browser, site, view) {
       await operate(control).catch(() => {});
       await page.clock.runFor(3000);
       await new Promise((done) => setTimeout(done, 60));
+      // A word in a card can start a search of its own, and then the card comes back a moment later.
+      for (let tries = 0; tries < 30 && !(await card.isVisible()); tries++) {
+        await page.clock.runFor(100);
+        await new Promise((done) => setTimeout(done, 100));
+      }
       // A press can close the card or leave the page.
       if (!(await card.count()) || !(await card.isVisible())) {
         steps.push({ after: `${at + 1}. ${name}`, text: "nothing, the card is gone" });
@@ -457,8 +465,9 @@ async function compareCards(browser, site, pages, { name: look, ids, rounds }) {
         : !(await looksTheSame(judge, mine.file, step.file)) && [changes, "same words and size, but not the same picture"];
       if (!found) continue;
       found[0].push(`${then}: ${found[1]}`);
-      if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) await writeFile(join(keep, `${where} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
-      break;
+      if (keep) for (const [which, { file }] of [["new", mine], ["old", step]]) if (file) await writeFile(join(keep, `${where} ${at} ${which}.png`.replace(/[/"]/g, "")), file);
+      // After other words the next presses start from another card. After a stray pixel they don't.
+      if (found[0] === problems) break;
     }
   }
   console.log(`${look}: ${views.length} views of ${pages.length} cards used the same way in both versions: ${presses} presses.`);
@@ -485,13 +494,16 @@ const settle = async (page) => {
   }
 };
 
+// degoog 1.3.0 leaves the sub-path out of the addresses in a theme's stylesheet.
+const isLeftOut = (pathname) => !hasTwoVersions && /^\/themes\/.+\.woff2$/.test(pathname);
+
 async function look(context, site, { folder, query, theme, width }) {
   const where = `${folder} "${query}" (${theme.name}, ${width}px)`;
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${where}: ${error.message}`));
   page.on("response", (answer) => {
     const { origin, pathname } = new URL(answer.url());
-    if (origin === new URL(site).origin && !answer.url().startsWith(site)) problems.push(`${where}: ${pathname} lacks the sub-path`);
+    if (origin === new URL(site).origin && !answer.url().startsWith(site) && !isLeftOut(pathname)) problems.push(`${where}: ${pathname} lacks the sub-path`);
     // A plugin says 401 to a visitor who isn't signed in, and 502 when its outside service is down.
     if (answer.url().startsWith(site) && answer.status() >= 400 && ![401, 502, 503].includes(answer.status()) && !pathname.startsWith("/api/proxy/")) {
       problems.push(`${where}: ${pathname} answered ${answer.status()}`);
