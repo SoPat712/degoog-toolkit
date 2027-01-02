@@ -14,7 +14,8 @@
 // The same goes for our themes that show new versions. --look degoog, LiterallyGoogle or
 // LiterallyApple compares in one look only, so the three can run side by side.
 // --only music,books checks just those plugins, --share 1/3 the first of three equal parts of
-// them, and --pictures folder keeps what looks different.
+// them, and --pictures folder keeps what looks different. --under /find runs degoog under a
+// sub-path, as some people do behind a proxy.
 //
 // DEGOOG_DIR is a checkout of degoog with `bun install` and `bun run build` done.
 // Nothing leaves this computer: degoog-outside-answers.mjs answers for every outside
@@ -40,6 +41,7 @@ const STORE = "sopat712-degoog-toolkit-";
 const only = option("--only")?.split(",");
 const [share, shares] = (option("--share") ?? "1/1").split("/").map(Number);
 assert(share >= 1 && share <= shares, `--share is 1/3, 2/3 or 3/3, not ${option("--share")}`);
+const under = option("--under") ?? "";
 // A theme without anything in it: degoog's own look, with the old version of every plugin.
 const OLD_LOOK = "old-look-theme";
 // degoog renames a theme folder that doesn't end in "-theme".
@@ -156,11 +158,11 @@ async function start(data) {
     env: {
       // degoog can also send a request through curl, so it mustn't find curl.
       ...process.env, PATH: join(data, "no-programs"), DEGOOG_DATA_DIR: data, DEGOOG_PORT: String(port), DEGOOG_WIZARD: "false",
-      DEGOOG_DANGEROUSLY_NO_PASSWORD: "true", NO_COLOR: "1",
+      DEGOOG_DANGEROUSLY_NO_PASSWORD: "true", NO_COLOR: "1", ...(under && { DEGOOG_BASE_URL: under }),
     },
   });
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (text) => log.push(String(text)));
-  const site = `http://127.0.0.1:${port}`;
+  const site = `http://127.0.0.1:${port}${under}`;
   for (let tries = 0; ; tries++) {
     if ((await fetch(`${site}/api/extensions`).catch(() => null))?.ok) break;
     assert.ok(tries < 150 && child.exitCode === null, `degoog didn't start:\n${log.join("").slice(-2000)}`);
@@ -488,7 +490,8 @@ async function look(context, site, { folder, query, theme, width }) {
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(`${where}: ${error.message}`));
   page.on("response", (answer) => {
-    const { pathname } = new URL(answer.url());
+    const { origin, pathname } = new URL(answer.url());
+    if (origin === new URL(site).origin && !answer.url().startsWith(site)) problems.push(`${where}: ${pathname} lacks the sub-path`);
     // A plugin says 401 to a visitor who isn't signed in, and 502 when its outside service is down.
     if (answer.url().startsWith(site) && answer.status() >= 400 && ![401, 502, 503].includes(answer.status()) && !pathname.startsWith("/api/proxy/")) {
       problems.push(`${where}: ${pathname} answered ${answer.status()}`);
