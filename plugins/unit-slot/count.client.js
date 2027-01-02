@@ -18,7 +18,10 @@ const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").match
 /** `null` leaves a dash. */
 export function countTo(element, value) {
   cancelAnimationFrame(running.get(element));
-  if (value === null) return write(element, "—");
+  if (value === null) {
+    element.classList.remove("updating");
+    return write(element, "—");
+  }
   const from = parseFloat(element.textContent.replace(/,/g, "")) || 0;
   const text = formatNumber(value);
   if (from === value || isCalm()) return write(element, text);
