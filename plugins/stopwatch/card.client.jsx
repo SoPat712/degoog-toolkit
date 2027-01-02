@@ -72,7 +72,15 @@ export default function Timer(props, { state, t }) {
   function pressInField(event) {
     if (!["Enter", "Escape"].includes(event.key)) return;
     event.preventDefault();
+    const circle = event.target.parentElement;
     finishEditing(event.key === "Enter" ? event.target.value : "");
+    queueMicrotask(() => circle.querySelector(".timer-display").focus());
+  }
+
+  function pressOnTime(event) {
+    if (!["Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    event.target.click();
   }
 
   function pickTone({ target }) {
@@ -97,7 +105,8 @@ export default function Timer(props, { state, t }) {
       </div>
 
       <div class="timer-body">
-        <div class="timer-circle" aria-live="polite">
+        {/* A "timer" is read when somebody asks for it, and not at every change. */}
+        <div class="timer-circle" role="timer">
           <svg class="timer-svg" viewBox="0 0 120 120" aria-hidden="true">
             <circle class="timer-track" cx="60" cy="60" r="54" fill="none" stroke-width="5" />
             <circle
@@ -112,7 +121,8 @@ export default function Timer(props, { state, t }) {
           ) : (
             <span
               class="timer-display" data-timer-action="edit" style={`--timer-chars: ${time.length}`}
-              title={say(isTimer ? "editTimerDuration" : "stopwatch")}>
+              title={say(isTimer ? "editTimerDuration" : "stopwatch")}
+              {...(isTimer && !isActive && { role: "button", tabindex: "0", onKeyDown: pressOnTime })}>
               {time}
             </span>
           )}
