@@ -83,16 +83,10 @@ export function startGame(card, say) {
     showCounters();
   }
 
-  function open(cell) {
-    if (outcome || cell.isOpen || cell.isFlagged) return;
-    if (!isStarted) {
-      isStarted = true;
-      layMines(board, cell);
-      startClock();
-    }
+  // A cell without mines around it opens its whole area.
+  function uncover(cell) {
+    if (cell.isOpen || cell.isFlagged) return;
     cell.isOpen = true;
-    if (cell.isMine) return lose(cell);
-
     const { el, minesAround } = cell;
     el.className = "ms-cell ms-revealed";
     el.disabled = true;
@@ -101,8 +95,19 @@ export function startGame(card, say) {
       el.textContent = minesAround;
       el.classList.add(`ms-num-${minesAround}`);
     } else {
-      cell.neighbors.forEach(open);
+      cell.neighbors.forEach(uncover);
     }
+  }
+
+  function open(cell) {
+    if (outcome || cell.isOpen || cell.isFlagged) return;
+    if (!isStarted) {
+      isStarted = true;
+      layMines(board, cell);
+      startClock();
+    }
+    if (cell.isMine) return lose(cell);
+    uncover(cell);
     if (board.cells.every(({ isMine, isOpen }) => isMine || isOpen)) win();
   }
 
