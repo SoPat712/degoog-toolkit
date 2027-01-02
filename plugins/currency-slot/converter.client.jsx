@@ -37,6 +37,12 @@ const DoneIcon = () => (
   </svg>
 );
 
+const pressWithKeys = (event) => {
+  if (!["Enter", " "].includes(event.key)) return;
+  event.preventDefault();
+  event.currentTarget.click();
+};
+
 function Picker({ picker, texts = {}, say, onFilter, onPick, onClose }) {
   const found = picker ? currenciesLike(CODES, picker.filter, texts) : [];
   const isChosen = ({ code }) => code === picker.chosen;
@@ -49,7 +55,7 @@ function Picker({ picker, texts = {}, say, onFilter, onPick, onClose }) {
       </div>
       <div class="cxs-picker-list">
         {[...found.filter(isChosen), ...found.filter((currency) => !isChosen(currency))].map(({ code, name }) => (
-          <div class={`cxs-picker-item${code === picker.chosen ? " cxs-picker-item--selected" : ""}`} onClick={() => onPick(code)}>
+          <div class={`cxs-picker-item${code === picker.chosen ? " cxs-picker-item--selected" : ""}`} role="button" tabindex="0" onClick={() => onPick(code)} onKeydown={pressWithKeys}>
             <span class="cxs-picker-flag"><Flag code={code} /></span>
             <div class="cxs-picker-info">
               <span class="cxs-picker-name">{name}</span>
@@ -127,11 +133,14 @@ export default function Converter(props, ctx) {
           {/* A theme puts its "more" row in here. Anywhere else it would go each time the card draws itself again. */}
           <div key="row" data-compact-row static style="display: contents" />
           <div class="cxs-rate-bar" data-compact-more>
-            <span>1 <span>{quoted.from}</span> = <span class="cxs-rate-val">{`${formatRate(quoted.rate)} ${quoted.to}`}</span></span>
-            <span class="cxs-updated">
-              <span class="cxs-pulse" />
-              {` ${say("liveRate")}`}
-            </span>
+            {!quoted.rate && <span>{say("fetchError")}</span>}
+            {quoted.rate && <span>1 <span>{quoted.from}</span> = <span class="cxs-rate-val">{`${formatRate(quoted.rate)} ${quoted.to}`}</span></span>}
+            {quoted.rate && (
+              <span class="cxs-updated">
+                <span class="cxs-pulse" />
+                {` ${say("liveRate")}`}
+              </span>
+            )}
           </div>
         </div>
 
@@ -162,7 +171,7 @@ export default function Converter(props, ctx) {
       <div class="cxs-pairs-label" data-compact-more>{say("popularPairs")}</div>
       <div class="cxs-pairs" data-compact-more>
         {props.pairs.map((pair) => (
-          <div class="cxs-pair" onClick={({ currentTarget }) => act.choosePair(pair, currentTarget)}>
+          <div class="cxs-pair" role="button" tabindex="0" onClick={({ currentTarget }) => act.choosePair(pair, currentTarget)} onKeydown={pressWithKeys}>
             <div class="cxs-pair-name">{`${pair.from} / ${pair.to}`}</div>
             <div class="cxs-pair-rate">{formatRate(pair.rate, 0)}</div>
           </div>

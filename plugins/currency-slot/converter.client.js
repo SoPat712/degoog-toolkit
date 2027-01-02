@@ -69,7 +69,7 @@ export function actionsOf(props, { el, state, api }) {
   const showResult = ({ isInstant = false } = {}) => {
     const { text, from, to, rate } = now();
     state.quoted = { from, to, rate };
-    countTo(el.querySelector(".cxs-result"), (readTyped(text) || 0) * rate, (value) => formatAmount(value, to), isInstant);
+    countTo(el.querySelector(".cxs-result"), (readTyped(text) || 0) * rate, (value) => (rate ? formatAmount(value, to) : "—"), isInstant || !rate);
   };
 
   const loadChart = async (days) => {
@@ -98,7 +98,8 @@ export function actionsOf(props, { el, state, api }) {
     state.request = request;
     const rate = await api("rate", { from: pair.from, to: pair.to }).then((answer) => answer.rate, () => null);
     if (state.request !== request) return;
-    if (rate > 0) state.rate = rate;
+    // Without an answer there is no rate: the last one belongs to another pair.
+    state.rate = rate > 0 ? rate : null;
     showResult();
     loadChart(now().days);
   };
@@ -131,7 +132,7 @@ export function actionsOf(props, { el, state, api }) {
       flash("isSpinning", SPINS_MS);
       changePair({ from: to, to: from });
       // Close enough until the real rate is here.
-      state.rate = rate ? 1 / rate : 1;
+      state.rate = rate && 1 / rate;
       showResult();
     },
     choosePair: (pair, button) => {
