@@ -14,16 +14,6 @@ export const UNIT_MS = {
 };
 export const UNITS = Object.keys(UNIT_MS);
 
-/** Passes what fills the unit before it on to that one: 1 month and 5 weeks are 2 months and a week. */
-function carry(parts) {
-  for (let at = parts.length - 1; at > 0; at -= 1) {
-    const [larger, part] = [parts[at - 1], parts[at]];
-    const ratio = Math.round(UNIT_MS[larger.unit] / UNIT_MS[part.unit]);
-    larger.value += Math.floor(part.value / ratio);
-    part.value %= ratio;
-  }
-}
-
 /** The `count` largest units of `ms`, or those from `unit` down. */
 export function partsOf(ms, unit, count = DEFAULT_COUNT) {
   if (ms < 1000) return [];
@@ -31,13 +21,11 @@ export function partsOf(ms, unit, count = DEFAULT_COUNT) {
   if (first < 0) return [];
   let rest = ms;
   // Every unit is rounded down: rounding the last one up turned 52 days into "1 month, 4 weeks".
-  const parts = UNITS.slice(first, first + count).map((name) => {
+  return UNITS.slice(first, first + count).map((name) => {
     const value = Math.floor(rest / UNIT_MS[name]);
     rest -= value * UNIT_MS[name];
     return { unit: name, value };
   });
-  carry(parts);
-  return parts;
 }
 
 export const formatWhole = (value, lang) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(value);

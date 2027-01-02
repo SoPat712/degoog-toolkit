@@ -357,28 +357,12 @@ var pluginText = typeof t === "function" ? t : (key) => key;
       remaining -= value * UNIT_MS[durationUnit];
     }
 
-    normalizeDurationCarry(parts);
-
     return parts;
   }
 
   function findAutoStartIndex(absMs) {
     const index = DETAIL_UNITS.findIndex((unit) => absMs >= UNIT_MS[unit]);
     return index === -1 ? DETAIL_UNITS.length - 1 : index;
-  }
-
-  function normalizeDurationCarry(parts) {
-    for (let index = parts.length - 1; index > 0; index -= 1) {
-      const current = parts[index];
-      const previous = parts[index - 1];
-      const ratio = Math.round(UNIT_MS[previous.unit] / UNIT_MS[current.unit]);
-      if (!Number.isFinite(ratio) || ratio <= 1 || current.value < ratio) {
-        continue;
-      }
-
-      previous.value += Math.floor(current.value / ratio);
-      current.value %= ratio;
-    }
   }
 
   function normalizeTopUnits(value) {

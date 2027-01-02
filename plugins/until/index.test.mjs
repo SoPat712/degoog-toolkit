@@ -285,6 +285,7 @@ test("52 days reads as 1 month, 3 weeks on the server and the client", async (t)
   const client = loadClient();
   const day = 24 * 60 * 60 * 1000;
   assert.deepEqual(JSON.parse(JSON.stringify(client.decomposeDuration(52 * day, "auto", 2))), [{ unit: "months", value: 1 }, { unit: "weeks", value: 3 }]);
+  assert.deepEqual(partsOf(59 * day), [{ unit: "months", value: 1 }, { unit: "weeks", value: 4 }], "not two months yet");
   assert.deepEqual(JSON.parse(JSON.stringify(client.decomposeDuration(day + 23.5 * 3600000, "auto", 2))), [{ unit: "days", value: 1 }, { unit: "hours", value: 23 }]);
   for (let ms = 0; ms < 900 * day; ms = ms * 1.07 + 977) {
     for (const [unit, count] of [["auto", 1], ["auto", 4], ["weeks", 2], ["seconds", 4]]) {
