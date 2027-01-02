@@ -36,11 +36,13 @@
     <!-- Files the browser would otherwise only find at the end of the page. -->
     <script>
       (function () {
+        // degoog puts the sub-path it is served under into links, but not into a script.
+        var root = document.querySelector("link[rel=manifest]").getAttribute("href").split("/public/")[0];
         function preload(href, as) {
           var link = document.createElement("link");
           link.rel = "preload";
           link.as = as;
-          link.href = href;
+          link.href = root + href;
           document.head.appendChild(link);
         }
         if (/\/search\/?$/.test(location.pathname)) {
